@@ -5,6 +5,11 @@ import 'package:flutter/services.dart';
 
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
+import 'package:crypto/crypto.dart';
+
+import 'database_safety.dart';
+import 'disk_capacity.dart';
+import '../local_service/root_owner.dart';
 
 class DataRootInspection {
   const DataRootInspection({
@@ -23,13 +28,22 @@ class FlyDataRootService {
     Directory? supportDirectory,
     Directory? documentsDirectory,
     TargetPlatform? platform,
-  }) : this._withDirectories(supportDirectory, documentsDirectory, platform);
+    Future<int> Function(String)? freeBytes,
+  }) : this._withDirectories(
+         supportDirectory,
+         documentsDirectory,
+         platform,
+         freeBytes ?? availableDiskBytes,
+       );
 
   FlyDataRootService._withDirectories(
     this._supportDirectory,
     this._documentsDirectory,
     this._platform,
+    this._freeBytes,
   );
+
+  final Future<int> Function(String) _freeBytes;
 
   final Directory? _supportDirectory;
   final Directory? _documentsDirectory;
@@ -130,13 +144,7 @@ class FlyDataRootService {
     } else if (migrateLegacyDatabase) {
       final legacy = await legacyDatabase();
       if (await legacy.exists()) {
-        await legacy.copy(target.path);
-        for (final suffix in const ['-wal', '-shm']) {
-          final sidecar = File('${legacy.path}$suffix');
-          if (await sidecar.exists()) {
-            await sidecar.copy('${target.path}$suffix');
-          }
-        }
+        await DatabaseSafety.snapshot(legacy.path, target.path);
         final legacyFiles = Directory(p.join((await _support).path, 'FlyData'));
         if (await legacyFiles.exists()) {
           await _copyDirectoryContents(legacyFiles, root, skipExisting: true);
@@ -165,9 +173,28 @@ class FlyDataRootService {
       _ensureStructure(Directory(p.normalize(p.absolute(path))));
 
   Future<void> migrateDataRoot(String sourcePath, String targetPath) async {
+    if (p.equals(
+      p.normalize(p.absolute(sourcePath)),
+      p.normalize(p.absolute(targetPath)),
+    )) {
+      return;
+    }
+    final owner = await RootOwner.acquire(sourcePath);
+    try {
+      await _migrateDataRoot(owner.root, targetPath);
+    } finally {
+      await owner.release();
+    }
+  }
+
+  Future<void> _migrateDataRoot(String sourcePath, String targetPath) async {
     final source = Directory(p.normalize(p.absolute(sourcePath)));
     final target = Directory(p.normalize(p.absolute(targetPath)));
     if (p.equals(source.path, target.path)) return;
+    if (p.isWithin(source.path, target.path) ||
+        p.isWithin(target.path, source.path)) {
+      throw StateError('新旧数据目录不能相互包含。');
+    }
     if (!await File(p.join(source.path, 'fly.db')).exists()) {
       throw StateError('旧数据目录缺少 fly.db。');
     }
@@ -176,12 +203,46 @@ class FlyDataRootService {
       throw StateError('新目录必须为空，避免覆盖已有数据。');
     }
     await target.create(recursive: true);
-    await _copyDirectoryContents(source, target);
-    if (!await _sameTree(source, target)) {
-      throw StateError('数据复制校验失败，仍继续使用旧目录。');
+    // Probe actual writes and the current user's quota, not just directory flags.
+    final probe = File(p.join(target.path, '.fly-write-test'));
+    try {
+      await probe.writeAsString('fly', flush: true);
+    } finally {
+      if (await probe.exists()) await probe.delete();
     }
-    await _ensureStructure(target);
-    await saveDataRoot(target.path);
+    var requiredBytes = 64 * 1024 * 1024;
+    await for (final entity in source.list(
+      recursive: true,
+      followLinks: false,
+    )) {
+      if (entity is Link) throw StateError('数据目录包含链接，请先整理后再迁移。');
+      if (entity is File) requiredBytes += await entity.length();
+    }
+    if (await _freeBytes(target.path) < requiredBytes) {
+      throw StateError('目标磁盘剩余空间不足，原目录保持不变。');
+    }
+    final canonical = await target.resolveSymbolicLinks();
+    if (p.equals(source.path, canonical) ||
+        p.isWithin(source.path, canonical) ||
+        p.isWithin(canonical, source.path)) {
+      throw StateError('新旧数据目录不能相互包含。');
+    }
+    final owner = await RootOwner.acquire(target.path);
+    try {
+      await _copyDirectoryContents(source, target);
+      await DatabaseSafety.snapshot(
+        p.join(source.path, 'fly.db'),
+        p.join(target.path, 'fly.db'),
+      );
+      if (!await _sameTree(source, target)) {
+        throw StateError('数据复制校验失败，仍继续使用旧目录。');
+      }
+      DatabaseSafety.inspect(p.join(target.path, 'fly.db'));
+      await _ensureStructure(target);
+      await saveDataRoot(target.path);
+    } finally {
+      await owner.release();
+    }
   }
 
   Future<void> openInFileManager(String path) async {
@@ -216,6 +277,15 @@ class FlyDataRootService {
     await target.create(recursive: true);
     await for (final entity in source.list(followLinks: false)) {
       final destination = p.join(target.path, p.basename(entity.path));
+      if ({
+        'fly.db',
+        'fly.db-wal',
+        'fly.db-shm',
+        '.fly-service.lock',
+        '.fly-service.json',
+      }.contains(p.basename(entity.path))) {
+        continue;
+      }
       if (entity is Directory) {
         await _copyDirectoryContents(
           entity,
@@ -230,15 +300,24 @@ class FlyDataRootService {
   }
 
   Future<bool> _sameTree(Directory left, Directory right) async {
-    Future<Map<String, int>> inventory(Directory root) async {
-      final result = <String, int>{};
+    Future<Map<String, String>> inventory(Directory root) async {
+      final result = <String, String>{};
       await for (final entity in root.list(
         recursive: true,
         followLinks: false,
       )) {
         if (entity is File) {
-          result[p.relative(entity.path, from: root.path)] = await entity
-              .length();
+          if ({
+            'fly.db',
+            'fly.db-wal',
+            'fly.db-shm',
+            '.fly-service.lock',
+            '.fly-service.json',
+          }.contains(p.basename(entity.path))) {
+            continue;
+          }
+          result[p.relative(entity.path, from: root.path)] =
+              (await sha256.bind(entity.openRead()).first).toString();
         }
       }
       return result;

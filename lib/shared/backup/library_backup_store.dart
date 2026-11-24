@@ -4,12 +4,58 @@ import 'dart:io';
 import 'package:crypto/crypto.dart';
 import 'package:path/path.dart' as p;
 import 'package:uuid/uuid.dart';
+import 'package:archive/archive_io.dart';
 
 /// Immutable sidecar objects prevent each daily ZIP from duplicating videos.
 /// Objects are intentionally not garbage-collected with individual snapshots.
 class LibraryBackupStore {
   static const manifestName = 'library-manifest.json';
   static const objectDirectory = '.fly-file-objects';
+
+  /// Retained snapshots (including PreRestore) jointly own content objects.
+  /// An unreadable snapshot aborts collection rather than guessing references.
+  Future<void> collectUnreferenced(String backupDirectory) async {
+    final root = Directory(backupDirectory);
+    final referenced = <String>{};
+    await for (final file in root.list(followLinks: false)) {
+      if (file is! File || p.extension(file.path).toLowerCase() != '.zip') {
+        continue;
+      }
+      final stream = InputFileStream(file.path);
+      try {
+        final archive = ZipDecoder().decodeBuffer(stream, verify: true);
+        try {
+          final manifest = archive.findFile(manifestName);
+          if (manifest == null) continue;
+          if (manifest.size > 32 * 1024 * 1024) return;
+          final decoded = jsonDecode(
+            utf8.decode(manifest.content as List<int>),
+          );
+          if (decoded is! Map || decoded['files'] is! List) return;
+          for (final entry in decoded['files'] as List) {
+            if (entry is! Map || entry['sha256'] is! String) return;
+            referenced.add(entry['sha256'] as String);
+          }
+        } finally {
+          await archive.clear();
+        }
+      } catch (_) {
+        return;
+      } finally {
+        await stream.close();
+      }
+    }
+    final objects = Directory(p.join(backupDirectory, objectDirectory));
+    if (!await objects.exists()) return;
+    await for (final file in objects.list(followLinks: false)) {
+      if (file is File &&
+          RegExp(r'^[a-f0-9]{64}$').hasMatch(p.basename(file.path)) &&
+          !referenced.contains(p.basename(file.path))) {
+        await file.delete();
+      }
+    }
+  }
+
   Future<void> snapshot({
     required String dataRoot,
     required String backupDirectory,

@@ -9,26 +9,37 @@ import 'package:path/path.dart' as p;
 import '../../core/database/app_database.dart';
 import '../../config/app_version.dart';
 import 'library_backup_store.dart';
+import 'backup_manifest.dart';
+import '../../core/storage/database_safety.dart';
+import '../../core/storage/disk_capacity.dart';
 
 class BackupSettings {
   const BackupSettings({
     this.enabled = true,
     this.retentionDays = 7,
     this.directory,
+    this.maximumCount = 30,
+    this.maximumBytes = 5 * 1024 * 1024 * 1024,
   });
 
   final bool enabled;
   final int retentionDays;
   final String? directory;
+  final int maximumCount;
+  final int maximumBytes;
 
   BackupSettings copyWith({
     bool? enabled,
     int? retentionDays,
     String? directory,
+    int? maximumCount,
+    int? maximumBytes,
   }) => BackupSettings(
     enabled: enabled ?? this.enabled,
     retentionDays: retentionDays ?? this.retentionDays,
     directory: directory ?? this.directory,
+    maximumCount: maximumCount ?? this.maximumCount,
+    maximumBytes: maximumBytes ?? this.maximumBytes,
   );
 }
 
@@ -66,10 +77,15 @@ class BackupMetadata {
 }
 
 class PreparedRestore {
-  const PreparedRestore({required this.directory, required this.metadata});
+  const PreparedRestore({
+    required this.directory,
+    required this.metadata,
+    this.databaseOnly = false,
+  });
 
   final Directory directory;
   final BackupMetadata metadata;
+  final bool databaseOnly;
 
   Future<void> dispose() async {
     if (await directory.exists()) await directory.delete(recursive: true);
@@ -92,6 +108,8 @@ class FlyBackupService {
   static const _settingRetention = 'backup.retentionDays';
   static const _settingDirectory = 'backup.directory';
   static const _settingLastDate = 'backup.lastDate';
+  static const _settingCount = 'backup.maximumCount';
+  static const _settingBytes = 'backup.maximumBytes';
 
   /// A separate connection keeps VACUUM off the UI connection's request queue;
   /// file hashing and ZIP compression also remain entirely in this worker.
@@ -130,6 +148,8 @@ class FlyBackupService {
                 _settingEnabled,
                 _settingRetention,
                 _settingDirectory,
+                _settingCount,
+                _settingBytes,
               ]),
             ))
             .get();
@@ -141,6 +161,13 @@ class FlyBackupService {
       directory: (values[_settingDirectory]?.trim().isEmpty ?? true)
           ? null
           : values[_settingDirectory],
+      maximumCount: (int.tryParse(values[_settingCount] ?? '') ?? 30).clamp(
+        1,
+        365,
+      ),
+      maximumBytes:
+          (int.tryParse(values[_settingBytes] ?? '') ?? 5 * 1024 * 1024 * 1024)
+              .clamp(100 * 1024 * 1024, 1024 * 1024 * 1024 * 1024),
     );
   }
 
@@ -150,6 +177,8 @@ class FlyBackupService {
       _settingEnabled: settings.enabled.toString(),
       _settingRetention: settings.retentionDays.toString(),
       _settingDirectory: settings.directory ?? '',
+      _settingCount: settings.maximumCount.toString(),
+      _settingBytes: settings.maximumBytes.toString(),
     }.entries) {
       await database
           .into(database.appSettings)
@@ -189,6 +218,8 @@ class FlyBackupService {
       settings.retentionDays,
       directory: settings.directory,
       now: current,
+      maximumCount: settings.maximumCount,
+      maximumBytes: settings.maximumBytes,
     );
     return result;
   }
@@ -214,7 +245,13 @@ class FlyBackupService {
         '${createdAt.hour.toString().padLeft(2, '0')}'
         '${createdAt.minute.toString().padLeft(2, '0')}'
         '${createdAt.second.toString().padLeft(2, '0')}';
-    final output = File(p.join(outputDirectory.path, '$prefix-$stamp.zip'));
+    var output = File(p.join(outputDirectory.path, '$prefix-$stamp.zip'));
+    var sequence = 1;
+    while (await output.exists()) {
+      output = File(
+        p.join(outputDirectory.path, '$prefix-$stamp-${sequence++}.zip'),
+      );
+    }
     final stage = await Directory.systemTemp.createTemp('fly-backup-stage-');
     try {
       final snapshot = p.join(stage.path, 'fly.db');
@@ -235,6 +272,7 @@ class FlyBackupService {
         const JsonEncoder.withIndent(' ').convert(metadata.toJson()),
         flush: true,
       );
+      await writeBackupManifest(stage);
       final encoder = ZipFileEncoder();
       await encoder.zipDirectoryAsync(stage, filename: output.path);
       return output;
@@ -247,6 +285,8 @@ class FlyBackupService {
     int retentionDays, {
     String? directory,
     DateTime? now,
+    int maximumCount = 30,
+    int maximumBytes = 5 * 1024 * 1024 * 1024,
   }) async {
     final root = Directory(
       directory == null || directory.trim().isEmpty
@@ -258,18 +298,136 @@ class FlyBackupService {
     final cutoff = (now ?? DateTime.now()).subtract(
       Duration(days: retentionDays),
     );
+    final candidates = <File>[];
     await for (final entry in root.list(followLinks: false)) {
       if (entry is! File ||
-          !RegExp(r'^FlyBackup-\d{8}-\d{6}\.zip$')
+          !RegExp(r'^FlyBackup-\d{8}-\d{6}(?:-\d+)?\.zip$')
               .hasMatch(p.basename(entry.path))) {
         continue;
       }
-      if ((await entry.lastModified()).isBefore(cutoff)) await entry.delete();
+      candidates.add(entry);
     }
+    candidates.sort(
+      (a, b) => b.lastModifiedSync().compareTo(a.lastModifiedSync()),
+    );
+    var count = 0;
+    var bytes = 0;
+    for (final entry in candidates) {
+      final size = await entry.length();
+      // Keep the latest valid recovery point even if it alone exceeds the cap.
+      final remove =
+          count > 0 &&
+          (count >= maximumCount ||
+              bytes + size > maximumBytes ||
+              (await entry.lastModified()).isBefore(cutoff));
+      if (remove) {
+        await entry.delete();
+      } else {
+        count++;
+        bytes += size;
+      }
+    }
+    await LibraryBackupStore().collectUnreferenced(root.path);
+    Future<int> size() async {
+      var total = 0;
+      await for (final file in root.list(recursive: true, followLinks: false)) {
+        if (file is File) total += await file.length();
+      }
+      return total;
+    }
+
+    // Include shared media objects in the cap. Never sacrifice the newest copy
+    // or PreRestore/BeforeSchema recovery points to meet a soft capacity limit.
+    final kept = <File>[];
+    for (final file in candidates) {
+      if (await file.exists()) kept.add(file);
+    }
+    while (kept.length > 1 && await size() > maximumBytes) {
+      await kept.removeLast().delete();
+      await LibraryBackupStore().collectUnreferenced(root.path);
+    }
+  }
+
+  Future<File> createDatabaseBackup({String? directory}) async {
+    final root = directory ?? p.join(dataRootPath, 'backups');
+    _checkBackupDirectory(root);
+    await Directory(root).create(recursive: true);
+    final file = File(
+      p.join(
+        root,
+        'DatabaseBackup-${DateTime.now().microsecondsSinceEpoch}.db',
+      ),
+    );
+    await database.customStatement('VACUUM INTO ?', [file.path]);
+    DatabaseSafety.inspect(file.path);
+    return file;
+  }
+
+  Future<List<File>> listBackups() async {
+    final settings = await loadSettings();
+    final root = Directory(
+      settings.directory ?? p.join(dataRootPath, 'backups'),
+    );
+    _checkBackupDirectory(root.path);
+    if (!await root.exists()) return [];
+    final files = await root
+        .list(followLinks: false)
+        .where(
+          (file) =>
+              file is File &&
+              RegExp(
+                r'^(FlyBackup|PreRestore|DatabaseBackup|BeforeSchema)[a-zA-Z0-9_-]*\.(zip|db)$',
+              ).hasMatch(p.basename(file.path)),
+        )
+        .cast<File>()
+        .toList();
+    files.sort((a, b) => b.lastModifiedSync().compareTo(a.lastModifiedSync()));
+    return files;
+  }
+
+  /// The trusted UI obtains confirmation before deleting a recovery point.
+  Future<void> deleteBackup(String path) async {
+    final files = await listBackups();
+    final matches = files.where(
+      (file) => p.equals(
+        p.normalize(p.absolute(file.path)),
+        p.normalize(p.absolute(path)),
+      ),
+    );
+    if (matches.length != 1) {
+      throw const FileSystemException('backup_not_found');
+    }
+    final file = matches.single;
+    await file.delete();
+    await LibraryBackupStore().collectUnreferenced(file.parent.path);
   }
 
   Future<PreparedRestore> prepareRestore(String packagePath) async {
     final package = File(packagePath);
+    if (await package.exists() &&
+        p.extension(package.path).toLowerCase() == '.db') {
+      final version = DatabaseSafety.inspect(package.path);
+      final stage = await Directory.systemTemp.createTemp('fly-db-restore-');
+      try {
+        await DatabaseSafety.snapshot(
+          package.path,
+          p.join(stage.path, 'fly.db'),
+        );
+        return PreparedRestore(
+          directory: stage,
+          databaseOnly: true,
+          metadata: BackupMetadata(
+            backupVersion: backupVersion,
+            appVersion: appVersion,
+            databaseSchemaVersion: version,
+            createdAt: DateTime.now(),
+          ),
+        );
+      } catch (_) {
+        await stage.delete(recursive: true);
+        rethrow;
+      }
+    }
     if (!await package.exists() ||
         p.extension(package.path).toLowerCase() != '.zip') {
       throw const FormatException('请选择有效的 Fly ZIP 备份包。');
@@ -281,6 +439,10 @@ class FlyBackupService {
       try {
         final archive = ZipDecoder().decodeBuffer(input, verify: true);
         try {
+          final bytes = validateBackupArchive(archive);
+          if (await availableDiskBytes(stage.path) < bytes + 64 * 1024 * 1024) {
+            throw const FileSystemException('restore_insufficient_space');
+          }
           await extractArchiveToDiskAsync(
             archive,
             stage.path,
@@ -312,23 +474,14 @@ class FlyBackupService {
           '${database.schemaVersion}，无法安全恢复。',
         );
       }
+      await verifyBackupManifest(stage);
       if (metadata.backupVersion >= 2) {
         await LibraryBackupStore().restore(
           packageDirectory: package.parent.path,
           stage: stage.path,
         );
       }
-      final verification = AppDatabase(NativeDatabase(databaseFile));
-      try {
-        final result = await verification
-            .customSelect('PRAGMA integrity_check')
-            .get();
-        if (result.isEmpty || result.first.data.values.first != 'ok') {
-          throw const FormatException('备份数据库完整性检查失败。');
-        }
-      } finally {
-        await verification.close();
-      }
+      DatabaseSafety.inspect(databaseFile.path);
       return PreparedRestore(directory: stage, metadata: metadata);
     } on Object {
       if (await stage.exists()) await stage.delete(recursive: true);
@@ -349,14 +502,18 @@ class FlyBackupService {
       'fly.db',
       'fly.db-wal',
       'fly.db-shm',
-      'attachments',
-      'orders',
-      'customers',
+      if (!prepared.databaseOnly) ...[
+        'files',
+        'attachments',
+        'orders',
+        'customers',
+      ],
       for (final entity in await prepared.directory.list().toList())
         if (p.basename(entity.path) != 'metadata.json') p.basename(entity.path),
     };
     final movedCurrent = <String>[];
     final movedIncoming = <String>[];
+    var safeToRemoveRollback = false;
     try {
       for (final name in managedNames) {
         final currentPath = p.join(target.path, name);
@@ -376,6 +533,7 @@ class FlyBackupService {
       if (!await File(p.join(target.path, 'fly.db')).exists()) {
         throw StateError('恢复后的数据目录缺少 fly.db。');
       }
+      safeToRemoveRollback = true;
     } on Object {
       for (final name in movedIncoming.reversed) {
         await _deleteEntity(p.join(target.path, name));
@@ -386,9 +544,13 @@ class FlyBackupService {
           p.join(target.path, name),
         );
       }
+      safeToRemoveRollback = true;
       rethrow;
     } finally {
-      if (await rollback.exists()) await rollback.delete(recursive: true);
+      // Never delete the only remaining original if rollback itself fails.
+      if (safeToRemoveRollback && await rollback.exists()) {
+        await rollback.delete(recursive: true);
+      }
       await prepared.dispose();
     }
   }
@@ -404,6 +566,9 @@ class FlyBackupService {
         'logs',
         'files',
         'cache',
+        '.fly-service.lock',
+        '.fly-service.json',
+        'config',
         LibraryBackupStore.objectDirectory,
       }.contains(name)) {
         continue;
