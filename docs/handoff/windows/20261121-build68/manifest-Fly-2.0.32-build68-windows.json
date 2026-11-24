@@ -1,0 +1,54 @@
+{
+  "version": "2.0.32+68",
+  "releaseDate": "2026-11-21",
+  "builtAtUtc": "2026-11-21T06:45:29.675993+00:00",
+  "baseCommit": "0aca5048cf91e71b460bd238ded0e86a566ee78b",
+  "sourceIdentifier": "0aca5048cf91e71b460bd238ded0e86a566ee78b-worktree-c0e775be08604161",
+  "sourceInventorySHA256": "c0e775be0860416170b2e9e97d5905a07569aa238f016c1746c649d5cb5e5014",
+  "sourceIncludesUncommittedChanges": true,
+  "sourceInventoryVerifiedAfterBuild": true,
+  "gitCommittedThisTurn": false,
+  "gitPushedThisTurn": false,
+  "databaseSchemaVersion": 21,
+  "backendMigration": "0005",
+  "windowsMinimumVersion": "Windows10",
+  "architecture": "x64",
+  "windowsExecutableVersion": "2.0.32+68",
+  "windowsDistributionCodeSigned": false,
+  "originalBookReaderConfigurationVerified": true,
+  "ENABLE_LOCAL_LICENSE": false,
+  "portableContentMatchesBuild": true,
+  "sqliteAndVideoDependenciesVerified": true,
+  "privateCredentialAndFilesExcluded": true,
+  "householdFinance": {
+    "desktopOnly": true,
+    "defaultVisible": false,
+    "currency": "CNY",
+    "syncEnabled": false,
+    "includedInDesktopDatabaseBackup": true
+  },
+  "clientRegression": {
+    "passedCases": 93,
+    "scope": "12 related files, including 15 new household finance cases",
+    "fullSuiteRerun": false,
+    "additionalIsolatedMigrationAndBackupTestsPassed": true
+  },
+  "fullProjectAnalyzer": "No issues found!",
+  "androidRebuilt": false,
+  "latestAndroidVersion": "2.0.31+67",
+  "physicalDeviceAcceptancePerformed": false,
+  "appleBuildPerformed": false,
+  "productionDeploymentPerformed": false,
+  "artifacts": [
+    {
+      "name": "Fly-Setup-2.0.32-build68-testing.exe",
+      "bytes": 19153598,
+      "sha256": "8F97F108C953D89651D0BA3F963C097E77CE86A7FFB4737CBBAA3E45DA3DD78C"
+    },
+    {
+      "name": "Fly-2.0.32-build68-windows-test-20261121.zip",
+      "bytes": 24140378,
+      "sha256": "D98E0E204FA1EC64CD7885A9E98A1360C88B280A592065B7393B2277363F22A0"
+    }
+  ]
+}

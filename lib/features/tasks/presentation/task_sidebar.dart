@@ -7,6 +7,8 @@ import '../../../shared/design_system/design_tokens.dart';
 import '../../../shared/design_system/fly_color_scheme.dart';
 import '../domain/task_list.dart';
 import 'task_providers.dart';
+import '../../../app/settings/navigation_settings.dart';
+import '../../../shared/design_system/responsive_layout.dart';
 
 class TaskSidebar extends ConsumerWidget {
   const TaskSidebar({super.key});
@@ -50,6 +52,7 @@ class TaskSidebar extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final path = GoRouterState.of(context).uri.path;
+    final navigation = ref.watch(navigationSettingsProvider).value;
     final lists = ref.watch(taskListsProvider).valueOrNull ?? const [];
     final customLists = lists.where((list) => list.id != 'inbox').toList();
     return Material(
@@ -94,12 +97,20 @@ class TaskSidebar extends ConsumerWidget {
                 selected: path == '/tasks/review',
                 onTap: () => _navigate(context, ref, '/tasks/review'),
               ),
-              _SidebarItem(
-                label: context.l10n.isZh ? '我的聚焦' : 'My Focus',
-                icon: Icons.center_focus_strong_outlined,
-                selected: path == '/tasks/focus',
-                onTap: () => _navigate(context, ref, '/tasks/focus'),
-              ),
+              if (!isMobilePlatform && navigation.familyFinanceVisible)
+                _SidebarItem(
+                  label: context.l10n.isZh ? '家庭财务' : 'Family finances',
+                  icon: Icons.account_balance_wallet_outlined,
+                  selected: path == '/tasks/finance',
+                  onTap: () => _navigate(context, ref, '/tasks/finance'),
+                ),
+              if (navigation.focusVisible)
+                _SidebarItem(
+                  label: context.l10n.isZh ? '我的聚焦' : 'My Focus',
+                  icon: Icons.center_focus_strong_outlined,
+                  selected: path == '/tasks/focus',
+                  onTap: () => _navigate(context, ref, '/tasks/focus'),
+                ),
               const Divider(height: 1),
               Padding(
                 padding: const EdgeInsets.only(

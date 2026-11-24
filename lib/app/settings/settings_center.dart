@@ -393,6 +393,39 @@ class _SettingsCenterState extends ConsumerState<SettingsCenter> {
                   ? null
                   : (v) => nav.update(nav.value.copyWith(knowledgeVisible: v)),
             ),
+          if (!isMobilePlatform) ...[
+            const Divider(),
+            _heading('任务附加功能'),
+            SwitchListTile(
+              key: const ValueKey('family-finance-visible'),
+              contentPadding: EdgeInsets.zero,
+              title: Text(
+                context.l10n.isZh ? '显示家庭财务' : 'Show family finances',
+              ),
+              subtitle: Text(
+                context.l10n.isZh ? '仅电脑端；本机账本纳入电脑备份，不参与设备同步' : 'Desktop only; local ledger included in backups, never device sync',
+              ),
+              value: nav.value.familyFinanceVisible,
+              onChanged: nav.saving || !nav.loaded
+                  ? null
+                  : (v) =>
+                        nav.update(nav.value.copyWith(familyFinanceVisible: v)),
+            ),
+            SwitchListTile(
+              key: const ValueKey('task-focus-visible'),
+              contentPadding: EdgeInsets.zero,
+              title: Text(context.l10n.isZh ? '显示我的聚焦' : 'Show My Focus'),
+              subtitle: Text(
+                context.l10n.isZh
+                    ? '默认隐藏，原有聚焦、座右铭及历史记录保留'
+                    : 'Hidden by default; existing focus and history retained',
+              ),
+              value: nav.value.focusVisible,
+              onChanged: nav.saving || !nav.loaded
+                  ? null
+                  : (v) => nav.update(nav.value.copyWith(focusVisible: v)),
+            ),
+          ],
           if (nav.error != null)
             Text(
               nav.error!,

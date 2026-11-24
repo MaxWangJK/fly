@@ -69,7 +69,10 @@ class AppShell extends ConsumerWidget {
                 child,
                 ref,
                 width,
-                isTaskWide: path == '/tasks/review' || path == '/tasks/focus',
+                isTaskWide:
+                    path == '/tasks/review' ||
+                    path == '/tasks/focus' ||
+                    path == '/tasks/finance',
               ),
             ],
           ),

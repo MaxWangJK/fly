@@ -9,18 +9,25 @@ import '../../features/tasks/presentation/task_providers.dart';
 class NavigationSettings {
   const NavigationSettings({
     this.dashboardVisible = false,
+    this.focusVisible = false,
+    this.familyFinanceVisible = false,
     this.crmVisible = true,
     this.toolsVisible = true,
     this.knowledgeVisible = false,
   });
   final bool dashboardVisible, crmVisible, toolsVisible, knowledgeVisible;
+  final bool focusVisible, familyFinanceVisible;
   NavigationSettings copyWith({
     bool? dashboardVisible,
+    bool? focusVisible,
+    bool? familyFinanceVisible,
     bool? crmVisible,
     bool? toolsVisible,
     bool? knowledgeVisible,
   }) => NavigationSettings(
     dashboardVisible: dashboardVisible ?? this.dashboardVisible,
+    focusVisible: focusVisible ?? this.focusVisible,
+    familyFinanceVisible: familyFinanceVisible ?? this.familyFinanceVisible,
     crmVisible: crmVisible ?? this.crmVisible,
     toolsVisible: toolsVisible ?? this.toolsVisible,
     knowledgeVisible: knowledgeVisible ?? this.knowledgeVisible,
@@ -34,7 +41,14 @@ abstract final class StartupWorkspaceResolver {
       : settings.crmVisible
       ? (mobile ? '/customers/all' : '/customers/today')
       : '/tasks/today';
-  static bool allowed(String path, NavigationSettings settings) =>
+  static bool allowed(
+    String path,
+    NavigationSettings settings, {
+    bool mobile = false,
+  }) =>
+      !(path.startsWith('/tasks/finance') &&
+          (mobile || !settings.familyFinanceVisible)) &&
+      !(path.startsWith('/tasks/focus') && !settings.focusVisible) &&
       !(path.startsWith('/dashboard') && !settings.dashboardVisible) &&
       !(path.startsWith('/tools') && !settings.toolsVisible) &&
       !((path.startsWith('/knowledge') || path.startsWith('/notes')) &&
@@ -75,6 +89,8 @@ class NavigationSettingsController extends ChangeNotifier {
         final data = jsonDecode(row.value) as Map<String, dynamic>;
         value = NavigationSettings(
           dashboardVisible: data['dashboardVisible'] == true,
+          focusVisible: data['focusVisible'] == true,
+          familyFinanceVisible: data['familyFinanceVisible'] == true,
           crmVisible: data['crmVisible'] != false,
           toolsVisible: data['toolsVisible'] != false,
           knowledgeVisible: data['knowledgeVisible'] == true,
@@ -101,6 +117,8 @@ class NavigationSettingsController extends ChangeNotifier {
               key: key,
               value: jsonEncode({
                 'dashboardVisible': next.dashboardVisible,
+                'focusVisible': next.focusVisible,
+                'familyFinanceVisible': next.familyFinanceVisible,
                 'crmVisible': next.crmVisible,
                 'toolsVisible': next.toolsVisible,
                 'knowledgeVisible': next.knowledgeVisible,

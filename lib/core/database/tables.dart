@@ -840,3 +840,95 @@ class SectionCargoEntries extends Table {
   @override
   Set<Column<Object>> get primaryKey => {id};
 }
+
+// Private household ledger. Intentionally excluded from syncTables and exports.
+@DataClassName('FamilyAccountRecord')
+class FamilyAccounts extends Table {
+  TextColumn get id => text()();
+  TextColumn get name => text()();
+  TextColumn get kind => text()();
+  IntColumn get openingMinor => integer()();
+  BoolColumn get archived => boolean().withDefault(const Constant(false))();
+  DateTimeColumn get updatedAt => dateTime()();
+  @override
+  Set<Column<Object>> get primaryKey => {id};
+}
+
+@DataClassName('FamilyCategoryRecord')
+class FamilyCategories extends Table {
+  TextColumn get id => text()();
+  TextColumn get name => text()();
+  BoolColumn get income => boolean().withDefault(const Constant(false))();
+  IntColumn get colorValue => integer()();
+  BoolColumn get archived => boolean().withDefault(const Constant(false))();
+  DateTimeColumn get updatedAt => dateTime()();
+  @override
+  Set<Column<Object>> get primaryKey => {id};
+}
+
+@DataClassName('FamilyPlanRecord')
+class FamilyPlans extends Table {
+  TextColumn get id => text()();
+  TextColumn get kind => text()();
+  TextColumn get name => text()();
+  TextColumn get month => text().nullable()();
+  TextColumn get categoryId => text().nullable()();
+  IntColumn get limitMinor => integer()();
+  TextColumn get endDate => text().nullable()();
+  BoolColumn get archived => boolean().withDefault(const Constant(false))();
+  DateTimeColumn get updatedAt => dateTime()();
+  DateTimeColumn get deletedAt => dateTime().nullable()();
+  @override
+  Set<Column<Object>> get primaryKey => {id};
+}
+
+@DataClassName('FamilyEntryRecord')
+class FamilyEntries extends Table {
+  TextColumn get id => text()();
+  TextColumn get kind => text()();
+  IntColumn get amountMinor => integer()();
+  TextColumn get accountId => text()();
+  TextColumn get targetAccountId => text().nullable()();
+  TextColumn get categoryId => text().nullable()();
+  TextColumn get planId => text().nullable()();
+  TextColumn get debtId => text().nullable()();
+  TextColumn get recurrenceKey => text().nullable()();
+  TextColumn get refundOf => text().nullable()();
+  TextColumn get bookedDate => text()();
+  TextColumn get note => text().withDefault(const Constant(''))();
+  DateTimeColumn get createdAt => dateTime()();
+  DateTimeColumn get updatedAt => dateTime()();
+  DateTimeColumn get deletedAt => dateTime().nullable()();
+  @override
+  Set<Column<Object>> get primaryKey => {id};
+}
+
+@DataClassName('FamilyDebtRecord')
+class FamilyDebts extends Table {
+  TextColumn get id => text()();
+  TextColumn get name => text()();
+  TextColumn get party => text()();
+  BoolColumn get borrowed => boolean()();
+  IntColumn get openingMinor => integer()();
+  TextColumn get dueDate => text().nullable()();
+  TextColumn get note => text().withDefault(const Constant(''))();
+  DateTimeColumn get updatedAt => dateTime()();
+  DateTimeColumn get deletedAt => dateTime().nullable()();
+  @override
+  Set<Column<Object>> get primaryKey => {id};
+}
+
+@DataClassName('FamilyScheduleRecord')
+class FamilySchedules extends Table {
+  TextColumn get id => text()();
+  TextColumn get name => text()();
+  IntColumn get amountMinor => integer()();
+  TextColumn get categoryId => text()();
+  TextColumn get accountId => text()();
+  IntColumn get dayOfMonth => integer()();
+  TextColumn get startMonth => text()();
+  BoolColumn get enabled => boolean().withDefault(const Constant(true))();
+  DateTimeColumn get updatedAt => dateTime()();
+  @override
+  Set<Column<Object>> get primaryKey => {id};
+}

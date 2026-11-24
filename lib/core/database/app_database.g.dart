@@ -28730,6 +28730,3448 @@ class DailyReviewsCompanion extends UpdateCompanion<DailyReviewRecord> {
   }
 }
 
+class $FamilyAccountsTable extends FamilyAccounts
+    with TableInfo<$FamilyAccountsTable, FamilyAccountRecord> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $FamilyAccountsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  @override
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+    'name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _kindMeta = const VerificationMeta('kind');
+  @override
+  late final GeneratedColumn<String> kind = GeneratedColumn<String>(
+    'kind',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _openingMinorMeta = const VerificationMeta(
+    'openingMinor',
+  );
+  @override
+  late final GeneratedColumn<int> openingMinor = GeneratedColumn<int>(
+    'opening_minor',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _archivedMeta = const VerificationMeta(
+    'archived',
+  );
+  @override
+  late final GeneratedColumn<bool> archived = GeneratedColumn<bool>(
+    'archived',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("archived" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    name,
+    kind,
+    openingMinor,
+    archived,
+    updatedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'family_accounts';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<FamilyAccountRecord> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('name')) {
+      context.handle(
+        _nameMeta,
+        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_nameMeta);
+    }
+    if (data.containsKey('kind')) {
+      context.handle(
+        _kindMeta,
+        kind.isAcceptableOrUnknown(data['kind']!, _kindMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_kindMeta);
+    }
+    if (data.containsKey('opening_minor')) {
+      context.handle(
+        _openingMinorMeta,
+        openingMinor.isAcceptableOrUnknown(
+          data['opening_minor']!,
+          _openingMinorMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_openingMinorMeta);
+    }
+    if (data.containsKey('archived')) {
+      context.handle(
+        _archivedMeta,
+        archived.isAcceptableOrUnknown(data['archived']!, _archivedMeta),
+      );
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_updatedAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  FamilyAccountRecord map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return FamilyAccountRecord(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      name: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name'],
+      )!,
+      kind: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}kind'],
+      )!,
+      openingMinor: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}opening_minor'],
+      )!,
+      archived: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}archived'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}updated_at'],
+      )!,
+    );
+  }
+
+  @override
+  $FamilyAccountsTable createAlias(String alias) {
+    return $FamilyAccountsTable(attachedDatabase, alias);
+  }
+}
+
+class FamilyAccountRecord extends DataClass
+    implements Insertable<FamilyAccountRecord> {
+  final String id;
+  final String name;
+  final String kind;
+  final int openingMinor;
+  final bool archived;
+  final DateTime updatedAt;
+  const FamilyAccountRecord({
+    required this.id,
+    required this.name,
+    required this.kind,
+    required this.openingMinor,
+    required this.archived,
+    required this.updatedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['name'] = Variable<String>(name);
+    map['kind'] = Variable<String>(kind);
+    map['opening_minor'] = Variable<int>(openingMinor);
+    map['archived'] = Variable<bool>(archived);
+    map['updated_at'] = Variable<DateTime>(updatedAt);
+    return map;
+  }
+
+  FamilyAccountsCompanion toCompanion(bool nullToAbsent) {
+    return FamilyAccountsCompanion(
+      id: Value(id),
+      name: Value(name),
+      kind: Value(kind),
+      openingMinor: Value(openingMinor),
+      archived: Value(archived),
+      updatedAt: Value(updatedAt),
+    );
+  }
+
+  factory FamilyAccountRecord.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return FamilyAccountRecord(
+      id: serializer.fromJson<String>(json['id']),
+      name: serializer.fromJson<String>(json['name']),
+      kind: serializer.fromJson<String>(json['kind']),
+      openingMinor: serializer.fromJson<int>(json['openingMinor']),
+      archived: serializer.fromJson<bool>(json['archived']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'name': serializer.toJson<String>(name),
+      'kind': serializer.toJson<String>(kind),
+      'openingMinor': serializer.toJson<int>(openingMinor),
+      'archived': serializer.toJson<bool>(archived),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+    };
+  }
+
+  FamilyAccountRecord copyWith({
+    String? id,
+    String? name,
+    String? kind,
+    int? openingMinor,
+    bool? archived,
+    DateTime? updatedAt,
+  }) => FamilyAccountRecord(
+    id: id ?? this.id,
+    name: name ?? this.name,
+    kind: kind ?? this.kind,
+    openingMinor: openingMinor ?? this.openingMinor,
+    archived: archived ?? this.archived,
+    updatedAt: updatedAt ?? this.updatedAt,
+  );
+  FamilyAccountRecord copyWithCompanion(FamilyAccountsCompanion data) {
+    return FamilyAccountRecord(
+      id: data.id.present ? data.id.value : this.id,
+      name: data.name.present ? data.name.value : this.name,
+      kind: data.kind.present ? data.kind.value : this.kind,
+      openingMinor: data.openingMinor.present
+          ? data.openingMinor.value
+          : this.openingMinor,
+      archived: data.archived.present ? data.archived.value : this.archived,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('FamilyAccountRecord(')
+          ..write('id: $id, ')
+          ..write('name: $name, ')
+          ..write('kind: $kind, ')
+          ..write('openingMinor: $openingMinor, ')
+          ..write('archived: $archived, ')
+          ..write('updatedAt: $updatedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode =>
+      Object.hash(id, name, kind, openingMinor, archived, updatedAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is FamilyAccountRecord &&
+          other.id == this.id &&
+          other.name == this.name &&
+          other.kind == this.kind &&
+          other.openingMinor == this.openingMinor &&
+          other.archived == this.archived &&
+          other.updatedAt == this.updatedAt);
+}
+
+class FamilyAccountsCompanion extends UpdateCompanion<FamilyAccountRecord> {
+  final Value<String> id;
+  final Value<String> name;
+  final Value<String> kind;
+  final Value<int> openingMinor;
+  final Value<bool> archived;
+  final Value<DateTime> updatedAt;
+  final Value<int> rowid;
+  const FamilyAccountsCompanion({
+    this.id = const Value.absent(),
+    this.name = const Value.absent(),
+    this.kind = const Value.absent(),
+    this.openingMinor = const Value.absent(),
+    this.archived = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  FamilyAccountsCompanion.insert({
+    required String id,
+    required String name,
+    required String kind,
+    required int openingMinor,
+    this.archived = const Value.absent(),
+    required DateTime updatedAt,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       name = Value(name),
+       kind = Value(kind),
+       openingMinor = Value(openingMinor),
+       updatedAt = Value(updatedAt);
+  static Insertable<FamilyAccountRecord> custom({
+    Expression<String>? id,
+    Expression<String>? name,
+    Expression<String>? kind,
+    Expression<int>? openingMinor,
+    Expression<bool>? archived,
+    Expression<DateTime>? updatedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (name != null) 'name': name,
+      if (kind != null) 'kind': kind,
+      if (openingMinor != null) 'opening_minor': openingMinor,
+      if (archived != null) 'archived': archived,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  FamilyAccountsCompanion copyWith({
+    Value<String>? id,
+    Value<String>? name,
+    Value<String>? kind,
+    Value<int>? openingMinor,
+    Value<bool>? archived,
+    Value<DateTime>? updatedAt,
+    Value<int>? rowid,
+  }) {
+    return FamilyAccountsCompanion(
+      id: id ?? this.id,
+      name: name ?? this.name,
+      kind: kind ?? this.kind,
+      openingMinor: openingMinor ?? this.openingMinor,
+      archived: archived ?? this.archived,
+      updatedAt: updatedAt ?? this.updatedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (kind.present) {
+      map['kind'] = Variable<String>(kind.value);
+    }
+    if (openingMinor.present) {
+      map['opening_minor'] = Variable<int>(openingMinor.value);
+    }
+    if (archived.present) {
+      map['archived'] = Variable<bool>(archived.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('FamilyAccountsCompanion(')
+          ..write('id: $id, ')
+          ..write('name: $name, ')
+          ..write('kind: $kind, ')
+          ..write('openingMinor: $openingMinor, ')
+          ..write('archived: $archived, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $FamilyCategoriesTable extends FamilyCategories
+    with TableInfo<$FamilyCategoriesTable, FamilyCategoryRecord> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $FamilyCategoriesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  @override
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+    'name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _incomeMeta = const VerificationMeta('income');
+  @override
+  late final GeneratedColumn<bool> income = GeneratedColumn<bool>(
+    'income',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("income" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _colorValueMeta = const VerificationMeta(
+    'colorValue',
+  );
+  @override
+  late final GeneratedColumn<int> colorValue = GeneratedColumn<int>(
+    'color_value',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _archivedMeta = const VerificationMeta(
+    'archived',
+  );
+  @override
+  late final GeneratedColumn<bool> archived = GeneratedColumn<bool>(
+    'archived',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("archived" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    name,
+    income,
+    colorValue,
+    archived,
+    updatedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'family_categories';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<FamilyCategoryRecord> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('name')) {
+      context.handle(
+        _nameMeta,
+        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_nameMeta);
+    }
+    if (data.containsKey('income')) {
+      context.handle(
+        _incomeMeta,
+        income.isAcceptableOrUnknown(data['income']!, _incomeMeta),
+      );
+    }
+    if (data.containsKey('color_value')) {
+      context.handle(
+        _colorValueMeta,
+        colorValue.isAcceptableOrUnknown(data['color_value']!, _colorValueMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_colorValueMeta);
+    }
+    if (data.containsKey('archived')) {
+      context.handle(
+        _archivedMeta,
+        archived.isAcceptableOrUnknown(data['archived']!, _archivedMeta),
+      );
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_updatedAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  FamilyCategoryRecord map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return FamilyCategoryRecord(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      name: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name'],
+      )!,
+      income: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}income'],
+      )!,
+      colorValue: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}color_value'],
+      )!,
+      archived: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}archived'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}updated_at'],
+      )!,
+    );
+  }
+
+  @override
+  $FamilyCategoriesTable createAlias(String alias) {
+    return $FamilyCategoriesTable(attachedDatabase, alias);
+  }
+}
+
+class FamilyCategoryRecord extends DataClass
+    implements Insertable<FamilyCategoryRecord> {
+  final String id;
+  final String name;
+  final bool income;
+  final int colorValue;
+  final bool archived;
+  final DateTime updatedAt;
+  const FamilyCategoryRecord({
+    required this.id,
+    required this.name,
+    required this.income,
+    required this.colorValue,
+    required this.archived,
+    required this.updatedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['name'] = Variable<String>(name);
+    map['income'] = Variable<bool>(income);
+    map['color_value'] = Variable<int>(colorValue);
+    map['archived'] = Variable<bool>(archived);
+    map['updated_at'] = Variable<DateTime>(updatedAt);
+    return map;
+  }
+
+  FamilyCategoriesCompanion toCompanion(bool nullToAbsent) {
+    return FamilyCategoriesCompanion(
+      id: Value(id),
+      name: Value(name),
+      income: Value(income),
+      colorValue: Value(colorValue),
+      archived: Value(archived),
+      updatedAt: Value(updatedAt),
+    );
+  }
+
+  factory FamilyCategoryRecord.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return FamilyCategoryRecord(
+      id: serializer.fromJson<String>(json['id']),
+      name: serializer.fromJson<String>(json['name']),
+      income: serializer.fromJson<bool>(json['income']),
+      colorValue: serializer.fromJson<int>(json['colorValue']),
+      archived: serializer.fromJson<bool>(json['archived']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'name': serializer.toJson<String>(name),
+      'income': serializer.toJson<bool>(income),
+      'colorValue': serializer.toJson<int>(colorValue),
+      'archived': serializer.toJson<bool>(archived),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+    };
+  }
+
+  FamilyCategoryRecord copyWith({
+    String? id,
+    String? name,
+    bool? income,
+    int? colorValue,
+    bool? archived,
+    DateTime? updatedAt,
+  }) => FamilyCategoryRecord(
+    id: id ?? this.id,
+    name: name ?? this.name,
+    income: income ?? this.income,
+    colorValue: colorValue ?? this.colorValue,
+    archived: archived ?? this.archived,
+    updatedAt: updatedAt ?? this.updatedAt,
+  );
+  FamilyCategoryRecord copyWithCompanion(FamilyCategoriesCompanion data) {
+    return FamilyCategoryRecord(
+      id: data.id.present ? data.id.value : this.id,
+      name: data.name.present ? data.name.value : this.name,
+      income: data.income.present ? data.income.value : this.income,
+      colorValue: data.colorValue.present
+          ? data.colorValue.value
+          : this.colorValue,
+      archived: data.archived.present ? data.archived.value : this.archived,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('FamilyCategoryRecord(')
+          ..write('id: $id, ')
+          ..write('name: $name, ')
+          ..write('income: $income, ')
+          ..write('colorValue: $colorValue, ')
+          ..write('archived: $archived, ')
+          ..write('updatedAt: $updatedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode =>
+      Object.hash(id, name, income, colorValue, archived, updatedAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is FamilyCategoryRecord &&
+          other.id == this.id &&
+          other.name == this.name &&
+          other.income == this.income &&
+          other.colorValue == this.colorValue &&
+          other.archived == this.archived &&
+          other.updatedAt == this.updatedAt);
+}
+
+class FamilyCategoriesCompanion extends UpdateCompanion<FamilyCategoryRecord> {
+  final Value<String> id;
+  final Value<String> name;
+  final Value<bool> income;
+  final Value<int> colorValue;
+  final Value<bool> archived;
+  final Value<DateTime> updatedAt;
+  final Value<int> rowid;
+  const FamilyCategoriesCompanion({
+    this.id = const Value.absent(),
+    this.name = const Value.absent(),
+    this.income = const Value.absent(),
+    this.colorValue = const Value.absent(),
+    this.archived = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  FamilyCategoriesCompanion.insert({
+    required String id,
+    required String name,
+    this.income = const Value.absent(),
+    required int colorValue,
+    this.archived = const Value.absent(),
+    required DateTime updatedAt,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       name = Value(name),
+       colorValue = Value(colorValue),
+       updatedAt = Value(updatedAt);
+  static Insertable<FamilyCategoryRecord> custom({
+    Expression<String>? id,
+    Expression<String>? name,
+    Expression<bool>? income,
+    Expression<int>? colorValue,
+    Expression<bool>? archived,
+    Expression<DateTime>? updatedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (name != null) 'name': name,
+      if (income != null) 'income': income,
+      if (colorValue != null) 'color_value': colorValue,
+      if (archived != null) 'archived': archived,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  FamilyCategoriesCompanion copyWith({
+    Value<String>? id,
+    Value<String>? name,
+    Value<bool>? income,
+    Value<int>? colorValue,
+    Value<bool>? archived,
+    Value<DateTime>? updatedAt,
+    Value<int>? rowid,
+  }) {
+    return FamilyCategoriesCompanion(
+      id: id ?? this.id,
+      name: name ?? this.name,
+      income: income ?? this.income,
+      colorValue: colorValue ?? this.colorValue,
+      archived: archived ?? this.archived,
+      updatedAt: updatedAt ?? this.updatedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (income.present) {
+      map['income'] = Variable<bool>(income.value);
+    }
+    if (colorValue.present) {
+      map['color_value'] = Variable<int>(colorValue.value);
+    }
+    if (archived.present) {
+      map['archived'] = Variable<bool>(archived.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('FamilyCategoriesCompanion(')
+          ..write('id: $id, ')
+          ..write('name: $name, ')
+          ..write('income: $income, ')
+          ..write('colorValue: $colorValue, ')
+          ..write('archived: $archived, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $FamilyPlansTable extends FamilyPlans
+    with TableInfo<$FamilyPlansTable, FamilyPlanRecord> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $FamilyPlansTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _kindMeta = const VerificationMeta('kind');
+  @override
+  late final GeneratedColumn<String> kind = GeneratedColumn<String>(
+    'kind',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  @override
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+    'name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _monthMeta = const VerificationMeta('month');
+  @override
+  late final GeneratedColumn<String> month = GeneratedColumn<String>(
+    'month',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _categoryIdMeta = const VerificationMeta(
+    'categoryId',
+  );
+  @override
+  late final GeneratedColumn<String> categoryId = GeneratedColumn<String>(
+    'category_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _limitMinorMeta = const VerificationMeta(
+    'limitMinor',
+  );
+  @override
+  late final GeneratedColumn<int> limitMinor = GeneratedColumn<int>(
+    'limit_minor',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _endDateMeta = const VerificationMeta(
+    'endDate',
+  );
+  @override
+  late final GeneratedColumn<String> endDate = GeneratedColumn<String>(
+    'end_date',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _archivedMeta = const VerificationMeta(
+    'archived',
+  );
+  @override
+  late final GeneratedColumn<bool> archived = GeneratedColumn<bool>(
+    'archived',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("archived" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _deletedAtMeta = const VerificationMeta(
+    'deletedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> deletedAt = GeneratedColumn<DateTime>(
+    'deleted_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    kind,
+    name,
+    month,
+    categoryId,
+    limitMinor,
+    endDate,
+    archived,
+    updatedAt,
+    deletedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'family_plans';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<FamilyPlanRecord> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('kind')) {
+      context.handle(
+        _kindMeta,
+        kind.isAcceptableOrUnknown(data['kind']!, _kindMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_kindMeta);
+    }
+    if (data.containsKey('name')) {
+      context.handle(
+        _nameMeta,
+        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_nameMeta);
+    }
+    if (data.containsKey('month')) {
+      context.handle(
+        _monthMeta,
+        month.isAcceptableOrUnknown(data['month']!, _monthMeta),
+      );
+    }
+    if (data.containsKey('category_id')) {
+      context.handle(
+        _categoryIdMeta,
+        categoryId.isAcceptableOrUnknown(data['category_id']!, _categoryIdMeta),
+      );
+    }
+    if (data.containsKey('limit_minor')) {
+      context.handle(
+        _limitMinorMeta,
+        limitMinor.isAcceptableOrUnknown(data['limit_minor']!, _limitMinorMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_limitMinorMeta);
+    }
+    if (data.containsKey('end_date')) {
+      context.handle(
+        _endDateMeta,
+        endDate.isAcceptableOrUnknown(data['end_date']!, _endDateMeta),
+      );
+    }
+    if (data.containsKey('archived')) {
+      context.handle(
+        _archivedMeta,
+        archived.isAcceptableOrUnknown(data['archived']!, _archivedMeta),
+      );
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_updatedAtMeta);
+    }
+    if (data.containsKey('deleted_at')) {
+      context.handle(
+        _deletedAtMeta,
+        deletedAt.isAcceptableOrUnknown(data['deleted_at']!, _deletedAtMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  FamilyPlanRecord map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return FamilyPlanRecord(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      kind: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}kind'],
+      )!,
+      name: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name'],
+      )!,
+      month: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}month'],
+      ),
+      categoryId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}category_id'],
+      ),
+      limitMinor: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}limit_minor'],
+      )!,
+      endDate: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}end_date'],
+      ),
+      archived: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}archived'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}updated_at'],
+      )!,
+      deletedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}deleted_at'],
+      ),
+    );
+  }
+
+  @override
+  $FamilyPlansTable createAlias(String alias) {
+    return $FamilyPlansTable(attachedDatabase, alias);
+  }
+}
+
+class FamilyPlanRecord extends DataClass
+    implements Insertable<FamilyPlanRecord> {
+  final String id;
+  final String kind;
+  final String name;
+  final String? month;
+  final String? categoryId;
+  final int limitMinor;
+  final String? endDate;
+  final bool archived;
+  final DateTime updatedAt;
+  final DateTime? deletedAt;
+  const FamilyPlanRecord({
+    required this.id,
+    required this.kind,
+    required this.name,
+    this.month,
+    this.categoryId,
+    required this.limitMinor,
+    this.endDate,
+    required this.archived,
+    required this.updatedAt,
+    this.deletedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['kind'] = Variable<String>(kind);
+    map['name'] = Variable<String>(name);
+    if (!nullToAbsent || month != null) {
+      map['month'] = Variable<String>(month);
+    }
+    if (!nullToAbsent || categoryId != null) {
+      map['category_id'] = Variable<String>(categoryId);
+    }
+    map['limit_minor'] = Variable<int>(limitMinor);
+    if (!nullToAbsent || endDate != null) {
+      map['end_date'] = Variable<String>(endDate);
+    }
+    map['archived'] = Variable<bool>(archived);
+    map['updated_at'] = Variable<DateTime>(updatedAt);
+    if (!nullToAbsent || deletedAt != null) {
+      map['deleted_at'] = Variable<DateTime>(deletedAt);
+    }
+    return map;
+  }
+
+  FamilyPlansCompanion toCompanion(bool nullToAbsent) {
+    return FamilyPlansCompanion(
+      id: Value(id),
+      kind: Value(kind),
+      name: Value(name),
+      month: month == null && nullToAbsent
+          ? const Value.absent()
+          : Value(month),
+      categoryId: categoryId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(categoryId),
+      limitMinor: Value(limitMinor),
+      endDate: endDate == null && nullToAbsent
+          ? const Value.absent()
+          : Value(endDate),
+      archived: Value(archived),
+      updatedAt: Value(updatedAt),
+      deletedAt: deletedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(deletedAt),
+    );
+  }
+
+  factory FamilyPlanRecord.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return FamilyPlanRecord(
+      id: serializer.fromJson<String>(json['id']),
+      kind: serializer.fromJson<String>(json['kind']),
+      name: serializer.fromJson<String>(json['name']),
+      month: serializer.fromJson<String?>(json['month']),
+      categoryId: serializer.fromJson<String?>(json['categoryId']),
+      limitMinor: serializer.fromJson<int>(json['limitMinor']),
+      endDate: serializer.fromJson<String?>(json['endDate']),
+      archived: serializer.fromJson<bool>(json['archived']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+      deletedAt: serializer.fromJson<DateTime?>(json['deletedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'kind': serializer.toJson<String>(kind),
+      'name': serializer.toJson<String>(name),
+      'month': serializer.toJson<String?>(month),
+      'categoryId': serializer.toJson<String?>(categoryId),
+      'limitMinor': serializer.toJson<int>(limitMinor),
+      'endDate': serializer.toJson<String?>(endDate),
+      'archived': serializer.toJson<bool>(archived),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+      'deletedAt': serializer.toJson<DateTime?>(deletedAt),
+    };
+  }
+
+  FamilyPlanRecord copyWith({
+    String? id,
+    String? kind,
+    String? name,
+    Value<String?> month = const Value.absent(),
+    Value<String?> categoryId = const Value.absent(),
+    int? limitMinor,
+    Value<String?> endDate = const Value.absent(),
+    bool? archived,
+    DateTime? updatedAt,
+    Value<DateTime?> deletedAt = const Value.absent(),
+  }) => FamilyPlanRecord(
+    id: id ?? this.id,
+    kind: kind ?? this.kind,
+    name: name ?? this.name,
+    month: month.present ? month.value : this.month,
+    categoryId: categoryId.present ? categoryId.value : this.categoryId,
+    limitMinor: limitMinor ?? this.limitMinor,
+    endDate: endDate.present ? endDate.value : this.endDate,
+    archived: archived ?? this.archived,
+    updatedAt: updatedAt ?? this.updatedAt,
+    deletedAt: deletedAt.present ? deletedAt.value : this.deletedAt,
+  );
+  FamilyPlanRecord copyWithCompanion(FamilyPlansCompanion data) {
+    return FamilyPlanRecord(
+      id: data.id.present ? data.id.value : this.id,
+      kind: data.kind.present ? data.kind.value : this.kind,
+      name: data.name.present ? data.name.value : this.name,
+      month: data.month.present ? data.month.value : this.month,
+      categoryId: data.categoryId.present
+          ? data.categoryId.value
+          : this.categoryId,
+      limitMinor: data.limitMinor.present
+          ? data.limitMinor.value
+          : this.limitMinor,
+      endDate: data.endDate.present ? data.endDate.value : this.endDate,
+      archived: data.archived.present ? data.archived.value : this.archived,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+      deletedAt: data.deletedAt.present ? data.deletedAt.value : this.deletedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('FamilyPlanRecord(')
+          ..write('id: $id, ')
+          ..write('kind: $kind, ')
+          ..write('name: $name, ')
+          ..write('month: $month, ')
+          ..write('categoryId: $categoryId, ')
+          ..write('limitMinor: $limitMinor, ')
+          ..write('endDate: $endDate, ')
+          ..write('archived: $archived, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    kind,
+    name,
+    month,
+    categoryId,
+    limitMinor,
+    endDate,
+    archived,
+    updatedAt,
+    deletedAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is FamilyPlanRecord &&
+          other.id == this.id &&
+          other.kind == this.kind &&
+          other.name == this.name &&
+          other.month == this.month &&
+          other.categoryId == this.categoryId &&
+          other.limitMinor == this.limitMinor &&
+          other.endDate == this.endDate &&
+          other.archived == this.archived &&
+          other.updatedAt == this.updatedAt &&
+          other.deletedAt == this.deletedAt);
+}
+
+class FamilyPlansCompanion extends UpdateCompanion<FamilyPlanRecord> {
+  final Value<String> id;
+  final Value<String> kind;
+  final Value<String> name;
+  final Value<String?> month;
+  final Value<String?> categoryId;
+  final Value<int> limitMinor;
+  final Value<String?> endDate;
+  final Value<bool> archived;
+  final Value<DateTime> updatedAt;
+  final Value<DateTime?> deletedAt;
+  final Value<int> rowid;
+  const FamilyPlansCompanion({
+    this.id = const Value.absent(),
+    this.kind = const Value.absent(),
+    this.name = const Value.absent(),
+    this.month = const Value.absent(),
+    this.categoryId = const Value.absent(),
+    this.limitMinor = const Value.absent(),
+    this.endDate = const Value.absent(),
+    this.archived = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.deletedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  FamilyPlansCompanion.insert({
+    required String id,
+    required String kind,
+    required String name,
+    this.month = const Value.absent(),
+    this.categoryId = const Value.absent(),
+    required int limitMinor,
+    this.endDate = const Value.absent(),
+    this.archived = const Value.absent(),
+    required DateTime updatedAt,
+    this.deletedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       kind = Value(kind),
+       name = Value(name),
+       limitMinor = Value(limitMinor),
+       updatedAt = Value(updatedAt);
+  static Insertable<FamilyPlanRecord> custom({
+    Expression<String>? id,
+    Expression<String>? kind,
+    Expression<String>? name,
+    Expression<String>? month,
+    Expression<String>? categoryId,
+    Expression<int>? limitMinor,
+    Expression<String>? endDate,
+    Expression<bool>? archived,
+    Expression<DateTime>? updatedAt,
+    Expression<DateTime>? deletedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (kind != null) 'kind': kind,
+      if (name != null) 'name': name,
+      if (month != null) 'month': month,
+      if (categoryId != null) 'category_id': categoryId,
+      if (limitMinor != null) 'limit_minor': limitMinor,
+      if (endDate != null) 'end_date': endDate,
+      if (archived != null) 'archived': archived,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (deletedAt != null) 'deleted_at': deletedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  FamilyPlansCompanion copyWith({
+    Value<String>? id,
+    Value<String>? kind,
+    Value<String>? name,
+    Value<String?>? month,
+    Value<String?>? categoryId,
+    Value<int>? limitMinor,
+    Value<String?>? endDate,
+    Value<bool>? archived,
+    Value<DateTime>? updatedAt,
+    Value<DateTime?>? deletedAt,
+    Value<int>? rowid,
+  }) {
+    return FamilyPlansCompanion(
+      id: id ?? this.id,
+      kind: kind ?? this.kind,
+      name: name ?? this.name,
+      month: month ?? this.month,
+      categoryId: categoryId ?? this.categoryId,
+      limitMinor: limitMinor ?? this.limitMinor,
+      endDate: endDate ?? this.endDate,
+      archived: archived ?? this.archived,
+      updatedAt: updatedAt ?? this.updatedAt,
+      deletedAt: deletedAt ?? this.deletedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (kind.present) {
+      map['kind'] = Variable<String>(kind.value);
+    }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (month.present) {
+      map['month'] = Variable<String>(month.value);
+    }
+    if (categoryId.present) {
+      map['category_id'] = Variable<String>(categoryId.value);
+    }
+    if (limitMinor.present) {
+      map['limit_minor'] = Variable<int>(limitMinor.value);
+    }
+    if (endDate.present) {
+      map['end_date'] = Variable<String>(endDate.value);
+    }
+    if (archived.present) {
+      map['archived'] = Variable<bool>(archived.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    if (deletedAt.present) {
+      map['deleted_at'] = Variable<DateTime>(deletedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('FamilyPlansCompanion(')
+          ..write('id: $id, ')
+          ..write('kind: $kind, ')
+          ..write('name: $name, ')
+          ..write('month: $month, ')
+          ..write('categoryId: $categoryId, ')
+          ..write('limitMinor: $limitMinor, ')
+          ..write('endDate: $endDate, ')
+          ..write('archived: $archived, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $FamilyEntriesTable extends FamilyEntries
+    with TableInfo<$FamilyEntriesTable, FamilyEntryRecord> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $FamilyEntriesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _kindMeta = const VerificationMeta('kind');
+  @override
+  late final GeneratedColumn<String> kind = GeneratedColumn<String>(
+    'kind',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _amountMinorMeta = const VerificationMeta(
+    'amountMinor',
+  );
+  @override
+  late final GeneratedColumn<int> amountMinor = GeneratedColumn<int>(
+    'amount_minor',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _accountIdMeta = const VerificationMeta(
+    'accountId',
+  );
+  @override
+  late final GeneratedColumn<String> accountId = GeneratedColumn<String>(
+    'account_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _targetAccountIdMeta = const VerificationMeta(
+    'targetAccountId',
+  );
+  @override
+  late final GeneratedColumn<String> targetAccountId = GeneratedColumn<String>(
+    'target_account_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _categoryIdMeta = const VerificationMeta(
+    'categoryId',
+  );
+  @override
+  late final GeneratedColumn<String> categoryId = GeneratedColumn<String>(
+    'category_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _planIdMeta = const VerificationMeta('planId');
+  @override
+  late final GeneratedColumn<String> planId = GeneratedColumn<String>(
+    'plan_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _debtIdMeta = const VerificationMeta('debtId');
+  @override
+  late final GeneratedColumn<String> debtId = GeneratedColumn<String>(
+    'debt_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _recurrenceKeyMeta = const VerificationMeta(
+    'recurrenceKey',
+  );
+  @override
+  late final GeneratedColumn<String> recurrenceKey = GeneratedColumn<String>(
+    'recurrence_key',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _refundOfMeta = const VerificationMeta(
+    'refundOf',
+  );
+  @override
+  late final GeneratedColumn<String> refundOf = GeneratedColumn<String>(
+    'refund_of',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _bookedDateMeta = const VerificationMeta(
+    'bookedDate',
+  );
+  @override
+  late final GeneratedColumn<String> bookedDate = GeneratedColumn<String>(
+    'booked_date',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _noteMeta = const VerificationMeta('note');
+  @override
+  late final GeneratedColumn<String> note = GeneratedColumn<String>(
+    'note',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _deletedAtMeta = const VerificationMeta(
+    'deletedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> deletedAt = GeneratedColumn<DateTime>(
+    'deleted_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    kind,
+    amountMinor,
+    accountId,
+    targetAccountId,
+    categoryId,
+    planId,
+    debtId,
+    recurrenceKey,
+    refundOf,
+    bookedDate,
+    note,
+    createdAt,
+    updatedAt,
+    deletedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'family_entries';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<FamilyEntryRecord> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('kind')) {
+      context.handle(
+        _kindMeta,
+        kind.isAcceptableOrUnknown(data['kind']!, _kindMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_kindMeta);
+    }
+    if (data.containsKey('amount_minor')) {
+      context.handle(
+        _amountMinorMeta,
+        amountMinor.isAcceptableOrUnknown(
+          data['amount_minor']!,
+          _amountMinorMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_amountMinorMeta);
+    }
+    if (data.containsKey('account_id')) {
+      context.handle(
+        _accountIdMeta,
+        accountId.isAcceptableOrUnknown(data['account_id']!, _accountIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_accountIdMeta);
+    }
+    if (data.containsKey('target_account_id')) {
+      context.handle(
+        _targetAccountIdMeta,
+        targetAccountId.isAcceptableOrUnknown(
+          data['target_account_id']!,
+          _targetAccountIdMeta,
+        ),
+      );
+    }
+    if (data.containsKey('category_id')) {
+      context.handle(
+        _categoryIdMeta,
+        categoryId.isAcceptableOrUnknown(data['category_id']!, _categoryIdMeta),
+      );
+    }
+    if (data.containsKey('plan_id')) {
+      context.handle(
+        _planIdMeta,
+        planId.isAcceptableOrUnknown(data['plan_id']!, _planIdMeta),
+      );
+    }
+    if (data.containsKey('debt_id')) {
+      context.handle(
+        _debtIdMeta,
+        debtId.isAcceptableOrUnknown(data['debt_id']!, _debtIdMeta),
+      );
+    }
+    if (data.containsKey('recurrence_key')) {
+      context.handle(
+        _recurrenceKeyMeta,
+        recurrenceKey.isAcceptableOrUnknown(
+          data['recurrence_key']!,
+          _recurrenceKeyMeta,
+        ),
+      );
+    }
+    if (data.containsKey('refund_of')) {
+      context.handle(
+        _refundOfMeta,
+        refundOf.isAcceptableOrUnknown(data['refund_of']!, _refundOfMeta),
+      );
+    }
+    if (data.containsKey('booked_date')) {
+      context.handle(
+        _bookedDateMeta,
+        bookedDate.isAcceptableOrUnknown(data['booked_date']!, _bookedDateMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_bookedDateMeta);
+    }
+    if (data.containsKey('note')) {
+      context.handle(
+        _noteMeta,
+        note.isAcceptableOrUnknown(data['note']!, _noteMeta),
+      );
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_updatedAtMeta);
+    }
+    if (data.containsKey('deleted_at')) {
+      context.handle(
+        _deletedAtMeta,
+        deletedAt.isAcceptableOrUnknown(data['deleted_at']!, _deletedAtMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  FamilyEntryRecord map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return FamilyEntryRecord(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      kind: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}kind'],
+      )!,
+      amountMinor: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}amount_minor'],
+      )!,
+      accountId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}account_id'],
+      )!,
+      targetAccountId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}target_account_id'],
+      ),
+      categoryId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}category_id'],
+      ),
+      planId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}plan_id'],
+      ),
+      debtId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}debt_id'],
+      ),
+      recurrenceKey: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}recurrence_key'],
+      ),
+      refundOf: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}refund_of'],
+      ),
+      bookedDate: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}booked_date'],
+      )!,
+      note: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}note'],
+      )!,
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}updated_at'],
+      )!,
+      deletedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}deleted_at'],
+      ),
+    );
+  }
+
+  @override
+  $FamilyEntriesTable createAlias(String alias) {
+    return $FamilyEntriesTable(attachedDatabase, alias);
+  }
+}
+
+class FamilyEntryRecord extends DataClass
+    implements Insertable<FamilyEntryRecord> {
+  final String id;
+  final String kind;
+  final int amountMinor;
+  final String accountId;
+  final String? targetAccountId;
+  final String? categoryId;
+  final String? planId;
+  final String? debtId;
+  final String? recurrenceKey;
+  final String? refundOf;
+  final String bookedDate;
+  final String note;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+  final DateTime? deletedAt;
+  const FamilyEntryRecord({
+    required this.id,
+    required this.kind,
+    required this.amountMinor,
+    required this.accountId,
+    this.targetAccountId,
+    this.categoryId,
+    this.planId,
+    this.debtId,
+    this.recurrenceKey,
+    this.refundOf,
+    required this.bookedDate,
+    required this.note,
+    required this.createdAt,
+    required this.updatedAt,
+    this.deletedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['kind'] = Variable<String>(kind);
+    map['amount_minor'] = Variable<int>(amountMinor);
+    map['account_id'] = Variable<String>(accountId);
+    if (!nullToAbsent || targetAccountId != null) {
+      map['target_account_id'] = Variable<String>(targetAccountId);
+    }
+    if (!nullToAbsent || categoryId != null) {
+      map['category_id'] = Variable<String>(categoryId);
+    }
+    if (!nullToAbsent || planId != null) {
+      map['plan_id'] = Variable<String>(planId);
+    }
+    if (!nullToAbsent || debtId != null) {
+      map['debt_id'] = Variable<String>(debtId);
+    }
+    if (!nullToAbsent || recurrenceKey != null) {
+      map['recurrence_key'] = Variable<String>(recurrenceKey);
+    }
+    if (!nullToAbsent || refundOf != null) {
+      map['refund_of'] = Variable<String>(refundOf);
+    }
+    map['booked_date'] = Variable<String>(bookedDate);
+    map['note'] = Variable<String>(note);
+    map['created_at'] = Variable<DateTime>(createdAt);
+    map['updated_at'] = Variable<DateTime>(updatedAt);
+    if (!nullToAbsent || deletedAt != null) {
+      map['deleted_at'] = Variable<DateTime>(deletedAt);
+    }
+    return map;
+  }
+
+  FamilyEntriesCompanion toCompanion(bool nullToAbsent) {
+    return FamilyEntriesCompanion(
+      id: Value(id),
+      kind: Value(kind),
+      amountMinor: Value(amountMinor),
+      accountId: Value(accountId),
+      targetAccountId: targetAccountId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(targetAccountId),
+      categoryId: categoryId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(categoryId),
+      planId: planId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(planId),
+      debtId: debtId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(debtId),
+      recurrenceKey: recurrenceKey == null && nullToAbsent
+          ? const Value.absent()
+          : Value(recurrenceKey),
+      refundOf: refundOf == null && nullToAbsent
+          ? const Value.absent()
+          : Value(refundOf),
+      bookedDate: Value(bookedDate),
+      note: Value(note),
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
+      deletedAt: deletedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(deletedAt),
+    );
+  }
+
+  factory FamilyEntryRecord.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return FamilyEntryRecord(
+      id: serializer.fromJson<String>(json['id']),
+      kind: serializer.fromJson<String>(json['kind']),
+      amountMinor: serializer.fromJson<int>(json['amountMinor']),
+      accountId: serializer.fromJson<String>(json['accountId']),
+      targetAccountId: serializer.fromJson<String?>(json['targetAccountId']),
+      categoryId: serializer.fromJson<String?>(json['categoryId']),
+      planId: serializer.fromJson<String?>(json['planId']),
+      debtId: serializer.fromJson<String?>(json['debtId']),
+      recurrenceKey: serializer.fromJson<String?>(json['recurrenceKey']),
+      refundOf: serializer.fromJson<String?>(json['refundOf']),
+      bookedDate: serializer.fromJson<String>(json['bookedDate']),
+      note: serializer.fromJson<String>(json['note']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+      deletedAt: serializer.fromJson<DateTime?>(json['deletedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'kind': serializer.toJson<String>(kind),
+      'amountMinor': serializer.toJson<int>(amountMinor),
+      'accountId': serializer.toJson<String>(accountId),
+      'targetAccountId': serializer.toJson<String?>(targetAccountId),
+      'categoryId': serializer.toJson<String?>(categoryId),
+      'planId': serializer.toJson<String?>(planId),
+      'debtId': serializer.toJson<String?>(debtId),
+      'recurrenceKey': serializer.toJson<String?>(recurrenceKey),
+      'refundOf': serializer.toJson<String?>(refundOf),
+      'bookedDate': serializer.toJson<String>(bookedDate),
+      'note': serializer.toJson<String>(note),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+      'deletedAt': serializer.toJson<DateTime?>(deletedAt),
+    };
+  }
+
+  FamilyEntryRecord copyWith({
+    String? id,
+    String? kind,
+    int? amountMinor,
+    String? accountId,
+    Value<String?> targetAccountId = const Value.absent(),
+    Value<String?> categoryId = const Value.absent(),
+    Value<String?> planId = const Value.absent(),
+    Value<String?> debtId = const Value.absent(),
+    Value<String?> recurrenceKey = const Value.absent(),
+    Value<String?> refundOf = const Value.absent(),
+    String? bookedDate,
+    String? note,
+    DateTime? createdAt,
+    DateTime? updatedAt,
+    Value<DateTime?> deletedAt = const Value.absent(),
+  }) => FamilyEntryRecord(
+    id: id ?? this.id,
+    kind: kind ?? this.kind,
+    amountMinor: amountMinor ?? this.amountMinor,
+    accountId: accountId ?? this.accountId,
+    targetAccountId: targetAccountId.present
+        ? targetAccountId.value
+        : this.targetAccountId,
+    categoryId: categoryId.present ? categoryId.value : this.categoryId,
+    planId: planId.present ? planId.value : this.planId,
+    debtId: debtId.present ? debtId.value : this.debtId,
+    recurrenceKey: recurrenceKey.present
+        ? recurrenceKey.value
+        : this.recurrenceKey,
+    refundOf: refundOf.present ? refundOf.value : this.refundOf,
+    bookedDate: bookedDate ?? this.bookedDate,
+    note: note ?? this.note,
+    createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+    deletedAt: deletedAt.present ? deletedAt.value : this.deletedAt,
+  );
+  FamilyEntryRecord copyWithCompanion(FamilyEntriesCompanion data) {
+    return FamilyEntryRecord(
+      id: data.id.present ? data.id.value : this.id,
+      kind: data.kind.present ? data.kind.value : this.kind,
+      amountMinor: data.amountMinor.present
+          ? data.amountMinor.value
+          : this.amountMinor,
+      accountId: data.accountId.present ? data.accountId.value : this.accountId,
+      targetAccountId: data.targetAccountId.present
+          ? data.targetAccountId.value
+          : this.targetAccountId,
+      categoryId: data.categoryId.present
+          ? data.categoryId.value
+          : this.categoryId,
+      planId: data.planId.present ? data.planId.value : this.planId,
+      debtId: data.debtId.present ? data.debtId.value : this.debtId,
+      recurrenceKey: data.recurrenceKey.present
+          ? data.recurrenceKey.value
+          : this.recurrenceKey,
+      refundOf: data.refundOf.present ? data.refundOf.value : this.refundOf,
+      bookedDate: data.bookedDate.present
+          ? data.bookedDate.value
+          : this.bookedDate,
+      note: data.note.present ? data.note.value : this.note,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+      deletedAt: data.deletedAt.present ? data.deletedAt.value : this.deletedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('FamilyEntryRecord(')
+          ..write('id: $id, ')
+          ..write('kind: $kind, ')
+          ..write('amountMinor: $amountMinor, ')
+          ..write('accountId: $accountId, ')
+          ..write('targetAccountId: $targetAccountId, ')
+          ..write('categoryId: $categoryId, ')
+          ..write('planId: $planId, ')
+          ..write('debtId: $debtId, ')
+          ..write('recurrenceKey: $recurrenceKey, ')
+          ..write('refundOf: $refundOf, ')
+          ..write('bookedDate: $bookedDate, ')
+          ..write('note: $note, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    kind,
+    amountMinor,
+    accountId,
+    targetAccountId,
+    categoryId,
+    planId,
+    debtId,
+    recurrenceKey,
+    refundOf,
+    bookedDate,
+    note,
+    createdAt,
+    updatedAt,
+    deletedAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is FamilyEntryRecord &&
+          other.id == this.id &&
+          other.kind == this.kind &&
+          other.amountMinor == this.amountMinor &&
+          other.accountId == this.accountId &&
+          other.targetAccountId == this.targetAccountId &&
+          other.categoryId == this.categoryId &&
+          other.planId == this.planId &&
+          other.debtId == this.debtId &&
+          other.recurrenceKey == this.recurrenceKey &&
+          other.refundOf == this.refundOf &&
+          other.bookedDate == this.bookedDate &&
+          other.note == this.note &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt &&
+          other.deletedAt == this.deletedAt);
+}
+
+class FamilyEntriesCompanion extends UpdateCompanion<FamilyEntryRecord> {
+  final Value<String> id;
+  final Value<String> kind;
+  final Value<int> amountMinor;
+  final Value<String> accountId;
+  final Value<String?> targetAccountId;
+  final Value<String?> categoryId;
+  final Value<String?> planId;
+  final Value<String?> debtId;
+  final Value<String?> recurrenceKey;
+  final Value<String?> refundOf;
+  final Value<String> bookedDate;
+  final Value<String> note;
+  final Value<DateTime> createdAt;
+  final Value<DateTime> updatedAt;
+  final Value<DateTime?> deletedAt;
+  final Value<int> rowid;
+  const FamilyEntriesCompanion({
+    this.id = const Value.absent(),
+    this.kind = const Value.absent(),
+    this.amountMinor = const Value.absent(),
+    this.accountId = const Value.absent(),
+    this.targetAccountId = const Value.absent(),
+    this.categoryId = const Value.absent(),
+    this.planId = const Value.absent(),
+    this.debtId = const Value.absent(),
+    this.recurrenceKey = const Value.absent(),
+    this.refundOf = const Value.absent(),
+    this.bookedDate = const Value.absent(),
+    this.note = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.deletedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  FamilyEntriesCompanion.insert({
+    required String id,
+    required String kind,
+    required int amountMinor,
+    required String accountId,
+    this.targetAccountId = const Value.absent(),
+    this.categoryId = const Value.absent(),
+    this.planId = const Value.absent(),
+    this.debtId = const Value.absent(),
+    this.recurrenceKey = const Value.absent(),
+    this.refundOf = const Value.absent(),
+    required String bookedDate,
+    this.note = const Value.absent(),
+    required DateTime createdAt,
+    required DateTime updatedAt,
+    this.deletedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       kind = Value(kind),
+       amountMinor = Value(amountMinor),
+       accountId = Value(accountId),
+       bookedDate = Value(bookedDate),
+       createdAt = Value(createdAt),
+       updatedAt = Value(updatedAt);
+  static Insertable<FamilyEntryRecord> custom({
+    Expression<String>? id,
+    Expression<String>? kind,
+    Expression<int>? amountMinor,
+    Expression<String>? accountId,
+    Expression<String>? targetAccountId,
+    Expression<String>? categoryId,
+    Expression<String>? planId,
+    Expression<String>? debtId,
+    Expression<String>? recurrenceKey,
+    Expression<String>? refundOf,
+    Expression<String>? bookedDate,
+    Expression<String>? note,
+    Expression<DateTime>? createdAt,
+    Expression<DateTime>? updatedAt,
+    Expression<DateTime>? deletedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (kind != null) 'kind': kind,
+      if (amountMinor != null) 'amount_minor': amountMinor,
+      if (accountId != null) 'account_id': accountId,
+      if (targetAccountId != null) 'target_account_id': targetAccountId,
+      if (categoryId != null) 'category_id': categoryId,
+      if (planId != null) 'plan_id': planId,
+      if (debtId != null) 'debt_id': debtId,
+      if (recurrenceKey != null) 'recurrence_key': recurrenceKey,
+      if (refundOf != null) 'refund_of': refundOf,
+      if (bookedDate != null) 'booked_date': bookedDate,
+      if (note != null) 'note': note,
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (deletedAt != null) 'deleted_at': deletedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  FamilyEntriesCompanion copyWith({
+    Value<String>? id,
+    Value<String>? kind,
+    Value<int>? amountMinor,
+    Value<String>? accountId,
+    Value<String?>? targetAccountId,
+    Value<String?>? categoryId,
+    Value<String?>? planId,
+    Value<String?>? debtId,
+    Value<String?>? recurrenceKey,
+    Value<String?>? refundOf,
+    Value<String>? bookedDate,
+    Value<String>? note,
+    Value<DateTime>? createdAt,
+    Value<DateTime>? updatedAt,
+    Value<DateTime?>? deletedAt,
+    Value<int>? rowid,
+  }) {
+    return FamilyEntriesCompanion(
+      id: id ?? this.id,
+      kind: kind ?? this.kind,
+      amountMinor: amountMinor ?? this.amountMinor,
+      accountId: accountId ?? this.accountId,
+      targetAccountId: targetAccountId ?? this.targetAccountId,
+      categoryId: categoryId ?? this.categoryId,
+      planId: planId ?? this.planId,
+      debtId: debtId ?? this.debtId,
+      recurrenceKey: recurrenceKey ?? this.recurrenceKey,
+      refundOf: refundOf ?? this.refundOf,
+      bookedDate: bookedDate ?? this.bookedDate,
+      note: note ?? this.note,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      deletedAt: deletedAt ?? this.deletedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (kind.present) {
+      map['kind'] = Variable<String>(kind.value);
+    }
+    if (amountMinor.present) {
+      map['amount_minor'] = Variable<int>(amountMinor.value);
+    }
+    if (accountId.present) {
+      map['account_id'] = Variable<String>(accountId.value);
+    }
+    if (targetAccountId.present) {
+      map['target_account_id'] = Variable<String>(targetAccountId.value);
+    }
+    if (categoryId.present) {
+      map['category_id'] = Variable<String>(categoryId.value);
+    }
+    if (planId.present) {
+      map['plan_id'] = Variable<String>(planId.value);
+    }
+    if (debtId.present) {
+      map['debt_id'] = Variable<String>(debtId.value);
+    }
+    if (recurrenceKey.present) {
+      map['recurrence_key'] = Variable<String>(recurrenceKey.value);
+    }
+    if (refundOf.present) {
+      map['refund_of'] = Variable<String>(refundOf.value);
+    }
+    if (bookedDate.present) {
+      map['booked_date'] = Variable<String>(bookedDate.value);
+    }
+    if (note.present) {
+      map['note'] = Variable<String>(note.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    if (deletedAt.present) {
+      map['deleted_at'] = Variable<DateTime>(deletedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('FamilyEntriesCompanion(')
+          ..write('id: $id, ')
+          ..write('kind: $kind, ')
+          ..write('amountMinor: $amountMinor, ')
+          ..write('accountId: $accountId, ')
+          ..write('targetAccountId: $targetAccountId, ')
+          ..write('categoryId: $categoryId, ')
+          ..write('planId: $planId, ')
+          ..write('debtId: $debtId, ')
+          ..write('recurrenceKey: $recurrenceKey, ')
+          ..write('refundOf: $refundOf, ')
+          ..write('bookedDate: $bookedDate, ')
+          ..write('note: $note, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $FamilyDebtsTable extends FamilyDebts
+    with TableInfo<$FamilyDebtsTable, FamilyDebtRecord> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $FamilyDebtsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  @override
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+    'name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _partyMeta = const VerificationMeta('party');
+  @override
+  late final GeneratedColumn<String> party = GeneratedColumn<String>(
+    'party',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _borrowedMeta = const VerificationMeta(
+    'borrowed',
+  );
+  @override
+  late final GeneratedColumn<bool> borrowed = GeneratedColumn<bool>(
+    'borrowed',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("borrowed" IN (0, 1))',
+    ),
+  );
+  static const VerificationMeta _openingMinorMeta = const VerificationMeta(
+    'openingMinor',
+  );
+  @override
+  late final GeneratedColumn<int> openingMinor = GeneratedColumn<int>(
+    'opening_minor',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _dueDateMeta = const VerificationMeta(
+    'dueDate',
+  );
+  @override
+  late final GeneratedColumn<String> dueDate = GeneratedColumn<String>(
+    'due_date',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _noteMeta = const VerificationMeta('note');
+  @override
+  late final GeneratedColumn<String> note = GeneratedColumn<String>(
+    'note',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _deletedAtMeta = const VerificationMeta(
+    'deletedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> deletedAt = GeneratedColumn<DateTime>(
+    'deleted_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    name,
+    party,
+    borrowed,
+    openingMinor,
+    dueDate,
+    note,
+    updatedAt,
+    deletedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'family_debts';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<FamilyDebtRecord> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('name')) {
+      context.handle(
+        _nameMeta,
+        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_nameMeta);
+    }
+    if (data.containsKey('party')) {
+      context.handle(
+        _partyMeta,
+        party.isAcceptableOrUnknown(data['party']!, _partyMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_partyMeta);
+    }
+    if (data.containsKey('borrowed')) {
+      context.handle(
+        _borrowedMeta,
+        borrowed.isAcceptableOrUnknown(data['borrowed']!, _borrowedMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_borrowedMeta);
+    }
+    if (data.containsKey('opening_minor')) {
+      context.handle(
+        _openingMinorMeta,
+        openingMinor.isAcceptableOrUnknown(
+          data['opening_minor']!,
+          _openingMinorMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_openingMinorMeta);
+    }
+    if (data.containsKey('due_date')) {
+      context.handle(
+        _dueDateMeta,
+        dueDate.isAcceptableOrUnknown(data['due_date']!, _dueDateMeta),
+      );
+    }
+    if (data.containsKey('note')) {
+      context.handle(
+        _noteMeta,
+        note.isAcceptableOrUnknown(data['note']!, _noteMeta),
+      );
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_updatedAtMeta);
+    }
+    if (data.containsKey('deleted_at')) {
+      context.handle(
+        _deletedAtMeta,
+        deletedAt.isAcceptableOrUnknown(data['deleted_at']!, _deletedAtMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  FamilyDebtRecord map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return FamilyDebtRecord(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      name: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name'],
+      )!,
+      party: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}party'],
+      )!,
+      borrowed: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}borrowed'],
+      )!,
+      openingMinor: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}opening_minor'],
+      )!,
+      dueDate: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}due_date'],
+      ),
+      note: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}note'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}updated_at'],
+      )!,
+      deletedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}deleted_at'],
+      ),
+    );
+  }
+
+  @override
+  $FamilyDebtsTable createAlias(String alias) {
+    return $FamilyDebtsTable(attachedDatabase, alias);
+  }
+}
+
+class FamilyDebtRecord extends DataClass
+    implements Insertable<FamilyDebtRecord> {
+  final String id;
+  final String name;
+  final String party;
+  final bool borrowed;
+  final int openingMinor;
+  final String? dueDate;
+  final String note;
+  final DateTime updatedAt;
+  final DateTime? deletedAt;
+  const FamilyDebtRecord({
+    required this.id,
+    required this.name,
+    required this.party,
+    required this.borrowed,
+    required this.openingMinor,
+    this.dueDate,
+    required this.note,
+    required this.updatedAt,
+    this.deletedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['name'] = Variable<String>(name);
+    map['party'] = Variable<String>(party);
+    map['borrowed'] = Variable<bool>(borrowed);
+    map['opening_minor'] = Variable<int>(openingMinor);
+    if (!nullToAbsent || dueDate != null) {
+      map['due_date'] = Variable<String>(dueDate);
+    }
+    map['note'] = Variable<String>(note);
+    map['updated_at'] = Variable<DateTime>(updatedAt);
+    if (!nullToAbsent || deletedAt != null) {
+      map['deleted_at'] = Variable<DateTime>(deletedAt);
+    }
+    return map;
+  }
+
+  FamilyDebtsCompanion toCompanion(bool nullToAbsent) {
+    return FamilyDebtsCompanion(
+      id: Value(id),
+      name: Value(name),
+      party: Value(party),
+      borrowed: Value(borrowed),
+      openingMinor: Value(openingMinor),
+      dueDate: dueDate == null && nullToAbsent
+          ? const Value.absent()
+          : Value(dueDate),
+      note: Value(note),
+      updatedAt: Value(updatedAt),
+      deletedAt: deletedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(deletedAt),
+    );
+  }
+
+  factory FamilyDebtRecord.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return FamilyDebtRecord(
+      id: serializer.fromJson<String>(json['id']),
+      name: serializer.fromJson<String>(json['name']),
+      party: serializer.fromJson<String>(json['party']),
+      borrowed: serializer.fromJson<bool>(json['borrowed']),
+      openingMinor: serializer.fromJson<int>(json['openingMinor']),
+      dueDate: serializer.fromJson<String?>(json['dueDate']),
+      note: serializer.fromJson<String>(json['note']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+      deletedAt: serializer.fromJson<DateTime?>(json['deletedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'name': serializer.toJson<String>(name),
+      'party': serializer.toJson<String>(party),
+      'borrowed': serializer.toJson<bool>(borrowed),
+      'openingMinor': serializer.toJson<int>(openingMinor),
+      'dueDate': serializer.toJson<String?>(dueDate),
+      'note': serializer.toJson<String>(note),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+      'deletedAt': serializer.toJson<DateTime?>(deletedAt),
+    };
+  }
+
+  FamilyDebtRecord copyWith({
+    String? id,
+    String? name,
+    String? party,
+    bool? borrowed,
+    int? openingMinor,
+    Value<String?> dueDate = const Value.absent(),
+    String? note,
+    DateTime? updatedAt,
+    Value<DateTime?> deletedAt = const Value.absent(),
+  }) => FamilyDebtRecord(
+    id: id ?? this.id,
+    name: name ?? this.name,
+    party: party ?? this.party,
+    borrowed: borrowed ?? this.borrowed,
+    openingMinor: openingMinor ?? this.openingMinor,
+    dueDate: dueDate.present ? dueDate.value : this.dueDate,
+    note: note ?? this.note,
+    updatedAt: updatedAt ?? this.updatedAt,
+    deletedAt: deletedAt.present ? deletedAt.value : this.deletedAt,
+  );
+  FamilyDebtRecord copyWithCompanion(FamilyDebtsCompanion data) {
+    return FamilyDebtRecord(
+      id: data.id.present ? data.id.value : this.id,
+      name: data.name.present ? data.name.value : this.name,
+      party: data.party.present ? data.party.value : this.party,
+      borrowed: data.borrowed.present ? data.borrowed.value : this.borrowed,
+      openingMinor: data.openingMinor.present
+          ? data.openingMinor.value
+          : this.openingMinor,
+      dueDate: data.dueDate.present ? data.dueDate.value : this.dueDate,
+      note: data.note.present ? data.note.value : this.note,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+      deletedAt: data.deletedAt.present ? data.deletedAt.value : this.deletedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('FamilyDebtRecord(')
+          ..write('id: $id, ')
+          ..write('name: $name, ')
+          ..write('party: $party, ')
+          ..write('borrowed: $borrowed, ')
+          ..write('openingMinor: $openingMinor, ')
+          ..write('dueDate: $dueDate, ')
+          ..write('note: $note, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    name,
+    party,
+    borrowed,
+    openingMinor,
+    dueDate,
+    note,
+    updatedAt,
+    deletedAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is FamilyDebtRecord &&
+          other.id == this.id &&
+          other.name == this.name &&
+          other.party == this.party &&
+          other.borrowed == this.borrowed &&
+          other.openingMinor == this.openingMinor &&
+          other.dueDate == this.dueDate &&
+          other.note == this.note &&
+          other.updatedAt == this.updatedAt &&
+          other.deletedAt == this.deletedAt);
+}
+
+class FamilyDebtsCompanion extends UpdateCompanion<FamilyDebtRecord> {
+  final Value<String> id;
+  final Value<String> name;
+  final Value<String> party;
+  final Value<bool> borrowed;
+  final Value<int> openingMinor;
+  final Value<String?> dueDate;
+  final Value<String> note;
+  final Value<DateTime> updatedAt;
+  final Value<DateTime?> deletedAt;
+  final Value<int> rowid;
+  const FamilyDebtsCompanion({
+    this.id = const Value.absent(),
+    this.name = const Value.absent(),
+    this.party = const Value.absent(),
+    this.borrowed = const Value.absent(),
+    this.openingMinor = const Value.absent(),
+    this.dueDate = const Value.absent(),
+    this.note = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.deletedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  FamilyDebtsCompanion.insert({
+    required String id,
+    required String name,
+    required String party,
+    required bool borrowed,
+    required int openingMinor,
+    this.dueDate = const Value.absent(),
+    this.note = const Value.absent(),
+    required DateTime updatedAt,
+    this.deletedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       name = Value(name),
+       party = Value(party),
+       borrowed = Value(borrowed),
+       openingMinor = Value(openingMinor),
+       updatedAt = Value(updatedAt);
+  static Insertable<FamilyDebtRecord> custom({
+    Expression<String>? id,
+    Expression<String>? name,
+    Expression<String>? party,
+    Expression<bool>? borrowed,
+    Expression<int>? openingMinor,
+    Expression<String>? dueDate,
+    Expression<String>? note,
+    Expression<DateTime>? updatedAt,
+    Expression<DateTime>? deletedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (name != null) 'name': name,
+      if (party != null) 'party': party,
+      if (borrowed != null) 'borrowed': borrowed,
+      if (openingMinor != null) 'opening_minor': openingMinor,
+      if (dueDate != null) 'due_date': dueDate,
+      if (note != null) 'note': note,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (deletedAt != null) 'deleted_at': deletedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  FamilyDebtsCompanion copyWith({
+    Value<String>? id,
+    Value<String>? name,
+    Value<String>? party,
+    Value<bool>? borrowed,
+    Value<int>? openingMinor,
+    Value<String?>? dueDate,
+    Value<String>? note,
+    Value<DateTime>? updatedAt,
+    Value<DateTime?>? deletedAt,
+    Value<int>? rowid,
+  }) {
+    return FamilyDebtsCompanion(
+      id: id ?? this.id,
+      name: name ?? this.name,
+      party: party ?? this.party,
+      borrowed: borrowed ?? this.borrowed,
+      openingMinor: openingMinor ?? this.openingMinor,
+      dueDate: dueDate ?? this.dueDate,
+      note: note ?? this.note,
+      updatedAt: updatedAt ?? this.updatedAt,
+      deletedAt: deletedAt ?? this.deletedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (party.present) {
+      map['party'] = Variable<String>(party.value);
+    }
+    if (borrowed.present) {
+      map['borrowed'] = Variable<bool>(borrowed.value);
+    }
+    if (openingMinor.present) {
+      map['opening_minor'] = Variable<int>(openingMinor.value);
+    }
+    if (dueDate.present) {
+      map['due_date'] = Variable<String>(dueDate.value);
+    }
+    if (note.present) {
+      map['note'] = Variable<String>(note.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    if (deletedAt.present) {
+      map['deleted_at'] = Variable<DateTime>(deletedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('FamilyDebtsCompanion(')
+          ..write('id: $id, ')
+          ..write('name: $name, ')
+          ..write('party: $party, ')
+          ..write('borrowed: $borrowed, ')
+          ..write('openingMinor: $openingMinor, ')
+          ..write('dueDate: $dueDate, ')
+          ..write('note: $note, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $FamilySchedulesTable extends FamilySchedules
+    with TableInfo<$FamilySchedulesTable, FamilyScheduleRecord> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $FamilySchedulesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  @override
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+    'name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _amountMinorMeta = const VerificationMeta(
+    'amountMinor',
+  );
+  @override
+  late final GeneratedColumn<int> amountMinor = GeneratedColumn<int>(
+    'amount_minor',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _categoryIdMeta = const VerificationMeta(
+    'categoryId',
+  );
+  @override
+  late final GeneratedColumn<String> categoryId = GeneratedColumn<String>(
+    'category_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _accountIdMeta = const VerificationMeta(
+    'accountId',
+  );
+  @override
+  late final GeneratedColumn<String> accountId = GeneratedColumn<String>(
+    'account_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _dayOfMonthMeta = const VerificationMeta(
+    'dayOfMonth',
+  );
+  @override
+  late final GeneratedColumn<int> dayOfMonth = GeneratedColumn<int>(
+    'day_of_month',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _startMonthMeta = const VerificationMeta(
+    'startMonth',
+  );
+  @override
+  late final GeneratedColumn<String> startMonth = GeneratedColumn<String>(
+    'start_month',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _enabledMeta = const VerificationMeta(
+    'enabled',
+  );
+  @override
+  late final GeneratedColumn<bool> enabled = GeneratedColumn<bool>(
+    'enabled',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("enabled" IN (0, 1))',
+    ),
+    defaultValue: const Constant(true),
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    name,
+    amountMinor,
+    categoryId,
+    accountId,
+    dayOfMonth,
+    startMonth,
+    enabled,
+    updatedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'family_schedules';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<FamilyScheduleRecord> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('name')) {
+      context.handle(
+        _nameMeta,
+        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_nameMeta);
+    }
+    if (data.containsKey('amount_minor')) {
+      context.handle(
+        _amountMinorMeta,
+        amountMinor.isAcceptableOrUnknown(
+          data['amount_minor']!,
+          _amountMinorMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_amountMinorMeta);
+    }
+    if (data.containsKey('category_id')) {
+      context.handle(
+        _categoryIdMeta,
+        categoryId.isAcceptableOrUnknown(data['category_id']!, _categoryIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_categoryIdMeta);
+    }
+    if (data.containsKey('account_id')) {
+      context.handle(
+        _accountIdMeta,
+        accountId.isAcceptableOrUnknown(data['account_id']!, _accountIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_accountIdMeta);
+    }
+    if (data.containsKey('day_of_month')) {
+      context.handle(
+        _dayOfMonthMeta,
+        dayOfMonth.isAcceptableOrUnknown(
+          data['day_of_month']!,
+          _dayOfMonthMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_dayOfMonthMeta);
+    }
+    if (data.containsKey('start_month')) {
+      context.handle(
+        _startMonthMeta,
+        startMonth.isAcceptableOrUnknown(data['start_month']!, _startMonthMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_startMonthMeta);
+    }
+    if (data.containsKey('enabled')) {
+      context.handle(
+        _enabledMeta,
+        enabled.isAcceptableOrUnknown(data['enabled']!, _enabledMeta),
+      );
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_updatedAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  FamilyScheduleRecord map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return FamilyScheduleRecord(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      name: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name'],
+      )!,
+      amountMinor: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}amount_minor'],
+      )!,
+      categoryId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}category_id'],
+      )!,
+      accountId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}account_id'],
+      )!,
+      dayOfMonth: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}day_of_month'],
+      )!,
+      startMonth: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}start_month'],
+      )!,
+      enabled: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}enabled'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}updated_at'],
+      )!,
+    );
+  }
+
+  @override
+  $FamilySchedulesTable createAlias(String alias) {
+    return $FamilySchedulesTable(attachedDatabase, alias);
+  }
+}
+
+class FamilyScheduleRecord extends DataClass
+    implements Insertable<FamilyScheduleRecord> {
+  final String id;
+  final String name;
+  final int amountMinor;
+  final String categoryId;
+  final String accountId;
+  final int dayOfMonth;
+  final String startMonth;
+  final bool enabled;
+  final DateTime updatedAt;
+  const FamilyScheduleRecord({
+    required this.id,
+    required this.name,
+    required this.amountMinor,
+    required this.categoryId,
+    required this.accountId,
+    required this.dayOfMonth,
+    required this.startMonth,
+    required this.enabled,
+    required this.updatedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['name'] = Variable<String>(name);
+    map['amount_minor'] = Variable<int>(amountMinor);
+    map['category_id'] = Variable<String>(categoryId);
+    map['account_id'] = Variable<String>(accountId);
+    map['day_of_month'] = Variable<int>(dayOfMonth);
+    map['start_month'] = Variable<String>(startMonth);
+    map['enabled'] = Variable<bool>(enabled);
+    map['updated_at'] = Variable<DateTime>(updatedAt);
+    return map;
+  }
+
+  FamilySchedulesCompanion toCompanion(bool nullToAbsent) {
+    return FamilySchedulesCompanion(
+      id: Value(id),
+      name: Value(name),
+      amountMinor: Value(amountMinor),
+      categoryId: Value(categoryId),
+      accountId: Value(accountId),
+      dayOfMonth: Value(dayOfMonth),
+      startMonth: Value(startMonth),
+      enabled: Value(enabled),
+      updatedAt: Value(updatedAt),
+    );
+  }
+
+  factory FamilyScheduleRecord.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return FamilyScheduleRecord(
+      id: serializer.fromJson<String>(json['id']),
+      name: serializer.fromJson<String>(json['name']),
+      amountMinor: serializer.fromJson<int>(json['amountMinor']),
+      categoryId: serializer.fromJson<String>(json['categoryId']),
+      accountId: serializer.fromJson<String>(json['accountId']),
+      dayOfMonth: serializer.fromJson<int>(json['dayOfMonth']),
+      startMonth: serializer.fromJson<String>(json['startMonth']),
+      enabled: serializer.fromJson<bool>(json['enabled']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'name': serializer.toJson<String>(name),
+      'amountMinor': serializer.toJson<int>(amountMinor),
+      'categoryId': serializer.toJson<String>(categoryId),
+      'accountId': serializer.toJson<String>(accountId),
+      'dayOfMonth': serializer.toJson<int>(dayOfMonth),
+      'startMonth': serializer.toJson<String>(startMonth),
+      'enabled': serializer.toJson<bool>(enabled),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+    };
+  }
+
+  FamilyScheduleRecord copyWith({
+    String? id,
+    String? name,
+    int? amountMinor,
+    String? categoryId,
+    String? accountId,
+    int? dayOfMonth,
+    String? startMonth,
+    bool? enabled,
+    DateTime? updatedAt,
+  }) => FamilyScheduleRecord(
+    id: id ?? this.id,
+    name: name ?? this.name,
+    amountMinor: amountMinor ?? this.amountMinor,
+    categoryId: categoryId ?? this.categoryId,
+    accountId: accountId ?? this.accountId,
+    dayOfMonth: dayOfMonth ?? this.dayOfMonth,
+    startMonth: startMonth ?? this.startMonth,
+    enabled: enabled ?? this.enabled,
+    updatedAt: updatedAt ?? this.updatedAt,
+  );
+  FamilyScheduleRecord copyWithCompanion(FamilySchedulesCompanion data) {
+    return FamilyScheduleRecord(
+      id: data.id.present ? data.id.value : this.id,
+      name: data.name.present ? data.name.value : this.name,
+      amountMinor: data.amountMinor.present
+          ? data.amountMinor.value
+          : this.amountMinor,
+      categoryId: data.categoryId.present
+          ? data.categoryId.value
+          : this.categoryId,
+      accountId: data.accountId.present ? data.accountId.value : this.accountId,
+      dayOfMonth: data.dayOfMonth.present
+          ? data.dayOfMonth.value
+          : this.dayOfMonth,
+      startMonth: data.startMonth.present
+          ? data.startMonth.value
+          : this.startMonth,
+      enabled: data.enabled.present ? data.enabled.value : this.enabled,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('FamilyScheduleRecord(')
+          ..write('id: $id, ')
+          ..write('name: $name, ')
+          ..write('amountMinor: $amountMinor, ')
+          ..write('categoryId: $categoryId, ')
+          ..write('accountId: $accountId, ')
+          ..write('dayOfMonth: $dayOfMonth, ')
+          ..write('startMonth: $startMonth, ')
+          ..write('enabled: $enabled, ')
+          ..write('updatedAt: $updatedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    name,
+    amountMinor,
+    categoryId,
+    accountId,
+    dayOfMonth,
+    startMonth,
+    enabled,
+    updatedAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is FamilyScheduleRecord &&
+          other.id == this.id &&
+          other.name == this.name &&
+          other.amountMinor == this.amountMinor &&
+          other.categoryId == this.categoryId &&
+          other.accountId == this.accountId &&
+          other.dayOfMonth == this.dayOfMonth &&
+          other.startMonth == this.startMonth &&
+          other.enabled == this.enabled &&
+          other.updatedAt == this.updatedAt);
+}
+
+class FamilySchedulesCompanion extends UpdateCompanion<FamilyScheduleRecord> {
+  final Value<String> id;
+  final Value<String> name;
+  final Value<int> amountMinor;
+  final Value<String> categoryId;
+  final Value<String> accountId;
+  final Value<int> dayOfMonth;
+  final Value<String> startMonth;
+  final Value<bool> enabled;
+  final Value<DateTime> updatedAt;
+  final Value<int> rowid;
+  const FamilySchedulesCompanion({
+    this.id = const Value.absent(),
+    this.name = const Value.absent(),
+    this.amountMinor = const Value.absent(),
+    this.categoryId = const Value.absent(),
+    this.accountId = const Value.absent(),
+    this.dayOfMonth = const Value.absent(),
+    this.startMonth = const Value.absent(),
+    this.enabled = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  FamilySchedulesCompanion.insert({
+    required String id,
+    required String name,
+    required int amountMinor,
+    required String categoryId,
+    required String accountId,
+    required int dayOfMonth,
+    required String startMonth,
+    this.enabled = const Value.absent(),
+    required DateTime updatedAt,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       name = Value(name),
+       amountMinor = Value(amountMinor),
+       categoryId = Value(categoryId),
+       accountId = Value(accountId),
+       dayOfMonth = Value(dayOfMonth),
+       startMonth = Value(startMonth),
+       updatedAt = Value(updatedAt);
+  static Insertable<FamilyScheduleRecord> custom({
+    Expression<String>? id,
+    Expression<String>? name,
+    Expression<int>? amountMinor,
+    Expression<String>? categoryId,
+    Expression<String>? accountId,
+    Expression<int>? dayOfMonth,
+    Expression<String>? startMonth,
+    Expression<bool>? enabled,
+    Expression<DateTime>? updatedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (name != null) 'name': name,
+      if (amountMinor != null) 'amount_minor': amountMinor,
+      if (categoryId != null) 'category_id': categoryId,
+      if (accountId != null) 'account_id': accountId,
+      if (dayOfMonth != null) 'day_of_month': dayOfMonth,
+      if (startMonth != null) 'start_month': startMonth,
+      if (enabled != null) 'enabled': enabled,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  FamilySchedulesCompanion copyWith({
+    Value<String>? id,
+    Value<String>? name,
+    Value<int>? amountMinor,
+    Value<String>? categoryId,
+    Value<String>? accountId,
+    Value<int>? dayOfMonth,
+    Value<String>? startMonth,
+    Value<bool>? enabled,
+    Value<DateTime>? updatedAt,
+    Value<int>? rowid,
+  }) {
+    return FamilySchedulesCompanion(
+      id: id ?? this.id,
+      name: name ?? this.name,
+      amountMinor: amountMinor ?? this.amountMinor,
+      categoryId: categoryId ?? this.categoryId,
+      accountId: accountId ?? this.accountId,
+      dayOfMonth: dayOfMonth ?? this.dayOfMonth,
+      startMonth: startMonth ?? this.startMonth,
+      enabled: enabled ?? this.enabled,
+      updatedAt: updatedAt ?? this.updatedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (amountMinor.present) {
+      map['amount_minor'] = Variable<int>(amountMinor.value);
+    }
+    if (categoryId.present) {
+      map['category_id'] = Variable<String>(categoryId.value);
+    }
+    if (accountId.present) {
+      map['account_id'] = Variable<String>(accountId.value);
+    }
+    if (dayOfMonth.present) {
+      map['day_of_month'] = Variable<int>(dayOfMonth.value);
+    }
+    if (startMonth.present) {
+      map['start_month'] = Variable<String>(startMonth.value);
+    }
+    if (enabled.present) {
+      map['enabled'] = Variable<bool>(enabled.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('FamilySchedulesCompanion(')
+          ..write('id: $id, ')
+          ..write('name: $name, ')
+          ..write('amountMinor: $amountMinor, ')
+          ..write('categoryId: $categoryId, ')
+          ..write('accountId: $accountId, ')
+          ..write('dayOfMonth: $dayOfMonth, ')
+          ..write('startMonth: $startMonth, ')
+          ..write('enabled: $enabled, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -28806,6 +32248,16 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $NoteBlocksTable noteBlocks = $NoteBlocksTable(this);
   late final $NoteTagLinksTable noteTagLinks = $NoteTagLinksTable(this);
   late final $DailyReviewsTable dailyReviews = $DailyReviewsTable(this);
+  late final $FamilyAccountsTable familyAccounts = $FamilyAccountsTable(this);
+  late final $FamilyCategoriesTable familyCategories = $FamilyCategoriesTable(
+    this,
+  );
+  late final $FamilyPlansTable familyPlans = $FamilyPlansTable(this);
+  late final $FamilyEntriesTable familyEntries = $FamilyEntriesTable(this);
+  late final $FamilyDebtsTable familyDebts = $FamilyDebtsTable(this);
+  late final $FamilySchedulesTable familySchedules = $FamilySchedulesTable(
+    this,
+  );
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -28858,6 +32310,12 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     noteBlocks,
     noteTagLinks,
     dailyReviews,
+    familyAccounts,
+    familyCategories,
+    familyPlans,
+    familyEntries,
+    familyDebts,
+    familySchedules,
   ];
   @override
   StreamQueryUpdateRules get streamUpdateRules => const StreamQueryUpdateRules([
@@ -51874,6 +55332,1743 @@ typedef $$DailyReviewsTableProcessedTableManager =
       DailyReviewRecord,
       PrefetchHooks Function()
     >;
+typedef $$FamilyAccountsTableCreateCompanionBuilder =
+    FamilyAccountsCompanion Function({
+      required String id,
+      required String name,
+      required String kind,
+      required int openingMinor,
+      Value<bool> archived,
+      required DateTime updatedAt,
+      Value<int> rowid,
+    });
+typedef $$FamilyAccountsTableUpdateCompanionBuilder =
+    FamilyAccountsCompanion Function({
+      Value<String> id,
+      Value<String> name,
+      Value<String> kind,
+      Value<int> openingMinor,
+      Value<bool> archived,
+      Value<DateTime> updatedAt,
+      Value<int> rowid,
+    });
+
+class $$FamilyAccountsTableFilterComposer
+    extends Composer<_$AppDatabase, $FamilyAccountsTable> {
+  $$FamilyAccountsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get openingMinor => $composableBuilder(
+    column: $table.openingMinor,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get archived => $composableBuilder(
+    column: $table.archived,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$FamilyAccountsTableOrderingComposer
+    extends Composer<_$AppDatabase, $FamilyAccountsTable> {
+  $$FamilyAccountsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get openingMinor => $composableBuilder(
+    column: $table.openingMinor,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get archived => $composableBuilder(
+    column: $table.archived,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$FamilyAccountsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $FamilyAccountsTable> {
+  $$FamilyAccountsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get name =>
+      $composableBuilder(column: $table.name, builder: (column) => column);
+
+  GeneratedColumn<String> get kind =>
+      $composableBuilder(column: $table.kind, builder: (column) => column);
+
+  GeneratedColumn<int> get openingMinor => $composableBuilder(
+    column: $table.openingMinor,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get archived =>
+      $composableBuilder(column: $table.archived, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+}
+
+class $$FamilyAccountsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $FamilyAccountsTable,
+          FamilyAccountRecord,
+          $$FamilyAccountsTableFilterComposer,
+          $$FamilyAccountsTableOrderingComposer,
+          $$FamilyAccountsTableAnnotationComposer,
+          $$FamilyAccountsTableCreateCompanionBuilder,
+          $$FamilyAccountsTableUpdateCompanionBuilder,
+          (
+            FamilyAccountRecord,
+            BaseReferences<
+              _$AppDatabase,
+              $FamilyAccountsTable,
+              FamilyAccountRecord
+            >,
+          ),
+          FamilyAccountRecord,
+          PrefetchHooks Function()
+        > {
+  $$FamilyAccountsTableTableManager(
+    _$AppDatabase db,
+    $FamilyAccountsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$FamilyAccountsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$FamilyAccountsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$FamilyAccountsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> name = const Value.absent(),
+                Value<String> kind = const Value.absent(),
+                Value<int> openingMinor = const Value.absent(),
+                Value<bool> archived = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => FamilyAccountsCompanion(
+                id: id,
+                name: name,
+                kind: kind,
+                openingMinor: openingMinor,
+                archived: archived,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String name,
+                required String kind,
+                required int openingMinor,
+                Value<bool> archived = const Value.absent(),
+                required DateTime updatedAt,
+                Value<int> rowid = const Value.absent(),
+              }) => FamilyAccountsCompanion.insert(
+                id: id,
+                name: name,
+                kind: kind,
+                openingMinor: openingMinor,
+                archived: archived,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$FamilyAccountsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $FamilyAccountsTable,
+      FamilyAccountRecord,
+      $$FamilyAccountsTableFilterComposer,
+      $$FamilyAccountsTableOrderingComposer,
+      $$FamilyAccountsTableAnnotationComposer,
+      $$FamilyAccountsTableCreateCompanionBuilder,
+      $$FamilyAccountsTableUpdateCompanionBuilder,
+      (
+        FamilyAccountRecord,
+        BaseReferences<
+          _$AppDatabase,
+          $FamilyAccountsTable,
+          FamilyAccountRecord
+        >,
+      ),
+      FamilyAccountRecord,
+      PrefetchHooks Function()
+    >;
+typedef $$FamilyCategoriesTableCreateCompanionBuilder =
+    FamilyCategoriesCompanion Function({
+      required String id,
+      required String name,
+      Value<bool> income,
+      required int colorValue,
+      Value<bool> archived,
+      required DateTime updatedAt,
+      Value<int> rowid,
+    });
+typedef $$FamilyCategoriesTableUpdateCompanionBuilder =
+    FamilyCategoriesCompanion Function({
+      Value<String> id,
+      Value<String> name,
+      Value<bool> income,
+      Value<int> colorValue,
+      Value<bool> archived,
+      Value<DateTime> updatedAt,
+      Value<int> rowid,
+    });
+
+class $$FamilyCategoriesTableFilterComposer
+    extends Composer<_$AppDatabase, $FamilyCategoriesTable> {
+  $$FamilyCategoriesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get income => $composableBuilder(
+    column: $table.income,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get colorValue => $composableBuilder(
+    column: $table.colorValue,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get archived => $composableBuilder(
+    column: $table.archived,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$FamilyCategoriesTableOrderingComposer
+    extends Composer<_$AppDatabase, $FamilyCategoriesTable> {
+  $$FamilyCategoriesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get income => $composableBuilder(
+    column: $table.income,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get colorValue => $composableBuilder(
+    column: $table.colorValue,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get archived => $composableBuilder(
+    column: $table.archived,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$FamilyCategoriesTableAnnotationComposer
+    extends Composer<_$AppDatabase, $FamilyCategoriesTable> {
+  $$FamilyCategoriesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get name =>
+      $composableBuilder(column: $table.name, builder: (column) => column);
+
+  GeneratedColumn<bool> get income =>
+      $composableBuilder(column: $table.income, builder: (column) => column);
+
+  GeneratedColumn<int> get colorValue => $composableBuilder(
+    column: $table.colorValue,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get archived =>
+      $composableBuilder(column: $table.archived, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+}
+
+class $$FamilyCategoriesTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $FamilyCategoriesTable,
+          FamilyCategoryRecord,
+          $$FamilyCategoriesTableFilterComposer,
+          $$FamilyCategoriesTableOrderingComposer,
+          $$FamilyCategoriesTableAnnotationComposer,
+          $$FamilyCategoriesTableCreateCompanionBuilder,
+          $$FamilyCategoriesTableUpdateCompanionBuilder,
+          (
+            FamilyCategoryRecord,
+            BaseReferences<
+              _$AppDatabase,
+              $FamilyCategoriesTable,
+              FamilyCategoryRecord
+            >,
+          ),
+          FamilyCategoryRecord,
+          PrefetchHooks Function()
+        > {
+  $$FamilyCategoriesTableTableManager(
+    _$AppDatabase db,
+    $FamilyCategoriesTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$FamilyCategoriesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$FamilyCategoriesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$FamilyCategoriesTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> name = const Value.absent(),
+                Value<bool> income = const Value.absent(),
+                Value<int> colorValue = const Value.absent(),
+                Value<bool> archived = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => FamilyCategoriesCompanion(
+                id: id,
+                name: name,
+                income: income,
+                colorValue: colorValue,
+                archived: archived,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String name,
+                Value<bool> income = const Value.absent(),
+                required int colorValue,
+                Value<bool> archived = const Value.absent(),
+                required DateTime updatedAt,
+                Value<int> rowid = const Value.absent(),
+              }) => FamilyCategoriesCompanion.insert(
+                id: id,
+                name: name,
+                income: income,
+                colorValue: colorValue,
+                archived: archived,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$FamilyCategoriesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $FamilyCategoriesTable,
+      FamilyCategoryRecord,
+      $$FamilyCategoriesTableFilterComposer,
+      $$FamilyCategoriesTableOrderingComposer,
+      $$FamilyCategoriesTableAnnotationComposer,
+      $$FamilyCategoriesTableCreateCompanionBuilder,
+      $$FamilyCategoriesTableUpdateCompanionBuilder,
+      (
+        FamilyCategoryRecord,
+        BaseReferences<
+          _$AppDatabase,
+          $FamilyCategoriesTable,
+          FamilyCategoryRecord
+        >,
+      ),
+      FamilyCategoryRecord,
+      PrefetchHooks Function()
+    >;
+typedef $$FamilyPlansTableCreateCompanionBuilder =
+    FamilyPlansCompanion Function({
+      required String id,
+      required String kind,
+      required String name,
+      Value<String?> month,
+      Value<String?> categoryId,
+      required int limitMinor,
+      Value<String?> endDate,
+      Value<bool> archived,
+      required DateTime updatedAt,
+      Value<DateTime?> deletedAt,
+      Value<int> rowid,
+    });
+typedef $$FamilyPlansTableUpdateCompanionBuilder =
+    FamilyPlansCompanion Function({
+      Value<String> id,
+      Value<String> kind,
+      Value<String> name,
+      Value<String?> month,
+      Value<String?> categoryId,
+      Value<int> limitMinor,
+      Value<String?> endDate,
+      Value<bool> archived,
+      Value<DateTime> updatedAt,
+      Value<DateTime?> deletedAt,
+      Value<int> rowid,
+    });
+
+class $$FamilyPlansTableFilterComposer
+    extends Composer<_$AppDatabase, $FamilyPlansTable> {
+  $$FamilyPlansTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get month => $composableBuilder(
+    column: $table.month,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get categoryId => $composableBuilder(
+    column: $table.categoryId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get limitMinor => $composableBuilder(
+    column: $table.limitMinor,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get endDate => $composableBuilder(
+    column: $table.endDate,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get archived => $composableBuilder(
+    column: $table.archived,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get deletedAt => $composableBuilder(
+    column: $table.deletedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$FamilyPlansTableOrderingComposer
+    extends Composer<_$AppDatabase, $FamilyPlansTable> {
+  $$FamilyPlansTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get month => $composableBuilder(
+    column: $table.month,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get categoryId => $composableBuilder(
+    column: $table.categoryId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get limitMinor => $composableBuilder(
+    column: $table.limitMinor,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get endDate => $composableBuilder(
+    column: $table.endDate,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get archived => $composableBuilder(
+    column: $table.archived,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get deletedAt => $composableBuilder(
+    column: $table.deletedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$FamilyPlansTableAnnotationComposer
+    extends Composer<_$AppDatabase, $FamilyPlansTable> {
+  $$FamilyPlansTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get kind =>
+      $composableBuilder(column: $table.kind, builder: (column) => column);
+
+  GeneratedColumn<String> get name =>
+      $composableBuilder(column: $table.name, builder: (column) => column);
+
+  GeneratedColumn<String> get month =>
+      $composableBuilder(column: $table.month, builder: (column) => column);
+
+  GeneratedColumn<String> get categoryId => $composableBuilder(
+    column: $table.categoryId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get limitMinor => $composableBuilder(
+    column: $table.limitMinor,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get endDate =>
+      $composableBuilder(column: $table.endDate, builder: (column) => column);
+
+  GeneratedColumn<bool> get archived =>
+      $composableBuilder(column: $table.archived, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get deletedAt =>
+      $composableBuilder(column: $table.deletedAt, builder: (column) => column);
+}
+
+class $$FamilyPlansTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $FamilyPlansTable,
+          FamilyPlanRecord,
+          $$FamilyPlansTableFilterComposer,
+          $$FamilyPlansTableOrderingComposer,
+          $$FamilyPlansTableAnnotationComposer,
+          $$FamilyPlansTableCreateCompanionBuilder,
+          $$FamilyPlansTableUpdateCompanionBuilder,
+          (
+            FamilyPlanRecord,
+            BaseReferences<_$AppDatabase, $FamilyPlansTable, FamilyPlanRecord>,
+          ),
+          FamilyPlanRecord,
+          PrefetchHooks Function()
+        > {
+  $$FamilyPlansTableTableManager(_$AppDatabase db, $FamilyPlansTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$FamilyPlansTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$FamilyPlansTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$FamilyPlansTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> kind = const Value.absent(),
+                Value<String> name = const Value.absent(),
+                Value<String?> month = const Value.absent(),
+                Value<String?> categoryId = const Value.absent(),
+                Value<int> limitMinor = const Value.absent(),
+                Value<String?> endDate = const Value.absent(),
+                Value<bool> archived = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<DateTime?> deletedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => FamilyPlansCompanion(
+                id: id,
+                kind: kind,
+                name: name,
+                month: month,
+                categoryId: categoryId,
+                limitMinor: limitMinor,
+                endDate: endDate,
+                archived: archived,
+                updatedAt: updatedAt,
+                deletedAt: deletedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String kind,
+                required String name,
+                Value<String?> month = const Value.absent(),
+                Value<String?> categoryId = const Value.absent(),
+                required int limitMinor,
+                Value<String?> endDate = const Value.absent(),
+                Value<bool> archived = const Value.absent(),
+                required DateTime updatedAt,
+                Value<DateTime?> deletedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => FamilyPlansCompanion.insert(
+                id: id,
+                kind: kind,
+                name: name,
+                month: month,
+                categoryId: categoryId,
+                limitMinor: limitMinor,
+                endDate: endDate,
+                archived: archived,
+                updatedAt: updatedAt,
+                deletedAt: deletedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$FamilyPlansTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $FamilyPlansTable,
+      FamilyPlanRecord,
+      $$FamilyPlansTableFilterComposer,
+      $$FamilyPlansTableOrderingComposer,
+      $$FamilyPlansTableAnnotationComposer,
+      $$FamilyPlansTableCreateCompanionBuilder,
+      $$FamilyPlansTableUpdateCompanionBuilder,
+      (
+        FamilyPlanRecord,
+        BaseReferences<_$AppDatabase, $FamilyPlansTable, FamilyPlanRecord>,
+      ),
+      FamilyPlanRecord,
+      PrefetchHooks Function()
+    >;
+typedef $$FamilyEntriesTableCreateCompanionBuilder =
+    FamilyEntriesCompanion Function({
+      required String id,
+      required String kind,
+      required int amountMinor,
+      required String accountId,
+      Value<String?> targetAccountId,
+      Value<String?> categoryId,
+      Value<String?> planId,
+      Value<String?> debtId,
+      Value<String?> recurrenceKey,
+      Value<String?> refundOf,
+      required String bookedDate,
+      Value<String> note,
+      required DateTime createdAt,
+      required DateTime updatedAt,
+      Value<DateTime?> deletedAt,
+      Value<int> rowid,
+    });
+typedef $$FamilyEntriesTableUpdateCompanionBuilder =
+    FamilyEntriesCompanion Function({
+      Value<String> id,
+      Value<String> kind,
+      Value<int> amountMinor,
+      Value<String> accountId,
+      Value<String?> targetAccountId,
+      Value<String?> categoryId,
+      Value<String?> planId,
+      Value<String?> debtId,
+      Value<String?> recurrenceKey,
+      Value<String?> refundOf,
+      Value<String> bookedDate,
+      Value<String> note,
+      Value<DateTime> createdAt,
+      Value<DateTime> updatedAt,
+      Value<DateTime?> deletedAt,
+      Value<int> rowid,
+    });
+
+class $$FamilyEntriesTableFilterComposer
+    extends Composer<_$AppDatabase, $FamilyEntriesTable> {
+  $$FamilyEntriesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get amountMinor => $composableBuilder(
+    column: $table.amountMinor,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get accountId => $composableBuilder(
+    column: $table.accountId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get targetAccountId => $composableBuilder(
+    column: $table.targetAccountId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get categoryId => $composableBuilder(
+    column: $table.categoryId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get planId => $composableBuilder(
+    column: $table.planId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get debtId => $composableBuilder(
+    column: $table.debtId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get recurrenceKey => $composableBuilder(
+    column: $table.recurrenceKey,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get refundOf => $composableBuilder(
+    column: $table.refundOf,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get bookedDate => $composableBuilder(
+    column: $table.bookedDate,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get note => $composableBuilder(
+    column: $table.note,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get deletedAt => $composableBuilder(
+    column: $table.deletedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$FamilyEntriesTableOrderingComposer
+    extends Composer<_$AppDatabase, $FamilyEntriesTable> {
+  $$FamilyEntriesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get amountMinor => $composableBuilder(
+    column: $table.amountMinor,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get accountId => $composableBuilder(
+    column: $table.accountId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get targetAccountId => $composableBuilder(
+    column: $table.targetAccountId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get categoryId => $composableBuilder(
+    column: $table.categoryId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get planId => $composableBuilder(
+    column: $table.planId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get debtId => $composableBuilder(
+    column: $table.debtId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get recurrenceKey => $composableBuilder(
+    column: $table.recurrenceKey,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get refundOf => $composableBuilder(
+    column: $table.refundOf,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get bookedDate => $composableBuilder(
+    column: $table.bookedDate,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get note => $composableBuilder(
+    column: $table.note,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get deletedAt => $composableBuilder(
+    column: $table.deletedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$FamilyEntriesTableAnnotationComposer
+    extends Composer<_$AppDatabase, $FamilyEntriesTable> {
+  $$FamilyEntriesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get kind =>
+      $composableBuilder(column: $table.kind, builder: (column) => column);
+
+  GeneratedColumn<int> get amountMinor => $composableBuilder(
+    column: $table.amountMinor,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get accountId =>
+      $composableBuilder(column: $table.accountId, builder: (column) => column);
+
+  GeneratedColumn<String> get targetAccountId => $composableBuilder(
+    column: $table.targetAccountId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get categoryId => $composableBuilder(
+    column: $table.categoryId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get planId =>
+      $composableBuilder(column: $table.planId, builder: (column) => column);
+
+  GeneratedColumn<String> get debtId =>
+      $composableBuilder(column: $table.debtId, builder: (column) => column);
+
+  GeneratedColumn<String> get recurrenceKey => $composableBuilder(
+    column: $table.recurrenceKey,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get refundOf =>
+      $composableBuilder(column: $table.refundOf, builder: (column) => column);
+
+  GeneratedColumn<String> get bookedDate => $composableBuilder(
+    column: $table.bookedDate,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get note =>
+      $composableBuilder(column: $table.note, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get deletedAt =>
+      $composableBuilder(column: $table.deletedAt, builder: (column) => column);
+}
+
+class $$FamilyEntriesTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $FamilyEntriesTable,
+          FamilyEntryRecord,
+          $$FamilyEntriesTableFilterComposer,
+          $$FamilyEntriesTableOrderingComposer,
+          $$FamilyEntriesTableAnnotationComposer,
+          $$FamilyEntriesTableCreateCompanionBuilder,
+          $$FamilyEntriesTableUpdateCompanionBuilder,
+          (
+            FamilyEntryRecord,
+            BaseReferences<
+              _$AppDatabase,
+              $FamilyEntriesTable,
+              FamilyEntryRecord
+            >,
+          ),
+          FamilyEntryRecord,
+          PrefetchHooks Function()
+        > {
+  $$FamilyEntriesTableTableManager(_$AppDatabase db, $FamilyEntriesTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$FamilyEntriesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$FamilyEntriesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$FamilyEntriesTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> kind = const Value.absent(),
+                Value<int> amountMinor = const Value.absent(),
+                Value<String> accountId = const Value.absent(),
+                Value<String?> targetAccountId = const Value.absent(),
+                Value<String?> categoryId = const Value.absent(),
+                Value<String?> planId = const Value.absent(),
+                Value<String?> debtId = const Value.absent(),
+                Value<String?> recurrenceKey = const Value.absent(),
+                Value<String?> refundOf = const Value.absent(),
+                Value<String> bookedDate = const Value.absent(),
+                Value<String> note = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<DateTime?> deletedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => FamilyEntriesCompanion(
+                id: id,
+                kind: kind,
+                amountMinor: amountMinor,
+                accountId: accountId,
+                targetAccountId: targetAccountId,
+                categoryId: categoryId,
+                planId: planId,
+                debtId: debtId,
+                recurrenceKey: recurrenceKey,
+                refundOf: refundOf,
+                bookedDate: bookedDate,
+                note: note,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                deletedAt: deletedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String kind,
+                required int amountMinor,
+                required String accountId,
+                Value<String?> targetAccountId = const Value.absent(),
+                Value<String?> categoryId = const Value.absent(),
+                Value<String?> planId = const Value.absent(),
+                Value<String?> debtId = const Value.absent(),
+                Value<String?> recurrenceKey = const Value.absent(),
+                Value<String?> refundOf = const Value.absent(),
+                required String bookedDate,
+                Value<String> note = const Value.absent(),
+                required DateTime createdAt,
+                required DateTime updatedAt,
+                Value<DateTime?> deletedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => FamilyEntriesCompanion.insert(
+                id: id,
+                kind: kind,
+                amountMinor: amountMinor,
+                accountId: accountId,
+                targetAccountId: targetAccountId,
+                categoryId: categoryId,
+                planId: planId,
+                debtId: debtId,
+                recurrenceKey: recurrenceKey,
+                refundOf: refundOf,
+                bookedDate: bookedDate,
+                note: note,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                deletedAt: deletedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$FamilyEntriesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $FamilyEntriesTable,
+      FamilyEntryRecord,
+      $$FamilyEntriesTableFilterComposer,
+      $$FamilyEntriesTableOrderingComposer,
+      $$FamilyEntriesTableAnnotationComposer,
+      $$FamilyEntriesTableCreateCompanionBuilder,
+      $$FamilyEntriesTableUpdateCompanionBuilder,
+      (
+        FamilyEntryRecord,
+        BaseReferences<_$AppDatabase, $FamilyEntriesTable, FamilyEntryRecord>,
+      ),
+      FamilyEntryRecord,
+      PrefetchHooks Function()
+    >;
+typedef $$FamilyDebtsTableCreateCompanionBuilder =
+    FamilyDebtsCompanion Function({
+      required String id,
+      required String name,
+      required String party,
+      required bool borrowed,
+      required int openingMinor,
+      Value<String?> dueDate,
+      Value<String> note,
+      required DateTime updatedAt,
+      Value<DateTime?> deletedAt,
+      Value<int> rowid,
+    });
+typedef $$FamilyDebtsTableUpdateCompanionBuilder =
+    FamilyDebtsCompanion Function({
+      Value<String> id,
+      Value<String> name,
+      Value<String> party,
+      Value<bool> borrowed,
+      Value<int> openingMinor,
+      Value<String?> dueDate,
+      Value<String> note,
+      Value<DateTime> updatedAt,
+      Value<DateTime?> deletedAt,
+      Value<int> rowid,
+    });
+
+class $$FamilyDebtsTableFilterComposer
+    extends Composer<_$AppDatabase, $FamilyDebtsTable> {
+  $$FamilyDebtsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get party => $composableBuilder(
+    column: $table.party,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get borrowed => $composableBuilder(
+    column: $table.borrowed,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get openingMinor => $composableBuilder(
+    column: $table.openingMinor,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get dueDate => $composableBuilder(
+    column: $table.dueDate,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get note => $composableBuilder(
+    column: $table.note,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get deletedAt => $composableBuilder(
+    column: $table.deletedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$FamilyDebtsTableOrderingComposer
+    extends Composer<_$AppDatabase, $FamilyDebtsTable> {
+  $$FamilyDebtsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get party => $composableBuilder(
+    column: $table.party,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get borrowed => $composableBuilder(
+    column: $table.borrowed,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get openingMinor => $composableBuilder(
+    column: $table.openingMinor,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get dueDate => $composableBuilder(
+    column: $table.dueDate,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get note => $composableBuilder(
+    column: $table.note,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get deletedAt => $composableBuilder(
+    column: $table.deletedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$FamilyDebtsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $FamilyDebtsTable> {
+  $$FamilyDebtsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get name =>
+      $composableBuilder(column: $table.name, builder: (column) => column);
+
+  GeneratedColumn<String> get party =>
+      $composableBuilder(column: $table.party, builder: (column) => column);
+
+  GeneratedColumn<bool> get borrowed =>
+      $composableBuilder(column: $table.borrowed, builder: (column) => column);
+
+  GeneratedColumn<int> get openingMinor => $composableBuilder(
+    column: $table.openingMinor,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get dueDate =>
+      $composableBuilder(column: $table.dueDate, builder: (column) => column);
+
+  GeneratedColumn<String> get note =>
+      $composableBuilder(column: $table.note, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get deletedAt =>
+      $composableBuilder(column: $table.deletedAt, builder: (column) => column);
+}
+
+class $$FamilyDebtsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $FamilyDebtsTable,
+          FamilyDebtRecord,
+          $$FamilyDebtsTableFilterComposer,
+          $$FamilyDebtsTableOrderingComposer,
+          $$FamilyDebtsTableAnnotationComposer,
+          $$FamilyDebtsTableCreateCompanionBuilder,
+          $$FamilyDebtsTableUpdateCompanionBuilder,
+          (
+            FamilyDebtRecord,
+            BaseReferences<_$AppDatabase, $FamilyDebtsTable, FamilyDebtRecord>,
+          ),
+          FamilyDebtRecord,
+          PrefetchHooks Function()
+        > {
+  $$FamilyDebtsTableTableManager(_$AppDatabase db, $FamilyDebtsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$FamilyDebtsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$FamilyDebtsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$FamilyDebtsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> name = const Value.absent(),
+                Value<String> party = const Value.absent(),
+                Value<bool> borrowed = const Value.absent(),
+                Value<int> openingMinor = const Value.absent(),
+                Value<String?> dueDate = const Value.absent(),
+                Value<String> note = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<DateTime?> deletedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => FamilyDebtsCompanion(
+                id: id,
+                name: name,
+                party: party,
+                borrowed: borrowed,
+                openingMinor: openingMinor,
+                dueDate: dueDate,
+                note: note,
+                updatedAt: updatedAt,
+                deletedAt: deletedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String name,
+                required String party,
+                required bool borrowed,
+                required int openingMinor,
+                Value<String?> dueDate = const Value.absent(),
+                Value<String> note = const Value.absent(),
+                required DateTime updatedAt,
+                Value<DateTime?> deletedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => FamilyDebtsCompanion.insert(
+                id: id,
+                name: name,
+                party: party,
+                borrowed: borrowed,
+                openingMinor: openingMinor,
+                dueDate: dueDate,
+                note: note,
+                updatedAt: updatedAt,
+                deletedAt: deletedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$FamilyDebtsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $FamilyDebtsTable,
+      FamilyDebtRecord,
+      $$FamilyDebtsTableFilterComposer,
+      $$FamilyDebtsTableOrderingComposer,
+      $$FamilyDebtsTableAnnotationComposer,
+      $$FamilyDebtsTableCreateCompanionBuilder,
+      $$FamilyDebtsTableUpdateCompanionBuilder,
+      (
+        FamilyDebtRecord,
+        BaseReferences<_$AppDatabase, $FamilyDebtsTable, FamilyDebtRecord>,
+      ),
+      FamilyDebtRecord,
+      PrefetchHooks Function()
+    >;
+typedef $$FamilySchedulesTableCreateCompanionBuilder =
+    FamilySchedulesCompanion Function({
+      required String id,
+      required String name,
+      required int amountMinor,
+      required String categoryId,
+      required String accountId,
+      required int dayOfMonth,
+      required String startMonth,
+      Value<bool> enabled,
+      required DateTime updatedAt,
+      Value<int> rowid,
+    });
+typedef $$FamilySchedulesTableUpdateCompanionBuilder =
+    FamilySchedulesCompanion Function({
+      Value<String> id,
+      Value<String> name,
+      Value<int> amountMinor,
+      Value<String> categoryId,
+      Value<String> accountId,
+      Value<int> dayOfMonth,
+      Value<String> startMonth,
+      Value<bool> enabled,
+      Value<DateTime> updatedAt,
+      Value<int> rowid,
+    });
+
+class $$FamilySchedulesTableFilterComposer
+    extends Composer<_$AppDatabase, $FamilySchedulesTable> {
+  $$FamilySchedulesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get amountMinor => $composableBuilder(
+    column: $table.amountMinor,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get categoryId => $composableBuilder(
+    column: $table.categoryId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get accountId => $composableBuilder(
+    column: $table.accountId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get dayOfMonth => $composableBuilder(
+    column: $table.dayOfMonth,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get startMonth => $composableBuilder(
+    column: $table.startMonth,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get enabled => $composableBuilder(
+    column: $table.enabled,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$FamilySchedulesTableOrderingComposer
+    extends Composer<_$AppDatabase, $FamilySchedulesTable> {
+  $$FamilySchedulesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get amountMinor => $composableBuilder(
+    column: $table.amountMinor,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get categoryId => $composableBuilder(
+    column: $table.categoryId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get accountId => $composableBuilder(
+    column: $table.accountId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get dayOfMonth => $composableBuilder(
+    column: $table.dayOfMonth,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get startMonth => $composableBuilder(
+    column: $table.startMonth,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get enabled => $composableBuilder(
+    column: $table.enabled,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$FamilySchedulesTableAnnotationComposer
+    extends Composer<_$AppDatabase, $FamilySchedulesTable> {
+  $$FamilySchedulesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get name =>
+      $composableBuilder(column: $table.name, builder: (column) => column);
+
+  GeneratedColumn<int> get amountMinor => $composableBuilder(
+    column: $table.amountMinor,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get categoryId => $composableBuilder(
+    column: $table.categoryId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get accountId =>
+      $composableBuilder(column: $table.accountId, builder: (column) => column);
+
+  GeneratedColumn<int> get dayOfMonth => $composableBuilder(
+    column: $table.dayOfMonth,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get startMonth => $composableBuilder(
+    column: $table.startMonth,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get enabled =>
+      $composableBuilder(column: $table.enabled, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+}
+
+class $$FamilySchedulesTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $FamilySchedulesTable,
+          FamilyScheduleRecord,
+          $$FamilySchedulesTableFilterComposer,
+          $$FamilySchedulesTableOrderingComposer,
+          $$FamilySchedulesTableAnnotationComposer,
+          $$FamilySchedulesTableCreateCompanionBuilder,
+          $$FamilySchedulesTableUpdateCompanionBuilder,
+          (
+            FamilyScheduleRecord,
+            BaseReferences<
+              _$AppDatabase,
+              $FamilySchedulesTable,
+              FamilyScheduleRecord
+            >,
+          ),
+          FamilyScheduleRecord,
+          PrefetchHooks Function()
+        > {
+  $$FamilySchedulesTableTableManager(
+    _$AppDatabase db,
+    $FamilySchedulesTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$FamilySchedulesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$FamilySchedulesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$FamilySchedulesTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> name = const Value.absent(),
+                Value<int> amountMinor = const Value.absent(),
+                Value<String> categoryId = const Value.absent(),
+                Value<String> accountId = const Value.absent(),
+                Value<int> dayOfMonth = const Value.absent(),
+                Value<String> startMonth = const Value.absent(),
+                Value<bool> enabled = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => FamilySchedulesCompanion(
+                id: id,
+                name: name,
+                amountMinor: amountMinor,
+                categoryId: categoryId,
+                accountId: accountId,
+                dayOfMonth: dayOfMonth,
+                startMonth: startMonth,
+                enabled: enabled,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String name,
+                required int amountMinor,
+                required String categoryId,
+                required String accountId,
+                required int dayOfMonth,
+                required String startMonth,
+                Value<bool> enabled = const Value.absent(),
+                required DateTime updatedAt,
+                Value<int> rowid = const Value.absent(),
+              }) => FamilySchedulesCompanion.insert(
+                id: id,
+                name: name,
+                amountMinor: amountMinor,
+                categoryId: categoryId,
+                accountId: accountId,
+                dayOfMonth: dayOfMonth,
+                startMonth: startMonth,
+                enabled: enabled,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$FamilySchedulesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $FamilySchedulesTable,
+      FamilyScheduleRecord,
+      $$FamilySchedulesTableFilterComposer,
+      $$FamilySchedulesTableOrderingComposer,
+      $$FamilySchedulesTableAnnotationComposer,
+      $$FamilySchedulesTableCreateCompanionBuilder,
+      $$FamilySchedulesTableUpdateCompanionBuilder,
+      (
+        FamilyScheduleRecord,
+        BaseReferences<
+          _$AppDatabase,
+          $FamilySchedulesTable,
+          FamilyScheduleRecord
+        >,
+      ),
+      FamilyScheduleRecord,
+      PrefetchHooks Function()
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -51984,4 +57179,16 @@ class $AppDatabaseManager {
       $$NoteTagLinksTableTableManager(_db, _db.noteTagLinks);
   $$DailyReviewsTableTableManager get dailyReviews =>
       $$DailyReviewsTableTableManager(_db, _db.dailyReviews);
+  $$FamilyAccountsTableTableManager get familyAccounts =>
+      $$FamilyAccountsTableTableManager(_db, _db.familyAccounts);
+  $$FamilyCategoriesTableTableManager get familyCategories =>
+      $$FamilyCategoriesTableTableManager(_db, _db.familyCategories);
+  $$FamilyPlansTableTableManager get familyPlans =>
+      $$FamilyPlansTableTableManager(_db, _db.familyPlans);
+  $$FamilyEntriesTableTableManager get familyEntries =>
+      $$FamilyEntriesTableTableManager(_db, _db.familyEntries);
+  $$FamilyDebtsTableTableManager get familyDebts =>
+      $$FamilyDebtsTableTableManager(_db, _db.familyDebts);
+  $$FamilySchedulesTableTableManager get familySchedules =>
+      $$FamilySchedulesTableTableManager(_db, _db.familySchedules);
 }

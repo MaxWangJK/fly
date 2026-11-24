@@ -1,6 +1,20 @@
 # Fly：新电脑 / 新对话接续入口
 
-## 最新成品：Windows / Android build67
+## 2026-11-24 架构升级审查与首个Service原型
+
+先读根[AGENTS](AGENTS.md)、[产品路线](docs/PRODUCT_ROADMAP.md)、[架构](docs/ARCHITECTURE.md)和[任务清单](docs/DEVELOPMENT_TASKS.md)。本次明确Local-first/BYOK/BYOS，官方不接收业务资料/AI结果/Key，覆盖旧官方云业务同步规划；旧代码保留，生产服务尚未部署或清理。
+
+已建立八份设计文档、真实schema21/依赖初筛证据和独立纯DartService认证health原型；原型不打开业务库、不接AI/Chrome、不加入App启动，不是正式常驻后台。设计检查点a0d7c61，S0实现独立本地保存；未推送。28项新测试及43项联合回归、静态检查、Windows原型AOT实跑通过。全客户端基线598通过/3跳过/20失败，不能称全量通过，待G0逐项修复；后台86通过。详见[证据与失败清单](docs/architecture/audit_20261124/README.md)。
+
+Windows App仍build68、Android仍build67，均未重打，不包含新原型。既有家庭财务/源码和官网/书稿修改仍在未提交工作区；本轮可回滚提交只覆盖架构文档与S0模块，不能据此认为远端/干净clone已包含整个当前工作区。迁移仍需完整带走目录、.git、私有身份和真实资料。
+
+## 最新Windows成品：家庭财务 build68（源码尚未提交）
+
+[Windows安装器、便携包与校验](docs/release/fly_2_0_32_build68_windows.md)。2026-11-21仅打包Windows，未新增Git提交、安卓构建或部署。
+
+2026-11-21：桌面新增默认隐藏的“家庭财务”，在设置→导航开启，覆盖月度分类/总预算、跨月专项、实际账单、固定待付、账户资产与借还款；“我的聚焦”默认隐藏并可独立恢复。用户明确仅保存在当前电脑、纳入电脑备份，不参与同步，Android/iOS不展示。主区域整块使用，分总览/月度计划/账单/资产负债四页签。93项相关回归和全项目静态检查通过，另有迁移/备份验证。当前源码SQLite **21**；现有build67仍SQLite20且不含本功能。随后按用户要求已打包Windows **2.0.32+68**，Android仍build67；源码未提交，**迁移须完整带走未提交工作区**，不能仅克隆已提交分支。[实现、截图与迁移边界](docs/release/family_finance_20261121.md)。
+
+## 上一轮两端成品：Windows / Android build67
 
 2026-11-20：Windows/Android **2.0.31+67**，源码`dd1aa05d5aaa6c893e8c5db9a885440e629d15a4`。包含客户创建保留级别、财务备注/多附件、任务说明框减半、空列表清空旧详情和客户/订单标签界面简化，历史数据保留。36项回归、全项目静态检查、两端构建、原签名和包核验通过。两端均需升级后再编辑财务多附件记录。[交付与下载](docs/release/fly_2_0_31_build67.md)。无新增真机/Apple验收或部署。
 

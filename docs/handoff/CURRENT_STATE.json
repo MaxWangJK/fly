@@ -1,13 +1,13 @@
 {
-  "capturedAtUtc": "2026-11-20T08:40:02.587956+00:00",
+  "capturedAtUtc": "2026-11-24T14:03:59.360280+00:00",
   "documentationOnly": false,
   "branch": "codex/fly-2-sync",
   "releaseCommitSource": "dd1aa05d5aaa6c893e8c5db9a885440e629d15a4",
-  "developmentBaseCommit": "f7ec92c1ae309e21c3873ea01f50df576657daf2",
+  "developmentBaseCommit": "0aca5048cf91e71b460bd238ded0e86a566ee78b",
   "master": "94efdc2d9ac34feb2f3d1b635302278b4671a414",
   "gitDirectoryIsLocalFolder": true,
-  "appVersion": "2.0.31+67",
-  "databaseSchemaVersion": 20,
+  "appVersion": "2.0.32+68",
+  "databaseSchemaVersion": 21,
   "originalSdk": {
     "frameworkVersion": "3.47.7",
     "channel": "stable",
@@ -22,12 +22,12 @@
     "devToolsVersion": "2.60.0",
     "flutterVersion": "3.47.7"
   },
-  "buildStatus": "Windows10+ installer/ZIP and both original-signature Android APKs verified",
-  "releaseReport": "../release/fly_2_0_31_build67.md",
-  "currentFeaturesIncludeUncommittedFiles": false,
-  "latestPublishedTestBundle": "Windows/Android 2.0.31+67 (2026-11-20)",
-  "verifiedClientTests": 36,
-  "clientTestsEvidence": "36 scoped cases passed in 6 files; full analyzer passed; no full suite, backend or physical rerun",
+  "buildStatus": "Windows68 installer/portable ZIP built and verified; Android67 retained",
+  "releaseReport": "../release/fly_2_0_32_build68_windows.md",
+  "currentFeaturesIncludeUncommittedFiles": true,
+  "latestPublishedTestBundle": "Windows2.0.32+68 (2026-11-21), Android2.0.31+67 (2026-11-20)",
+  "verifiedClientTests": 93,
+  "clientTestsEvidence": "93 scoped cases passed in 12 files, including 15 new household finance cases; separate migration/focus/backup integration run passed 26 with overlapping widget cases. Full client suite not rerun.",
   "verifiedServerTests": 86,
   "websiteCoreAndHttpTests": "Not rerun this release; original website work excluded",
   "analyze": "No issues found!",
@@ -35,7 +35,7 @@
   "latestSourceNotRepackaged": false,
   "noDeploymentPerformed": true,
   "remotePushPerformed": true,
-  "historicalUserMessagesArchived": 188,
+  "historicalUserMessagesArchived": 191,
   "textAttachmentsCopied": 20,
   "inlinePromptCopies": 2,
   "historicalTextNormalization": "Brand-neutral portable copies; SHA-256 entries refer to current bytes, with original digest retained separately.",
@@ -46,14 +46,14 @@
   "localReleaseCommitCompleted": true,
   "artifacts": [
     {
-      "name": "Fly-Setup-2.0.31-build67-testing.exe",
-      "bytes": 19090655,
-      "sha256": "004BB4AC9ABBB37781D2A614A3923713DFECC311DA6D5BF4A8E669FFD1EE8DC2"
+      "name": "Fly-Setup-2.0.32-build68-testing.exe",
+      "bytes": 19153598,
+      "sha256": "8F97F108C953D89651D0BA3F963C097E77CE86A7FFB4737CBBAA3E45DA3DD78C"
     },
     {
-      "name": "Fly-2.0.31-build67-windows-test-20261120.zip",
-      "bytes": 24054696,
-      "sha256": "F684211891B0CCFED5C20E14473F7B0A62F6A77B9A9A8E38B7A4B12106174520"
+      "name": "Fly-2.0.32-build68-windows-test-20261121.zip",
+      "bytes": 24140378,
+      "sha256": "D98E0E204FA1EC64CD7885A9E98A1360C88B280A592065B7393B2277363F22A0"
     },
     {
       "name": "Fly-2.0.31-build67-android-release-signed-20261120.apk",
@@ -111,7 +111,7 @@
   "bookChapters": 16,
   "bookReaderDesktopOnly": true,
   "bookReadingStateCloudSync": false,
-  "additionalCurrentUserRequests": 61,
+  "additionalCurrentUserRequests": 64,
   "formalAndroidSigning": {
     "date": "2026-10-16",
     "appVersion": "2.0.31+67",
@@ -148,8 +148,8 @@
     "signatureMatchesBuild66": true,
     "signatureMatchesBuild67": true
   },
-  "clientTestsLastRunDate": "2026-11-20",
-  "analyzeLastRunDate": "2026-11-20",
+  "clientTestsLastRunDate": "2026-11-21",
+  "analyzeLastRunDate": "2026-11-21",
   "latestPreferredAndroidPackage": "Fly-2.0.31-build67-android-release-signed-20261120.apk",
   "publicApkMetadataPath": "apk/20261120-build67/",
   "releaseArtifactFilesTracked": false,
@@ -161,7 +161,7 @@
     "filingPublicKeyAndSHA1Available": false,
     "appleBuildAndDeviceAcceptance": "not performed"
   },
-  "latestSourceNotRepackagedExplanation": "Both 2026-11-20 client source changes included in build67; Apple not built",
+  "latestSourceNotRepackagedExplanation": "Current household finance working tree packaged for Windows68 only; Android67 retained; source uncommitted.",
   "localReleaseCommitHash": "dd1aa05d5aaa6c893e8c5db9a885440e629d15a4",
   "workingTreeStatusAtCapture": "Only original unrelated website/book edits excluded from release",
   "portableInternalIssuer": {
@@ -200,7 +200,7 @@
   },
   "latestAndroidTestingUpgradePackage": "Fly-2.0.31-build67-android-test-20261120.apk",
   "temporaryBackendStopped": true,
-  "latestWindowsPackageVersion": "2.0.31+67",
+  "latestWindowsPackageVersion": "2.0.32+68",
   "windowsRebuiltThisTurn": true,
   "mobileUiLatestVerification": {
     "date": "2026-10-17",
@@ -320,10 +320,10 @@
   "githubDevelopmentBranch": "codex/fly-2-sync",
   "githubMasterBaseline": "94efdc2d9ac34feb2f3d1b635302278b4671a414",
   "githubLatestDocumentationRef": "main / codex/fly-2-sync HEAD; verify git ls-remote",
-  "latestPackagedReleaseReport": "../release/fly_2_0_31_build67.md",
+  "latestPackagedReleaseReport": "../release/fly_2_0_32_build68_windows.md",
   "serverTestsEvidence": "86 passed for build57; backend unchanged and not rerun for build60",
   "latestSyncChangesPushed": true,
-  "currentSourceRequiresWorkingTree": false,
+  "currentSourceRequiresWorkingTree": true,
   "syncUpdateReport": "../release/sync_multi_device_20261101.md",
   "cloudDeploymentGuide": "../../server/deploy/cloud_sync_20261101.md",
   "cloudSyncDefaultMode": "local",
@@ -331,9 +331,9 @@
   "temporaryCloudIdentity": "Operator-issued one-use device codes remain a test entry; verified-email registration/login implemented, with in-place binding of temporary user ID and data",
   "serverMigrationRevision": "0005",
   "lanTlsImplemented": false,
-  "sourceRegressionStatus": "36 scoped tests and full-project analyzer passed; both platform builds and original identities verified",
+  "sourceRegressionStatus": "93 scoped tests and full-project analyzer passed; additional isolated schema upgrade and backup restoration verified; current working tree not rebuilt or packaged.",
   "localSendIntegrated": false,
-  "androidRebuiltThisTurn": true,
+  "androidRebuiltThisTurn": false,
   "remotePushPerformedThisTurn": false,
   "historicalRemotePushPerformed": true,
   "historicalLocalReleaseCommitHash": "311c7b3799d4d3a8fc3a0dcef867781f275a135b",
@@ -345,7 +345,7 @@
   ],
   "cloudSettingsScreenshotsInspected": true,
   "serverTestsLastRunDate": "2026-11-01",
-  "currentSourceCommitted": true,
+  "currentSourceCommitted": false,
   "currentSourcePackaged": true,
   "currentSourceDeployed": false,
   "currentClientRegression": {
@@ -464,7 +464,7 @@
     "scope": "Earlier multi-device sync checks; before dual review programs and email auth"
   },
   "historicalFunctionalCheckpointCommitHash": "96261dbb90a9725bfab91058a1c2fe50ea5862ef",
-  "sourceBuildCommitHash": "dd1aa05d5aaa6c893e8c5db9a885440e629d15a4",
+  "sourceBuildCommitHash": "0aca5048cf91e71b460bd238ded0e86a566ee78b",
   "cloudSyncRuntimeReport": "../architecture/cloud_sync_runtime_20261101.md",
   "cloudForegroundFallbackMinutes": 5,
   "cloudWriteCoalescingMilliseconds": 250,
@@ -656,7 +656,7 @@
     "Counts and snapshots follow quantity edits and removal",
     "Manual intent retained in compatible layoutV3 metadata"
   ],
-  "publicWindowsMetadataPath": "windows/20261120-build67/",
+  "publicWindowsMetadataPath": "windows/20261121-build68/",
   "build49Features": [
     "First cargo may enter an empty section; later cargo must target a remaining area",
     "A/B area names shared by cross section and cards; area selection and drag/drop use actual coordinates",
@@ -695,13 +695,13 @@
     "Uncropped aspect ratio for images; selection and file actions retained"
   ],
   "latestHandoffUpdate": {
-    "date": "2026-11-13",
+    "date": "2026-11-21",
     "documentationOnly": false,
-    "requirement": "CRM-15 immediate status selection without losing double click edit",
-    "status": "implemented-packaged-pushed",
-    "document": "../release/fly_2_0_28_build64.md",
+    "requirement": "FAMILY-01 through FAMILY-07 and default-hidden My Focus",
+    "status": "implemented-tested-windows-packaged-uncommitted",
+    "document": "../release/fly_2_0_32_build68_windows.md",
     "appCodeChanged": true,
-    "packagesRebuilt": "Windows and Android"
+    "packagesRebuilt": "Windows only"
   },
   "iosMediaImportCompatibility": {
     "requirement": "FILE-24/25",
@@ -757,19 +757,20 @@
     "Windows/Android release lookup and user-initiated browser download",
     "File name hover no longer consumes the mobile long-press menu"
   ],
-  "latestAndroidContainsCurrentClientFeatures": true,
+  "latestAndroidContainsCurrentClientFeatures": false,
   "dockerBuildVerified": false,
   "productionPostgresqlExecutionVerified": false,
   "nginxSyntaxCommandExecuted": false,
-  "sourceChangeReport": "../release/workspace_simplification_20261120.md",
+  "sourceChangeReport": "../release/family_finance_20261121.md",
   "fullClientSuiteLastRunFor": "Windows build57 source 2cb533947d9318065c7a79fb897e229177c32586; see releaseReport for 539 passed / 3 skipped",
   "latestSourceChanges": [
-    "Preserve customer category after creation",
-    "Financial optional notes and multiple attachments",
-    "Compact task notes",
-    "Clear empty customer/order details and remove tag UI"
+    "Independent desktop visibility switches for household finance and My Focus, both default hidden",
+    "Local-only household budget, actual ledger, recurring bill confirmation and accounts/debts",
+    "Schema21 additive six-table migration with no sync triggers or outbox",
+    "Whole workspace with four tabs, responsive overview and lazy monthly ledger",
+    "Included in existing desktop SQLite backup snapshots; excluded on Android/iOS"
   ],
-  "lastVerifiedLocalDate": "2026-11-20",
+  "lastVerifiedLocalDate": "2026-11-24",
   "latestScopedClientTests": 36,
   "navigationUpdateVerification": {
     "date": "2026-11-12",
@@ -978,26 +979,153 @@
     "report": "../release/idle_lan_scheduling_20261117.md"
   },
   "workingTreeUpdate": {
-    "date": "2026-11-20",
-    "report": "../release/workspace_simplification_20261120.md",
+    "date": "2026-11-21",
+    "report": "../release/family_finance_20261121.md",
     "changes": [
-      "Preserve customer category route after creation",
-      "Financial type label becomes optional free-text notes",
-      "Recall, select multiple, detach and replace financial attachments",
-      "Compact task notes editor",
-      "Clear stale customer/order details for empty results",
-      "Remove customer/order tag selectors and detail tag editors, preserving stored tags",
-      "Keep category name controllers alive through dialog dismissal"
+      "Desktop-only local household finance",
+      "Default-hidden independent finance and focus toggles",
+      "SQLite schema20 to21 additive migration"
     ],
-    "distinctRelatedTestsPassed": 36,
+    "distinctRelatedTestsPassedInFinalRun": 93,
+    "additionalIntegrationRunPassed": 26,
+    "integrationCountsOverlap": true,
     "packaged": true,
-    "committed": true,
+    "committed": false,
+    "pushed": false,
     "physicalDeviceTested": false,
-    "previousReport": "../release/customer_financial_edit_20261120.md",
     "analyze": "No issues found!",
-    "testEvidence": "workspace-simplification-tests.log: 36 tests passed, including prior financial attachments and the five new simplification scenarios",
-    "sourceCommit": "dd1aa05d5aaa6c893e8c5db9a885440e629d15a4",
-    "version": "2.0.31+67"
+    "testEvidence": ".buildlog/family-finance-regression.log; .buildlog/family-finance-integration-tests.log; .buildlog/family-finance-analyze.log",
+    "baseDocumentationCommit": "0aca5048cf91e71b460bd238ded0e86a566ee78b",
+    "versionFieldUnchanged": false,
+    "packagedFor": "Windows only",
+    "version": "2.0.32+68"
   },
-  "remoteSourceCommitVerified": "dd1aa05d5aaa6c893e8c5db9a885440e629d15a4"
+  "remoteSourceCommitVerified": "dd1aa05d5aaa6c893e8c5db9a885440e629d15a4",
+  "latestPackagedDatabaseSchemaVersion": 21,
+  "householdFinance": {
+    "name": "家庭财务",
+    "route": "/tasks/finance",
+    "visibleByDefault": false,
+    "myFocusVisibleByDefault": false,
+    "desktopOnly": true,
+    "mobileHiddenIncludingTablets": true,
+    "saveScope": "current computer only, included in desktop database backup",
+    "syncEnabled": false,
+    "syncTablesRegistered": false,
+    "currency": "CNY",
+    "moneyStorage": "integer minor units",
+    "tables": [
+      "family_accounts",
+      "family_categories",
+      "family_plans",
+      "family_entries",
+      "family_debts",
+      "family_schedules"
+    ],
+    "schemaVersion": 21,
+    "sourceCommitted": false,
+    "packaged": true,
+    "report": "../release/family_finance_20261121.md",
+    "packagedFor": "Windows2.0.32+68"
+  },
+  "latestPackagedAndroidDatabaseSchemaVersion": 20,
+  "currentSourcePackagedScope": "Windows only",
+  "sourceBuildIdentifier": "0aca5048cf91e71b460bd238ded0e86a566ee78b-worktree-c0e775be08604161",
+  "buildSourceIsCleanCommit": false,
+  "build68WindowsVerification": {
+    "version": "2.0.32+68",
+    "releaseDate": "2026-11-21",
+    "builtAtUtc": "2026-11-21T06:45:29.675993+00:00",
+    "baseCommit": "0aca5048cf91e71b460bd238ded0e86a566ee78b",
+    "sourceIdentifier": "0aca5048cf91e71b460bd238ded0e86a566ee78b-worktree-c0e775be08604161",
+    "sourceInventorySHA256": "c0e775be0860416170b2e9e97d5905a07569aa238f016c1746c649d5cb5e5014",
+    "sourceIncludesUncommittedChanges": true,
+    "sourceInventoryVerifiedAfterBuild": true,
+    "gitCommittedThisTurn": false,
+    "gitPushedThisTurn": false,
+    "databaseSchemaVersion": 21,
+    "backendMigration": "0005",
+    "windowsMinimumVersion": "Windows10",
+    "architecture": "x64",
+    "windowsExecutableVersion": "2.0.32+68",
+    "windowsDistributionCodeSigned": false,
+    "originalBookReaderConfigurationVerified": true,
+    "ENABLE_LOCAL_LICENSE": false,
+    "portableContentMatchesBuild": true,
+    "sqliteAndVideoDependenciesVerified": true,
+    "privateCredentialAndFilesExcluded": true,
+    "householdFinance": {
+      "desktopOnly": true,
+      "defaultVisible": false,
+      "currency": "CNY",
+      "syncEnabled": false,
+      "includedInDesktopDatabaseBackup": true
+    },
+    "clientRegression": {
+      "passedCases": 93,
+      "scope": "12 related files, including 15 new household finance cases",
+      "fullSuiteRerun": false,
+      "additionalIsolatedMigrationAndBackupTestsPassed": true
+    },
+    "fullProjectAnalyzer": "No issues found!",
+    "androidRebuilt": false,
+    "latestAndroidVersion": "2.0.31+67",
+    "physicalDeviceAcceptancePerformed": false,
+    "appleBuildPerformed": false,
+    "productionDeploymentPerformed": false,
+    "artifacts": [
+      {
+        "name": "Fly-Setup-2.0.32-build68-testing.exe",
+        "bytes": 19153598,
+        "sha256": "8F97F108C953D89651D0BA3F963C097E77CE86A7FFB4737CBBAA3E45DA3DD78C"
+      },
+      {
+        "name": "Fly-2.0.32-build68-windows-test-20261121.zip",
+        "bytes": 24140378,
+        "sha256": "D98E0E204FA1EC64CD7885A9E98A1360C88B280A592065B7393B2277363F22A0"
+      }
+    ]
+  },
+  "architectureUpgrade": {
+    "date": "2026-11-24",
+    "plan": "../PRODUCT_ROADMAP.md",
+    "tasks": "../DEVELOPMENT_TASKS.md",
+    "constraints": [
+      "Local-first",
+      "BYOK",
+      "BYOS",
+      "no official business data or API key collection",
+      "controlled business mutation APIs"
+    ],
+    "designCheckpoint": "a0d7c61975ac69902194a819a65a6cd69aca33cd",
+    "designDocuments": 8,
+    "rootAgentInstructions": "../../AGENTS.md",
+    "servicePrototype": {
+      "package": "../../packages/fly_service",
+      "version": "0.1.0",
+      "healthOnly": true,
+      "loopbackOnly": true,
+      "businessDatabaseAccess": false,
+      "automaticStartupInstalled": false,
+      "newTestsPassed": 28,
+      "combinedRegressionPassed": 43,
+      "WindowsAotRunVerified": true,
+      "macOSVerified": false
+    },
+    "baselineClient": {
+      "passed": 598,
+      "skipped": 3,
+      "failed": 20,
+      "occurredBeforePrototype": true,
+      "failuresDocumented": "../architecture/audit_20261124/README.md"
+    },
+    "legacyServerTestsPassed": 86,
+    "analyze": "No issues found!",
+    "appPackagesRebuilt": false,
+    "deployed": false,
+    "pushed": false,
+    "sourceScope": "architecture documents and prototype committed locally; prior family finance and unrelated work remain uncommitted",
+    "officialBusinessCloudActuallyDisabledOnProduction": false,
+    "serviceCheckpoint": "2caebb404a4f19a8d93acc8572c46461e602e7a3"
+  }
 }

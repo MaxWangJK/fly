@@ -50,7 +50,9 @@ void main() {
         .createCustomer(name: 'Dashboard sample');
     final navigation = NavigationSettingsController(database);
     await navigation.ready;
-    await navigation.update(const NavigationSettings(dashboardVisible: true));
+    await navigation.update(
+      const NavigationSettings(dashboardVisible: true, focusVisible: true),
+    );
     navigation.dispose();
     await _pumpFly(tester, database);
 

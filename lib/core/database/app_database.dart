@@ -68,6 +68,12 @@ const _databaseName = String.fromEnvironment(
     NoteBlocks,
     NoteTagLinks,
     DailyReviews,
+    FamilyAccounts,
+    FamilyCategories,
+    FamilyPlans,
+    FamilyEntries,
+    FamilyDebts,
+    FamilySchedules,
   ],
 )
 class AppDatabase extends _$AppDatabase {
@@ -87,7 +93,7 @@ class AppDatabase extends _$AppDatabase {
   }
 
   @override
-  int get schemaVersion => 20;
+  int get schemaVersion => 21;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -415,6 +421,17 @@ class AppDatabase extends _$AppDatabase {
           }
           await createSyncSchema(this);
         }
+        if (from < 21) {
+          for (final table in allTables.where(
+            (t) => t.actualTableName.startsWith('family_'),
+          )) {
+            final exists = await customSelect(
+              "SELECT 1 FROM sqlite_master WHERE type='table' AND name=?",
+              variables: [Variable(table.actualTableName)],
+            ).get();
+            if (exists.isEmpty) await migrator.createTable(table);
+          }
+        }
         await _createIndexes();
         final violations = await customSelect('PRAGMA foreign_key_check').get();
         if (violations.isNotEmpty) {
@@ -508,6 +525,16 @@ class AppDatabase extends _$AppDatabase {
   }
 
   Future<void> _createIndexes() async {
+    await customStatement(
+      'CREATE INDEX IF NOT EXISTS family_entries_date ON family_entries(booked_date) WHERE deleted_at IS NULL',
+    );
+    await customStatement(
+      'CREATE UNIQUE INDEX IF NOT EXISTS family_entry_occurrence ON family_entries(recurrence_key) WHERE recurrence_key IS NOT NULL AND deleted_at IS NULL',
+    );
+    await customStatement(
+      "CREATE UNIQUE INDEX IF NOT EXISTS family_month_budget ON family_plans(month, COALESCE(category_id, '*')) WHERE kind IN ('monthly','total') AND deleted_at IS NULL",
+    );
+
     const statements = [
       'CREATE INDEX IF NOT EXISTS idx_dashboard_focus_history_date ON dashboard_focus_histories(effective_date DESC, created_at DESC)',
       'CREATE INDEX IF NOT EXISTS idx_dashboard_daily_focus_day ON dashboard_daily_focuses(day_key DESC)',

@@ -23,6 +23,7 @@ import '../features/orders/domain/order.dart';
 import '../features/orders/presentation/order_list_page.dart';
 import '../features/tasks/presentation/task_detail_panel.dart';
 import '../features/tasks/presentation/task_focus_page.dart';
+import '../features/family_finance/presentation/family_finance_page.dart';
 import '../features/tasks/presentation/task_list_page.dart';
 import '../features/tasks/presentation/task_providers.dart';
 import '../features/tools/container_loading/presentation/workspace/container_loading_page.dart';
@@ -54,6 +55,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
                 StartupWorkspaceResolver.allowed(
                   _initialLocation,
                   navigation.value,
+                  mobile: isMobilePlatform,
                 )
             ? _initialLocation
             : StartupWorkspaceResolver.resolve(
@@ -61,8 +63,21 @@ final appRouterProvider = Provider<GoRouter>((ref) {
                 mobile: isPhoneLayout(context),
               );
       }
+      if ((path.startsWith('/tasks/finance') ||
+              path.startsWith('/tasks/focus')) &&
+          !StartupWorkspaceResolver.allowed(
+            path,
+            navigation.value,
+            mobile: isMobilePlatform,
+          )) {
+        return '/tasks/today';
+      }
       if (path == '/' ||
-          !StartupWorkspaceResolver.allowed(path, navigation.value)) {
+          !StartupWorkspaceResolver.allowed(
+            path,
+            navigation.value,
+            mobile: isMobilePlatform,
+          )) {
         return StartupWorkspaceResolver.resolve(
           navigation.value,
           mobile: isPhoneLayout(context),
@@ -210,6 +225,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           GoRoute(
             path: '/tasks/review',
             builder: (context, state) => const ReviewHomePage(),
+          ),
+          GoRoute(
+            path: '/tasks/finance',
+            builder: (_, _) => const FamilyFinancePage(),
           ),
           GoRoute(
             path: '/tasks/focus',
