@@ -3,9 +3,8 @@ import 'dart:convert';
 
 import 'package:drift/drift.dart';
 import 'package:drift/native.dart';
-import 'package:drift_flutter/drift_flutter.dart';
 import 'package:path/path.dart' as p;
-import 'package:path_provider/path_provider.dart';
+import 'database_connection.dart';
 
 import 'tables.dart';
 import '../../features/sync/data/sync_schema.dart';
@@ -13,11 +12,6 @@ import '../../features/customers/domain/customer_lifecycle.dart';
 import '../../features/orders/domain/order_lifecycle.dart';
 
 part 'app_database.g.dart';
-
-const _databaseName = String.fromEnvironment(
-  'FLY_DATABASE_NAME',
-  defaultValue: 'fly',
-);
 
 @DriftDatabase(
   tables: [
@@ -77,20 +71,11 @@ const _databaseName = String.fromEnvironment(
   ],
 )
 class AppDatabase extends _$AppDatabase {
-  AppDatabase([QueryExecutor? executor]) : super(executor ?? _openConnection());
+  AppDatabase([QueryExecutor? executor]) : super(executor ?? openDefaultDatabase());
 
   factory AppDatabase.atDataRoot(String rootPath) => AppDatabase(
     NativeDatabase.createInBackground(File(p.join(rootPath, 'fly.db'))),
   );
-
-  static QueryExecutor _openConnection() {
-    return driftDatabase(
-      name: _databaseName,
-      native: const DriftNativeOptions(
-        databaseDirectory: getApplicationSupportDirectory,
-      ),
-    );
-  }
 
   @override
   int get schemaVersion => 21;
