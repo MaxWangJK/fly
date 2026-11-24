@@ -20,6 +20,14 @@ class DriftTaskRepository implements TaskRepository {
   final Uuid _uuid;
   int _lastCreationMillis = 0;
 
+  /// Fresh read for version checks and command results within a transaction.
+  Future<FlyTask?> readTask(String id) async {
+    final row = await (_db.select(
+      _db.tasks,
+    )..where((r) => r.id.equals(id) & r.deletedAt.isNull())).getSingleOrNull();
+    return row == null ? null : _fromRecord(row);
+  }
+
   Stream<List<FlyTask>> _watchWhere(
     Expression<bool> Function($TasksTable row) predicate,
   ) {

@@ -1,0 +1,246 @@
+import 'dart:convert';
+
+import 'package:crypto/crypto.dart';
+import 'package:drift/drift.dart';
+
+import 'existing_data.dart';
+import 'model_codec.dart';
+
+final class BusinessFailure implements Exception {
+  const BusinessFailure(this.code, {this.status = 422});
+  final String code;
+  final int status;
+  @override
+  String toString() => code;
+}
+
+/// Shared rules for the native API and the desktop repository adapters.
+final class LocalBusinessService {
+  LocalBusinessService(this.database)
+    : customers = DriftCustomerRepository(database),
+      tasks = DriftTaskRepository(database);
+  final AppDatabase database;
+  final DriftCustomerRepository customers;
+  final DriftTaskRepository tasks;
+
+  static String text(Object? value, {int max = 200, bool required = false}) {
+    if (value is! String ||
+        value.length > max ||
+        value.contains('\u0000') ||
+        (required && value.trim().isEmpty)) {
+      throw const BusinessFailure('invalid_field');
+    }
+    return value;
+  }
+
+  static String? optionalId(Object? value) =>
+      value == null ? null : text(value, max: 128, required: true);
+
+  Future<Map<String, Object?>?> customer(String id) async {
+    final value = await customers
+        .watchCustomer(text(id, max: 128, required: true))
+        .first;
+    return value == null ? null : customerJson(value);
+  }
+
+  Future<Map<String, Object?>?> task(String id) async {
+    final value = await tasks
+        .watchTask(text(id, max: 128, required: true))
+        .first;
+    return value == null ? null : taskJson(value);
+  }
+
+  Future<Map<String, Object?>> query(
+    String kind, {
+    int offset = 0,
+    int limit = 100,
+  }) async {
+    if (offset < 0 || limit < 1 || limit > 500)
+      throw const BusinessFailure('invalid_page');
+    final List<Map<String, Object?>> values;
+    if (kind == 'customers') {
+      values =
+          (await customers
+                  .watchCustomers(
+                    const CustomerQuery(projection: CustomerProjection.all),
+                  )
+                  .first)
+              .map(customerJson)
+              .toList();
+    } else if (kind == 'tasks') {
+      values = (await tasks.watchAllTasks().first).map(taskJson).toList();
+    } else {
+      throw const BusinessFailure('not_found', status: 404);
+    }
+    final end = (offset + limit).clamp(0, values.length);
+    return {
+      'items': offset >= values.length
+          ? <Object?>[]
+          : values.sublist(offset, end),
+      'nextOffset': end < values.length ? end : null,
+    };
+  }
+
+  Future<Map<String, Object?>> command({
+    required String commandId,
+    required String operation,
+    required Map<String, dynamic> body,
+    String? id,
+  }) async {
+    if (!RegExp(r'^[a-fA-F0-9-]{36}$').hasMatch(commandId)) {
+      throw const BusinessFailure('invalid_command_id');
+    }
+    Object? sorted(Object? value) => switch (value) {
+      Map<String, dynamic>() => {
+        for (final k in value.keys.toList()..sort()) k: sorted(value[k]),
+      },
+      List<dynamic>() => value.map(sorted).toList(),
+      _ => value,
+    };
+    final hash = sha256
+        .convert(utf8.encode(jsonEncode([operation, id, sorted(body)])))
+        .toString();
+    return database.transaction(() async {
+      final previous = await database
+          .customSelect(
+            'SELECT request_hash,result_json FROM service_commands WHERE command_id=?',
+            variables: [Variable(commandId)],
+          )
+          .getSingleOrNull();
+      if (previous != null) {
+        if (previous.read<String>('request_hash') != hash) {
+          throw const BusinessFailure('idempotency_conflict', status: 409);
+        }
+        return (jsonDecode(previous.read<String>('result_json')) as Map)
+            .cast<String, Object?>();
+      }
+      final result = await _execute(operation, body, id);
+      await database.customStatement(
+        'INSERT INTO service_commands(command_id,request_hash,operation,result_json,created_at) VALUES(?,?,?,?,?)',
+        [
+          commandId,
+          hash,
+          operation,
+          jsonEncode(result),
+          DateTime.now().millisecondsSinceEpoch,
+        ],
+      );
+      return result;
+    });
+  }
+
+  Future<Map<String, Object?>> _execute(
+    String operation,
+    Map<String, dynamic> body,
+    String? id,
+  ) async {
+    if (operation == 'customer.create') {
+      _keys(body, {'name', 'country', 'categoryId', 'statusId', 'source'});
+      final category = optionalId(body['categoryId']);
+      final status = optionalId(body['statusId']);
+      await _references(category, status);
+      final result = await customers.createCustomer(
+        name: text(body['name'], required: true),
+        country: text(body['country'] ?? ''),
+        categoryId: category,
+        statusId: status,
+        source: text(body['source'] ?? ''),
+      );
+      return customerJson((await customers.readCustomer(result.id))!);
+    }
+    if (operation == 'task.create') {
+      _keys(body, {
+        'title',
+        'description',
+        'listId',
+        'dueDate',
+        'importance',
+        'urgency',
+      });
+      final list = text(body['listId'] ?? 'inbox', max: 128, required: true);
+      if (await (database.select(database.taskLists)
+                ..where((r) => r.id.equals(list) & r.deletedAt.isNull()))
+              .getSingleOrNull() ==
+          null) {
+        throw const BusinessFailure('list_not_found');
+      }
+      if ((body['importance'] != null && body['importance'] is! bool) ||
+          (body['urgency'] != null && body['urgency'] is! bool))
+        throw const BusinessFailure('invalid_field');
+      final due = body['dueDate'] == null
+          ? null
+          : DateTime.tryParse(text(body['dueDate']));
+      if (body['dueDate'] != null && due == null)
+        throw const BusinessFailure('invalid_date');
+      final created = await tasks.createTask(
+        title: text(body['title'], required: true),
+        description: text(body['description'] ?? '', max: 100000),
+        listId: list,
+        dueDate: due,
+        importance: body['importance'] == true,
+        urgency: body['urgency'] == true,
+      );
+      return taskJson((await tasks.readTask(created.id))!);
+    }
+    if (operation == 'customer.update') {
+      final current = id == null ? null : await customers.readCustomer(id);
+      if (current == null)
+        throw const BusinessFailure('not_found', status: 404);
+      _keys(body, customerJson(current).keys.toSet());
+      final value = customerFromJson(body);
+      if (value.id != id || value.version != current.version)
+        throw const BusinessFailure('version_conflict', status: 409);
+      text(value.name, required: true);
+      if (value.createdAt != current.createdAt ||
+          value.deletedAt != current.deletedAt) {
+        throw const BusinessFailure('protected_field');
+      }
+      await _references(value.categoryId, value.statusId);
+      await customers.saveCustomer(value);
+      return customerJson((await customers.readCustomer(id!))!);
+    }
+    if (operation == 'task.update') {
+      final current = id == null ? null : await tasks.readTask(id);
+      if (current == null)
+        throw const BusinessFailure('not_found', status: 404);
+      _keys(body, taskJson(current).keys.toSet());
+      final value = taskFromJson(body);
+      if (value.id != id || value.version != current.version)
+        throw const BusinessFailure('version_conflict', status: 409);
+      text(value.title, required: true);
+      if (value.createdAt != current.createdAt ||
+          value.deletedAt != current.deletedAt)
+        throw const BusinessFailure('protected_field');
+      if (await (database.select(
+                database.taskLists,
+              )..where((r) => r.id.equals(value.listId) & r.deletedAt.isNull()))
+              .getSingleOrNull() ==
+          null) {
+        throw const BusinessFailure('list_not_found');
+      }
+      await tasks.saveTask(value);
+      return taskJson((await tasks.readTask(id!))!);
+    }
+    throw const BusinessFailure('not_found', status: 404);
+  }
+
+  Future<void> _references(String? category, String? status) async {
+    if (category != null &&
+        await (database.select(database.customerCategories)
+                  ..where((r) => r.id.equals(category) & r.isActive))
+                .getSingleOrNull() ==
+            null)
+      throw const BusinessFailure('category_not_found');
+    if (status != null &&
+        await (database.select(database.customerStatuses)
+                  ..where((r) => r.id.equals(status) & r.isActive))
+                .getSingleOrNull() ==
+            null)
+      throw const BusinessFailure('status_not_found');
+  }
+
+  void _keys(Map<String, dynamic> body, Set<String> allowed) {
+    if (body.keys.any((key) => !allowed.contains(key)))
+      throw const BusinessFailure('unknown_field');
+  }
+}

@@ -19,6 +19,14 @@ class DriftCustomerRepository implements CustomerRepository {
   final AppDatabase _db;
   final Uuid _uuid = const Uuid();
 
+  /// Fresh transactional read; unlike watch().first this never reuses a stream cache.
+  Future<Customer?> readCustomer(String id) async {
+    final row = await (_db.select(
+      _db.customers,
+    )..where((r) => r.id.equals(id) & r.deletedAt.isNull())).getSingleOrNull();
+    return row == null ? null : _mapCustomer(row);
+  }
+
   Future<List<Customer>> seedDevelopmentData({DateTime? today}) async {
     final existing = await watchCustomers(
       const CustomerQuery(projection: CustomerProjection.all),

@@ -4,7 +4,9 @@ import 'dart:convert';
 import 'package:drift/drift.dart';
 import 'package:drift/native.dart';
 import 'package:path/path.dart' as p;
+
 import 'database_connection.dart';
+import 'service_metadata.dart';
 
 import 'tables.dart';
 import '../../features/sync/data/sync_schema.dart';
@@ -71,14 +73,15 @@ part 'app_database.g.dart';
   ],
 )
 class AppDatabase extends _$AppDatabase {
-  AppDatabase([QueryExecutor? executor]) : super(executor ?? openDefaultDatabase());
+  AppDatabase([QueryExecutor? executor])
+    : super(executor ?? openDefaultDatabase());
 
   factory AppDatabase.atDataRoot(String rootPath) => AppDatabase(
     NativeDatabase.createInBackground(File(p.join(rootPath, 'fly.db'))),
   );
 
   @override
-  int get schemaVersion => 21;
+  int get schemaVersion => 22;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -510,6 +513,7 @@ class AppDatabase extends _$AppDatabase {
   }
 
   Future<void> _createIndexes() async {
+    await createServiceMetadata(this);
     await customStatement(
       'CREATE INDEX IF NOT EXISTS family_entries_date ON family_entries(booked_date) WHERE deleted_at IS NULL',
     );
