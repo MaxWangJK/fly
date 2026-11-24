@@ -3,10 +3,11 @@
 - [x] 范围：当前工作区关键装配/数据/存储/同步/权限/平台链路、模块清单、隔离SQLite元数据、自动测试及第三方官方资料。不是逐行形式化验证或完整渗透/许可审计。
 - [x] 当前工作区版本2.0.32+68/schema21；HEAD起点0aca504，家庭财务等历史未提交内容继续保留。Windows68/Android67是已有成品，本轮不重新打包。
 - [x] [schema21.json](schema21.json)：新内存数据库提取，53张Drift表、63张总表、138个trigger、SQLite测试runtime3.53.4；不包含用户记录。
-- [x] [dependencies.json](dependencies.json)：33项直接依赖的已解析版本、本机LICENSE文件名/hash/首行。174个已解析包中含根包；传递依赖计数仅作inventory，不表示审完其许可证。
+- [x] [dependencies.json](dependencies.json)：S0实施前33项直接依赖的已解析版本、本机LICENSE文件名/hash/首行。基线174个已解析包中含根包；S0仅新增本地dev包fly_service，当前175个包，无生产依赖升级。计数不表示审完传递依赖许可证。
 - [x] 客户端全量基线：`flutter test --no-pub --reporter expanded`，**598通过、3跳过、20失败**，13分01秒；在任何S0原型代码加入之前执行。日志位于忽略目录`.buildlog/architecture-client-baseline.log`。
 - [x] 旧Python后台：从server目录运行`.venv/Scripts/python.exe -m pytest tests -q`，**86通过，1项依赖弃用警告**，67.98秒；未连接生产PostgreSQL或SMTP。最初从根目录运行导致3个Alembic配置路径失败，改正目录后全部通过，未改后台代码。
-- [ ] 新原型测试/独立运行/AOT/全项目analyze结果完成后补入；不把历史build68静态检查当作本轮检查。
+- [x] S0新原型28项测试通过；最终与家庭财务/基础同步联合43通过，日志`.buildlog/local-service-regression.log`。全项目analyze重新执行无问题，日志`.buildlog/architecture-analyze.log`。
+- [x] Windows独立AOT编译并实际运行，认证200/未认证401/浏览器Origin403/业务路径404、父stdin EOF后exit0，合成token未出现在响应/stdout/stderr，临时目录内容不变。见[机器可读证据](service_aot_verification.json)。不打开用户库，未验证macOS/iOS。
 
 ## 当前基线失败清单
 
@@ -27,5 +28,5 @@
 
 ## 后续验证与回滚
 
-- [ ] 文档与S0实现分别建立本地检查点；原有未提交文件不夹带进提交，不推送远端。
-- [ ] 原型只提供认证health，回滚不涉及数据schema；源码设计不等于正式Windows/macOS后台服务已安装。
+- [x] 文档检查点a0d7c61先保存，S0独立模块检查点随后保存；原有未提交文件不夹带，不推送远端。
+- [x] 原型只提供认证health，回滚不涉及数据schema；源码设计不等于正式Windows/macOS后台服务已安装，现有App不会启动原型。

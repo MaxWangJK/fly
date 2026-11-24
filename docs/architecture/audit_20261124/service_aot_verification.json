@@ -1,0 +1,15 @@
+{
+  "date": "2026-11-24",
+  "serviceVersion": "0.1.0",
+  "architecture": "Windows x64",
+  "exeSHA256": "A60D4FBBD803F1CAE4CC255F74449A0B96AD103AEF7D452BFF72A1A423081F92",
+  "aotHealth200": true,
+  "unauthorized401": true,
+  "browserOrigin403": true,
+  "businessRoute404": true,
+  "parentEofExit0": true,
+  "noSecretInStdoutStderrResponses": true,
+  "isolatedDirectoryUnchanged": true,
+  "userDatabaseOpened": false,
+  "macOSVerified": false
+}

@@ -1,0 +1,6 @@
+name: fly_service
+description: Opt-in loopback-only Fly Service health prototype. No business database access.
+version: 0.1.0
+publish_to: none
+environment:
+  sdk: ^3.13.2

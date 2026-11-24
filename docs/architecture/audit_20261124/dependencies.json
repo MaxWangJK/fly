@@ -267,6 +267,6 @@
       "reviewStatus": "inventory only, not full commercial or transitive approval"
     }
   ],
-  "transitiveDependencyCount": 173,
-  "fullSbomReviewed": false
+  "fullSbomReviewed": false,
+  "resolvedPackageCountExcludingRootAtBaseline": 173
 }

@@ -509,6 +509,13 @@ packages:
     description: flutter
     source: sdk
     version: "0.0.0"
+  fly_service:
+    dependency: "direct dev"
+    description:
+      path: "packages/fly_service"
+      relative: true
+    source: path
+    version: "0.1.0"
   fvp:
     dependency: "direct main"
     description:

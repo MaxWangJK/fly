@@ -68,6 +68,8 @@ dependencies:
     sdk: flutter
 
 dev_dependencies:
+  fly_service:
+    path: packages/fly_service
   flutter_test:
     sdk: flutter
 
