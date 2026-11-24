@@ -1,0 +1,272 @@
+{
+  "date": "2026-11-24",
+  "source": "pubspec.lock and resolved local package LICENSE files",
+  "directDependencies": [
+    {
+      "name": "flutter",
+      "resolvedVersion": "0.0.0",
+      "licenseFile": "LICENSE",
+      "licenseSHA256": "a3a9fd82f800a47377f7d3f60c60a5c91cae0495be8f329031e1448ce0f5dab9",
+      "licenseHeadline": "Copyright 2014 The Flutter Authors. All rights reserved.",
+      "reviewStatus": "inventory only, not full commercial or transitive approval"
+    },
+    {
+      "name": "cupertino_icons",
+      "resolvedVersion": "1.0.9",
+      "licenseFile": "LICENSE",
+      "licenseSHA256": "310d6ab6483280280c9db122bded0a63c09558bc5743720f61dbcbb494db370a",
+      "licenseHeadline": "The MIT License (MIT)",
+      "reviewStatus": "inventory only, not full commercial or transitive approval"
+    },
+    {
+      "name": "drift",
+      "resolvedVersion": "2.34.3",
+      "licenseFile": "LICENSE",
+      "licenseSHA256": "31f84e4edff98f0238a5bef1c2ce754e401fbab149782f0ff4dc9b68fd086f75",
+      "licenseHeadline": "MIT License",
+      "reviewStatus": "inventory only, not full commercial or transitive approval"
+    },
+    {
+      "name": "drift_flutter",
+      "resolvedVersion": "0.3.1",
+      "licenseFile": "LICENSE",
+      "licenseSHA256": "7cf86321e740e4ff631ab6d00962c2d65fa85e4163bdd89334f1d22354ab0306",
+      "licenseHeadline": "MIT License",
+      "reviewStatus": "inventory only, not full commercial or transitive approval"
+    },
+    {
+      "name": "path_provider",
+      "resolvedVersion": "2.1.6",
+      "licenseFile": "LICENSE",
+      "licenseSHA256": "420f7739f169097f0aad1242045169cd643c8f1d94e62866fad265ae4c369b7d",
+      "licenseHeadline": "Copyright 2013 The Flutter Authors",
+      "reviewStatus": "inventory only, not full commercial or transitive approval"
+    },
+    {
+      "name": "path",
+      "resolvedVersion": "1.9.1",
+      "licenseFile": "LICENSE",
+      "licenseSHA256": "3c32b53167c7dae9190c38dab5dd9fe1789c53623ebc7d1babcb29914c5b3f16",
+      "licenseHeadline": "Copyright 2014, the Dart project authors.",
+      "reviewStatus": "inventory only, not full commercial or transitive approval"
+    },
+    {
+      "name": "file_selector",
+      "resolvedVersion": "1.1.0",
+      "licenseFile": "LICENSE",
+      "licenseSHA256": "420f7739f169097f0aad1242045169cd643c8f1d94e62866fad265ae4c369b7d",
+      "licenseHeadline": "Copyright 2013 The Flutter Authors",
+      "reviewStatus": "inventory only, not full commercial or transitive approval"
+    },
+    {
+      "name": "desktop_drop",
+      "resolvedVersion": "0.8.3",
+      "licenseFile": "LICENSE",
+      "licenseSHA256": "54bb187c3c4d8d9e74475f69b63a70798fb80581c334b2da487d1c4c70f68155",
+      "licenseHeadline": "Apache License",
+      "reviewStatus": "inventory only, not full commercial or transitive approval"
+    },
+    {
+      "name": "flutter_riverpod",
+      "resolvedVersion": "2.6.1",
+      "licenseFile": "LICENSE",
+      "licenseSHA256": "757d9c09a9a2a701144328c0fd596234ea287ff62952b39cd22f9ad4caed1171",
+      "licenseHeadline": "MIT License",
+      "reviewStatus": "inventory only, not full commercial or transitive approval"
+    },
+    {
+      "name": "flutter_secure_storage",
+      "resolvedVersion": "11.2.0",
+      "licenseFile": "LICENSE",
+      "licenseSHA256": "55dafb084270616f95b9bea53654adda8bdcad95c022a83c4cf8769073f829fa",
+      "licenseHeadline": "BSD 3-Clause License",
+      "reviewStatus": "inventory only, not full commercial or transitive approval"
+    },
+    {
+      "name": "go_router",
+      "resolvedVersion": "18.0.0",
+      "licenseFile": "LICENSE",
+      "licenseSHA256": "420f7739f169097f0aad1242045169cd643c8f1d94e62866fad265ae4c369b7d",
+      "licenseHeadline": "Copyright 2013 The Flutter Authors",
+      "reviewStatus": "inventory only, not full commercial or transitive approval"
+    },
+    {
+      "name": "uuid",
+      "resolvedVersion": "4.6.0",
+      "licenseFile": "LICENSE",
+      "licenseSHA256": "ad3e5523e51004e94ba9ce728805b1b4242dbccdb65e62b523800e35a8a7cfdc",
+      "licenseHeadline": "Copyright (c) 2021 Yulian Kuncheff",
+      "reviewStatus": "inventory only, not full commercial or transitive approval"
+    },
+    {
+      "name": "intl",
+      "resolvedVersion": "0.20.3",
+      "licenseFile": "LICENSE",
+      "licenseSHA256": "7e124af6a556f045cb3a20cafbdaa31602ac2c82cbcb3c3b15faaaf514b06028",
+      "licenseHeadline": "Copyright 2013, the Dart project authors.",
+      "reviewStatus": "inventory only, not full commercial or transitive approval"
+    },
+    {
+      "name": "excel",
+      "resolvedVersion": "4.0.6",
+      "licenseFile": "LICENSE",
+      "licenseSHA256": "9162481277e6896f332c784b31d836b94ca18913e49f2fb65c69b65c0c5c84dd",
+      "licenseHeadline": "The MIT License (MIT)",
+      "reviewStatus": "inventory only, not full commercial or transitive approval"
+    },
+    {
+      "name": "archive",
+      "resolvedVersion": "3.6.1",
+      "licenseFile": "LICENSE",
+      "licenseSHA256": "32f97d332eae7453ec4079858e6f1d74be85beeb6d3881068b47d02a379cccea",
+      "licenseHeadline": "The MIT License",
+      "reviewStatus": "inventory only, not full commercial or transitive approval"
+    },
+    {
+      "name": "crypto",
+      "resolvedVersion": "3.0.7",
+      "licenseFile": "LICENSE",
+      "licenseSHA256": "ad6a71997da90924b2cfb1fb47ec46537f70faf469efe016168794ae45ed6888",
+      "licenseHeadline": "Copyright 2015, the Dart project authors.",
+      "reviewStatus": "inventory only, not full commercial or transitive approval"
+    },
+    {
+      "name": "cryptography",
+      "resolvedVersion": "2.9.0",
+      "licenseFile": "LICENSE",
+      "licenseSHA256": "59899c6091b540582ed617e8eeaac4919dc985ccfc35459ee9752b699be5205b",
+      "licenseHeadline": "Apache License",
+      "reviewStatus": "inventory only, not full commercial or transitive approval"
+    },
+    {
+      "name": "flutter_local_notifications",
+      "resolvedVersion": "22.3.0",
+      "licenseFile": "LICENSE",
+      "licenseSHA256": "d6885e4633e08ec3a52cd90299b97831444d487f16721e5d092289bcfedfc511",
+      "licenseHeadline": "Copyright 2018 Michael Bui. All rights reserved.",
+      "reviewStatus": "inventory only, not full commercial or transitive approval"
+    },
+    {
+      "name": "markdown",
+      "resolvedVersion": "7.3.1",
+      "licenseFile": "LICENSE",
+      "licenseSHA256": "0aa335b5e036b9efbb35ad7a35835cd32e4eb656c08bfe040550a9f6fa84fcc7",
+      "licenseHeadline": "Copyright 2012, the Dart project authors.",
+      "reviewStatus": "inventory only, not full commercial or transitive approval"
+    },
+    {
+      "name": "html",
+      "resolvedVersion": "0.15.7",
+      "licenseFile": "LICENSE",
+      "licenseSHA256": "6ed8a26ed0f30589422f86356eed53bb6dacffc3e2fd4feddc944c4331945151",
+      "licenseHeadline": "Copyright (c) 2006-2012 The Authors",
+      "reviewStatus": "inventory only, not full commercial or transitive approval"
+    },
+    {
+      "name": "webview_flutter",
+      "resolvedVersion": "4.14.1",
+      "licenseFile": "LICENSE",
+      "licenseSHA256": "420f7739f169097f0aad1242045169cd643c8f1d94e62866fad265ae4c369b7d",
+      "licenseHeadline": "Copyright 2013 The Flutter Authors",
+      "reviewStatus": "inventory only, not full commercial or transitive approval"
+    },
+    {
+      "name": "webview_flutter_windows",
+      "resolvedVersion": "1.3.0",
+      "licenseFile": "LICENSE",
+      "licenseSHA256": "f685c554db15a47775afbe20ebc18bec039b7ae8a48e0011badf8a3ac3dc1798",
+      "licenseHeadline": "BSD 3-Clause License",
+      "reviewStatus": "inventory only, not full commercial or transitive approval"
+    },
+    {
+      "name": "url_launcher",
+      "resolvedVersion": "6.3.3",
+      "licenseFile": "LICENSE",
+      "licenseSHA256": "420f7739f169097f0aad1242045169cd643c8f1d94e62866fad265ae4c369b7d",
+      "licenseHeadline": "Copyright 2013 The Flutter Authors",
+      "reviewStatus": "inventory only, not full commercial or transitive approval"
+    },
+    {
+      "name": "pasteboard",
+      "resolvedVersion": "0.5.0",
+      "licenseFile": "LICENSE",
+      "licenseSHA256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+      "licenseHeadline": "Apache License",
+      "reviewStatus": "inventory only, not full commercial or transitive approval"
+    },
+    {
+      "name": "qr_flutter",
+      "resolvedVersion": "4.1.0",
+      "licenseFile": "LICENSE",
+      "licenseSHA256": "1bc86cb2619634e54a97f88dd9c11fd99afcacd52c25bdf6f84c2700b4174203",
+      "licenseHeadline": "BSD 3-Clause License",
+      "reviewStatus": "inventory only, not full commercial or transitive approval"
+    },
+    {
+      "name": "mobile_scanner",
+      "resolvedVersion": "7.4.2",
+      "licenseFile": "LICENSE",
+      "licenseSHA256": "339ba81aabe6518f26ab5c9d2f76ca1732349360ba18d61bb93acb694dee7afe",
+      "licenseHeadline": "BSD 3-Clause License",
+      "reviewStatus": "inventory only, not full commercial or transitive approval"
+    },
+    {
+      "name": "image_picker",
+      "resolvedVersion": "1.2.4",
+      "licenseFile": "LICENSE",
+      "licenseSHA256": "8e22fae63e4e8ac897f0cb3018ed94ed730b3e5da5d42c6856a26ba524f0fd88",
+      "licenseHeadline": "image_picker",
+      "reviewStatus": "inventory only, not full commercial or transitive approval"
+    },
+    {
+      "name": "open_filex",
+      "resolvedVersion": "4.7.0",
+      "licenseFile": "LICENSE",
+      "licenseSHA256": "15fead662602c03b70cedc27bb301ca0722648fbc222dd3d7d06d9dd3c3fc2ad",
+      "licenseHeadline": "Copyright 2018 crazecoder. All rights reserved.",
+      "reviewStatus": "inventory only, not full commercial or transitive approval"
+    },
+    {
+      "name": "share_plus",
+      "resolvedVersion": "13.3.1",
+      "licenseFile": "LICENSE",
+      "licenseSHA256": "eb9741a672906ebd01fd9b3bef38f6c82eff250e91149cf404539ee7981079fd",
+      "licenseHeadline": "Copyright 2017, the Flutter project authors. All rights reserved.",
+      "reviewStatus": "inventory only, not full commercial or transitive approval"
+    },
+    {
+      "name": "video_player",
+      "resolvedVersion": "2.11.1",
+      "licenseFile": "LICENSE",
+      "licenseSHA256": "420f7739f169097f0aad1242045169cd643c8f1d94e62866fad265ae4c369b7d",
+      "licenseHeadline": "Copyright 2013 The Flutter Authors",
+      "reviewStatus": "inventory only, not full commercial or transitive approval"
+    },
+    {
+      "name": "video_player_platform_interface",
+      "resolvedVersion": "6.9.0",
+      "licenseFile": "LICENSE",
+      "licenseSHA256": "420f7739f169097f0aad1242045169cd643c8f1d94e62866fad265ae4c369b7d",
+      "licenseHeadline": "Copyright 2013 The Flutter Authors",
+      "reviewStatus": "inventory only, not full commercial or transitive approval"
+    },
+    {
+      "name": "fvp",
+      "resolvedVersion": "0.39.1",
+      "licenseFile": "LICENSE",
+      "licenseSHA256": "79f6f1ed0d1ca6e9e8c1b37434267e37433d7b3264ef5586647e1ac517621e7e",
+      "licenseHeadline": "BSD-3-Clause License",
+      "reviewStatus": "inventory only, not full commercial or transitive approval"
+    },
+    {
+      "name": "flutter_localizations",
+      "resolvedVersion": "0.0.0",
+      "licenseFile": null,
+      "licenseSHA256": null,
+      "licenseHeadline": null,
+      "reviewStatus": "inventory only, not full commercial or transitive approval"
+    }
+  ],
+  "transitiveDependencyCount": 173,
+  "fullSbomReviewed": false
+}

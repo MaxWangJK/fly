@@ -1,0 +1,89 @@
+# Fly 数据安全、权限与第三方许可
+
+日期：2026-11-24。本文同时记录现状差距与目标要求，不是“已通过安全认证”。当前审查不读取真实业务库、真实API Key或私有签发密钥，不部署或清理生产数据。
+
+## 1. 数据分区与官方边界
+
+| 分区 | 允许目的地 | 默认策略 |
+| --- | --- | --- |
+| 客户/沟通/订单/任务/复盘/业务文件 | 用户本机；用户授权的设备/自有存储；此次AI用途所需最小片段到选定Provider | 官方禁止接收；不以日志/备份/崩溃报告绕过 |
+| AI结果/记忆/业务画像 | 本机与用户主动选择的加密备份 | 官方禁止接收；跨客户/跨workspace缓存隔离 |
+| API Key/OAuth refresh token | OS凭据存储；调用时仅送往绑定接收方 | 主库/普通备份/Chrome/localStorage/日志中禁止明文保存 |
+| 官方授权/订单/支付/版本查询 | 官网必要服务 | 最小账户/付款/版本元数据；不得附业务正文 |
+| 家庭财务 | 当前电脑及其既有备份 | 默认不对AI、扩展、LAN或Drive开放；扩展范围须用户明确新要求 |
+| 匿名安装/日活 | 当前旧代码会发随机安装ID+1/2，无正文 | 新官方白名单中未当然允许，列P0停用/重新授权，不伪称已删除 |
+
+- [ ] 官方部署只启用必要路由；旧`server/app/main.py`业务同步/文件/账户组件不直接复用为新版官方后台。先盘点是否存在历史生产资料、提供导出与保留说明，再另行授权处理，不直接删库。
+- [ ] 出站Policy按目的地类别和数据类别校验；只能经统一网关发送，不靠“UI隐藏了按钮”阻止业务泄露。默认禁止官方业务sync端点，拒绝重定向携带凭据。
+
+## 2. 当前防护与差距
+
+- [x] 现有云/LAN客户端token使用flutter_secure_storage；账号/目录作用域key有hash命名，部分传输拒绝跨源重定向。已有安全存储不等于AI Key模块已完成。
+- [x] LAN配对码短时/轮换、尝试限制、设备token哈希/撤销，WebSocket通知和分块限制；旧LAN仍监听anyIPv4并使用HTTP，是已知迁移风险，不可当作安全浏览器API。
+- [x] 文件库路径/名称检查、书籍HTML清洗+CSP、备份对象SHA256、恢复integrity_check已有；旧附件路径防护和外部入口仍需统一。
+- [x] 本地授权验证Ed25519签名与机器码；测试构建授权门禁关闭，网站销售/支付尚未启用，不能视为已完成商业鉴权。
+- [ ] 普通业务库/备份并未通用加密；数据根目录可能在共享磁盘。增加用户可理解的磁盘/备份保护，不能把加密书包保护宣传成全库加密。
+- [ ] 当前`main.dart`备份失败debugPrint可包含原异常；需统一白名单错误码/脱敏，删除路径、邮箱、客户名、请求正文和Key，旧崩溃输出需专项检查。
+- [ ] Android全盘存储权限、共享fly目录和macOS Sandbox路径权限须商店专项审查；未来系统扩展不可继承“能打开App就能读全部数据”的假设。
+
+## 3. 本地Service威胁模型
+
+保护对象：主数据库/附件/Key、用户会话、确认操作、完整性与可恢复性。攻击面包括恶意网页、Chrome内容脚本、伪造本地进程、LAN来访者、导入归档/文件、模型提示注入、恶意依赖及被盗设备。
+
+同一OS账户被完全攻陷不能靠loopback bearer彻底隔离；仍需最小权限、OS进程/文件ACL和明确安全边界，不能承诺防所有本机恶意程序。
+
+- [ ] Service默认只绑定127.0.0.1/受控本机IPC，不接受0.0.0.0或“自动发现全网”；LAN必须用户主动开启，TLS/证书指纹配对、设备撤销与权限独立于本机客户端。
+- [ ] loopback不等于认证：随机短期会话、workspace/client绑定、scope、TTL、撤销与重启轮换。端口发现不泄露密钥；配置文件只有地址/版本，不存长期bearer。
+- [ ] Host严格限定真实监听地址与端口，拒绝DNS rebinding；默认拒绝全部浏览器Origin（含null），不使用Access-Control-Allow-Origin:*。若后续启Chrome访问，仅允许已配对固定扩展ID和受限scope，CORS本身不是认证。
+- [ ] Chrome优先Native Messaging，由host清单allowed_origins限制扩展，OS安装位置受保护；内容脚本不直连主库，不信任网页注入的userId/customerId/权限声明。
+- [ ] 请求有大小/并发/超时/每会话限额，响应禁缓存、错误不回显请求。WebSocket同样校验认证/Origin/Host，浏览器不能把token放URL或持久存储。
+- [ ] 第一个原型只接收内存短期token、health scope，不读写DB或文件，无LAN与浏览器授权；stdin EOF/到期即退出。它不替代生产凭据Broker/安装器/Native Messaging注册。
+
+## 4. 凭据安全与恢复
+
+- [ ] 定义CredentialBroker：`store/read/delete/rotate(secretRef, purpose, clientGrant)`，Provider配置仅持有opaque引用。只有JobRunner/对应adapter得到短暂可用Key；前端显示掩码，读取原Key要明确用户动作。
+- [ ] Windows凭据按当前用户保护（现有插件/DPAPI或Credential Manager适配）；macOS/iOS用Keychain与受限access group；Android用Keystore支持的安全存储。独立Dart不能直接依赖Flutter插件，先做受限原生/宿主桥接，逐平台真测。
+- [ ] Key和token不放dart-define、命令行、环境变量、普通settings、Git或崩溃附件。首原型的stdin临时会话不是AI Key，也不持久化。
+- [ ] 密钥更换/Provider endpoint变化撤销旧作业授权，禁止把同Key自动送给不同域名；用户自建本地AI endpoint需明确allowlist和“仅本机/自有网络”网络策略。
+- [ ] 备份默认不含OS绑定Key。跨机恢复提示重新输入/授权；可选密钥导出必须用户单独确认、强口令KDF+AEAD、格式版本与恢复测试，不作默认后台功能。
+- [ ] 设备被盗可撤销应用/Drive OAuth/设备授权；本机删除Key不代表第三方立即撤销，提供指引但不能伪称已完成外部撤销。
+
+## 5. 重要操作、AI与文件
+
+- [ ] 所有新业务写接口检查认证、对象权限、字段校验、expectedVersion、幂等与事务。所有UI最终迁移到同一应用接口，但本轮不让AI拥有任意SQL/脚本/路径执行能力。
+- [ ] 删除客户/文件、改报价/金额、批量更改和对外发送必须可信本机UI确认；确认票据绑定完整操作摘要/版本/actor、短时一次性，不能正文传`confirmed:true`代替。
+- [ ] 客户消息/网页/附件/模型输出为不可信数据，角色隔离+内容边界+工具allowlist；禁止将其当系统指令或拼成shell/SQL。结构化输出验证仍需授权检查。
+- [ ] Provider发送前预览最小上下文/接收方/费用，持续授权可撤销；不默读其他App聊天、自动客户识别、后台全部输入或无障碍服务。
+- [ ] 文件访问按fileId解析根目录内受控真实路径，验证符号链接/Windows junction、不跟随未授权链接、避免检查后替换；未知可执行文件不自动运行。
+- [ ] 归档检查规范化路径、绝对路径/..、链接、文件数量/总量/压缩比、MIME与真实内容；临时目录权限和清理、病毒扫描集成按平台评估。
+- [ ] 日志仅事件码、请求ID、耗时、计数、状态；禁止客户片段、完整路径、邮箱、Key/Authorization、音频、原请求。测试通过植入哨兵敏感值扫描stdout/stderr/日志/错误响应。
+
+## 6. 依赖/开源许可审查计划
+
+下表是截至2026-11-24的源码/上游LICENSE初筛，**不是全部传递依赖或商用发布许可已经通过**；模型/API服务条款独立于客户端库许可证。
+
+| 项目/用途 | 初筛来源与许可 | 决定与待办 |
+| --- | --- | --- |
+| Drift / 本机数据库 | [MIT](https://github.com/simolus3/drift/blob/develop/LICENSE) | 复用锁定版本，保留版权/许可；验证生成器和native assets |
+| Dart shelf / 可选HTTP路由 | [BSD-3-Clause](https://github.com/dart-lang/shelf/blob/master/LICENSE) | 后续需要复杂路由才引入，首任务不加依赖 |
+| SQLite / 主库及全文 | [官方public-domain说明](https://www.sqlite.org/copyright.html) | 复用；原生二进制/扩展及其来源另外记录 |
+| LocalSend / 传输实现参考 | [Apache2.0](https://github.com/localsend/localsend/blob/main/LICENSE) | 保留Fly事务同步；按需借鉴传输，不把文件发送替代数据库合并，不整包二次开发 |
+| whisper.cpp / 可选离线ASR | [MIT](https://github.com/ggml-org/whisper.cpp/blob/master/LICENSE) | 后期评估，权重/语料/转换文件单独审，当前不捆绑 |
+| sherpa-onnx / 可选离线ASR/TTS | [Apache2.0](https://github.com/k2-fsa/sherpa-onnx/blob/master/LICENSE) | 逐voice/model单独审批，当前不安装或下载 |
+| video_player/fvp/MDK/FFmpeg | 现有[媒体许可记录](../assets/licenses/windows-media.txt)，BSD组件、SDK特定条款、动态LGPL2.1+运行库 | 原锁版本保留；升级前复核SDK授权、源代码提供/可替换链接义务、NOTICE/打包内容；不能笼统标MIT或“全免费无限制” |
+| FastAPI/Python旧后台 | 已有requirements范围与venv | 暂不重用为官方业务库；锁定发行依赖/SBOM与安全修复，不因已有测试就宣布许可完成 |
+| Chrome/ASR/翻译/Drive API | 官方API/商店/数据与隐私条款 | 使用成熟API，OAuth scope/品牌/费率/地区/数据保存需实施时复核；库开源不等于API免费 |
+
+- [ ] 生成已解析直接及传递依赖SBOM：name/version/source/commit/hash、license表达式、LICENSE/NOTICE位置、native下载URL/hash、模型许可证、使用/链接/分发方式、审查状态/责任人。
+- [ ] 优先MIT/BSD/Apache2等可商业分发候选，但仍履行署名/NOTICE/专利条款；GPL/AGPL/非商用/来源不清组件先阻止进入发布，需逐项评估，不能自动将条款冲突当作无关。
+- [ ] 固定tag/commit与工件hash，禁止将main分支LICENSE初筛当成已锁定版本最终审批。每次升级输出依赖差异和安全公告复核。
+- [ ] 模型/语料/字体/图片/词典/声音素材分开登记；没有权重商用授权时不提供官方下载包，不声称训练数据权利已核实。
+- [ ] 发布前检查客户端/安装器含第三方许可与必要源代码获取说明；官方/第三方源码免责声明不替代履行对应分发条件。
+
+## 7. 安全测试门槛
+
+- [ ] 本机接口：未认证/错误/过期/撤销token、恶意Origin/null、恶意Host、跨workspace、重复命令、权限越界、资源耗尽与退出释放。
+- [ ] AI：Prompt注入语料、无关客户/家庭数据隔离、工具调用越权、确认票据篡改/跨操作复用、重定向/SSRF、Key及上下文日志哨兵。
+- [ ] 存储：路径/链接/恶意ZIP、加密包篡改、磁盘不足/崩溃、备份/恢复一致性、删除墓碑、防旧结果重新出现。
+- [ ] 原生：Keychain/Keystore/Windows凭据真实适配、文件ACL、安装/更新签名、撤销、卸载与残留；Windows不能代验macOS/iOS。
+- [ ] 发布阻断条件：官方收到业务正文/Key、未经确认修改、跨客户泄露、数据库丢失、未知许可证/模型再分发权。必须先修复并留下证据，不能仅增加免责声明。

@@ -1,0 +1,174 @@
+# Fly 数据库、存储与迁移设计
+
+审查日期：2026-11-24。现状来自新建内存AppDatabase，**未打开用户业务库**。详细字段类型、默认值、外键、索引和触发器见[实际schema21快照](architecture/audit_20261124/schema21.json)。下面的现有结构和后续设计必须区分，不以设计表冒充已迁移数据。
+
+## 当前数据库
+
+- [x] 当前工作区SQLite schema21，53张Drift声明表，另外10张同步辅助表，总63张非sqlite内部表、138个同步触发器。每个白名单业务表有insert/update/delete捕获。
+- [x] `sync_workspace_contexts`在切换空间时按需建立，不包含在刚创建的63张表内。字段时钟/跨空间状态还会编码到sync_state值中，不是另一套隐形业务库。
+- [x] 新内存库的外键开关为1；生产文件连接请求WAL。内存探针SQLite版本3.53.4仅是测试运行时，不据此宣称所有发布包都使用相同原生SQLite。
+- [x] 业务关联以UUID/稳定ID为主，任务内置inbox例外。复合主键、纯配置表、金额/日期约定各不相同，不把所有表假设为相同CRUD模型。
+- [x] 多数字段有updated_at/deleted_at/version，但并非每表都有版本或外键。家庭六表等部分关联依靠仓储事务校验；同步元数据版本与业务行version也不能混用。
+
+## 现有声明表：主键、字段与关联
+
+以下字段取自SQLite实际建表结果；`→`是数据库外键。没有外键的文本引用需继续审查仓储约束，不能仅看列名推断已强制一致性。
+
+| 表 | 主键 | 现有字段 | 外键关联 |
+| --- | --- | --- | --- |
+| `app_settings` | key | key, value, updated_at | —（不代表没有业务引用） |
+| `attachments` | id | id, folder_id, display_name, sha256, thumbnail_relative_path, last_opened_at, deletion_batch, owner_type, owner_id, file_name, original_name, relative_path, mime_type, file_size, document_type, created_at, updated_at, deleted_at | folder_id → file_folders.id (NO ACTION) |
+| `cargo_packages` | id | id, name, type, length_mm, width_mm, height_mm, weight_grams, default_section_quantity, color_value, allow_rotate_x, allow_rotate_y, allow_rotate_z, stackable, created_at, updated_at, deleted_at | —（不代表没有业务引用） |
+| `checklist_items` | id | id, task_id, title, is_completed, sort_order, created_at, updated_at, completed_at, deleted_at, version | task_id → tasks.id (CASCADE) |
+| `container_presets` | id | id, name, inner_length_mm, inner_width_mm, inner_height_mm, door_width_mm, door_height_mm, max_payload_grams, color_value, is_built_in, created_at, updated_at | —（不代表没有业务引用） |
+| `container_sections` | id | id, plan_id, section_index, name, start_xmm, length_mm, created_at, updated_at | plan_id → loading_plans.id (CASCADE) |
+| `customer_categories` | id | id, name, tag_id, color_value, is_active, sort_order, created_at, updated_at, deleted_at, version | tag_id → tags.id (NO ACTION) |
+| `customer_contacts` | id | id, customer_id, name, role, email, phone, whatsapp, facebook, linked_in, note, is_primary, sort_order, created_at, updated_at, deleted_at, version | customer_id → customers.id (CASCADE) |
+| `customer_custom_field_definitions` | id | id, name, type, sort_order, created_at, updated_at, deleted_at, version | —（不代表没有业务引用） |
+| `customer_custom_field_values` | customer_id, definition_id | customer_id, definition_id, value, created_at, updated_at, deleted_at, version | definition_id → customer_custom_field_definitions.id (CASCADE); customer_id → customers.id (CASCADE) |
+| `customer_follow_ups` | id | id, origin, quick_action_date, quick_snapshot, customer_id, followed_up_at, channel, content, next_action, next_action_type, next_follow_up_date, created_at, updated_at, deleted_at, version | customer_id → customers.id (CASCADE) |
+| `customer_notes` | id | id, customer_id, content, color_value, sort_order, created_at, updated_at, deleted_at, version | customer_id → customers.id (CASCADE) |
+| `customer_sources` | id | id, name, color_value, is_active, sort_order, created_at, updated_at, deleted_at, version | —（不代表没有业务引用） |
+| `customer_statuses` | id | id, name, color_value, is_active, sort_order, created_at, updated_at, deleted_at, version | —（不代表没有业务引用） |
+| `customer_tag_links` | customer_id, tag_id | customer_id, tag_id | tag_id → tags.id (CASCADE); customer_id → customers.id (CASCADE) |
+| `customers` | id | id, name, company_name, country, city, address, website, whatsapp, email, phone, facebook, linked_in, alibaba, instagram, wechat, customs_info, email_normalized, whatsapp_normalized, phone_normalized, category_id, status_id, source_id, priority, notes, follow_up_recurrence, next_action, next_action_type, next_follow_up_date, last_follow_up_at, sort_order, created_at, updated_at, deleted_at, version | source_id → customer_sources.id (NO ACTION); status_id → customer_statuses.id (NO ACTION); category_id → customer_categories.id (NO ACTION) |
+| `daily_reviews` | day_key | day_key, answers_json, revision, created_at, updated_at | —（不代表没有业务引用） |
+| `dashboard_daily_focuses` | day_key | day_key, content, created_at, updated_at | —（不代表没有业务引用） |
+| `dashboard_focus_histories` | id | id, focus_type, content, effective_date, created_at | —（不代表没有业务引用） |
+| `dashboard_focuses` | id | id, focus_type, content, created_at, updated_at | —（不代表没有业务引用） |
+| `factories` | id | id, name, contact, phone, address, note, color_value, created_at, updated_at, deleted_at | —（不代表没有业务引用） |
+| `family_accounts` | id | id, name, kind, opening_minor, archived, updated_at | —（不代表没有业务引用） |
+| `family_categories` | id | id, name, income, color_value, archived, updated_at | —（不代表没有业务引用） |
+| `family_debts` | id | id, name, party, borrowed, opening_minor, due_date, note, updated_at, deleted_at | —（不代表没有业务引用） |
+| `family_entries` | id | id, kind, amount_minor, account_id, target_account_id, category_id, plan_id, debt_id, recurrence_key, refund_of, booked_date, note, created_at, updated_at, deleted_at | —（不代表没有业务引用） |
+| `family_plans` | id | id, kind, name, month, category_id, limit_minor, end_date, archived, updated_at, deleted_at | —（不代表没有业务引用） |
+| `family_schedules` | id | id, name, amount_minor, category_id, account_id, day_of_month, start_month, enabled, updated_at | —（不代表没有业务引用） |
+| `file_folders` | id | id, parent_id, name, sort_order, created_at, updated_at, deleted_at, deletion_batch | parent_id → file_folders.id (NO ACTION) |
+| `file_tag_links` | file_id, tag_id | file_id, tag_id | tag_id → file_tags.id (NO ACTION); file_id → attachments.id (NO ACTION) |
+| `file_tags` | id | id, name, normalized_name, color_value | —（不代表没有业务引用） |
+| `knowledge_favorites` | article_id | article_id, created_at | —（不代表没有业务引用） |
+| `loading_plan_groups` | id | id, plan_id, cargo_package_id, section_id, entry_id, needs_review, allow_stack, quantity, rows, columns, layers, empty_slots, bounding_length_mm, bounding_width_mm, bounding_height_mm, position_xmm, position_ymm, position_zmm, rotation_x, rotation_y, rotation_z, color_value, sort_order, created_at, updated_at | cargo_package_id → cargo_packages.id (NO ACTION); plan_id → loading_plans.id (CASCADE) |
+| `loading_plans` | id | id, name, container_preset_id, max_payload_grams, clearance_mm, created_at, updated_at, deleted_at | container_preset_id → container_presets.id (NO ACTION) |
+| `note_blocks` | id | id, note_id, type, sort_order, content_json, created_at, updated_at | note_id → workspace_notes.id (NO ACTION) |
+| `note_folders` | id | id, parent_id, name, sort_order, created_at, updated_at, deleted_at, deletion_batch | parent_id → note_folders.id (NO ACTION) |
+| `note_tag_links` | note_id, tag_id | note_id, tag_id | tag_id → tags.id (CASCADE); note_id → workspace_notes.id (CASCADE) |
+| `notification_delivery_logs` | id | id, entity_type, entity_id, scheduled_time, delivered_at | —（不代表没有业务引用） |
+| `order_cost_entries` | id | id, order_id, amount_minor, currency, cost_type, occurred_at, attachment_id, created_at, updated_at, deleted_at | order_id → orders.id (CASCADE) |
+| `order_files` | id | id, order_id, payment_id, file_name, original_name, document_type, local_relative_path, file_size, mime_type, created_at, updated_at, deleted_at | payment_id → order_payments.id (NO ACTION); order_id → orders.id (CASCADE) |
+| `order_notes` | id | id, order_id, content, color_value, sort_order, created_at, updated_at, deleted_at, version | order_id → orders.id (CASCADE) |
+| `order_payments` | id | id, order_id, amount, currency, payment_type, paid_at, method, note, attachment_id, created_at, updated_at, deleted_at | order_id → orders.id (CASCADE) |
+| `order_production_items` | id | id, order_id, factory_id, product_id, quantity_milli, unit, unit_price, sales_amount, factory_cost, factory_cost_currency, production_status, factory_order_status, color_value, note, sort_order, created_at, updated_at, deleted_at | product_id → products.id (NO ACTION); factory_id → factories.id (NO ACTION); order_id → orders.id (CASCADE) |
+| `order_statuses` | id | id, name, color_value, is_active, sort_order, created_at, updated_at, deleted_at, version | —（不代表没有业务引用） |
+| `order_tag_links` | order_id, tag_id | order_id, tag_id | tag_id → tags.id (CASCADE); order_id → orders.id (CASCADE) |
+| `orders` | id | id, order_number, customer_id, status_id, priority, importance, urgency, currency, base_profit_currency, exchange_rate_micros, sales_amount, tax_refund, tax_refund_currency, inland_cost, port_charges, other_cost, other_income, order_date, delivery_date, notes, sort_order, created_at, updated_at, deleted_at, version | status_id → order_statuses.id (NO ACTION); customer_id → customers.id (NO ACTION) |
+| `products` | id | id, name, unit, note, created_at, updated_at, deleted_at | —（不代表没有业务引用） |
+| `reminders` | id | id, task_id, remind_at, kind, is_enabled, created_at, updated_at, deleted_at, version | task_id → tasks.id (CASCADE) |
+| `section_cargo_entries` | id | id, section_id, cargo_package_id, cargo_snapshot, quantity, orientation, place_on_bottom, allow_stack, horizontal_placement, manual_quantity_override, color_override, created_at, updated_at | cargo_package_id → cargo_packages.id (NO ACTION); section_id → container_sections.id (CASCADE) |
+| `tags` | id | id, scope, name, color_value, is_active, created_at, updated_at, deleted_at, version | —（不代表没有业务引用） |
+| `task_lists` | id | parent_id, id, name, color_value, created_at, updated_at, deleted_at, sort_order, version | —（不代表没有业务引用） |
+| `task_tags` | task_id, tag_id | task_id, tag_id | tag_id → tags.id (CASCADE); task_id → tasks.id (CASCADE) |
+| `tasks` | id | id, title, description, status, priority, importance, urgency, start_date, due_date, is_all_day, list_id, created_at, updated_at, completed_at, deleted_at, sort_order, version, recurrence_rule, recurrence_end_at | list_id → task_lists.id (NO ACTION) |
+| `workspace_notes` | id | manual_sort_order, id, folder_id, linked_knowledge_article_id, title, is_favorite, created_at, updated_at, deleted_at, deletion_batch, revision | folder_id → note_folders.id (NO ACTION) |
+
+### 同步辅助表
+
+| 表 | 主键 | 字段 | 外键关联 |
+| --- | --- | --- | --- |
+| `lan_changes` | seq | seq, data | —（不代表没有业务引用） |
+| `lan_devices` | id | id, name, token_hash, revoked | —（不代表没有业务引用） |
+| `lan_mutations` | mutation_id | mutation_id, request_hash, result | —（不代表没有业务引用） |
+| `lan_records` | entity_type, record_id | entity_type, record_id, version, data, deleted_at | —（不代表没有业务引用） |
+| `sync_conflicts` | id | id, data, resolved | —（不代表没有业务引用） |
+| `sync_control` | id | id, applying | —（不代表没有业务引用） |
+| `sync_incoming` | entity_type, record_id | entity_type, record_id, data | —（不代表没有业务引用） |
+| `sync_metadata` | entity_type, record_key | entity_type, record_key, sync_id, sync_version, local_updated_at, deleted_at, sync_status, payload | —（不代表没有业务引用） |
+| `sync_outbox` | ordinal | ordinal, mutation_id, entity_type, record_key, base_version, changed_fields, payload, operation, created_at, dispatched | —（不代表没有业务引用） |
+| `sync_state` | key | key, value | —（不代表没有业务引用） |
+
+### 重要关系与兼容约定
+
+```mermaid
+erDiagram
+  task_lists ||--o{ tasks : contains
+  tasks ||--o{ checklist_items : owns
+  tasks ||--o{ reminders : schedules
+  customers ||--o{ customer_contacts : owns
+  customers ||--o{ customer_follow_ups : tracks
+  customers ||--o{ orders : places
+  orders ||--o{ order_payments : receives
+  orders ||--o{ order_cost_entries : incurs
+  orders ||--o{ order_production_items : produces
+  file_folders ||--o{ attachments : contains
+  workspace_notes ||--o{ note_blocks : contains
+  loading_plans ||--o{ container_sections : divides
+  container_sections ||--o{ section_cargo_entries : places
+```
+
+- [x] `attachments`是共享附件/文件记录，owner_type/owner_id表达多态业务所有权；旧order_files同时保留。财务attachment_id可为旧单ID或新JSON多ID数组，应使用FinancialAttachmentIds编解码，不能当普通外键拆掉。
+- [x] `customers.category_id/status_id/source_id`分别为级别、状态、来源；旧客户标签关联仍保存，界面简化不等于已删表。
+- [x] daily_reviews.answers_json同时承载复盘方案/问答，需要复用原编解码和逐问题合并，不能AI覆盖整段JSON。
+- [x] `family_*`六表是本机家庭财务，整数分、当地日期文本；明确不进入现有同步，不作为默认AI记忆。
+- [x] 同步白名单46表、排除设备本地路径/缩略图路径等列，app_settings只有themeMode/locale/colorPalette参与同步。notification_delivery_logs和家庭财务等不在白名单。
+- [ ] 后续增加新表不等于自动允许同步或AI访问；必须单独定义数据分级、事件、迁移与导出策略。
+
+## 当前存储、备份与访问机制
+
+- [x] 主数据根目录由FlyDataRootService管理，应用支持目录settings.json保存dataRootPath；桌面推荐Documents/FlyData，Android共享fly目录/平台通道，iOS Documents/fly。真实路径不能写死在新代码中。
+- [x] `main.dart`通过`AppDatabase.atDataRoot(root)`创建后台NativeDatabase连接并覆盖Riverpod provider；默认provider仍在任务presentation中，需迁移装配归属。
+- [x] 根目录包含fly.db、files、attachments、orders、customers、backups、logs；文件业务身份是ID+相对路径，托管导入可计算SHA256，缩略图/分享副本属于可清理派生数据。
+- [x] ManagedFileStorage校验相对路径/文件名；旧LocalAttachmentStorage路径拼接的防护不完全相同。Service加入外部调用前统一实际根路径、链接/联接与TOCTOU防护，不能直接开放任意路径参数。
+- [x] 自定义根目录迁移复制后验证整棵目录，保留源目录并切配置；当前还会复制旧数据库WAL/SHM。未来进程化后必须停写协调，不能把普通文件复制当作在线数据库迁移。
+- [x] FlyBackupService通过VACUUM INTO建立一致SQLite快照；普通业务附件随包，files库由LibraryBackupStore的SHA256对象仓库+library-manifest记录，降低重复存储。
+- [x] v2备份依赖ZIP与其旁边对象库（`.fly-file-objects`）一起迁移；不能只拷ZIP就宣称包含全部实体。恢复会校验对象哈希、元数据版本和SQLite integrity_check。
+- [x] 备份恢复先解压到暂存目录，检查版本/完整性，预恢复备份、切换和回滚目录；电脑自动备份工作线程且按空闲调度，手机不自动备份。数据库内家庭财务也随整库备份。
+- [ ] 归档解压防越界、符号链接、解压总量/压缩比、文件快照与数据库一致性、磁盘不足/取消、中断恢复仍需安全与故障注入专项测试。现有CRC/哈希不等同签名或加密。
+- [ ] 当前SQLite与备份没有通用端到端加密承诺，API Key在OS凭据库而非业务备份；跨设备恢复需要重新授权Key或用户另行加密导出。
+
+## 目标访问层与数据目录
+
+- [ ] 先抽无Flutter依赖的连接工厂：路径由上层显式注入，NativeDatabase/Drift驻服务数据层；path_provider、文件选择器等保留平台adapter。
+- [ ] 定义QueryService和CommandService，按客户/任务/订单逐域封装仓储。scope/workspace/principal、验证、expectedVersion、确认票据、幂等、操作日志是边界责任，不散到widget。
+- [ ] 同一用户数据目录一个权威写入进程；新服务稳定后UI不再同时直接持有可写连接。读视图通过API流/事件刷新，跨进程Drift watch不能假定自动感知所有外部写入。
+- [ ] 写事务顺序：权限与版本复核→领域校验→业务行更新→操作日志/幂等结果→原sync trigger/outbox→提交→发布事件；文件先暂存，提交后引用，失败可补偿，不把文件复制伪装成SQL事务。
+- [ ] 根目录锁、数据版本、实例身份、待迁移标记及恢复日志位于本机元数据；实例发现路径只能用户可读，Token/Key不写普通JSON。
+- [ ] settings/keychain/缓存/日志保持各自生命周期；用户导出需包含业务库、实体文件、记忆和AI结果的可选清单，以及机器无关manifest。基础导出/恢复不得要求高级授权或联网。
+
+## 新增模型（设计，尚未建表；schema不得凭设计递增）
+
+| 拟新增表组 | 关键字段与关联 | 保存/同步范围 |
+| --- | --- | --- |
+| workspace_identity / client_grants | workspace UUID、客户端、公钥/短期会话引用、scopes、撤销、过期 | 本机权限，不同步认证秘密 |
+| operation_log / command_results | actor、command、实体、前后版本、摘要、idempotencyKey/result | 事务审计；内容最小化，业务事件可同步但认证票据不发出 |
+| ai_providers | providerId、endpoint、model、能力、secretRef、配置版本 | 仅配置/引用；Key不在表中，不进普通备份 |
+| ai_jobs / ai_job_inputs / ai_results | 状态、来源ID/版本/hash、授权快照、幂等指纹、模板/模型版本、usage/cost、结果 | 本机持久化；明示选择才经用户存储备份；官方禁止接收 |
+| memory_items / memory_evidence / memory_revisions | 事实/推断、owner、来源、有效期、置信度、冲突、审核/撤销 | 本机；按对象权限和用户选择同步 |
+| search_documents / FTS5 | entityId、workspace、type、文本hash、源版本、权限标签 | 本机派生可重建，不把索引当主资料 |
+| sync_segments / device_acks | 每设备seq/hash/parent、已应用事件ID、墓碑、确认水位 | 用户自有同步包，无官方中转 |
+
+新增AI/记忆结果先保持不进入旧46表同步；每组须有明确迁移版本与快照。向量索引后期经测量再引入，数据库扩展许可证和二进制分发另审。
+
+## 迁移与回滚（ADR-004）
+
+- [ ] 先冻结/记录schema21为现状，导出Drift schema快照，覆盖旧版本到新版本的forward migration；新建库、升级库、已有软删/待发outbox/多附件与家庭私有表都测试。
+- [ ] 原型health不接数据库、不改变schema。业务迁移阶段每次只改一个领域或一组表；先双实现契约比对，后单写切换，禁止双写两套权威库。
+- [ ] 升级前拿独占维护锁、停接新写请求、完成正在运行事务、创建数据库和实体清单的可恢复备份；维护状态允许UI显示恢复进度，但不吞用户写入。
+- [ ] 开库后检查user_version与Service支持范围，较新版本只提示并拒绝写入，禁止删除库重建、清空outbox或盲目降级。
+- [ ] schema迁移、数据回填、FK/integrity校验和迁移日志成功后才切启动标记；失败保留原备份/暂存和明确错误码。迁移日志不含客户正文。
+- [ ] 代码rollback用Git revert模块检查点；数据库rollback仅使用升级前完整快照，明确升级后的新增写入需另导出，不能承诺自动无损降级。纯代码模块无需重置数据库。
+
+## BYOS同步与备份区别
+
+- [ ] Drive首阶段只做用户明确选择的加密备份；下一阶段才做增量协同。绝不把运行中fly.db/WAL放入Drive同步目录或网络共享让多设备同时打开。
+- [ ] 协同格式：workspaceId、schema/protocolVersion、deviceId、单调seq、parentHash、事件ID、对象引用、墓碑、每包签名/AEAD；每设备独立不可变文件名，上传重复无害。
+- [ ] 以本机事务应用与事件去重提交游标；断线重放、乱序/缺段/远端删除、配额不足、设备离线、时钟错误均有确定恢复路线。压缩/墓碑清理只有所有保留设备确认水位后才允许；长期离线设备先重建快照。
+- [ ] 字段合并复用现有规则，金额流水保留稳定事件ID不做简单求和/最后时间覆盖；客户重复身份融合需确定策略，不能AI猜测后直接删记录。
+- [ ] Drive OAuth用PKCE/本机回调与最小scope，token在OS凭据库；可见备份目录用用户可访问方式，appDataFolder只考虑隐藏配置，不能冒充用户可见完整导出。
+
+技术依据：[SQLite WAL不适合跨机器网络文件系统](https://www.sqlite.org/wal.html)、[FTS5](https://www.sqlite.org/fts5.html)、[Drive应用数据目录](https://developers.google.com/workspace/drive/api/guides/appdata)、[Drive续传上传](https://developers.google.com/workspace/drive/api/guides/manage-uploads)。这些能力有官方文档支持，不代表Fly已实现。
+
+## 验收清单
+
+- [ ] 数据访问层：权限矩阵、事务回滚、并发expectedVersion、同key重复请求/异内容重放、确认过期/跨对象复用、参数越界都必须测试。
+- [ ] 迁移：旧schema夹具、新库、待发送记录、文件引用、UTF-8/大数字/本地日期、跨版本拒绝，以及杀进程/空间不足后的恢复。
+- [ ] 备份：移动目录、ZIP+对象库完整迁移、对象损坏、未来版本、恶意归档、链接越界和真实隔离恢复；禁止拿真实用户数据做自动测试。
+- [ ] 同步：三设备不同时间编辑、离线重复/乱序/删改冲突、设备撤销、墓碑压缩，旧LAN跨版本兼容；证明官方业务出站为零。

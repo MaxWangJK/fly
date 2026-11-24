@@ -1,0 +1,141 @@
+# Fly 架构审查与目标架构
+
+日期：2026-11-24。现状以当前工作区代码为准，目标以本次Local-first/BYOK/BYOS约束为准。本文是渐进演进设计，不是立即迁移全项目的指令。执行与验收状态见[任务清单](DEVELOPMENT_TASKS.md)。
+
+## 1. 当前目录与技术栈
+
+```text
+lib/
+  main.dart                       数据目录选择、数据库实例与运行时装配
+  app/                            GoRouter、桌面/手机壳、设置、后台空闲调度
+  core/database/                  Drift 53张声明表、schema21及历次迁移
+  core/storage/                   根目录、文件摘要缓存
+  core/analytics/; core/updates/   匿名安装/日活与版本更新（官方HTTP）
+  features/                       14个领域，通常分domain/data/presentation
+  shared/                         附件、备份、通知、搜索、导出、授权、主题
+android/; ios/; windows/; macos/   Flutter平台壳与原生扩展通道
+server/                         旧FastAPI同步/账户后台、PostgreSQL、Alembic0005
+web/                            PHP官网、SQLite订单/授权基础；支付关闭
+license_tools/                  签发/私有身份/免安装内部发码工具
+assets/; book_sources/           媒体、书籍素材；不把私有配置发布
+test/; scripts/; installer/      客户端测试、构建脚本、Inno Setup
+docs/; dist/; private_symbols/   公开资料；忽略的成品和混淆符号
+fly-foreign-trade-book/          既有独立书稿，自己的AGENTS约束，不纳入本轮
+```
+
+- [x] 确认SDK记录：Flutter3.47.7 / Dart3.13.5，根包`pubspec.yaml`约束`^3.13.2`，版本字段2.0.32+68；不升级SDK/锁文件。
+- [x] 确认Riverpod2.x依赖注入、GoRouter18、Drift2.x/SQLite、file_selector/path_provider、flutter_secure_storage、cryptography/crypto、WebView、video_player/fvp等现有依赖；版本上限不是已解析版本，解析清单另存审查证据。
+- [x] 确认原生能力包含Android存储/相机、iOS媒体格式转换、Windows媒体及授权通道；存在工程不等于macOS/iOS已实测。
+- [x] 确认Python服务采用FastAPI、SQLAlchemy2、psycopg、Alembic、Argon2/JWT；官网为独立PHP而非Flutter Web。
+
+## 2. 现有模块与数据链
+
+主要实现位置与功能：
+
+| 模块 | 可直接复用的代码 | 当前边界 |
+| --- | --- | --- |
+| 客户 | `features/customers/domain`、`DriftCustomerRepository`、Excel导入 | 客户级别/状态/来源/联系人/跟进/备注/自定义字段；不是AI记忆 |
+| 订单 | `DriftOrderRepository`、`FinancialAttachmentService` | PI/生产/工厂/产品/收款/成本/多附件；当前授权在本机UI流程，没有外部调用权限层 |
+| 任务/日历/四象限 | `TaskRepository`、`DriftTaskRepository`、日期范围/排序领域 | 同一任务多投影，不复制为三个来源 |
+| 复盘/聚焦 | `DailyReviewRepository`、`ReviewProgramRepository`、`DashboardFocusRepository` | 经典/引导复盘、历史与卡片保留；AI分析不能覆盖原答案 |
+| 家庭财务 | `FamilyFinanceRepository`与整数金额领域 | 默认隐藏、桌面本机私有；禁止默认为AI/同步上下文 |
+| 文件/媒体 | `ManagedFileRepository/Storage`、目录/批处理、续传/摘要缓存、MediaImportService | 图像/视频内置，文档走系统；不同附件存储兼容需保持 |
+| 装柜 | `SectionPackingEngine`、几何/摆放领域和方案仓储 | 整数尺寸、人工溢出摆放与剩余区域；可复用纯Dart算法 |
+| 资料库/笔记 | 文档编解码、书包验证、HTML清洗/CSP、阅读状态 | 默认隐藏，旧笔记保留；不能因为新Academy丢数据 |
+| 同步 | outbox、版本/字段合并、WebSocket、传输队列/分块/续传 | 与当前AppDatabase有直接依赖，不是独立业务服务 |
+| 备份/目录 | FlyDataRootService、FlyBackupService、LibraryBackupStore | 已有迁移、快照、预恢复备份与对象库，先加锁/边界而非重写 |
+| 授权/官网 | LocalLicenseService、现有签发工具、PHP订单/设备授权 | Ed25519与机器码复用，免费/高级权益及支付未闭环 |
+
+当前调用示例：客户页→Riverpod CustomerRepository→Drift写入→同SQLite语句触发sync_outbox→SyncEngine→LAN对端；UI流订阅表更新。目录选择由`main.dart`创建`AppDatabase.atDataRoot`并覆盖`databaseProvider`。默认provider位于任务presentation层，形成跨模块依赖倒置问题。
+
+## 3. 审查发现与必须改造项
+
+| 优先 | 代码事实 | 必须改造的原因 / 可回滚方式 |
+| --- | --- | --- |
+| P0 | `core/database/app_database.dart`导入Flutter目录插件，`task_providers.dart`持有全局DB provider | 独立Dart不能直接链接Flutter UI/插件。抽离连接工厂和装配，再迁移单个仓储；保留旧入口开关 |
+| P0 | 设置/多个presentation直接使用数据库；仓储能被任意同进程代码调用 | 尚不满足统一受控业务接口。新外部入口只用应用服务，逐域迁移UI；不能把DB对象暴露给Chrome/AI |
+| P0 | LAN桌面默认启动、`HttpServer.bind(anyIPv4)`、HTTP bearer、无浏览器Origin/Host门禁 | 新Service默认回环、LAN另行授权，先保持旧同步兼容并安排迁移；不能直接复用公网可达监听器 |
+| P0 | 旧server有`SyncRecord/Change/Conflict/FileBlob`和业务API；客户端云入口隐藏 | 隐藏UI不等于官方服务器不收数据。正式服务须拒绝业务路径，迁出/导出历史数据后再处理保留政策；不删生产库 |
+| P0 | 全局搜索读取多领域列表，在Dart做匹配 | 不能直接作为大规模记忆检索。增加本机可重建全文索引及授权过滤；原搜索保留回退 |
+| P0 | 有安全token存储，无AI Key/权限/确认票据/作业结果模型 | 添加独立命名空间与受控出站，禁止沿用云token冒充BYOK |
+| P0 | 数据目录迁移复制/WAL sidecar、备份/恢复可能另开连接 | 独立服务后必须统一维护锁、停写、checkpoint/快照、一致文件清单；不能两个进程同时迁移或升级 |
+| P0 | 默认匿名统计、备份错误打印原异常、旧附件路径拼接实现不统一 | 新出站白名单/脱敏/文件根目录与符号链接校验需要补齐；不把源码搜索等同完整安全审计 |
+| P2 | Android请求MANAGE_EXTERNAL_STORAGE；macOS启用Sandbox+网络服务 | 商店权限、用户选择文件夹、书签与扩展容器需专项评估，不能承诺直接上架 |
+| P3 | 本地授权不消费全部sku/modules字段，测试构建门禁关闭 | 不能把现有发码器视为可销售的权益系统；先兼容后追加能力检查 |
+
+## 4. Fly Service技术选择（ADR-001）
+
+- [x] **本轮设计选择**：Dart独立用户进程，协议JSON/HTTP回环，浏览器首选Native Messaging桥接；本机SQLite继续Drift。该项是设计决策，不等于服务接管已完成。
+- [ ] 先建立无Flutter依赖的`packages/fly_service`运行边界；再按需抽`fly_contracts`、`fly_domain`、`fly_data`，不一次性移动全部目录。
+- [ ] HTTP业务路由复杂后再评估shelf（BSD-3-Clause）；最小健康检查使用dart:io，不新增依赖。
+- [ ] Provider适配先Dart原生HTTP/成熟官方API；如果将来确有Python专属能力，使用有版本协议的可选worker，不能让worker开同一个业务库。
+
+| 备选 | 优势 | 本轮结论 |
+| --- | --- | --- |
+| Dart本地进程 | 复用金额/摆放/合并等领域逻辑，可AOT，无需给桌面捆Python | 采用；先处理Flutter耦合与插件凭据桥接 |
+| Python/FastAPI本地服务 | 现有后台经验、AI生态 | 不作为首选本地权威库，避免两套迁移/规则；旧server不迁入官方业务路径 |
+| Rust本地服务 | 体积和系统集成潜力 | 不增加第三语言和全量重写成本；只在有测量瓶颈时评估原生模块 |
+| App内isolate | 当前改动最小 | 过渡可用；不能独立于UI生命周期服务浏览器，不是最终Service |
+
+```mermaid
+flowchart LR
+  D[Fly Desktop] --> G[受控应用接口]
+  C[Chrome扩展] --> N[Native Messaging桥接]
+  N --> G
+  G --> R[业务规则与仓储]
+  R --> DB[(用户本机SQLite)]
+  G --> F[文件/备份/增量同步]
+  G --> A[AI作业与授权上下文]
+  A --> K[OS凭据桥接]
+  A --> P[用户选择的AI API]
+  F --> S[用户磁盘/授权Drive]
+  D --> O[官方官网/授权/支付/更新]
+```
+
+官方服务不在G/DB/A/S路径中。图是目标架构；当前Desktop仍直接使用仓储，第一任务只提供认证health。
+
+## 5. Windows / macOS生命周期（ADR-002）
+
+- [ ] 默认由Desktop按需启动同用户Service子进程，退出策略清楚可见；浏览器独立使用时由桥接启动或连接，不能悄悄安装系统级守护。
+- [ ] Windows：AOT用户进程/无控制台窗口，先应用内supervisor；可选“登录后启动”需用户开启，安装到用户目录。暂不采用LocalSystem Windows Service，避免跨用户文件和凭据权限混乱。Named Pipe可作为以后同用户认证桥接，用SID限定ACL；不要将per-user service当成无需注册的普通后台进程。
+- [ ] macOS：先应用拥有的helper，macOS13+评估SMAppService LoginItem/LaunchAgent；旧系统保留手动/应用子进程模式，不擅自提高最低版本。签名、公证、Sandbox/App Group、security-scoped bookmark及Keychain access group须真机验证；默认不装root LaunchDaemon。
+- [ ] 同一规范化数据根目录只能一个服务实例拥有写权；OS文件锁+握手身份防重复，端口只是地址不是身份。
+- [ ] 崩溃重启指数退避上限、健康超时、待发送持久化恢复；挂起/锁屏停止录音和可选AI，启动空闲维护沿用5分钟+90秒策略。
+- [ ] 更新用服务/数据库版本协商；切版本前停止写入、备份，更新失败保留旧二进制。只有未跨DB版本才允许直接回退程序。
+- [ ] 首任务是手动运行的原型：stdin关闭或认证过期即退出；没有安装登录项、系统服务、托盘或自动重启能力。
+
+参考依据：[Dart可执行文件与build hooks](https://dart.dev/tools/dart-compile)、[Windows服务账户](https://learn.microsoft.com/en-us/windows/win32/services/service-user-accounts)、[Named Pipe权限](https://learn.microsoft.com/en-us/windows/win32/ipc/named-pipe-security-and-access-rights)、[Apple SMAppService](https://developer.apple.com/documentation/servicemanagement/smappservice)。各平台helper/API可用性仍是后续验收项。
+
+## 6. 受控接口与跨端协议（ADR-003，设计未全部实现）
+
+- [ ] 新协议使用`/v1/`，与旧LAN`/api/`隔离；发布JSON Schema、Dart映射和TS生成类型。未知必需字段/不支持版本明确拒绝，不做静默降级写入。
+- [ ] 桌面/Chrome不传SQL、表名或本机绝对路径。请求上下文包含clientId、workspaceId、scope、requestId、traceId；这些标识由认证会话绑定，不能信任正文自报。
+- [ ] `GET /v1/health`仅报告协议/运行状态；后续`GET /v1/customers?cursor=...&limit=...`、`POST /v1/commands`、`POST /v1/ai/jobs`、`GET /v1/jobs/{id}`、`GET /v1/events?after=...`均按权限逐项开放。第一任务仅health，其他路由404。
+- [ ] 普通查询返回有限投影和不透明游标，单页上限100；events用持久seq/恢复游标，通知只是失效提示，断线必须重新拉取，不能依赖单次通知永不丢失。
+- [ ] 写命令必须携带操作名、UUID idempotencyKey、expectedVersion、经验证的字段patch；重要操作先`prepare`产生本机确认视图，再`commit`。
+- [ ] 确认票据绑定会话、对象/字段摘要、版本、用途、有效期与一次性nonce；AI和网页内容不能伪造“已确认”。提交时复验版本，变更则重新确认。
+- [ ] 同事务保存业务、操作日志、幂等结果与outbox；同key同摘要返回原结果，不同摘要409；版本冲突409返回可读差异，复用现有合并规则而非按设备时间整库覆盖。
+
+示意命令（不是已实现API）：
+
+```json
+{"apiVersion":1,"requestId":"uuid","idempotencyKey":"uuid","command":"customer.update","entityId":"uuid","expectedVersion":12,"patch":{"companyName":"Example"},"confirmationId":"opaque-one-time-token"}
+```
+
+响应统一`{apiVersion,requestId,data}`或`{apiVersion,requestId,error:{code,retryable}}`，不回显Key/输入正文/堆栈。时间戳UTC RFC3339，任务/记账的本地日期独立`YYYY-MM-DD`和IANA时区；协议中钱/64位序列用十进制字符串，币种ISO4217，禁止JS精度丢失。文件引用fileId+内容hash+MIME/尺寸，不用盘符；AI结果保留来源版本/模型/模板版本。扩展只缓存短期页面投影，退出/撤销清理。
+
+## 7. 多端与迁移
+
+- [ ] Desktop按领域从直连仓储切换到应用服务再到远程adapter；每次保留同契约测试与关闭开关，禁止以“统一接口”为由重做全部UI。
+- [ ] 手机保留本机数据库与同领域逻辑，不要求远程桌面在线；手机本地写入也经过应用命令接口。
+- [ ] Chrome使用MV3新标签+受限内容脚本，Native Messaging host清单允许固定扩展ID；桥接只给短期能力，不把长期Key/主库放进扩展。遵守[Chrome官方Native Messaging规范](https://developer.chrome.com/docs/extensions/develop/concepts/native-messaging)。
+- [ ] Drive不能做活跃库同步；采用快照+不可变每设备增量包/内容寻址文件，详见[DATABASE.md](DATABASE.md)。
+- [ ] 历史LAN保持协议兼容到迁移测试完成；同一业务只有一个写入者，不可让旧LAN服务与新Service各自独立修改同一事务状态。
+- [ ] 业务读写接口、原始资料、AI结果、确认日志都有版本；AI不可用时仍可恢复/导出原业务，用户可选择是否导出AI派生数据。
+
+## 8. 首任务验收边界
+
+- [ ] 纯Dart小包可独立运行/编译，默认127.0.0.1随机端口，短期256位会话令牌，不落盘、不打印。
+- [ ] 健康接口必认证；Host/Origin校验、过期/关闭/端口冲突/无效输入、未知业务与SQL路由拒绝均有测试。
+- [ ] 不导入Flutter/Drift、不打开fly.db、不发官方或AI请求、不修改现有App启动路径。失败不会影响用户正常使用。
+- [ ] 全部验证和本地回滚版本完成后才标记该任务完成；不能顺带宣布Service数据库、Chrome或AI已交付。
