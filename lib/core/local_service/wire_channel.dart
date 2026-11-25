@@ -23,21 +23,33 @@ Object? _decode(Object? value) => switch (value) {
 StreamChannel<Object?> websocketChannel(WebSocket socket) {
   final channel = StreamChannelController<Object?>();
   var inboundClosed = false;
+  var closing = false;
   void closeInbound() {
     if (inboundClosed) return;
     inboundClosed = true;
     channel.local.sink.close();
   }
 
-  final input = socket.listen(
+  void closeSocket() {
+    if (closing) {
+      return;
+    }
+    closing = true;
+    socket.pingInterval = null;
+    // WebSocket.done means the outbound sink is flushed, not that the peer's
+    // close frame has arrived. Keep reading until onDone so the SDK can cancel
+    // its close timer and release the connection through the full handshake.
+    socket.close(WebSocketStatus.normalClosure).ignore();
+  }
+
+  socket.listen(
     (value) {
       if (inboundClosed) return;
       try {
         channel.local.sink.add(_decode(jsonDecode(value as String)));
       } catch (e, s) {
         channel.local.sink.addError(e, s);
-        socket.pingInterval = null;
-        socket.close().ignore();
+        closeSocket();
       }
     },
     onDone: closeInbound,
@@ -46,14 +58,6 @@ StreamChannel<Object?> websocketChannel(WebSocket socket) {
       closeInbound();
     },
   );
-  void closeSocket() {
-    socket.pingInterval = null;
-    socket.close().whenComplete(() async {
-      closeInbound();
-      await input.cancel();
-    }).ignore();
-  }
-
   channel.local.stream.listen(
     (value) {
       if (socket.readyState != WebSocket.open) {
