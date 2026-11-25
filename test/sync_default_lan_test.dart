@@ -12,7 +12,7 @@ import 'package:fly/features/sync/presentation/sync_controller.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   test(
-    'new desktop workspace starts LAN and returning from cloud offers a new QR',
+    'new desktop workspace keeps LAN closed until explicitly enabled',
     () async {
       debugDefaultTargetPlatformOverride = TargetPlatform.windows;
       FlutterSecureStorage.setMockInitialValues({});
@@ -29,8 +29,11 @@ void main() {
         await c.initialize();
         expect(c.error, isNull);
         expect(c.connectionMode, SyncConnectionMode.lan);
-        expect(c.host.running, isTrue);
+        expect(c.host.running, isFalse);
         expect(c.lanPort, port);
+        expect(c.pairingPayload, isNull);
+        await c.setHost(true, port);
+        expect(c.host.running, isTrue);
         expect(c.pairingPayload, isNotNull);
         await c.selectConnectionMode(SyncConnectionMode.cloud);
         expect(c.host.running, isFalse);

@@ -301,47 +301,59 @@ void main() {
     }
   });
 
-  test(
-    'data root settings migrate legacy database and preserve old copy',
-    () async {
-      final temp = await Directory.systemTemp.createTemp('fly-data-root-');
-      final support = Directory('${temp.path}${Platform.pathSeparator}support');
-      final documents = Directory('${temp.path}${Platform.pathSeparator}docs');
-      await support.create(recursive: true);
-      await documents.create(recursive: true);
-      final legacy = File('${support.path}${Platform.pathSeparator}fly.sqlite');
-      await legacy.writeAsBytes([1, 2, 3, 4]);
-      final service = FlyDataRootService(
-        supportDirectory: support,
-        documentsDirectory: documents,
+  test('data root settings migrate legacy database and preserve old copy', () async {
+    final temp = await Directory.systemTemp.createTemp('fly-data-root-');
+    final support = Directory('${temp.path}${Platform.pathSeparator}support');
+    final documents = Directory('${temp.path}${Platform.pathSeparator}docs');
+    await support.create(recursive: true);
+    await documents.create(recursive: true);
+    final legacy = File('${support.path}${Platform.pathSeparator}fly.sqlite');
+    final legacyDb = AppDatabase(NativeDatabase(legacy));
+    await legacyDb.ensureBuiltInData();
+    await legacyDb.customStatement(
+      "INSERT INTO app_settings(key,value,updated_at) VALUES('migration_marker','preserved',0)",
+    );
+    await legacyDb.close();
+    final service = FlyDataRootService(
+      supportDirectory: support,
+      documentsDirectory: documents,
+    );
+    final root = await service.recommendedDataRoot();
+    await service.prepareFirstRun(
+      root,
+      useExistingDatabase: false,
+      migrateLegacyDatabase: true,
+    );
+    expect(await legacy.exists(), isTrue);
+    final restored = AppDatabase(
+      NativeDatabase(File('$root${Platform.pathSeparator}fly.db')),
+    );
+    try {
+      expect(
+        (await restored
+                .customSelect(
+                  "SELECT value FROM app_settings WHERE key='migration_marker'",
+                )
+                .getSingle())
+            .read<String>('value'),
+        'preserved',
       );
-      final root = await service.recommendedDataRoot();
-      await service.prepareFirstRun(
-        root,
-        useExistingDatabase: false,
-        migrateLegacyDatabase: true,
+    } finally {
+      await restored.close();
+    }
+    expect(await service.loadDataRoot(), root);
+    for (final folder in const [
+      'attachments',
+      'orders',
+      'customers',
+      'backups',
+      'logs',
+    ]) {
+      expect(
+        await Directory('$root${Platform.pathSeparator}$folder').exists(),
+        isTrue,
       );
-      expect(await legacy.exists(), isTrue);
-      expect(await File('$root${Platform.pathSeparator}fly.db').readAsBytes(), [
-        1,
-        2,
-        3,
-        4,
-      ]);
-      expect(await service.loadDataRoot(), root);
-      for (final folder in const [
-        'attachments',
-        'orders',
-        'customers',
-        'backups',
-        'logs',
-      ]) {
-        expect(
-          await Directory('$root${Platform.pathSeparator}$folder').exists(),
-          isTrue,
-        );
-      }
-      await temp.delete(recursive: true);
-    },
-  );
+    }
+    await temp.delete(recursive: true);
+  });
 }

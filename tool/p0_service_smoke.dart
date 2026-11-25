@@ -8,6 +8,7 @@ import 'package:uuid/uuid.dart';
 
 Future<void> main(List<String> args) async {
   if (args.length != 2) throw ArgumentError('binary output-json');
+  final executable = File(args[0]).absolute.path;
   final root = await Directory.systemTemp.createTemp('fly-p0-process-');
   final canonical = await root.resolveSymbolicLinks();
   ServiceClient? client;
@@ -25,7 +26,7 @@ Future<void> main(List<String> args) async {
 
   try {
     final watch = Stopwatch()..start();
-    client = await ServiceClient.connect(root.path, executable: args[0]);
+    client = await ServiceClient.connect(root.path, executable: executable);
     watch.stop();
     metrics['coldStartupMs'] = watch.elapsedMilliseconds;
     final firstStatus = await client.request('GET', '/v1/status');
@@ -38,7 +39,7 @@ Future<void> main(List<String> args) async {
       'title': 'survives-process-restart',
     }, commandId: command);
     if (task['id'] != again['id']) throw StateError('duplicate_command');
-    final duplicate = await Process.run(args[0], [
+    final duplicate = await Process.run(executable, [
       '--root',
       canonical,
     ]).timeout(const Duration(seconds: 8));
@@ -48,7 +49,7 @@ Future<void> main(List<String> args) async {
     await Future<void>.delayed(const Duration(seconds: 1));
     client = await ServiceClient.connect(
       root.path,
-      executable: args[0],
+      executable: executable,
       launch: false,
     );
     metrics['reusedAfterClientClose'] =
@@ -73,7 +74,7 @@ Future<void> main(List<String> args) async {
     client = null;
     await Future<void>.delayed(const Duration(milliseconds: 400));
     final recovery = Stopwatch()..start();
-    client = await ServiceClient.connect(root.path, executable: args[0]);
+    client = await ServiceClient.connect(root.path, executable: executable);
     recovery.stop();
     metrics['recoveryMs'] = recovery.elapsedMilliseconds;
     metrics['abnormalExitRecovered'] =
@@ -96,6 +97,9 @@ Future<void> main(List<String> args) async {
       flush: true,
     );
     stdout.writeln(jsonEncode(metrics));
+  } catch (error) {
+    stderr.writeln('Isolated smoke failure: $error');
+    rethrow;
   } finally {
     try {
       await client?.stop();
@@ -105,6 +109,12 @@ Future<void> main(List<String> args) async {
     client?.dispose();
     CredentialVault.system().delete(ServiceIdentity.key(canonical));
     // The resolved target was created by this test, contains no user data.
-    await root.delete(recursive: true);
+    for (var attempt = 0; attempt < 20 && await root.exists(); attempt++) {
+      try {
+        await root.delete(recursive: true);
+      } on FileSystemException {
+        await Future<void>.delayed(const Duration(milliseconds: 100));
+      }
+    }
   }
 }

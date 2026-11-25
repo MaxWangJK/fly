@@ -12,7 +12,10 @@ try {
   $bundle = Join-Path $Output 'bundle'
   $target = Join-Path $DesktopOutput 'fly_service'
   New-Item -ItemType Directory -Force -Path $target | Out-Null
-  Copy-Item -LiteralPath (Join-Path $bundle 'bin') -Destination $target -Recurse -Force
-  Copy-Item -LiteralPath (Join-Path $bundle 'lib') -Destination $target -Recurse -Force
+  foreach ($part in @('bin', 'lib')) {
+    $partTarget = Join-Path $target $part
+    New-Item -ItemType Directory -Force -Path $partTarget | Out-Null
+    Get-ChildItem -LiteralPath (Join-Path $bundle $part) | Copy-Item -Destination $partTarget -Recurse -Force
+  }
   Write-Output "Fly Service bundled at $target"
 } finally { Pop-Location }

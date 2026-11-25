@@ -88,7 +88,7 @@ final class ServiceClient {
     final existing = await discover();
     if (existing != null) return existing;
     if (!launch) throw StateError('service_not_running');
-    final binary = executable ?? bundledExecutable;
+    final binary = File(executable ?? bundledExecutable).absolute.path;
     if (!await File(binary).exists()) {
       throw StateError('service_binary_missing');
     }
