@@ -7,6 +7,8 @@ import '../../shared/design_system/design_tokens.dart';
 import '../../shared/design_system/fly_color_scheme.dart';
 import '../settings/navigation_settings.dart';
 import '../settings/settings_center.dart';
+import '../../features/ai/presentation/ai_assistant.dart';
+import '../../core/local_service/desktop_service_controller.dart';
 
 enum PrimaryModule {
   dashboard,
@@ -164,6 +166,13 @@ class PrimaryNavigationRail extends ConsumerWidget {
                   onTap: () => onSelected(PrimaryModule.tools),
                 ),
               const SizedBox(height: FlySpacing.sm),
+              if (ref.watch(desktopServiceProvider) != null)
+                IconButton(
+                  key: const ValueKey('primary-ai'),
+                  tooltip: 'Fly AI',
+                  onPressed: () => showAiAssistant(context),
+                  icon: const Icon(Icons.auto_awesome_outlined),
+                ),
               _SettingsMenu(ref: ref),
             ],
           ),

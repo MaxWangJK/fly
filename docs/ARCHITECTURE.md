@@ -1,5 +1,12 @@
 # Fly 架构审查与目标架构
 
+## 当前 P0 第二阶段（2026-11-25）
+
+- [x] 正式Dart Service内增加Fly AI Core；UI → 认证AI API → AiCore → 选定Provider，存储复用同一executor，无官方AI网关/新微服务。
+- [x] schema24六张本地AI表及受管附件，不进入旧Sync白名单；OS密钥不进业务备份，原业务ID与家庭财务私有边界保留。
+- [x] 三家文本/流式、双视觉/ASR与非实时合成，能力/授权/费用检查、设置和助手。见[Provider设计](AI_PROVIDER_DESIGN.md)。没有自动业务检索、工具执行或长期记忆。
+- [ ] 真实Provider/账单、macOS及负载未验证；最终结果见[第二阶段报告](P0_STAGE_02_REPORT.md)。下方为第一阶段与初始审查历史。
+
 ## P0 第一阶段实施更新
 
 2026-11-24：正式入口 `bin/fly_service.dart`，独立Dart AOT用户进程，随机loopback HTTP。继续复用本地Drift/SQLite，schema22。原源码和生成文件保持原位，仅分离Flutter默认连接适配器；此前建议的整包搬迁没有执行。

@@ -18,6 +18,11 @@ import 'credential_vault.dart';
 import 'root_owner.dart';
 import 'service_identity.dart';
 import 'wire_channel.dart';
+import '../ai/ai_api.dart';
+import '../ai/ai_core.dart';
+import '../ai/ai_credentials.dart';
+import '../ai/ai_repository.dart';
+import '../ai/ai_types.dart';
 
 /// One root, one executor, one transactional command boundary. No outbound HTTP.
 final class LocalBusinessServer {
@@ -27,6 +32,7 @@ final class LocalBusinessServer {
     this.executor,
     this.database,
     this.http,
+    this.ai,
   ) : business = LocalBusinessService(database),
       startedAt = DateTime.now().toUtc();
   final RootOwner owner;
@@ -35,6 +41,7 @@ final class LocalBusinessServer {
   final AppDatabase database;
   final LocalBusinessService business;
   final HttpServer http;
+  final AiCore ai;
   final DateTime startedAt;
   final _done = Completer<void>();
   final _sockets = <WebSocket>{};
@@ -51,6 +58,7 @@ final class LocalBusinessServer {
   static Future<LocalBusinessServer> start(
     String root, {
     CredentialVault? vault,
+    AiProvider? aiProvider,
     int port = 0,
   }) async {
     final owner = await RootOwner.acquire(root);
@@ -82,12 +90,23 @@ final class LocalBusinessServer {
       database = AppDatabase(await connectToRemoteAndInitialize(channel.local));
       await database.ensureBuiltInData();
       http = await HttpServer.bind(InternetAddress.loopbackIPv4, port);
+      final ai = AiCore(
+        provider: aiProvider,
+        repository: AiRepository(database),
+        credentials: AiCredentialManager(
+          vault ?? CredentialVault.system(),
+          owner.root,
+        ),
+        root: owner.root,
+      );
+      await ai.initialize();
       final result = LocalBusinessServer._(
         owner,
         identity,
         executor,
         database,
         http,
+        ai,
       );
       result._updates = executor.tableUpdateNotifications.listen((event) {
         final message = jsonEncode({
@@ -183,17 +202,20 @@ final class LocalBusinessServer {
     }
   }
 
-  Future<Map<String, dynamic>> _body(HttpRequest request) async {
+  Future<Map<String, dynamic>> _body(
+    HttpRequest request, {
+    int maximum = 1024 * 1024,
+  }) async {
     if (request.headers.contentType?.mimeType != 'application/json') {
       throw const BusinessFailure('json_required', status: 415);
     }
-    if (request.contentLength < 0 || request.contentLength > 1024 * 1024) {
+    if (request.contentLength < 0 || request.contentLength > maximum) {
       throw const BusinessFailure('body_too_large', status: 413);
     }
     final bytes = <int>[];
     await for (final chunk in request.timeout(const Duration(seconds: 10))) {
       bytes.addAll(chunk);
-      if (bytes.length > 1024 * 1024) {
+      if (bytes.length > maximum) {
         throw const BusinessFailure('body_too_large', status: 413);
       }
     }
@@ -247,6 +269,32 @@ final class LocalBusinessServer {
             'desktopConnections': _sockets.length,
           },
         );
+      }
+      if (path.startsWith('/v1/ai/')) {
+        if (!desktop) return await _reply(request, 403, error: 'desktop_only');
+        if (request.uri.hasQuery) throw const AiFailure('INVALID_REQUEST');
+        _writes++;
+        try {
+          final body = {'POST', 'PUT'}.contains(request.method)
+              ? await _body(
+                  request,
+                  maximum: path == '/v1/ai/attachments'
+                      ? 10 * 1024 * 1024
+                      : 1024 * 1024,
+                )
+              : <String, dynamic>{};
+          if (_maintenance) {
+            throw const BusinessFailure('maintenance', status: 503);
+          }
+          final result = await AiApi(ai).handle(
+            request.method,
+            request.uri.pathSegments.skip(2).toList(),
+            body,
+          );
+          return await _reply(request, 200, data: result);
+        } finally {
+          _writes--;
+        }
       }
       if (request.method == 'GET' &&
           {'/internal/desktop-db', '/v1/events'}.contains(path)) {
@@ -322,6 +370,9 @@ final class LocalBusinessServer {
         try {
           while (_writes > 0) {
             await Future<void>.delayed(const Duration(milliseconds: 10));
+          }
+          if (ai.busy) {
+            throw const BusinessFailure('ai_requests_running', status: 409);
           }
           final backup = FlyBackupService(
             database: database,
@@ -408,6 +459,12 @@ final class LocalBusinessServer {
         }
       }
       await _reply(request, 404, error: 'not_found');
+    } on AiFailure catch (error) {
+      await _reply(
+        request,
+        error.code == 'NOT_FOUND' ? 404 : 422,
+        error: error.code,
+      );
     } on BusinessFailure catch (error) {
       await _reply(request, error.status, error: error.code);
     } on FormatException {
@@ -427,6 +484,7 @@ final class LocalBusinessServer {
     while (_requests > 0) {
       await Future<void>.delayed(const Duration(milliseconds: 20));
     }
+    await ai.close();
     await _updates?.cancel();
     for (final socket in {..._sockets, ..._events}) {
       await socket.close();

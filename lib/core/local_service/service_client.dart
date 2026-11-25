@@ -75,7 +75,7 @@ final class ServiceClient {
         final status = await client
             .request('GET', '/v1/status')
             .timeout(const Duration(seconds: 2));
-        if (status['protocol'] != 1 || status['schema'] != 22) {
+        if (status['protocol'] != 1 || status['schema'] != 24) {
           throw StateError('service_version_mismatch');
         }
         return client;

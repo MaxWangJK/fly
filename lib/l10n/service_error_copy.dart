@@ -17,6 +17,7 @@ const _localServiceCodes = <String, (String, String)>{
   'database_references_failed': ('数据库关联检查未通过，请保留原数据并检查备份。', 'Database reference checks failed. Preserve the original data and check your backups.'),
   'invalid_field': ('请检查输入内容后重试。', 'Check the entered values and retry.'),
   'maintenance': ('正在维护本机数据，请稍后再试。', 'Local data maintenance is in progress. Try again shortly.'),
+  'ai_requests_running': ('有 AI 请求正在执行，请先停止或等待完成，再进行备份。', 'Wait for AI requests to finish or stop them before backing up.'),
   'unauthorized': ('本机服务认证失败，请重新连接后台服务。', 'Local authentication failed. Reconnect to the service.'),
   'operation_failed': ('操作未确认成功，请先检查最新数据和服务状态。', 'The operation was not confirmed. Check the latest data and service status.'),
 };

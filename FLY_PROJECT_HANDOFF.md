@@ -1,5 +1,17 @@
 # Fly：新电脑 / 新对话接续入口
 
+## 当前状态：2026-11-25
+
+先读[AGENTS](AGENTS.md)、[任务](docs/DEVELOPMENT_TASKS.md)、[第一阶段](docs/P0_STAGE_01_REPORT.md)、[第二阶段](docs/P0_STAGE_02_REPORT.md)。正式服务是根 `bin/fly_service.dart`，`packages/fly_service`是旧health原型。
+
+独立Dart/Drift单数据拥有者；客户任务主要读写走认证API，其余旧仓储临时走desktop专属兼容通道，不能给AI/扩展SQL权限。schema22命令回执、当前24本机AI六表，保留旧业务ID和家庭财务私有边界。
+
+第二阶段已加入AI核心、三家协议、设置与助手；无官方AI网关。真实密钥/账单效果和Mac未验证，不宣传真实Provider验收完成。密钥不在普通备份，新电脑需重新配置。
+
+固定SDK `dart build cli`编译helper并携带SQLite原生lib；桌面构建后执行 `scripts/build_local_service.ps1`，不能只搬旧exe/build68安装包。源码版本号未自动升级，工件与检查点看报告。旧schema22程序不能直接开新库。
+
+原网站 `web/src/site.php`和独立书稿未提交工作不属于本轮，不混入架构提交。以下旧版本/未提交描述为历史。
+
 ## 2026-11-24 架构升级审查与首个Service原型
 
 先读根[AGENTS](AGENTS.md)、[产品路线](docs/PRODUCT_ROADMAP.md)、[架构](docs/ARCHITECTURE.md)和[任务清单](docs/DEVELOPMENT_TASKS.md)。本次明确Local-first/BYOK/BYOS，官方不接收业务资料/AI结果/Key，覆盖旧官方云业务同步规划；旧代码保留，生产服务尚未部署或清理。

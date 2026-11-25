@@ -1,5 +1,9 @@
 # Fly 本机 API v1
 
+- [x] schema24增加 `/v1/ai/`，仅desktop身份，见[AI接口](AI_PROVIDER_DESIGN.md)。AI输入附件上传允许10MiB JSON，其他请求1MiB。
+- [x] `POST /v1/customers/query`、`POST /v1/tasks/query`提供原UI受控筛选/分页，无SQL参数。
+- [x] `GET /internal/integrity`仅desktop，检查完整性及外键；维护不能绕过活动AI和其他窗口保护。
+
 只接受经过认证的 loopback HTTP。端口由发现文件获得，不写死；密钥只能从 OS 凭据库读取。禁止 URL token、跨站 Origin（包括 null）、浏览器 Fetch 标头、错误 Host 和未授权的本机访问。无 CORS 授权，无任意 SQL/文件路径公共接口。
 
 所有响应为 JSON：成功 `{"data": ...}`；失败 `{"error":{"code":"..."}}`。错误没有客户正文、SQL、密钥或堆栈。请求体最多 1 MiB，最多 24 个正在处理请求，JSON 与字段/引用/版本均校验。

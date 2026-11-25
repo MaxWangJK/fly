@@ -1,5 +1,15 @@
 # Fly 长期开发约束
 
+## 当前授权：P0 第二阶段（2026-11-25）
+
+- 用户已正式授权Fly AI Core，覆盖下方第一阶段的停止边界；本阶段结束后停止，不进入业务自动检索、长期记忆、Chrome/手机/Drive/实时语音/支付。
+- 复用正式Dart Service及同一数据库executor。schema24仅增量加入六张本机AI表，保留旧业务/ID；升级前快照、隔离恢复不可省略，不使用生产库测试。
+- AI核心在 `lib/core/ai`，界面在 `lib/features/ai/presentation`。按官方文档分别登记型号、能力、协议与参数，不凭compatible名称猜测支持；真实联调与Mock验收分开。
+- API Key沿用OS vault，按目录/服务商/HTTPS地址隔离；不写普通DB、配置、日志、备份，不回显Key。换地址必须确认且不自动复用原凭据，拒绝携密钥重定向。
+- AI仅处理主动输入、主动附件及本次同意的本地历史；不检索客户/家庭财务、不读取剪贴板、不执行SQL/工具/业务修改。AI API只给desktop身份，不把desktop SQL权限交给AI或插件。
+- job先落库后发送，同requestId幂等；失败、取消或进程中断不自动重试、不静默换服务商。用量/价格未知不能填零，历史价格快照不追算；取消仍可能计费。
+- 活动AI必须先停止/完成再维护数据；完整备份含AI记录/附件，无OS密钥。新电脑重新配置密钥。以 `docs/P0_STAGE_02_REPORT.md` 记录实际状态，macOS/真实账单未验证不得标完成。
+
 ## P0 第一阶段实施约束（2026-11-24）
 
 - 正式本地服务入口是 `bin/fly_service.dart` 和 `lib/core/local_service`；`packages/fly_service` 是旧health原型。使用固定SDK的 `dart build cli` 并携带SQLite原生库，不能只复制exe。

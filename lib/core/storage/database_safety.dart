@@ -7,7 +7,7 @@ import 'data_paths.dart';
 
 /// Native SQLite Backup API, including committed WAL pages; no active DB copy.
 final class DatabaseSafety {
-  static const supportedSchema = 22;
+  static const supportedSchema = 24;
 
   static int inspect(String path, {int maximumSchema = supportedSchema}) {
     final db = sqlite3.open(path, mode: OpenMode.readOnly);

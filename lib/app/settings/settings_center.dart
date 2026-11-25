@@ -1,5 +1,6 @@
 import '../../features/account/presentation/my_settings_panel.dart';
 import 'service_settings_panel.dart';
+import '../../features/ai/presentation/ai_settings.dart';
 import '../../l10n/service_error_copy.dart';
 
 import 'dart:io';
@@ -51,6 +52,7 @@ class _SettingsCenterState extends ConsumerState<SettingsCenter> {
     '同步',
     '关于',
     '后台服务',
+    'AI',
   ];
   int selected = 0;
   bool mobileCategoryOpen = false;
@@ -215,7 +217,8 @@ class _SettingsCenterState extends ConsumerState<SettingsCenter> {
                                     .value
                                     .knowledgeVisible)) &&
                         (categories[i] != '导入与导出' || !isMobilePlatform) &&
-                        (categories[i] != '后台服务' || !isMobilePlatform))
+                        (!{'后台服务', 'AI'}.contains(categories[i]) ||
+                            !isMobilePlatform))
                       ListTile(
                         key: ValueKey('settings-category-$i'),
                         leading: Icon(_categoryIcon(categories[i])),
@@ -283,6 +286,7 @@ class _SettingsCenterState extends ConsumerState<SettingsCenter> {
   };
 
   List<Widget> _content() {
+    if (categories[selected] == 'AI') return [const AiSettings()];
     if (categories[selected] == '后台服务') return [const ServiceSettingsPanel()];
     if (categories[selected] == '我的') return [const MySettingsPanel()];
     if (categories[selected] == '同步') {

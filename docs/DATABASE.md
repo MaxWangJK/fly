@@ -1,5 +1,15 @@
 # Fly 数据库、存储与迁移设计
 
+## 当前 schema24：本机 AI（2026-11-25）
+
+- [x] `ai_settings(id,json)` 保存非秘密配置；API Key只放OS凭据。
+- [x] `ai_conversations(id,title,created_at)`；`ai_messages(id,conversation_id,role,content,request_id,attachments_json,created_at)`，会话/作业外键级联。
+- [x] `ai_jobs` 保存UUID/hash、会话、provider/model/task、状态/partial/错误、usage/price/options JSON、费用/币种、耗时/时间、prompt版本/实际文本/hash与finishReason；重启遗留作业标interrupted，不重发。
+- [x] `ai_attachments(id,name,mime,relative_path,size,created_at)`；实体在 `attachments/ai/UUID`。不使用用户文件名构造磁盘路径，清理独占附件。
+- [x] `ai_usage_ledger`独立保存请求ID、服务商/模型/任务、状态、用量、价格快照、费用/币种、耗时/时间，不存输入、输出、Prompt或附件。删除对话保留该凭证，预算不会归零；终态与结果同事务记录。
+- [x] `ai_schema.dart`在现有增量迁移中建六表和索引，不改Drift生成代码、旧主键或Sync白名单。schema22→24先快照；代码降级不等于DB降级。临时库重开、完整备份恢复与无Key检查通过，真实用户库未用于测试。
+- [ ] 大库/macOS未验证；下方21快照和22章节是历史增量。当前AI详情见[Provider设计](AI_PROVIDER_DESIGN.md)。
+
 ## P0 schema22 实施更新
 
 - [x] `service_commands`：command_id TEXT主键、request_hash、operation、result_json、created_at及时间索引。只用于本机命令幂等，同业务修改/outbox同一事务，未进入同步实体白名单。

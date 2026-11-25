@@ -1,0 +1,872 @@
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:file_selector/file_selector.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:uuid/uuid.dart';
+
+import '../../../core/ai/ai_types.dart';
+import '../../../core/ai/ai_prompts.dart';
+import '../../../core/ai/model_registry.dart';
+import '../../../core/local_service/business_service.dart';
+import 'ai_client.dart';
+import 'ai_markdown.dart';
+
+Future<void> showAiAssistant(BuildContext context) => showDialog<void>(
+  context: context,
+  builder: (_) => const Dialog(
+    insetPadding: EdgeInsets.all(24),
+    child: SizedBox(width: 1200, height: 850, child: AiAssistant()),
+  ),
+);
+
+class AiAssistant extends ConsumerStatefulWidget {
+  const AiAssistant({super.key});
+  @override
+  ConsumerState<AiAssistant> createState() => _AiAssistantState();
+}
+
+class _AiAssistantState extends ConsumerState<AiAssistant> {
+  final input = TextEditingController();
+  Json? config, job;
+  List<Json> conversations = [], messages = [], files = [];
+  String? conversation, provider, model, error;
+  String? uncertainRequest;
+  AiClient? ownedClient;
+  String task = 'general_chat',
+      language = 'English',
+      style = '自然商务英语',
+      asrLanguage = 'auto';
+  bool sending = false, includeHistory = true, stream = true;
+  Uint8List? image;
+  Timer? poll;
+  bool polling = false;
+  AiClient get client => ref.read(aiClientProvider)!;
+  @override
+  void initState() {
+    super.initState();
+    ownedClient = ref.read(aiClientProvider);
+    Future.microtask(load);
+  }
+
+  @override
+  void dispose() {
+    poll?.cancel();
+    final transport = ownedClient;
+    for (final file in files) {
+      transport?.call('DELETE', 'attachments/${file['id']}').ignore();
+    }
+    input.dispose();
+    super.dispose();
+  }
+
+  Future<void> load() async {
+    try {
+      if (ref.read(aiClientProvider) == null) return;
+      final c = await client.call('GET', 'configuration');
+      final history = await client.call('GET', 'conversations');
+      if (!mounted) return;
+      setState(() {
+        config = c;
+        conversations = (history['items'] as List).cast<Json>();
+      });
+      final enabled = (c['providers'] as List)
+          .cast<Json>()
+          .where((p) => p['enabled'] == true && p['hasKey'] == true)
+          .toList();
+      if (provider == null && enabled.isNotEmpty) {
+        provider = enabled.first['id'] as String;
+        _chooseModel();
+      }
+    } catch (e) {
+      if (mounted) setState(() => error = aiError(e));
+    }
+  }
+
+  List<AiModel> get models => (config?['models'] as List? ?? [])
+      .map((m) => AiModel.fromJson(m as Json))
+      .where((m) => m.provider == provider && m.has(capabilityForTask(task)))
+      .toList();
+  void _chooseModel() {
+    final available = models;
+    final preferred = (config?['providers'] as List? ?? [])
+        .cast<Json>()
+        .where((p) => p['id'] == provider)
+        .firstOrNull?['model'];
+    if (!available.any((m) => m.id == model)) {
+      model =
+          available.where((m) => m.id == preferred).firstOrNull?.id ??
+          available.firstOrNull?.id;
+    }
+  }
+
+  void _taskRoute() {
+    final route = (config?['routes'] as Map?)?[task] as Map?;
+    if (route != null) {
+      provider = route['provider'] as String;
+      model = route['model'] as String;
+    }
+    _chooseModel();
+  }
+
+  Future<bool> confirm(String title, String message) async =>
+      await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: Text(title),
+          content: Text(message),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('取消'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: const Text('确认'),
+            ),
+          ],
+        ),
+      ) ??
+      false;
+  Future<void> openConversation(String id) async {
+    try {
+      final result = await client.call('GET', 'conversations/$id');
+      if (!mounted) return;
+      poll?.cancel();
+      setState(() {
+        conversation = id;
+        messages = (result['items'] as List).cast<Json>();
+        job = (result['jobs'] as List? ?? []).cast<Json>().lastOrNull;
+        error = job?['error'] == null ? null : aiError(job!['error'] as String);
+      });
+      if (running) {
+        poll = Timer.periodic(
+          const Duration(milliseconds: 500),
+          (_) => _refreshJob(),
+        );
+      }
+    } catch (e) {
+      if (mounted) setState(() => error = aiError(e));
+    }
+  }
+
+  Future<void> attach(bool audio) async {
+    try {
+      final selected = await openFile(
+        acceptedTypeGroups: [
+          XTypeGroup(
+            label: audio ? '音频' : '图片',
+            extensions: audio
+                ? ['wav', 'mp3']
+                : ['png', 'jpg', 'jpeg', 'webp', 'gif'],
+          ),
+        ],
+      );
+      if (selected == null) return;
+      if (await selected.length() > 7 * 1024 * 1024) {
+        throw const AiFailure('FILE_TOO_LARGE');
+      }
+      final ext = selected.name.split('.').last.toLowerCase();
+      final mime = audio
+          ? (ext == 'wav' ? 'audio/wav' : 'audio/mpeg')
+          : 'image/${ext == 'jpg' ? 'jpeg' : ext}';
+      final bytes = await selected.readAsBytes();
+      final saved = await client.call(
+        'POST',
+        'attachments',
+        body: {
+          'name': selected.name,
+          'mime': mime,
+          'data': base64Encode(bytes),
+        },
+      );
+      if (!mounted) return;
+      setState(() {
+        files.add(saved);
+        if (!audio) image = bytes;
+        if (audio) {
+          task = 'speech_recognition';
+          _taskRoute();
+        }
+      });
+    } catch (e) {
+      if (mounted) setState(() => error = aiError(e));
+    }
+  }
+
+  Future<void> send({bool regenerate = false}) async {
+    if (sending ||
+        uncertainRequest != null ||
+        provider == null ||
+        model == null) {
+      return;
+    }
+    final text = regenerate
+        ? (messages.where((m) => m['role'] == 'user').lastOrNull?['content']
+                  as String? ??
+              input.text)
+        : input.text;
+    if (text.trim().isEmpty && files.isEmpty) return;
+    final c = (config!['providers'] as List).cast<Json>().firstWhere(
+      (p) => p['id'] == provider,
+    );
+    final ids = files.map((f) => f['id']).toList();
+    if (!await confirm(
+      '发送给 $provider · $model',
+      '内容将从本机直接发送至 ${c['baseUrl']}。\n${includeHistory ? '包含本地当前对话历史' : '只发送本次输入'}；附件 ${files.length} 个。\n此操作可能产生 API 费用；价格和用量缺失时费用显示未知。Fly 不接收正文或密钥。${task == 'speech_synthesis' ? (provider == 'qwen' ? '\n生成音频由服务商临时存储后下载至本机；声音为 AI 合成。' : '\n本次只合成语音文件，不使用麦克风；声音为 AI 合成。') : ''}',
+    )) {
+      return;
+    }
+    if (!mounted) return;
+    setState(() {
+      sending = true;
+      error = null;
+      job = null;
+    });
+    final body = <String, dynamic>{
+      'requestId': const Uuid().v4(),
+      'conversationId': conversation,
+      'provider': provider,
+      'model': model,
+      'task': task,
+      'input': text,
+      'stream': stream,
+      'attachments': ids,
+      'variables': {'language': language, 'style': style},
+      if (task == 'speech_recognition') 'options': {'language': asrLanguage},
+      'regenerate': regenerate,
+      'consent': {
+        'provider': provider,
+        'baseUrl': c['baseUrl'],
+        'attachments': ids,
+        'history': includeHistory,
+        'temporaryAudioStorage':
+            task == 'speech_synthesis' && provider == 'qwen',
+      },
+    };
+    uncertainRequest = body['requestId'] as String;
+    try {
+      Json started;
+      try {
+        started = await client.call('POST', 'requests', body: body);
+      } catch (e) {
+        if (!e.toString().contains('BUDGET_CONFIRMATION_REQUIRED')) rethrow;
+        if (!mounted || !await confirm('预算提醒', '已达到预算提醒，或存在无法统计的费用。仍继续本次请求？')) {
+          return;
+        }
+        started = await client.call(
+          'POST',
+          'requests',
+          body: {...body, 'confirmBudget': true},
+        );
+      }
+      if (!mounted) return;
+      uncertainRequest = null;
+      conversation = started['conversation_id'] as String;
+      input.clear();
+      files = [];
+      image = null;
+      final result = await client.call('GET', 'conversations/$conversation');
+      if (!mounted) return;
+      setState(() {
+        job = started;
+        messages = (result['items'] as List).cast<Json>();
+      });
+      await _refreshJob();
+      if (mounted &&
+          job != null &&
+          ['queued', 'running'].contains(job!['status'])) {
+        poll = Timer.periodic(
+          const Duration(milliseconds: 500),
+          (_) => _refreshJob(),
+        );
+      }
+      await load();
+    } catch (e) {
+      if (e is BusinessFailure && e.status < 500) uncertainRequest = null;
+      if (mounted) setState(() => error = aiError(e));
+    } finally {
+      if (mounted) setState(() => sending = false);
+    }
+  }
+
+  Future<void> _refreshJob() async {
+    if (polling || job == null) return;
+    polling = true;
+    try {
+      final result = await client.call('GET', 'requests/${job!['id']}');
+      if (!mounted) return;
+      setState(() => job = result);
+      if (!['queued', 'running'].contains(result['status'])) {
+        poll?.cancel();
+        final turns = await client.call('GET', 'conversations/$conversation');
+        if (!mounted) return;
+        setState(() {
+          messages = (turns['items'] as List).cast<Json>();
+          if (result['error'] != null) {
+            error = aiError(result['error'] as String);
+          }
+        });
+      }
+    } catch (e) {
+      poll?.cancel();
+      if (mounted) setState(() => error = aiError(e));
+    } finally {
+      polling = false;
+    }
+  }
+
+  bool get running =>
+      job != null && ['queued', 'running'].contains(job!['status']);
+  Future<void> _recoverRequest() async {
+    final id = uncertainRequest;
+    if (id == null) return;
+    try {
+      final result = await client.call('GET', 'requests/$id');
+      if (!mounted) return;
+      conversation = result['conversation_id'] as String;
+      uncertainRequest = null;
+      await openConversation(conversation!);
+    } catch (e) {
+      if (e is BusinessFailure && e.status == 404) uncertainRequest = null;
+      if (mounted) setState(() => error = aiError(e));
+    }
+  }
+
+  Future<void> _viewAttachment(String id) async {
+    try {
+      final file = await client.call('GET', 'attachments/$id');
+      final bytes = base64Decode(file['data'] as String);
+      if (!mounted) return;
+      await showDialog<void>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: Text(file['name'] as String),
+          content: SizedBox(
+            width: 650,
+            height: 450,
+            child: (file['mime'] as String).startsWith('image/')
+                ? Image.memory(
+                    bytes,
+                    fit: BoxFit.contain,
+                    cacheWidth: 1600,
+                    errorBuilder: (_, _, _) => const Text('图片无法解码。'),
+                  )
+                : const Center(
+                    child: Text('音频保存在本机，可导出后使用系统播放器播放。AI 合成声音不是真人录音。'),
+                  ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('关闭'),
+            ),
+            FilledButton(
+              onPressed: () async {
+                final target = await getSaveLocation(
+                  suggestedName: file['name'] as String,
+                );
+                if (target == null) return;
+                await XFile.fromData(
+                  bytes,
+                  mimeType: file['mime'] as String,
+                  name: file['name'] as String,
+                ).saveTo(target.path);
+              },
+              child: const Text('导出文件'),
+            ),
+          ],
+        ),
+      );
+    } catch (e) {
+      if (mounted) setState(() => error = aiError(e));
+    }
+  }
+
+  Future<void> _correctTranscript() async {
+    final edit = TextEditingController(text: job!['content'] as String);
+    try {
+      final changed = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: const Text('修正语音识别结果'),
+          content: SizedBox(
+            width: 550,
+            child: TextField(controller: edit, minLines: 5, maxLines: 14),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('取消'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: const Text('保留修正版'),
+            ),
+          ],
+        ),
+      );
+      if (changed != true) return;
+      await client.call(
+        'POST',
+        'requests/${job!['id']}/correction',
+        body: {'content': edit.text},
+      );
+      if (conversation != null) await openConversation(conversation!);
+    } catch (e) {
+      if (mounted) setState(() => error = aiError(e));
+    } finally {
+      edit.dispose();
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final enabled = (config?['providers'] as List? ?? [])
+        .cast<Json>()
+        .where((p) => p['enabled'] == true && p['hasKey'] == true)
+        .toList();
+    return Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.all(16),
+          child: Row(
+            children: [
+              const Text(
+                'Fly AI',
+                style: TextStyle(fontSize: 22, fontWeight: FontWeight.w600),
+              ),
+              const Spacer(),
+              TextButton.icon(
+                onPressed: running
+                    ? null
+                    : () {
+                        poll?.cancel();
+                        setState(() {
+                          conversation = null;
+                          messages = [];
+                          job = null;
+                          error = null;
+                          files = [];
+                          image = null;
+                        });
+                      },
+                icon: const Icon(Icons.add),
+                label: const Text('新建对话'),
+              ),
+              IconButton(
+                onPressed: () => Navigator.pop(context),
+                icon: const Icon(Icons.close),
+              ),
+            ],
+          ),
+        ),
+        const Divider(height: 1),
+        Expanded(
+          child: Row(
+            children: [
+              SizedBox(
+                width: 210,
+                child: ListView(
+                  children: [
+                    for (final c in conversations)
+                      ListTile(
+                        selected: conversation == c['id'],
+                        title: Text(
+                          c['title'] as String,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        onTap: running
+                            ? null
+                            : () => openConversation(c['id'] as String),
+                        trailing: IconButton(
+                          tooltip: '删除本地历史',
+                          icon: const Icon(Icons.delete_outline, size: 18),
+                          onPressed: running
+                              ? null
+                              : () async {
+                                  if (!await confirm(
+                                    '删除对话',
+                                    '删除本地对话及独占附件；保留不含正文的用量凭证供预算核对。不会删除服务商已处理的数据。',
+                                  )) {
+                                    return;
+                                  }
+                                  try {
+                                    await client.call(
+                                      'DELETE',
+                                      'conversations/${c['id']}',
+                                    );
+                                    if (conversation == c['id']) {
+                                      conversation = null;
+                                      messages = [];
+                                      job = null;
+                                    }
+                                    await load();
+                                  } catch (e) {
+                                    if (mounted) {
+                                      setState(() => error = aiError(e));
+                                    }
+                                  }
+                                },
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+              const VerticalDivider(width: 1),
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    children: [
+                      if (config == null) const LinearProgressIndicator(),
+                      if (config != null && enabled.isEmpty)
+                        const Padding(
+                          padding: EdgeInsets.all(12),
+                          child: Text(
+                            '请先在设置 → AI 配置任意一家服务商和 API Key。基础业务不受影响。',
+                          ),
+                        ),
+                      Wrap(
+                        spacing: 12,
+                        runSpacing: 8,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          DropdownButton<String>(
+                            hint: const Text('服务商'),
+                            value: enabled.any((p) => p['id'] == provider)
+                                ? provider
+                                : null,
+                            items: [
+                              for (final c in enabled)
+                                DropdownMenuItem(
+                                  value: c['id'] as String,
+                                  child: Text(c['id'] as String),
+                                ),
+                            ],
+                            onChanged: running
+                                ? null
+                                : (v) => setState(() {
+                                    provider = v;
+                                    model = null;
+                                    _chooseModel();
+                                  }),
+                          ),
+                          DropdownButton<String>(
+                            hint: const Text('模型'),
+                            value: models.any((m) => m.id == model)
+                                ? model
+                                : null,
+                            items: [
+                              for (final m in models)
+                                DropdownMenuItem(
+                                  value: m.id,
+                                  child: Text(m.id),
+                                ),
+                            ],
+                            onChanged: running
+                                ? null
+                                : (v) => setState(() => model = v),
+                          ),
+                          DropdownButton<String>(
+                            value: task,
+                            items: [
+                              for (final t in [
+                                'general_chat',
+                                'translation',
+                                'writing_polish',
+                                'business_reply',
+                                'image_understanding',
+                                'product_analysis',
+                                'speech_recognition',
+                                'speech_synthesis',
+                              ])
+                                DropdownMenuItem(
+                                  value: t,
+                                  child: Text(
+                                    {
+                                      'general_chat': '对话',
+                                      'translation': '翻译',
+                                      'writing_polish': '商务润色',
+                                      'business_reply': '客户回复',
+                                      'image_understanding': '分析图片',
+                                      'product_analysis': '产品分析',
+                                      'speech_recognition': '语音转文字',
+                                      'speech_synthesis': '语音合成',
+                                    }[t]!,
+                                  ),
+                                ),
+                            ],
+                            onChanged: running
+                                ? null
+                                : (v) => setState(() {
+                                    task = v!;
+                                    model = null;
+                                    _taskRoute();
+                                  }),
+                          ),
+                          if (task == 'speech_recognition')
+                            DropdownButton<String>(
+                              value: asrLanguage,
+                              items: const [
+                                DropdownMenuItem(
+                                  value: 'auto',
+                                  child: Text('自动识别语言'),
+                                ),
+                                DropdownMenuItem(
+                                  value: 'zh',
+                                  child: Text('中文语音'),
+                                ),
+                                DropdownMenuItem(
+                                  value: 'en',
+                                  child: Text('English audio'),
+                                ),
+                              ],
+                              onChanged: running
+                                  ? null
+                                  : (v) => setState(() => asrLanguage = v!),
+                            ),
+                          if (task == 'translation')
+                            DropdownButton<String>(
+                              value: language,
+                              items: [
+                                for (final l in [
+                                  'English',
+                                  '中文',
+                                  'Español',
+                                  'Français',
+                                  'Deutsch',
+                                  'العربية',
+                                ])
+                                  DropdownMenuItem(value: l, child: Text(l)),
+                              ],
+                              onChanged: (v) => setState(() => language = v!),
+                            ),
+                          if ([
+                            'translation',
+                            'writing_polish',
+                            'business_reply',
+                          ].contains(task))
+                            DropdownButton<String>(
+                              value: style,
+                              items: [
+                                for (final s in aiWritingStyles)
+                                  DropdownMenuItem(value: s, child: Text(s)),
+                              ],
+                              onChanged: (v) => setState(() => style = v!),
+                            ),
+                        ],
+                      ),
+                      Expanded(
+                        child: ListView(
+                          children: [
+                            if (messages.isEmpty && job == null)
+                              const Padding(
+                                padding: EdgeInsets.all(24),
+                                child: Text(
+                                  '粘贴文字，或主动选择图片、短音频。不会自动检索客户或其他业务资料。',
+                                ),
+                              ),
+                            for (final m in messages)
+                              Container(
+                                margin: const EdgeInsets.symmetric(vertical: 8),
+                                padding: const EdgeInsets.all(14),
+                                decoration: BoxDecoration(
+                                  color: m['role'] == 'user'
+                                      ? Theme.of(context)
+                                            .colorScheme
+                                            .surfaceContainerHighest
+                                      : null,
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Row(
+                                      children: [
+                                        Text(
+                                          m['role'] == 'user' ? '你' : 'Fly AI',
+                                          style: const TextStyle(
+                                            fontWeight: FontWeight.w600,
+                                          ),
+                                        ),
+                                        const Spacer(),
+                                        if (m['role'] == 'assistant')
+                                          IconButton(
+                                            tooltip: '复制',
+                                            icon: const Icon(
+                                              Icons.copy,
+                                              size: 17,
+                                            ),
+                                            onPressed: () => Clipboard.setData(
+                                              ClipboardData(
+                                                text: m['content'] as String,
+                                              ),
+                                            ),
+                                          ),
+                                      ],
+                                    ),
+                                    AiMarkdown(m['content'] as String),
+                                    Wrap(
+                                      children: [
+                                        for (final id in (jsonDecode(
+                                          m['attachments_json'] as String? ??
+                                              '[]',
+                                        ) as List))
+                                          TextButton.icon(
+                                            icon: const Icon(
+                                              Icons.attach_file,
+                                              size: 16,
+                                            ),
+                                            label: const Text('查看附件'),
+                                            onPressed: () =>
+                                                _viewAttachment(id as String),
+                                          ),
+                                      ],
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            if (job != null &&
+                                (running || job!['status'] != 'succeeded'))
+                              AiMarkdown(job!['content'] as String? ?? ''),
+                            if (job != null)
+                              Text(
+                                '${job!['provider']} · ${job!['model']} · ${job!['status']}\n用量：${job!['usage_json']}\n预估费用：${job!['cost'] ?? '未知'} ${job!['currency'] ?? ''}',
+                                style: Theme.of(context).textTheme.bodySmall,
+                              ),
+                            if (job?['task'] == 'speech_recognition' &&
+                                job?['status'] == 'succeeded')
+                              TextButton(
+                                onPressed: _correctTranscript,
+                                child: const Text('修正识别结果（保留原文）'),
+                              ),
+                          ],
+                        ),
+                      ),
+                      if (error != null)
+                        Padding(
+                          padding: const EdgeInsets.all(8),
+                          child: Text(
+                            error!,
+                            style: TextStyle(
+                              color: Theme.of(context).colorScheme.error,
+                            ),
+                          ),
+                        ),
+                      if (uncertainRequest != null)
+                        TextButton(
+                          onPressed: _recoverRequest,
+                          child: const Text('查询上次请求状态，避免重复计费'),
+                        ),
+                      if (image != null)
+                        SizedBox(
+                          height: 100,
+                          child: Image.memory(
+                            image!,
+                            fit: BoxFit.contain,
+                            cacheWidth: 400,
+                          ),
+                        ),
+                      Wrap(
+                        children: [
+                          for (final f in files)
+                            InputChip(
+                              label: Text(f['name'] as String),
+                              onDeleted: () => setState(() {
+                                unawaited(
+                                  client
+                                      .call('DELETE', 'attachments/${f['id']}')
+                                      .catchError(
+                                        (Object _) => <String, dynamic>{},
+                                      ),
+                                );
+                                files.remove(f);
+                                image = null;
+                              }),
+                            ),
+                        ],
+                      ),
+                      TextField(
+                        controller: input,
+                        minLines: 2,
+                        maxLines: 5,
+                        decoration: const InputDecoration(
+                          hintText: '输入内容；识别结果可复制到这里修正。',
+                          border: OutlineInputBorder(),
+                        ),
+                      ),
+                      Wrap(
+                        spacing: 8,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          IconButton(
+                            tooltip: '选择图片',
+                            onPressed: running ? null : () => attach(false),
+                            icon: const Icon(Icons.image_outlined),
+                          ),
+                          IconButton(
+                            tooltip: '选择短音频',
+                            onPressed: running ? null : () => attach(true),
+                            icon: const Icon(Icons.audio_file_outlined),
+                          ),
+                          FilterChip(
+                            label: const Text('发送当前对话历史'),
+                            selected: includeHistory,
+                            onSelected: running
+                                ? null
+                                : (v) => setState(() => includeHistory = v),
+                          ),
+                          FilterChip(
+                            label: const Text('流式输出'),
+                            selected: stream,
+                            onSelected: running
+                                ? null
+                                : (v) => setState(() => stream = v),
+                          ),
+                          if (running)
+                            TextButton(
+                              onPressed: () async {
+                                try {
+                                  await client.call(
+                                    'POST',
+                                    'requests/${job!['id']}/cancel',
+                                    body: {},
+                                  );
+                                  await _refreshJob();
+                                } catch (e) {
+                                  if (mounted) {
+                                    setState(() => error = aiError(e));
+                                  }
+                                }
+                              },
+                              child: const Text('停止生成'),
+                            )
+                          else ...[
+                            TextButton(
+                              onPressed: sending || messages.isEmpty
+                                  ? null
+                                  : () => send(regenerate: true),
+                              child: const Text('重新生成'),
+                            ),
+                            FilledButton(
+                              onPressed: sending || model == null ? null : send,
+                              child: Text(sending ? '正在提交…' : '发送'),
+                            ),
+                          ],
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}

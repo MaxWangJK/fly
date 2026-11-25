@@ -1,4 +1,4 @@
-param()
+param([string]$FlutterRoot = 'D:/ProgramData/flutter')
 
 $ErrorActionPreference = 'Stop'
 $projectRoot = Split-Path -Parent $PSScriptRoot
@@ -19,19 +19,21 @@ if (-not (Test-Path -LiteralPath $publicKeyPath)) { throw 'Release licensing pub
 $publicKey = (Get-Content -LiteralPath $publicKeyPath -Raw).Trim()
 if ($publicKey -notmatch '^[A-Za-z0-9_-]{43}$') { throw 'Release licensing public key is invalid.' }
 
-$flutter = (Get-Command flutter.bat -ErrorAction SilentlyContinue).Source
-if (-not $flutter) { $flutter = 'D:\ProgramData\flutter\bin\flutter.bat' }
+$flutter = Join-Path $FlutterRoot 'bin/flutter.bat'
 if (-not (Test-Path -LiteralPath $flutter)) { throw "Flutter SDK not found: $flutter" }
 
 $symbols = Join-Path $projectRoot (Join-Path 'private_symbols' $version)
 New-Item -ItemType Directory -Force -Path $symbols | Out-Null
 
 Push-Location $projectRoot
+$previousServiceBinary = $env:FLY_SERVICE_TEST_BINARY
 try {
   & $flutter pub get
   if ($LASTEXITCODE -ne 0) { throw 'flutter pub get failed.' }
   & $flutter analyze --no-pub
   if ($LASTEXITCODE -ne 0) { throw 'flutter analyze failed.' }
+  & (Join-Path $PSScriptRoot 'build_local_service.ps1') -FlutterRoot $FlutterRoot
+  $env:FLY_SERVICE_TEST_BINARY = Join-Path $projectRoot 'build/fly_service/bundle/bin/fly_service.exe'
   & $flutter test --no-pub --concurrency=1
   if ($LASTEXITCODE -ne 0) { throw 'flutter test failed.' }
   & $flutter build windows --release "--build-name=$version" "--build-number=$buildNumber" `
@@ -42,6 +44,7 @@ try {
     "--dart-define-from-file=$bookDefinesPath" `
     --obfuscate "--split-debug-info=$symbols"
   if ($LASTEXITCODE -ne 0) { throw 'Flutter Windows release build failed.' }
+  & (Join-Path $PSScriptRoot 'build_local_service.ps1') -FlutterRoot $FlutterRoot -SkipBuild
 
   $release = Join-Path $projectRoot 'build\windows\x64\runner\Release'
   foreach ($required in @('fly.exe', 'flutter_windows.dll', 'data')) {
@@ -53,5 +56,6 @@ try {
   Write-Host "Fly $fullVersion Windows release is ready."
   Write-Host "Private symbols: $symbols"
 } finally {
+  $env:FLY_SERVICE_TEST_BINARY = $previousServiceBinary
   Pop-Location
 }

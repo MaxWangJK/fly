@@ -395,7 +395,7 @@ void main() {
           final copy = await FamilyFinanceRepository(restored).snapshot();
           expect(copy.entries.single.id, 'private');
           expect(copy.balance('bank'), 87655);
-          expect(restored.schemaVersion, 22);
+          expect(restored.schemaVersion, 24);
         } finally {
           await restored.close();
           await prepared.dispose();
@@ -439,7 +439,7 @@ void main() {
         (await db.customSelect('PRAGMA user_version').getSingle()).read<int>(
           'user_version',
         ),
-        22,
+        24,
       );
       expect(await db.customSelect('PRAGMA foreign_key_check').get(), isEmpty);
     } finally {
