@@ -32,6 +32,7 @@ import '../../../app/shell/mobile_details.dart';
 import '../../../shared/design_system/responsive_layout.dart';
 import '../../ai/presentation/ai_assistant.dart';
 import '../../ai/presentation/ai_client.dart';
+import '../../ai/presentation/ai_memory_panel.dart';
 
 class CustomerDetailPanel extends ConsumerStatefulWidget {
   const CustomerDetailPanel({required this.customerId, super.key});
@@ -555,6 +556,16 @@ class _CustomerHeader extends ConsumerWidget {
           onSave: (value) => onSave(customer.copyWith(name: value)),
         ),
       ),
+      if (ref.watch(aiClientProvider) != null)
+        IconButton(
+          tooltip: '客户长期记忆',
+          icon: const Icon(Icons.psychology_outlined),
+          onPressed: () => showFlyMemory(
+            context,
+            client: ref.read(aiClientProvider)!,
+            subject: {'type': 'customer', 'id': customer.id},
+          ),
+        ),
       if (ref.watch(aiClientProvider) != null)
         IconButton(
           tooltip: 'AI 分析此客户',

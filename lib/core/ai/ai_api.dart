@@ -7,6 +7,60 @@ class AiApi {
   final AiCore core;
   Future<Json> handle(String method, List<String> segments, Json body) async {
     final path = segments.join('/');
+    if (path == 'memory/preferences' && method == 'POST') {
+      final configuration = await core.configuration();
+      return core.memory.preferencesPreview(
+        body,
+        (configuration['providers'] as List)
+            .map((c) => AiProviderConfig.fromJson(c as Json))
+            .toList(),
+      );
+    }
+    if (path == 'memory/metrics' && method == 'GET') {
+      return core.memory.metrics();
+    }
+    if (path == 'memory/subjects' && method == 'POST') {
+      return core.memory.subjects(body);
+    }
+    if (path == 'memory/configuration') {
+      if (method == 'GET') {
+        return {
+          ...await core.memory.settings(),
+          'identity': await core.memory.identity(),
+        };
+      }
+      if (method == 'PUT') return core.memory.configure(body);
+    }
+    if (path == 'memory/list' && method == 'POST') {
+      return core.memory.list(body);
+    }
+    if (path == 'memory/mutate' && method == 'POST') {
+      return core.memory.mutate(body);
+    }
+    if (path == 'memory/preview' && method == 'POST') {
+      final configuration = await core.configuration();
+      return core.memory.prepare(
+        body,
+        (configuration['providers'] as List)
+            .map((c) => AiProviderConfig.fromJson(c as Json))
+            .toList(),
+        (configuration['models'] as List)
+            .map((m) => AiModel.fromJson(m as Json))
+            .toList(),
+      );
+    }
+    if (path == 'memory/state' && method == 'POST') {
+      return core.memory.status(body);
+    }
+    if (path == 'memory/clear' && method == 'POST') {
+      return core.memory.clearScope(body);
+    }
+    if (segments.length == 3 &&
+        segments[0] == 'memory' &&
+        segments[1] == 'items' &&
+        method == 'GET') {
+      return core.memory.detail(segments[2]);
+    }
     if (segments.length == 3 &&
         segments[0] == 'business' &&
         segments[1] == 'intents' &&

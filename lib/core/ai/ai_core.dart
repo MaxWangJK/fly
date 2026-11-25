@@ -16,6 +16,8 @@ import 'provider_adapter.dart';
 import 'audio_validation.dart';
 import 'business/business_access.dart';
 import 'business/business_tools.dart';
+import 'memory/memory_engine.dart';
+import 'memory/memory_types.dart';
 
 final _uuidPattern = RegExp(
   r'^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$',
@@ -36,6 +38,7 @@ class AiCore {
   final String root;
   final AiProvider provider;
   late final business = BusinessAccess(repository);
+  late final memory = MemoryEngine(repository, business);
   final _active = <String, AiCancellation>{};
   final _futures = <Future<void>>{};
   final _unsaved = <String, Json>{};
@@ -88,6 +91,7 @@ class AiCore {
       'promptDefaults': aiPromptTemplates,
       'promptVersion': aiPromptVersion,
       'businessAccessVersion': BusinessAccess.version,
+      'memoryAccessVersion': memorySchemaVersion,
     };
   }
 
@@ -360,7 +364,25 @@ class AiCore {
   );
   Future<Json> prepareBusiness(Json body) async {
     if (_closing) throw const AiFailure('SERVICE_STOPPING');
-    return business.prepare(body, _configs(await repository.settings()));
+    final clean = Map<String, dynamic>.of(body);
+    final useMemory = clean.remove('useMemory') == true;
+    final excluded = clean.remove('excludedMemories') ?? <String>[];
+    if (excluded is! List || excluded.any((v) => v is! String)) {
+      throw const AiFailure('INVALID_MEMORY');
+    }
+    final configs = _configs(await repository.settings());
+    if (useMemory && (clean['contextBytes'] as int? ?? 24000) > 16000) {
+      clean['contextBytes'] = 16000;
+    }
+    final preview = await business.prepare(clean, configs);
+    return useMemory
+        ? memory.augment(
+            preview,
+            body['object'] as Json?,
+            configs,
+            excluded: excluded.cast<String>(),
+          )
+        : preview;
   }
 
   Future<Json> analysis(String id) async {
@@ -375,6 +397,8 @@ class AiCore {
     final c = configs
         .where((c) => c.id == meta['provider'] && c.baseUrl == meta['baseUrl'])
         .firstOrNull;
+    final memoryMeta =
+        (jsonDecode(job['options_json'] as String) as Json)['memory'] as Json?;
     return {
       'job': publicJob(job),
       'business': meta,
@@ -382,7 +406,8 @@ class AiCore {
           job['status'] == 'succeeded' &&
           job['finish_reason'] != 'length' &&
           c != null &&
-          await business.reusable(meta, c),
+          await business.reusable(meta, c) &&
+          (memoryMeta == null || await memory.reusable(memoryMeta, c)),
       'state': job['status'],
       'readOnly': true,
     };
@@ -561,6 +586,26 @@ class AiCore {
       routes: settings['routes'] as Json? ?? {},
     );
     final config = _configs(settings).firstWhere((c) => c.id == model.provider);
+    if (memoryTasks.contains(task) && body['memoryPreview'] is! String) {
+      throw const AiFailure('MEMORY_PREVIEW_REQUIRED');
+    }
+    if (body['memoryPreview'] != null &&
+        (!memoryTasks.contains(task) || body['businessPreview'] != null)) {
+      throw const AiFailure('INVALID_MEMORY');
+    }
+    final memoryContext = body['memoryContext'];
+    if (memoryContext != null &&
+        (memoryContext is! String ||
+            body['businessPreview'] != null ||
+            body['memoryPreview'] != null ||
+            !{
+              'general_chat',
+              'translation',
+              'writing_polish',
+              'business_reply',
+            }.contains(task))) {
+      throw const AiFailure('INVALID_MEMORY');
+    }
     if (task == 'business_intent' &&
         (model.provider != 'deepseek' ||
             !model.has(AiCapability.structuredOutput))) {
@@ -569,6 +614,14 @@ class AiCore {
     final key = credentials.obtain(config);
     final consent = body['consent'] as Map?;
     final ids = (body['attachments'] as List? ?? []).cast<String>();
+    if (body['memoryPreview'] != null &&
+        (ids.isNotEmpty || consent?['history'] == true)) {
+      throw const AiFailure('INVALID_MEMORY');
+    }
+    if (memoryContext != null &&
+        (ids.isNotEmpty || consent?['history'] == true)) {
+      throw const AiFailure('INVALID_MEMORY');
+    }
     if (task == 'business_intent' &&
         (ids.isNotEmpty ||
             consent?['history'] == true ||
@@ -629,6 +682,10 @@ class AiCore {
     };
     if (task == 'business_intent') {
       options['maxOutput'] = 1024;
+      options['thinking'] = false;
+    }
+    if (memoryTasks.contains(task)) {
+      options['maxOutput'] ??= 2048;
       options['thinking'] = false;
     }
     if (options['language'] != null &&
@@ -704,6 +761,8 @@ class AiCore {
       }
     }
     Json? businessMeta;
+    Json? memoryMeta;
+    final memoryPreview = body['memoryPreview'] as String?;
     final previewId = body['businessPreview'];
     if (previewId != null) {
       if (previewId is! String ||
@@ -716,6 +775,42 @@ class AiCore {
         throw const AiFailure('INVALID_BUSINESS_QUERY');
       }
       businessMeta = await business.authorize(previewId, config, input);
+      final augmentation = await memory.authorizeAugmentation(
+        previewId,
+        config,
+        input,
+      );
+      if (augmentation != null) {
+        businessMeta = {
+          ...businessMeta,
+          'permissions': {
+            ...(businessMeta['permissions'] as List).cast<String>(),
+            ...(augmentation['permissions'] as List).cast<String>(),
+          }.toList()..sort(),
+          'sendContext': augmentation['sendContext'],
+          'context': businessMeta['retainContext'] == false
+              ? null
+              : augmentation['context'],
+        };
+        memoryMeta = augmentation['metadata'] as Json;
+      }
+    }
+    if (memoryPreview != null) {
+      final authorized = await memory.authorize(memoryPreview, config, input);
+      if ((authorized['plan'] as Json)['model'] != model.id) {
+        throw const AiFailure('MEMORY_CONTEXT_STALE');
+      }
+      businessMeta = authorized['business'] as Json;
+      memoryMeta = authorized['metadata'] as Json;
+    }
+    if (memoryContext != null) {
+      final authorized = await memory.authorizePreferences(
+        memoryContext as String,
+        config,
+        input,
+      );
+      businessMeta = authorized['business'] as Json;
+      memoryMeta = authorized['metadata'] as Json;
     }
     final messages = [
       ...history,
@@ -855,6 +950,7 @@ class AiCore {
             if (businessMeta != null)
               'business': Map<String, dynamic>.of(businessMeta)
                 ..remove('sendContext'),
+            'memory': ?memoryMeta,
           }),
         ],
       );
@@ -884,6 +980,8 @@ class AiCore {
           conversationId,
           businessPreview: previewId as String?,
           businessQuestion: input,
+          memoryPreview: memoryPreview,
+          memoryContext: memoryContext as String?,
         ).whenComplete(() {
           _active.remove(id);
           _futures.remove(work);
@@ -972,6 +1070,8 @@ class AiCore {
     String conversationId, {
     String? businessPreview,
     String? businessQuestion,
+    String? memoryPreview,
+    String? memoryContext,
   }) async {
     var content = '', status = 'succeeded';
     String? error, finish;
@@ -980,8 +1080,28 @@ class AiCore {
     final watch = Stopwatch()..start();
     var lastSave = 0;
     try {
+      if (memoryContext != null) {
+        await memory.authorizePreferences(
+          memoryContext,
+          config,
+          businessQuestion!,
+        );
+      }
       if (businessPreview != null) {
         await business.authorize(businessPreview, config, businessQuestion!);
+        await memory.authorizeAugmentation(
+          businessPreview,
+          config,
+          businessQuestion,
+        );
+      }
+      if (memoryPreview != null) {
+        await memory.authorize(
+          memoryPreview,
+          config,
+          businessQuestion!,
+          jobId: request.requestId,
+        );
       }
       cancellation.check();
       await repository.execute(
@@ -1019,6 +1139,16 @@ class AiCore {
       }
       cancellation.check();
       if (finish == null) throw const AiFailure('STREAM_INTERRUPTED');
+      if (memoryPreview != null) {
+        if (finish == 'length') throw const AiFailure('MEMORY_INVALID_OUTPUT');
+        final authorized = await memory.authorize(
+          memoryPreview,
+          config,
+          businessQuestion!,
+          jobId: request.requestId,
+        );
+        memory.parse(content, authorized['plan'] as Json);
+      }
     } on AiFailure catch (failure) {
       error = failure.code;
       status = cancellation.cancelled && error != 'TIMEOUT'
@@ -1030,6 +1160,17 @@ class AiCore {
     }
     try {
       await repository.database.transaction(() async {
+        if (memoryPreview != null && status == 'succeeded') {
+          await memory.commit(
+            memoryPreview,
+            config,
+            businessQuestion!,
+            request.requestId,
+            content,
+            request.model.id,
+            finish,
+          );
+        }
         await repository.execute(
           '''UPDATE ai_jobs SET status=?,content=?,error=?,usage_json=?,cost=?,duration_ms=?,finish_reason=? WHERE id=?''',
           [
@@ -1058,8 +1199,34 @@ class AiCore {
           );
         }
         await repository.recordUsage(request.requestId);
+        if (memoryPreview != null && status != 'succeeded') {
+          await memory.failed(memoryPreview, error ?? status);
+        }
       });
-    } catch (_) {
+    } catch (failure) {
+      if (failure is AiFailure && memoryPreview != null) {
+        try {
+          await repository.database.transaction(() async {
+            await repository.execute(
+              "UPDATE ai_jobs SET status='failed',content=?,error=?,usage_json=?,cost=?,duration_ms=?,finish_reason=? WHERE id=?",
+              [
+                content,
+                failure.code,
+                jsonEncode(usage.toJson()),
+                priceAiUsage(usage, price),
+                watch.elapsedMilliseconds,
+                finish,
+                request.requestId,
+              ],
+            );
+            await repository.recordUsage(request.requestId);
+            await memory.failed(memoryPreview, failure.code);
+          });
+          return;
+        } catch (_) {
+          /* Fall through to explicit unsaved-result protection. */
+        }
+      }
       // Do not keep polling a job as running or claim it was saved after I/O
       // failure. Preserve the result in memory for this session and stop new
       // charged requests; restart marks the persisted partial interrupted.

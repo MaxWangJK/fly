@@ -8,6 +8,7 @@ import '../../../core/ai/ai_types.dart';
 import '../../../core/ai/business/business_access.dart';
 import '../../../core/ai/business/business_tools.dart';
 import 'ai_client.dart';
+import 'ai_memory_panel.dart';
 
 const _templateLabels = <String, String>{
   'customer': '客户基础分析',
@@ -477,6 +478,8 @@ class _ScopeDialog extends StatefulWidget {
 }
 
 class _ScopeDialogState extends State<_ScopeDialog> {
+  bool useMemory = false;
+  final excludedMemories = <String>{};
   final calls = <_CallForm>[];
   String template = 'customer';
   Json? preview;
@@ -543,6 +546,9 @@ class _ScopeDialogState extends State<_ScopeDialog> {
           'contextBytes': widget.contextBytes,
           'calls': calls.map((c) => c.value()).toList(),
           'excludedSources': excludedSources.values.toList(),
+          if (useMemory) 'useMemory': true,
+          if (useMemory) 'excludedMemories': excludedMemories.toList(),
+          if (useMemory && widget.object != null) 'object': widget.object,
         },
       );
       if (mounted) {
@@ -673,6 +679,20 @@ class _ScopeDialogState extends State<_ScopeDialog> {
               '查询接收方：${widget.target['provider']} · ${widget.target['baseUrl']}\n查询在本机执行；此步骤不调用 AI。可移除整个查询，再重新预览。',
             ),
             const SizedBox(height: 12),
+            if (widget.target['provider'] != 'local')
+              CheckboxListTile(
+                contentPadding: EdgeInsets.zero,
+                title: const Text('使用相关长期记忆'),
+                subtitle: const Text('仅使用已确认且来源有效的记忆，需要接收方的记忆及来源类别权限。'),
+                value: useMemory,
+                onChanged: busy
+                    ? null
+                    : (v) => setState(() {
+                        useMemory = v ?? false;
+                        preview = null;
+                        excludedMemories.clear();
+                      }),
+              ),
             if (widget.target['provider'] == 'deepseek' &&
                 widget.model != null &&
                 intentRequest == null)
@@ -727,6 +747,47 @@ class _ScopeDialogState extends State<_ScopeDialog> {
                 style: TextStyle(color: Theme.of(context).colorScheme.error),
               ),
             if (preview != null) ...[
+              if (preview!['memoryUpdateCheck'] != null)
+                TextButton(
+                  onPressed: () => showFlyMemory(
+                    context,
+                    client: widget.client,
+                    subject: widget.object,
+                  ),
+                  child: const Text('已检查本地变化：查看记忆状态并选择更新（此处不自动调用AI）'),
+                ),
+              if (preview!['memories'] is List) ...[
+                Text('本次使用 ${(preview!['memories'] as List).length} 条长期记忆'),
+                for (final memory
+                    in (preview!['memories'] as List).cast<Json>())
+                  CheckboxListTile(
+                    title: Text(memory['title'] as String),
+                    subtitle: Text(
+                      '${memory['content']}\n${memory['knowledgeType'] == 'inference' ? '人工确认的推断，非已证实事实' : '已人工确认'}',
+                    ),
+                    value: !excludedMemories.contains(memory['id']),
+                    onChanged: busy
+                        ? null
+                        : (v) => setState(() {
+                            if (v == true) {
+                              excludedMemories.remove(memory['id']);
+                            } else {
+                              excludedMemories.add(memory['id'] as String);
+                            }
+                            previewDirty = true;
+                          }),
+                  ),
+                if (preview!['combinedPreview'] != null)
+                  ExpansionTile(
+                    title: const Text('查看业务与记忆的合并内容'),
+                    children: [
+                      SelectableText(
+                        const JsonEncoder.withIndent('  ')
+                            .convert(preview!['combinedPreview']),
+                      ),
+                    ],
+                  ),
+              ],
               Text(
                 '${preview!['recordCount']} 条记录 · ${preview!['bytes']} 字节（Token预算采用保守字节上界）\n${preview!['truncated'] == true ? '已省略部分结果，请缩小范围或翻页。' : '当前返回记录已完整保留。'}\n敏感类别：${preview!['sensitive'] == true ? '包含，请核对' : '未选'} · 附件正文：无',
               ),
@@ -1086,6 +1147,11 @@ Future<void> showBusinessAnalysis(
                   ClipboardData(text: job['content'] as String? ?? ''),
                 ),
                 child: const Text('复制内容'),
+              ),
+              TextButton(
+                onPressed: () =>
+                    showFlyMemory(ctx, client: client, analysisId: id),
+                child: const Text('从此分析提取记忆'),
               ),
               TextButton(
                 onPressed: () async {

@@ -109,6 +109,7 @@ final class LocalBusinessServer {
         ai,
       );
       result._updates = executor.tableUpdateNotifications.listen((event) {
+        result.ai.memory.noteBusinessChanges(event.updates.map((e) => e.table));
         final message = jsonEncode({
           'sequence': ++result._sequence,
           'tables': event.updates.map((e) => e.table).toList(),
@@ -261,8 +262,8 @@ final class LocalBusinessServer {
           data: {
             'service': 'fly-service',
             'protocol': 1,
-            'version': '1.1.0',
-            'features': ['ai.business.read.v1'],
+            'version': '1.2.0',
+            'features': ['ai.business.read.v1', 'ai.memory.v1'],
             'schema': database.schemaVersion,
             'status': _maintenance ? 'maintenance' : 'ready',
             'pid': pid,

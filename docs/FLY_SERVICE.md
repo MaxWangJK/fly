@@ -1,5 +1,11 @@
 # Fly Service 本地业务服务
 
+## 当前第四阶段
+
+Service **1.2.0** / API v1 / schema **25**，features增加 `ai.memory.v1`。记忆API复用原进程及唯一executor、AIjob和认证，不额外启动常驻扫描。入口及使用见[记忆指南](AI_MEMORY_USER_GUIDE.md)、[报告](P0_STAGE_04_REPORT.md)。
+
+如果旧schema24后台仍在运行，新桌面立即提示 `service_version_mismatch`，不反复拉起第二实例。先结束AI、保存所有窗口工作，停止旧Service并关闭旧窗口后使用完整新版目录；新helper取得锁及升级前快照才迁移。不能混用新UI/旧helper，也不能用旧exe直接回开25库。下方版本1.1.0/24描述为历史。
+
 P0第三阶段：Service版本1.1.0，协议v1/schema24保持不变，状态新增features中的ai.business.read.v1；AI configuration提供businessAccessVersion。新增受控只读业务API见[工具文档](AI_BUSINESS_TOOLS.md)。旧后台可继续服务原功能，新UI在能力缺失时要求结束AI并手动停止旧服务、关闭重开；不强停其他窗口的未保存操作。第三阶段验收见[报告](P0_STAGE_03_REPORT.md)。
 
 P0 第一阶段，2026-11-24。最终验收见 [阶段报告](P0_STAGE_01_REPORT.md)。不接入 AI、浏览器插件或官方业务云。

@@ -32,6 +32,12 @@ const aiTasks = <String>[
   'memory_extraction',
   'product_analysis',
   'business_intent',
+  'memory_initial_extraction',
+  'memory_incremental_update',
+  'user_profile_extraction',
+  'customer_summary',
+  'memory_reanalysis',
+  'memory_conflict_resolution',
 ];
 
 class AiFailure implements Exception {

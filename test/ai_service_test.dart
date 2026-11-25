@@ -152,6 +152,71 @@ void main() {
       final response = await forbidden.close();
       expect(response.statusCode, 403);
       await response.drain<void>();
+      for (final token in [server.identity.business, 'invalid-local-token']) {
+        final request = await http.getUrl(
+          server.endpoint.resolve('/v1/ai/memory/configuration'),
+        );
+        request.headers.set('Authorization', 'Bearer $token');
+        final denied = await request.close();
+        expect(denied.statusCode, anyOf(401, 403));
+        await denied.drain<void>();
+      }
+      final memoryConfig = await client.request(
+        'GET',
+        '/v1/ai/memory/configuration',
+      );
+      final identity = memoryConfig['identity'] as Json;
+      final manual = await client.request(
+        'POST',
+        '/v1/ai/memory/mutate',
+        body: {
+          'commandId': const Uuid().v4(),
+          'action': 'create',
+          'draft': {
+            'type': 'user',
+            'subjectType': 'user',
+            'subjectId': identity['user'],
+            'semanticKey': 'reply.style',
+            'title': 'Local style',
+            'content': 'Concise polite reply',
+            'knowledgeType': 'preference',
+          },
+        },
+      );
+      expect(
+        (await client.request(
+          'GET',
+          "/v1/ai/memory/items/${manual['id']}",
+        ))['content'],
+        'Concise polite reply',
+      );
+      await expectLater(
+        client.request(
+          'POST',
+          '/v1/ai/memory/mutate',
+          body: {
+            'commandId': const Uuid().v4(),
+            'action': 'delete',
+            'id': manual['id'],
+            'expectedVersion': 1,
+            'permanent': true,
+          },
+        ),
+        throwsA(anything),
+      );
+      expect(
+        (await client.request('POST', '/v1/ai/memory/list', body: {}))['total'],
+        1,
+      );
+      await expectLater(
+        client.request(
+          'POST',
+          '/v1/ai/memory/list',
+          body: {'arbitrarySql': 'SELECT * FROM customers'},
+        ),
+        throwsA(anything),
+      );
+      expect(provider.requests, 0);
       final initial = await client.request('GET', '/v1/ai/configuration');
       expect(
         (initial['providers'] as List).every((p) => p['enabled'] == false),

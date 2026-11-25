@@ -1,5 +1,12 @@
 # Fly AI：BYOK、受控上下文与可复用结果
 
+## 当前 P0 第四阶段
+
+- [x] 六类本机记忆和用户业务画像；人工与候选、事实/推断/建议、冲突/锁定/有效期区分，原业务记录仍是权威来源。
+- [x] 六种记忆任务复用原AiCore、Provider、持久job及Usage；结构化结果经本地Schema/引用校验后事务提交。没有模型直接SQL、工具循环或业务写入。
+- [x] 按对象及显式查询范围维护实际处理来源指纹；无变化不自动调用API，强制重算仍需用户确认；已有结果可本地打开。检索和缓存规则见[增量](AI_INCREMENTAL_ANALYSIS.md)、[复用](AI_ANALYSIS_CACHE.md)、[检索](AI_MEMORY_RETRIEVAL.md)。
+- [ ] 实际收费请求及各平台结果见[第四阶段报告](P0_STAGE_04_REPORT.md)；下列“未实现记忆”等是历史设计边界，不代表当前代码。
+
 ## P0 第三阶段增量
 
 - [x] [业务工具](AI_BUSINESS_TOOLS.md)、[上下文](AI_CONTEXT_BUILDER.md)、[权限](AI_DATA_PERMISSIONS.md)、[分析存储](AI_ANALYSIS_STORAGE.md)已加入原AiCore；普通模式保持不读业务，业务模式只读白名单数据。

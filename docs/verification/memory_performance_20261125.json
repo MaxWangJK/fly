@@ -1,0 +1,11 @@
+{
+  "date": "2026-11-25",
+  "synthetic": true,
+  "records": 10000,
+  "queries": 20,
+  "pageSize": 20,
+  "medianMs": 37.54,
+  "maxMs": 68.399,
+  "apiCalls": 0,
+  "database": "isolated SQLite memory"
+}

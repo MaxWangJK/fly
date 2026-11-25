@@ -19,6 +19,12 @@ const aiPromptTemplates = <String, String>{
   'task_planning':
       'Suggest a realistic action plan as text; do not create or change tasks.',
   'memory_extraction': 'Summarise only the supplied text with evidence. No long term memory is created.',
+  'memory_initial_extraction': 'Extract source-grounded candidate business memories as JSON. Never treat a proposal as confirmed.',
+  'memory_incremental_update': 'Extract only changes and necessary source-grounded candidate memory updates as JSON. Preserve confirmed policies.',
+  'user_profile_extraction': 'Propose a business-only user profile as JSON from authorized records; do not infer unrelated personal traits.',
+  'customer_summary': 'Organize a bounded source-grounded customer summary and memory proposals as JSON. Separate fact from suggestion.',
+  'memory_reanalysis': 'Re-examine the supplied authorized evidence as JSON memory proposals. Never overwrite locked or confirmed content.',
+  'memory_conflict_resolution': 'Explain evidence conflicts as JSON proposals; only the user can resolve or confirm them.',
   'business_intent': 'Return only a JSON object {"calls":[{"tool":"registered_name","parameters":{}}],"clarification":""}. Plan at most four read-only queries from the allowed registry. Use only explicit user conditions; no guessed IDs, SQL, paths or invented fields. If uncertain, return empty calls and a clarification question. Do not execute anything or analyse business records.',
 };
 

@@ -53,6 +53,51 @@ void main() {
     };
   }
 
+  test('ten thousand local memories remain paginated and do not eagerly load history', () async {
+    final who = await memory.identity();
+    await db.customStatement(
+      """WITH RECURSIVE numbers(n) AS (VALUES(1) UNION ALL SELECT n+1 FROM numbers WHERE n<10000)
+      INSERT INTO memory_items(id,workspace_id,user_id,type,subject_type,subject_id,semantic_key,title,content,knowledge_type,confirmation,lifecycle,locked,pinned,version,permissions_json,origin_json,created_at,updated_at)
+      SELECT 'perf-'||n,?,?,'user','user',?,'pref.'||n,'Memory '||n,'Synthetic local preference '||n,'preference','confirmed','active',0,0,1,'["memory"]','{"manual":true}','2026-11-25','2026-11-25' FROM numbers""",
+      [who['workspace'], who['user'], who['user']],
+    );
+    final times = <int>[];
+    for (var i = 0; i < 20; i++) {
+      final timer = Stopwatch()..start();
+      final page = await memory.list({
+        'type': 'user',
+        'limit': 20,
+        'offset': i * 20,
+      });
+      times.add(timer.elapsedMicroseconds);
+      expect(page['total'], 10000);
+      expect(page['items'], hasLength(20));
+      expect(
+        (page['items'] as List).every((m) => m['revisions'] == null),
+        isTrue,
+      );
+    }
+    times.sort();
+    final report = {
+      'date': '2026-11-25',
+      'synthetic': true,
+      'records': 10000,
+      'queries': 20,
+      'pageSize': 20,
+      'medianMs': times[10] / 1000,
+      'maxMs': times.last / 1000,
+      'apiCalls': 0,
+      'database': 'isolated SQLite memory',
+    };
+    final output = Platform.environment['FLY_MEMORY_PERF_REPORT'];
+    if (output != null) {
+      await File(output).writeAsString(
+        '${const JsonEncoder.withIndent('  ').convert(report)}\n',
+      );
+    }
+    expect(times.last, lessThan(const Duration(seconds: 10).inMicroseconds));
+  });
+
   test('manual memory uses identity, receipts, version checks and survives reopening rows', () async {
     final body = {
       'commandId': const Uuid().v4(),

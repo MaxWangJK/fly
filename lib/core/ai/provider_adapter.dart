@@ -518,7 +518,16 @@ Json buildGenerationBody(AiProviderConfig config, AiRequest request) {
       !(config.id == 'deepseek' && request.options['thinking'] != false)) {
     body['temperature'] = request.options['temperature'];
   }
-  if (request.taskType == 'business_intent') {
+  if (request.taskType == 'business_intent' ||
+      config.id == 'deepseek' &&
+          {
+            'memory_initial_extraction',
+            'memory_incremental_update',
+            'user_profile_extraction',
+            'customer_summary',
+            'memory_reanalysis',
+            'memory_conflict_resolution',
+          }.contains(request.taskType)) {
     if (config.id != 'deepseek' ||
         !request.model.has(AiCapability.structuredOutput) ||
         request.model.protocol != AiProtocol.chat) {

@@ -1,5 +1,28 @@
 # Fly 本机 API v1
 
+## 第四阶段记忆接口
+
+当前Service1.2.0、schema25、feature `ai.memory.v1`、AI configuration的memoryAccessVersion为1。下表全部属于原desktop专属认证范围，不给模型/business token/网页。返回包裹/错误格式仍沿用本文件；不接受URL秘密、任意SQL或任意文件路径。
+
+| 方法 | /v1/ai/ 下路径 | 输入/职责 |
+| --- | --- | --- |
+| GET/PUT | memory/configuration | enabled、updateOnUse；GET另返回本地identity |
+| POST | memory/subjects | type=customer/product、query；限50个ID/名称供人工选择 |
+| POST | memory/list | type/subjectType/subjectId/confirmation/lifecycle/query/limit(1–50)/offset；当前身份分页 |
+| GET | memory/items/:id | 当前内容、来源、修订及有效性 |
+| POST | memory/mutate | commandId、action；旧项id/expectedVersion；新建/编辑draft，删除/解决冲突另需confirmed |
+| POST | memory/clear | commandId、subjectType/subjectId、可选type、confirmed；每批最多500，按remaining继续 |
+| POST | memory/preview | provider/baseUrl/model、question、type/subjectType/subjectId、calls或既有businessPreview/analysisId，mode=smart/force、purpose=extract/summary、排除项 |
+| POST | memory/preferences | provider/baseUrl、question、excludedMemories；仅主动表达偏好预览 |
+| POST | memory/state | subjectType/subjectId；最近8个范围及10个任务、本机变化核验，不调用上游 |
+| GET | memory/metrics | 实际本地读取/命中/无变化检查及已登记作业/Token；未知费用保持未知 |
+
+人工draft：type为user/enterprise/customer/product/work/experience；subjectType为user/enterprise/customer/product，subjectId必须匹配本地身份或真实业务ID；semanticKey为稳定事项，title/content/knowledgeType及可选validUntil/permissions。修改动作含confirm/reject/lock/unlock/pin/unpin/archive/stale/restore/edit/delete/resolve。resolve携带所有其他冲突项的id/version，不能凭模型自报确认。
+
+preview只做本地查询，返回memoryPreview、实际records/memories、bytes、截断/无变化/复用提示；主动生成仍用既有POST requests（requestId、task、memoryPreview、精确接收方consent、stream）。memoryContext用于普通表达偏好且不能同时附带业务预览/聊天历史/附件。返回的预览ID有效5分钟、最多保留16个。未知字段、过期/改动来源、撤销权限、错误对象或并发版本均拒绝；错误文案在原ai_client映射。
+
+更细的预算、依赖及失败规则见[提取](AI_MEMORY_EXTRACTION.md)、[增量](AI_INCREMENTAL_ANALYSIS.md)、[缓存](AI_ANALYSIS_CACHE.md)。以下schema24段落是历史。
+
 P0第三阶段扩展：Service1.1.0保留protocol1/schema24；GET status/version/health新增features，AI configuration新增businessAccessVersion。业务只读、范围预览、权限和分析历史全部在desktop专属/v1/ai/business下，详见[完整工具与输入输出](AI_BUSINESS_TOOLS.md)。不向business身份或AI开放desktop SQL通道，未知能力需要提示升级重启，不能静默假设同schema已支持新API。
 
 - [x] schema24增加 `/v1/ai/`，仅desktop身份，见[AI接口](AI_PROVIDER_DESIGN.md)。AI输入附件上传允许10MiB JSON，其他请求1MiB。

@@ -52,6 +52,12 @@ String aiTaskLabel(String task) =>
       'memory_extraction': '摘要提取',
       'product_analysis': '产品分析',
       'business_intent': '业务问题解析（只读规划）',
+      'memory_initial_extraction': '首次记忆提取',
+      'memory_incremental_update': '记忆增量更新',
+      'user_profile_extraction': '业务画像候选',
+      'customer_summary': '客户长期摘要',
+      'memory_reanalysis': '记忆重新分析',
+      'memory_conflict_resolution': '记忆冲突说明',
     }[task] ??
     task;
 
@@ -110,6 +116,22 @@ String aiPriceLabel(Object? value) {
 String aiError(Object error) {
   final code = error.toString();
   const messages = <String, String>{
+    'INVALID_MEMORY': '记忆内容、类型、日期或范围不符合要求，请检查后重试。',
+    'INVALID_MEMORY_COMMAND': '记忆操作缺少有效的请求标识。',
+    'MEMORY_DISABLED': '长期记忆已停用。可以查看和管理已有记忆，启用后再提取或使用。',
+    'MEMORY_PREVIEW_REQUIRED': '请从长期记忆入口选择资料并预览后再提取。',
+    'MEMORY_PREVIEW_EXPIRED': '记忆预览已过期，请重新选择范围。',
+    'MEMORY_CONTEXT_STALE': '记忆、来源或权限已变化，请重新预览。',
+    'MEMORY_VERSION_CONFLICT': '这条记忆已被其他操作更新，请刷新后重试。',
+    'MEMORY_SUBJECT_INVALID': '关联对象无效或不属于当前范围，请重新选择客户或产品。',
+    'MEMORY_INVALID_OUTPUT': '模型返回的结构无效或不完整，已有记忆保留；不会自动重试。',
+    'MEMORY_INVALID_SOURCE': '模型引用的依据不存在，未保存这些候选记忆。',
+    'MEMORY_ANALYSIS_BUSY': '这个对象已有记忆分析任务，请先查看或停止该任务。',
+    'MEMORY_ANALYSIS_INVALID': '历史分析的来源已失效或不适用于当前接收方，请重新选择资料。',
+    'MEMORY_CONFIRMATION_REQUIRED': '此操作需要你在界面明确确认。',
+    'MEMORY_CONFLICT_REQUIRES_RESOLUTION': '请先核对冲突项并选择采用内容，不能直接确认冲突记忆。',
+    'MEMORY_NO_EVIDENCE': '范围内没有可处理的完整记录，请调整范围或分页。',
+    'MEMORY_SENSITIVE_CREDENTIAL': '内容疑似包含认证密钥，请移除后再保存。',
     'BUSINESS_PERMISSION_DENIED': '未获此类别授权。请在设置 → AI → 业务数据权限中为当前接收方开启所需类别。',
     'INVALID_BUSINESS_QUERY': '业务查询条件无效，请检查日期、必填对象及数量。',
     'BUSINESS_TOOL_NOT_FOUND': '此查询工具不可用，不执行任意数据库或文件操作。',

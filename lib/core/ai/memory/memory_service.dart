@@ -177,12 +177,17 @@ class MemoryService {
       [...args, '$limit', '$offset'],
     );
     final cache = <String, Json>{};
+    final deadline = DateTime.now().add(const Duration(seconds: 10));
     return {
       'items': [
         for (final r in rows)
           {
             ...decodeMemory(r),
-            'freshness': await freshness(decodeMemory(r), cache: cache),
+            'freshness': await freshness(
+              decodeMemory(r),
+              cache: cache,
+              deadline: deadline,
+            ),
           },
       ],
       'total': (await ai.one(
@@ -194,7 +199,18 @@ class MemoryService {
     };
   }
 
-  Future<String> freshness(Json memory, {Map<String, Json>? cache}) async {
+  Future<String> freshness(
+    Json memory, {
+    Map<String, Json>? cache,
+    Set<String>? visited,
+    DateTime? deadline,
+  }) async {
+    deadline ??= DateTime.now().add(const Duration(seconds: 10));
+    if (!deadline.isAfter(DateTime.now())) return 'source_unverified';
+    final seen = {...?visited};
+    if (seen.length >= 8 || !seen.add(memory['id'] as String)) {
+      return 'source_unverified';
+    }
     if (memory['lifecycle'] != 'active') return memory['lifecycle'] as String;
     if (memory['valid_until'] != null) {
       final value = memory['valid_until'] as String,
@@ -212,8 +228,39 @@ class MemoryService {
     } on AiFailure {
       return 'source_deleted';
     }
+    final disputed = await ai.one(
+      "SELECT id FROM memory_items WHERE workspace_id=? AND user_id=? AND subject_type=? AND subject_id=? AND type=? AND semantic_key=? AND lifecycle='active' AND confirmation='disputed' LIMIT 1",
+      [
+        memory['workspace_id'] as String,
+        memory['user_id'] as String,
+        memory['subject_type'] as String,
+        memory['subject_id'] as String,
+        memory['type'] as String,
+        memory['semantic_key'] as String,
+      ],
+    );
+    if (disputed != null) return 'conflict';
     final origin = memory['origin'] as Json;
     if (origin['manual'] == true) return 'current';
+    for (final dependency
+        in (origin['memoryRefs'] as List? ?? []).cast<Json>()) {
+      try {
+        final parent = await item(dependency['id'] as String);
+        if (parent['version'] != dependency['version'] ||
+            parent['confirmation'] != 'confirmed' ||
+            await freshness(
+                  parent,
+                  cache: cache,
+                  visited: seen,
+                  deadline: deadline,
+                ) !=
+                'current') {
+          return 'source_changed';
+        }
+      } catch (_) {
+        return 'source_changed';
+      }
+    }
     final refs = await sources(memory['id'] as String);
     if (refs.isEmpty) return 'source_missing';
     final results = cache ?? <String, Json>{};
@@ -222,13 +269,19 @@ class MemoryService {
       final key = jsonEncode(call);
       Json result;
       try {
+        final remaining = deadline.difference(DateTime.now());
+        if (remaining <= Duration.zero) return 'source_unverified';
         result = results[key] ??= await business.service
             .readForAi(
               call['tool'] as String,
               call['parameters'] as Json,
               DateTime.now(),
             )
-            .timeout(const Duration(seconds: 3));
+            .timeout(
+              remaining < const Duration(seconds: 3)
+                  ? remaining
+                  : const Duration(seconds: 3),
+            );
       } catch (_) {
         return 'source_unverified';
       }
@@ -329,14 +382,36 @@ class MemoryService {
     if (action == 'create') {
       await requireEnabled();
       final draft = memoryDraft((body['draft'] as Map).cast<String, dynamic>());
+      final who = await identity();
+      final existing = await ai.rows(
+        "SELECT content FROM memory_items WHERE workspace_id=? AND user_id=? AND subject_type=? AND subject_id=? AND type=? AND semantic_key=? AND lifecycle='active' AND confirmation NOT IN ('rejected','superseded')",
+        [
+          who['workspace'] as String,
+          who['user'] as String,
+          draft['subjectType'] as String,
+          draft['subjectId'] as String,
+          draft['type'] as String,
+          draft['semanticKey'] as String,
+        ],
+      );
       return insert(
         draft,
-        confirmation: 'confirmed',
+        confirmation:
+            existing.any(
+              (r) =>
+                  memoryNormalized(r['content'] as String) !=
+                  memoryNormalized(draft['content'] as String),
+            )
+            ? 'disputed'
+            : 'confirmed',
         origin: {'manual': true, 'assertedAt': now},
         refs: [],
       );
     }
     final old = await item(memoryText(body['id'], max: 128));
+    if (action == 'confirm' && old['confirmation'] == 'disputed') {
+      throw const AiFailure('MEMORY_CONFLICT_REQUIRES_RESOLUTION');
+    }
     if (body['expectedVersion'] != old['version']) {
       throw const AiFailure('MEMORY_VERSION_CONFLICT');
     }
@@ -454,8 +529,29 @@ class MemoryService {
         ...(old['permissions'] as List).cast<String>(),
         ...(draft['permissions'] as List).cast<String>(),
       }.toList()..sort();
+      final who = await identity();
+      final conflicts = await ai.rows(
+        "SELECT content FROM memory_items WHERE workspace_id=? AND user_id=? AND subject_type=? AND subject_id=? AND type=? AND semantic_key=? AND lifecycle='active' AND id!=? AND confirmation NOT IN ('rejected','superseded')",
+        [
+          who['workspace'],
+          who['user'],
+          old['subject_type'],
+          old['subject_id'],
+          old['type'],
+          draft['semanticKey'],
+          id,
+        ],
+      );
+      final confirmation =
+          conflicts.any(
+            (r) =>
+                memoryNormalized(r['content'] as String) !=
+                memoryNormalized(draft['content'] as String),
+          )
+          ? 'disputed'
+          : 'confirmed';
       await ai.execute(
-        '''UPDATE memory_items SET semantic_key=?,title=?,content=?,knowledge_type=?,valid_until=?,permissions_json=?,origin_json=?,confirmation='confirmed',lifecycle='active',version=?,updated_at=? WHERE id=?''',
+        '''UPDATE memory_items SET semantic_key=?,title=?,content=?,knowledge_type=?,valid_until=?,permissions_json=?,origin_json=?,confirmation=?,lifecycle='active',version=?,updated_at=? WHERE id=?''',
         [
           draft['semanticKey'],
           draft['title'],
@@ -468,6 +564,7 @@ class MemoryService {
             'manual': true,
             'assertedAt': now,
           }),
+          confirmation,
           version,
           now,
           id,
@@ -560,6 +657,7 @@ class MemoryService {
         );
         return {
           'deleted': rows.length,
+          'ids': rows.map((r) => r['id']).toList(),
           'remaining': (await ai.one(
             'SELECT COUNT(*) AS n FROM memory_items WHERE $where',
             args,

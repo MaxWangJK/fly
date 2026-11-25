@@ -329,6 +329,16 @@ class BusinessAccess {
     _previews.remove(id);
   }
 
+  /// Service-owned preview lookup, retaining the user's exact record exclusions.
+  Json inspectPreview(String id) {
+    final p = _previews[id];
+    if (p == null ||
+        DateTime.now().difference(p.created) > const Duration(minutes: 5)) {
+      throw const AiFailure('BUSINESS_CONTEXT_EXPIRED');
+    }
+    return p.publicJson();
+  }
+
   void close() {
     for (final c in _queries.values) {
       c.cancel();

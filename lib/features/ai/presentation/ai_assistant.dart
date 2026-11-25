@@ -13,6 +13,7 @@ import '../../../core/ai/ai_prompts.dart';
 import '../../../core/ai/model_registry.dart';
 import '../../../core/local_service/business_service.dart';
 import 'ai_client.dart';
+import 'ai_memory_panel.dart';
 import 'ai_markdown.dart';
 import 'ai_business_panel.dart';
 import '../../../core/ai/business/business_access.dart';
@@ -55,7 +56,8 @@ class _AiAssistantState extends ConsumerState<AiAssistant> {
   Timer? poll;
   bool polling = false;
   String businessMode = 'ordinary';
-  Json? selectedObject, businessPreview;
+  Json? selectedObject, businessPreview, expressionPreview;
+  bool preparingPreferences = false;
   AiClient get client => ref.read(aiClientProvider)!;
   @override
   void initState() {
@@ -214,6 +216,94 @@ class _AiAssistantState extends ConsumerState<AiAssistant> {
     }
   }
 
+  Future<void> preparePreferences() async {
+    if (preparingPreferences || provider == null || input.text.trim().isEmpty) {
+      return;
+    }
+    setState(() => preparingPreferences = true);
+    try {
+      final c = (config!['providers'] as List).cast<Json>().firstWhere(
+        (p) => p['id'] == provider,
+      );
+      final body = {
+        'provider': provider,
+        'baseUrl': c['baseUrl'],
+        'question': input.text,
+      };
+      final preview = await client.call(
+        'POST',
+        'memory/preferences',
+        body: body,
+      );
+      if (!mounted) return;
+      final excluded = <String>{};
+      final result = await showDialog<Json>(
+        context: context,
+        builder: (ctx) => StatefulBuilder(
+          builder: (ctx, set) => AlertDialog(
+            title: const Text('本次表达偏好与术语'),
+            content: SizedBox(
+              width: 600,
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text('仅主动使用已确认的用户/企业表达偏好与术语，不读取其他客户记忆。实际发送仍需确认接收方。'),
+                    for (final m in (preview['memories'] as List).cast<Json>())
+                      CheckboxListTile(
+                        title: Text(m['title'] as String),
+                        subtitle: Text(m['content'] as String),
+                        value: !excluded.contains(m['id']),
+                        onChanged: (v) => set(() {
+                          if (v == true) {
+                            excluded.remove(m['id']);
+                          } else {
+                            excluded.add(m['id'] as String);
+                          }
+                        }),
+                      ),
+                    if ((preview['memories'] as List).isEmpty)
+                      const Text('暂无已确认且获此接收方授权的相关偏好。'),
+                  ],
+                ),
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () =>
+                    Navigator.pop(ctx, <String, dynamic>{'clear': true}),
+                child: const Text('不使用'),
+              ),
+              TextButton(
+                onPressed: () => Navigator.pop(ctx),
+                child: const Text('取消'),
+              ),
+              FilledButton(
+                onPressed: () =>
+                    Navigator.pop(ctx, {'excluded': excluded.toList()}),
+                child: const Text('使用所选偏好'),
+              ),
+            ],
+          ),
+        ),
+      );
+      if (result == null || !mounted) return;
+      final selected = result['clear'] == true
+          ? null
+          : await client.call(
+              'POST',
+              'memory/preferences',
+              body: {...body, 'excludedMemories': result['excluded']},
+            );
+      if (mounted) setState(() => expressionPreview = selected);
+    } catch (e) {
+      if (mounted) setState(() => error = aiError(e));
+    } finally {
+      if (mounted) setState(() => preparingPreferences = false);
+    }
+  }
+
   Future<void> send({bool regenerate = false}) async {
     if (sending ||
         uncertainRequest != null ||
@@ -227,6 +317,15 @@ class _AiAssistantState extends ConsumerState<AiAssistant> {
               input.text)
         : input.text;
     if (text.trim().isEmpty && files.isEmpty) return;
+    if (!regenerate && RegExp(r'^(?:请)?记住(?:我的|：|:)').hasMatch(text.trim())) {
+      await showFlyMemory(
+        context,
+        client: client,
+        subject: selectedObject,
+        initialText: text.trim().replaceFirst(RegExp(r'^(?:请)?记住[：:]?'), ''),
+      );
+      return;
+    }
     if (businessMode != 'ordinary' &&
         ![
           'translation',
@@ -249,9 +348,29 @@ class _AiAssistantState extends ConsumerState<AiAssistant> {
       (p) => p['id'] == provider,
     );
     final ids = files.map((f) => f['id']).toList();
+    final expression =
+        businessMode == 'ordinary' &&
+            {
+              'general_chat',
+              'translation',
+              'writing_polish',
+              'business_reply',
+            }.contains(task)
+        ? expressionPreview
+        : null;
+    if (expression != null &&
+        (expression['question'] != text ||
+            expression['provider'] != provider ||
+            expression['baseUrl'] != c['baseUrl'] ||
+            includeHistory ||
+            ids.isNotEmpty)) {
+      setState(() => error = '表达偏好范围已变化，请重新预览；本次使用偏好时请关闭历史和附件。');
+      return;
+    }
     if (!await confirm(
       '发送给 $provider · $model',
-      '内容将从本机直接发送至 ${c['baseUrl']}。\n${includeHistory ? '包含当前对话中普通消息；旧业务分析不自动重发' : '只发送本次输入'}；附件 ${files.length} 个。${businessPreview == null ? '' : '\n业务上下文 ${businessPreview!['recordCount']} 条，${businessPreview!['bytes']} 字节；${businessPreview!['sensitive'] == true ? '含敏感类别' : '基本业务类别'}。'}\n此操作可能产生 API 费用；价格和用量缺失时费用显示未知。Fly 不接收正文或密钥。${task == 'speech_synthesis' ? (provider == 'qwen' ? '\n生成音频由服务商临时存储后下载至本机；声音为 AI 合成。' : '\n本次只合成语音文件，不使用麦克风；声音为 AI 合成。') : ''}',
+      '${expression == null ? '' : '本次另包含你已预览的 ${expression['memoryCount']} 条表达偏好与术语。\n'}'
+          '内容将从本机直接发送至 ${c['baseUrl']}。\n${includeHistory ? '包含当前对话中普通消息；旧业务分析不自动重发' : '只发送本次输入'}；附件 ${files.length} 个。${businessPreview == null ? '' : '\n业务上下文 ${businessPreview!['recordCount']} 条，${businessPreview!['bytes']} 字节；${businessPreview!['sensitive'] == true ? '含敏感类别' : '基本业务类别'}。'}\n此操作可能产生 API 费用；价格和用量缺失时费用显示未知。Fly 不接收正文或密钥。${task == 'speech_synthesis' ? (provider == 'qwen' ? '\n生成音频由服务商临时存储后下载至本机；声音为 AI 合成。' : '\n本次只合成语音文件，不使用麦克风；声音为 AI 合成。') : ''}',
     )) {
       return;
     }
@@ -270,6 +389,7 @@ class _AiAssistantState extends ConsumerState<AiAssistant> {
       'input': text,
       if (businessPreview != null)
         'businessPreview': businessPreview!['previewId'],
+      if (expression != null) 'memoryContext': expression['memoryContext'],
       'stream': stream,
       'attachments': ids,
       'variables': {'language': language, 'style': style},
@@ -560,6 +680,43 @@ class _AiAssistantState extends ConsumerState<AiAssistant> {
                 style: TextStyle(fontSize: 22, fontWeight: FontWeight.w600),
               ),
               const Spacer(),
+              if (businessMode == 'ordinary' &&
+                  {
+                    'general_chat',
+                    'translation',
+                    'writing_polish',
+                    'business_reply',
+                  }.contains(task))
+                ValueListenableBuilder<TextEditingValue>(
+                  valueListenable: input,
+                  builder: (context, value, _) => IconButton(
+                    tooltip: expressionPreview == null
+                        ? '主动选择表达偏好与术语'
+                        : '本次已选 ${expressionPreview!['memoryCount']} 条表达偏好，点击调整',
+                    onPressed:
+                        running ||
+                            preparingPreferences ||
+                            provider == null ||
+                            input.text.trim().isEmpty
+                        ? null
+                        : preparePreferences,
+                    icon: Icon(
+                      Icons.translate_outlined,
+                      color: expressionPreview == null
+                          ? null
+                          : Theme.of(context).colorScheme.primary,
+                    ),
+                  ),
+                ),
+              TextButton.icon(
+                onPressed: () => showFlyMemory(
+                  context,
+                  client: client,
+                  subject: selectedObject,
+                ),
+                icon: const Icon(Icons.psychology_outlined),
+                label: const Text('长期记忆'),
+              ),
               TextButton.icon(
                 onPressed: running
                     ? null
