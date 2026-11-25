@@ -1,6 +1,10 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+
+import '../../ai/presentation/ai_client.dart';
+import '../../ai/presentation/ai_workflow_panel.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../l10n/fly_localizations.dart';
@@ -237,6 +241,17 @@ class _TaskEditorState extends ConsumerState<_TaskEditor> {
             children: [
               Row(
                 children: [
+                  if (ref.watch(aiClientProvider) != null)
+                    TextButton.icon(
+                      onPressed: () => showBusinessWorkflow(
+                        context,
+                        ref.read(aiClientProvider)!,
+                        object: {'type': 'task', 'id': _draft.id},
+                        initial: 'task_breakdown',
+                      ),
+                      icon: const Icon(Icons.auto_awesome_outlined),
+                      label: const Text('AI 拆解'),
+                    ),
                   const Spacer(),
                   AnimatedSwitcher(
                     duration: FlyMotion.fast,

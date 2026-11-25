@@ -438,8 +438,13 @@ class AiCore {
 
   Future<Json> annotateAnalysis(String id, Json body) => _exclusive(() async {
     validateAiId(id);
-    return business.annotation(id, body);
+    return repository.database.transaction(() => business.annotation(id, body));
   });
+
+  Future<Json> workflowAction(Json body) =>
+      _exclusive(() => workflows.actions.mutate(body));
+  Future<Json> configureWorkflows(Json body) =>
+      _exclusive(() => workflows.actions.configure(body));
   Future<Json> deleteAnalysis(String id) => _exclusive(() async {
     validateAiId(id);
     if (_active.containsKey(id)) throw const AiFailure('REQUEST_RUNNING');

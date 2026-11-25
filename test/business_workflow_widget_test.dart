@@ -9,6 +9,45 @@ import 'package:fly/features/ai/presentation/ai_client.dart';
 import 'package:fly/features/ai/presentation/ai_workflow_panel.dart';
 
 class _Client implements AiClient {
+  _Client({this.withActions = false});
+  final bool withActions;
+  bool writes = false, executed = false;
+  Json get storedJob => {
+    'id': 'job',
+    'task': 'customer_analysis',
+    'created_at': '2026-11-26',
+    'status': 'succeeded',
+    'provider': 'deepseek',
+    'model': 'deepseek-flash',
+    'options_json': jsonEncode({
+      'workflow': {
+        'result': {
+          'summary': '内部判断：数量未知',
+          'sections': [],
+          'reply': 'Could you confirm the specifications?',
+        },
+        'actions': withActions
+            ? [
+                {
+                  'id': 'action',
+                  'version': 1,
+                  'state': executed ? 'executed' : 'proposed',
+                  'taskId': executed ? 'real-task' : null,
+                  'draft': {
+                    'title': '确认规格',
+                    'description': '询问宽度',
+                    'priority': 'high',
+                    'dueDate': null,
+                    'expectedOutcome': '明确规格',
+                    'completionCriteria': '记录客户回答',
+                  },
+                },
+              ]
+            : [],
+        'checks': [],
+      },
+    }),
+  };
   final calls = <String>[];
   @override
   ServiceClient get service => throw UnimplementedError();
@@ -28,7 +67,34 @@ class _Client implements AiClient {
         'models': aiModelSeeds.map((m) => m.toJson()).toList(),
       };
     }
-    if (path == 'workflows/history') return {'items': []};
+    if (path == 'workflows/history') {
+      return {
+        'items': withActions ? [storedJob] : [],
+      };
+    }
+    if (path == 'workflows/results/job') {
+      return {
+        'job': storedJob,
+        'validForUse': true,
+        'linkedTasks': {},
+        'writes': {'taskWritesEnabled': writes},
+      };
+    }
+    if (path == 'workflows/actions/preview') {
+      return {
+        'approvalPreview': 'approval',
+        'writesEnabled': writes,
+        'customerId': 'demo',
+      };
+    }
+    if (path == 'workflows/configuration') {
+      writes = body!['taskWritesEnabled'] == true;
+      return {'taskWritesEnabled': writes};
+    }
+    if (path == 'workflows/actions/mutate') {
+      executed = true;
+      return {'taskId': 'real-task'};
+    }
     if (path == 'workflows/preview') {
       return {
         'workflowPreview': 'preview',
@@ -63,6 +129,46 @@ class _Client implements AiClient {
 }
 
 void main() {
+  testWidgets(
+    'M2 accepting a draft requires editing preview, write permission and explicit final approval',
+    (tester) async {
+      tester.view.physicalSize = const Size(1400, 1000);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final client = _Client(withActions: true);
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(body: AiWorkflowPanel(client: client)),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('行动与历史'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('customer_analysis · 已完成'));
+      await tester.pumpAndSettle();
+      final accept = find.text('编辑并采纳');
+      await tester.ensureVisible(accept);
+      await tester.tap(accept);
+      await tester.pumpAndSettle();
+      expect(find.text('编辑任务草稿'), findsOneWidget);
+      await tester.tap(find.text('预览创建'));
+      await tester.pumpAndSettle();
+      expect(find.text('确认创建真实任务'), findsOneWidget);
+      expect(client.calls.where((s) => s.endsWith('actions/mutate')), isEmpty);
+      final enabled = find.widgetWithText(CheckboxListTile, '允许本机在我逐项确认后创建任务');
+      await tester.tap(enabled);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('确认创建任务'));
+      await tester.pumpAndSettle();
+      expect(
+        client.calls.where((s) => s.endsWith('actions/mutate')),
+        hasLength(1),
+      );
+      expect(client.executed, true);
+      expect(tester.takeException(), isNull);
+    },
+  );
   testWidgets(
     'M1 opening is local; generation requires preview and explicit fee approval; reply is separate',
     (tester) async {

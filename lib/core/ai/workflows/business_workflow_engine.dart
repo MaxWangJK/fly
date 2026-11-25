@@ -8,12 +8,14 @@ import '../ai_prompts.dart';
 import '../ai_types.dart';
 import 'business_fact_check.dart';
 import 'workflow_types.dart';
+import 'workflow_actions.dart';
 
 /// Orchestration only: the existing core owns providers, jobs, permissions and
 /// the sole database executor. Plans are immutable, short-lived and bounded.
 class BusinessWorkflowEngine {
   BusinessWorkflowEngine(this.core);
   final AiCore core;
+  late final actions = BusinessActionCenter(this);
   final _plans = <String, Json>{};
   List<Json> get catalog => businessWorkflows.map((w) => w.json).toList();
 
@@ -364,7 +366,7 @@ class BusinessWorkflowEngine {
     );
   }
 
-  Future<bool> valid(Json row) async {
+  Future<bool> valid(Json row, {bool forAction = false}) async {
     final opts = options(row), meta = opts['workflow'] as Json?;
     if (meta == null ||
         meta['workflowVersion'] != workflowVersion ||
@@ -380,8 +382,13 @@ class BusinessWorkflowEngine {
         .where((c) => jsonEncode(c.toJson()) == jsonEncode(meta['provider']))
         .firstOrNull;
     if (c == null) return false;
-    if (opts['business'] != null &&
-        !await core.business.reusable(opts['business'] as Json, c)) {
+    final businessMeta = opts['business'] as Json?;
+    if (businessMeta != null &&
+        !await core.business.reusable({
+          ...businessMeta,
+          if (forAction && meta['localExecutionBaseline'] != null)
+            'queryHashes': meta['localExecutionBaseline'],
+        }, c)) {
       return false;
     }
     if (opts['memory'] != null &&

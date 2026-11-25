@@ -261,4 +261,255 @@ void main() {
       );
     },
   );
+
+  test(
+    'M2 dashboard is a bounded local query and does not invoke providers',
+    () async {
+      final board = await core.workflows.dashboard();
+      expect(board['modelRequests'], 0);
+      expect(board['today']['total'], greaterThanOrEqualTo(1));
+      expect(board['overdue']['total'], greaterThanOrEqualTo(1));
+      expect(board['customers'].first['reasons'], contains('约定跟进已到期'));
+      expect(provider.requests, isEmpty);
+    },
+  );
+
+  test('M2 explicit write permission and approval create exactly one edited real task across retries and core restart', () async {
+    final row = await finish(await prepare());
+    final workflow = core.workflows.options(row)['workflow'] as Json;
+    final action = (workflow['actions'] as List).single as Json;
+    final base = <String, dynamic>{
+      'jobId': row['id'],
+      'actionId': action['id'],
+      'expectedVersion': 1,
+    };
+    final preview = await core.workflows.actions.preview({
+      ...base,
+      'draft': {...action['draft'] as Json, 'title': '人工修改的规格确认任务'},
+    });
+    expect(preview['writesEnabled'], false);
+    await expectLater(
+      core.workflows.actions.mutate({
+        ...base,
+        'operation': 'execute',
+        'commandId': const Uuid().v4(),
+        'approvalPreview': preview['approvalPreview'],
+        'confirmed': true,
+      }),
+      throwsA(isA<AiFailure>()),
+    );
+    await core.workflows.actions.configure({'taskWritesEnabled': true});
+    final approved = await core.workflows.actions.preview({
+      ...base,
+      'draft': {...action['draft'] as Json, 'title': '人工修改的规格确认任务'},
+    });
+    final command = {
+      ...base,
+      'operation': 'execute',
+      'commandId': const Uuid().v4(),
+      'approvalPreview': approved['approvalPreview'],
+      'confirmed': true,
+    };
+    final result = await core.workflows.actions.mutate(command);
+    final again = await core.workflows.actions.mutate(command);
+    expect(again['taskId'], result['taskId']);
+    expect(
+      (await core.business.service.task(result['taskId'] as String))!['title'],
+      '人工修改的规格确认任务',
+    );
+    expect((await core.business.service.query('tasks'))['items'], hasLength(5));
+    final credentials = core.credentials;
+    await core.close();
+    core = AiCore(
+      repository: AiRepository(db),
+      credentials: credentials,
+      root: root.path,
+      provider: provider,
+    );
+    await core.initialize();
+    final replay = await core.workflows.actions.mutate({
+      ...command,
+      'commandId': const Uuid().v4(),
+    });
+    expect(replay['taskId'], result['taskId']);
+    expect((await core.business.service.query('tasks'))['items'], hasLength(5));
+    final detail = await core.workflows.actions.detail(row['id'] as String);
+    expect(detail['linkedTasks'][action['id']]['title'], '人工修改的规格确认任务');
+    expect(provider.requests, hasLength(1));
+  });
+
+  test('M2 rejects model self-approval, deleted customer, source changes and user rejection', () async {
+    final row = await finish(await prepare());
+    final action =
+        ((core.workflows.options(row)['workflow'] as Json)['actions'] as List)
+                .single
+            as Json;
+    final base = {
+      'jobId': row['id'],
+      'actionId': action['id'],
+      'expectedVersion': 1,
+    };
+    await expectLater(
+      core.workflows.actions.mutate({
+        ...base,
+        'operation': 'execute',
+        'commandId': const Uuid().v4(),
+        'confirmed': false,
+      }),
+      throwsA(isA<AiFailure>()),
+    );
+    await expectLater(
+      core.workflows.actions.preview({
+        ...base,
+        'draft': {...action['draft'] as Json, 'customerId': 'demo-customer-b'},
+      }),
+      throwsA(isA<AiFailure>()),
+    );
+    await core.workflows.actions.configure({'taskWritesEnabled': true});
+    final approval = await core.workflows.actions.preview(base);
+    await db.customStatement(
+      "UPDATE customers SET deleted_at=1,version=version+1 WHERE id='demo-customer-a'",
+    );
+    await expectLater(
+      core.workflows.actions.mutate({
+        ...base,
+        'operation': 'execute',
+        'commandId': const Uuid().v4(),
+        'confirmed': true,
+        'approvalPreview': approval['approvalPreview'],
+      }),
+      throwsA(isA<AiFailure>()),
+    );
+    await core.workflows.actions.mutate({
+      ...base,
+      'operation': 'reject',
+      'commandId': const Uuid().v4(),
+      'confirmed': true,
+    });
+    expect((await core.business.service.query('tasks'))['items'], hasLength(4));
+  });
+
+  test('M2 local validation, expiry and permissions are checked again after human approval preview', () async {
+    final row = await finish(await prepare());
+    final action =
+        ((core.workflows.options(row)['workflow'] as Json)['actions'] as List)
+                .single
+            as Json;
+    final base = {
+      'jobId': row['id'],
+      'actionId': action['id'],
+      'expectedVersion': 1,
+    };
+    await core.workflows.actions.configure({'taskWritesEnabled': true});
+    final p = await core.workflows.actions.preview(base);
+    await core.configureBusiness({
+      ...target,
+      'permissions': ['customers'],
+    });
+    await expectLater(
+      core.workflows.actions.mutate({
+        ...base,
+        'operation': 'execute',
+        'commandId': const Uuid().v4(),
+        'approvalPreview': p['approvalPreview'],
+        'confirmed': true,
+      }),
+      throwsA(isA<AiFailure>()),
+    );
+    expect((await core.business.service.query('tasks'))['items'], hasLength(4));
+    final opts = core.workflows.options(row);
+    opts['workflow']['expiresAt'] = '2020-01-01T00:00:00Z';
+    await core.repository.execute(
+      'UPDATE ai_jobs SET options_json=? WHERE id=?',
+      [jsonEncode(opts), row['id']],
+    );
+    await expectLater(
+      core.workflows.actions.preview(base),
+      throwsA(isA<AiFailure>()),
+    );
+  });
+
+  test('M2 accepting plan tasks rebases only its own changes', () async {
+    final output = sampleWorkflowOutput();
+    final first = (output['actions'] as List).single as Json;
+    output['actions'] = [
+      first,
+      {...first, 'title': '整理供应规格表'},
+    ];
+    provider.output = jsonEncode(output);
+    final row = await finish(
+      await prepare({'workflowType': 'task_breakdown', 'object': null}),
+    );
+    await core.workflows.actions.configure({'taskWritesEnabled': true});
+    final actions = (core.workflows.options(row)['workflow']['actions'] as List)
+        .cast<Json>();
+    Future<void> execute(Json action) async {
+      final base = {
+        'jobId': row['id'],
+        'actionId': action['id'],
+        'expectedVersion': 1,
+      };
+      final p = await core.workflows.actions.preview(base);
+      await core.workflows.actions.mutate({
+        ...base,
+        'commandId': const Uuid().v4(),
+        'operation': 'execute',
+        'approvalPreview': p['approvalPreview'],
+        'confirmed': true,
+      });
+    }
+
+    await execute(actions.first);
+    final after = (await core.repository.job(row['id'] as String))!;
+    expect(await core.workflows.valid(after), false);
+    expect(await core.workflows.valid(after, forAction: true), true);
+    await execute(actions.last);
+    expect((await core.business.service.query('tasks'))['items'], hasLength(6));
+    await db.customStatement(
+      "UPDATE tasks SET title='unrelated edit',version=version+1 WHERE id='demo-task-today'",
+    );
+    expect(
+      await core.workflows.valid(
+        (await core.repository.job(row['id'] as String))!,
+        forAction: true,
+      ),
+      false,
+    );
+  });
+
+  test('M2 task failure rolls back creation and retains a safe idempotent failure receipt', () async {
+    final row = await finish(await prepare());
+    final action =
+        (core.workflows.options(row)['workflow']['actions'] as List).single
+            as Json;
+    await core.workflows.actions.configure({'taskWritesEnabled': true});
+    final base = {
+      'jobId': row['id'],
+      'actionId': action['id'],
+      'expectedVersion': 1,
+    };
+    final p = await core.workflows.actions.preview(base);
+    await db.customStatement(
+      "UPDATE task_lists SET deleted_at=1 WHERE id='inbox'",
+    );
+    final command = {
+      ...base,
+      'commandId': const Uuid().v4(),
+      'operation': 'execute',
+      'approvalPreview': p['approvalPreview'],
+      'confirmed': true,
+    };
+    final result = await core.workflows.actions.mutate(command);
+    expect(result['state'], 'failed');
+    expect(result['error'], 'list_not_found');
+    expect((await core.workflows.actions.mutate(command))['state'], 'failed');
+    expect((await core.business.service.query('tasks'))['items'], hasLength(4));
+    final saved = core.workflows
+        .options(
+          (await core.repository.job(row['id'] as String))!,
+        )['workflow']['actions']
+        .single;
+    expect(saved['state'], 'failed');
+    expect(saved['taskId'], isNull);
+  });
 }

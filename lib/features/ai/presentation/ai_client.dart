@@ -116,6 +116,16 @@ String aiPriceLabel(Object? value) {
 String aiError(Object error) {
   final code = error.toString();
   const messages = <String, String>{
+    'INVALID_WORKFLOW': '工作流范围、对象、日期或任务草稿无效，请检查后重试。',
+    'INVALID_WORKFLOW_OUTPUT': '模型返回的业务结构无效或不完整；没有执行任何建议，不会自动重试。',
+    'WORKFLOW_CUSTOMER_REQUIRED': '请先选择一个真实客户。',
+    'WORKFLOW_PREVIEW_EXPIRED': '工作流预览已过期，请重新查询。',
+    'WORKFLOW_CONFIRMATION_REQUIRED': '请在本机界面明确确认后继续。',
+    'WORKFLOW_WRITE_PERMISSION_REQUIRED': '本机任务写入尚未开启。预览后逐项确认才能创建任务。',
+    'WORKFLOW_ACTION_STALE': '关联对象、来源或授权已变化，请刷新分析后重新确认。',
+    'WORKFLOW_ACTION_EXPIRED': '这条行动已过期，请重新分析并确认。',
+    'WORKFLOW_APPROVAL_EXPIRED': '任务确认预览已失效，请重新打开并核对。',
+    'WORKFLOW_ACTION_VERSION_CONFLICT': '行动状态已变化，请刷新后重试，不会重复创建任务。',
     'INVALID_MEMORY': '记忆内容、类型、日期或范围不符合要求，请检查后重试。',
     'INVALID_MEMORY_COMMAND': '记忆操作缺少有效的请求标识。',
     'MEMORY_DISABLED': '长期记忆已停用。可以查看和管理已有记忆，启用后再提取或使用。',

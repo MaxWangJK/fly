@@ -69,6 +69,9 @@ class _AiWorkflowPanelState extends State<AiWorkflowPanel> {
       force = false;
   bool showHistory = false, polling = false;
   Timer? timer;
+  Json linkedTasks = {};
+  String? pendingRequestId;
+  bool writesEnabled = false;
   int offset = 0;
   final excludedMemories = <String>{};
 
@@ -201,7 +204,7 @@ class _AiWorkflowPanelState extends State<AiWorkflowPanel> {
   }
 
   Future<void> prepare() async {
-    if (busy || running) return;
+    if (busy || running || pendingRequestId != null) return;
     setState(() {
       busy = true;
       error = null;
@@ -273,18 +276,20 @@ class _AiWorkflowPanelState extends State<AiWorkflowPanel> {
       error = null;
     });
     try {
+      pendingRequestId ??= const Uuid().v4();
       final value = await widget.client.call(
         'POST',
         'workflows/start',
         body: {
           'workflowPreview': preview!['workflowPreview'],
-          'requestId': const Uuid().v4(),
+          'requestId': pendingRequestId,
           'confirmed': true,
           'confirmBudget': true,
         },
       );
       if (!mounted) return;
       setState(() {
+        pendingRequestId = null;
         job = value;
         running = ['queued', 'running'].contains(value['status']);
       });
@@ -325,6 +330,215 @@ class _AiWorkflowPanelState extends State<AiWorkflowPanel> {
       }
     } finally {
       polling = false;
+    }
+  }
+
+  Future<void> openResult(String id) async {
+    final result = await widget.client.call('GET', 'workflows/results/$id');
+    if (mounted) {
+      setState(() {
+        job = result['job'] as Json;
+        linkedTasks = result['linkedTasks'] as Json? ?? {};
+        writesEnabled = result['writes']?['taskWritesEnabled'] == true;
+        if (result['validForUse'] != true) {
+          error = '这是历史结果；来源或权限已变化，不能直接执行。请重新查询。';
+        }
+      });
+    }
+  }
+
+  Future<void> act(Json action, String operation) async {
+    if (busy || job == null) return;
+    Json? approval;
+    if (operation == 'execute') {
+      final draft = Map<String, dynamic>.of(action['draft'] as Json);
+      final editors = <String, TextEditingController>{
+        for (final key in [
+          'title',
+          'description',
+          'expectedOutcome',
+          'completionCriteria',
+          'dueDate',
+        ])
+          key: TextEditingController(text: draft[key] as String? ?? ''),
+      };
+      const labels = {
+        'title': '任务标题',
+        'description': '执行说明',
+        'expectedOutcome': '预期成果',
+        'completionCriteria': '完成标准',
+        'dueDate': '截止日期 YYYY-MM-DD（可空）',
+      };
+      bool? approved;
+      try {
+        approved = await showDialog<bool>(
+          context: context,
+          builder: (ctx) => AlertDialog(
+            title: const Text('编辑任务草稿'),
+            content: SizedBox(
+              width: 540,
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    for (final key in editors.keys)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 12),
+                        child: TextField(
+                          controller: editors[key],
+                          maxLines: key == 'description' ? 3 : 1,
+                          decoration: InputDecoration(labelText: labels[key]),
+                        ),
+                      ),
+                    DropdownButtonFormField<String>(
+                      initialValue: draft['priority'] as String,
+                      decoration: const InputDecoration(labelText: '优先级'),
+                      items: const [
+                        DropdownMenuItem(value: 'low', child: Text('低')),
+                        DropdownMenuItem(value: 'medium', child: Text('中')),
+                        DropdownMenuItem(value: 'high', child: Text('高')),
+                      ],
+                      onChanged: (v) => draft['priority'] = v,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(ctx, false),
+                child: const Text('取消'),
+              ),
+              FilledButton(
+                onPressed: () => Navigator.pop(ctx, true),
+                child: const Text('预览创建'),
+              ),
+            ],
+          ),
+        );
+        if (approved != true || !mounted) return;
+        for (final entry in editors.entries) {
+          draft[entry.key] = entry.value.text;
+        }
+        if (draft['dueDate'] == '') draft['dueDate'] = null;
+      } finally {
+        for (final c in editors.values) {
+          c.dispose();
+        }
+      }
+      setState(() {
+        busy = true;
+        error = null;
+      });
+      try {
+        approval = await widget.client.call(
+          'POST',
+          'workflows/actions/preview',
+          body: {
+            'jobId': job!['id'],
+            'actionId': action['id'],
+            'expectedVersion': action['version'],
+            'draft': draft,
+          },
+        );
+      } catch (e) {
+        if (mounted) setState(() => error = aiError(e));
+        return;
+      } finally {
+        if (mounted) setState(() => busy = false);
+      }
+      if (!mounted) return;
+      var allow = approval['writesEnabled'] == true;
+      approved = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => StatefulBuilder(
+          builder: (ctx, update) => AlertDialog(
+            title: const Text('确认创建真实任务'),
+            content: SizedBox(
+              width: 540,
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    SelectableText(
+                      '${draft['title']}\n${draft['description']}\n成果：${draft['expectedOutcome']}\n完成标准：${draft['completionCriteria']}\n日期：${draft['dueDate'] ?? '未设置'}\n优先级：${draft['priority']}\n位置：收集箱\n关联客户：${approval!['customerId'] ?? '无'}\n来源分析：${job!['id']}',
+                    ),
+                    CheckboxListTile(
+                      value: allow,
+                      title: const Text('允许本机在我逐项确认后创建任务'),
+                      subtitle: const Text('可在此关闭；AI 本身仍没有写入权限。'),
+                      onChanged: (v) => update(() => allow = v == true),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(ctx, false),
+                child: const Text('取消'),
+              ),
+              FilledButton(
+                onPressed: allow ? () => Navigator.pop(ctx, true) : null,
+                child: const Text('确认创建任务'),
+              ),
+            ],
+          ),
+        ),
+      );
+      if (approved != true || !mounted) return;
+      if (approval['writesEnabled'] != true) {
+        try {
+          await widget.client.call(
+            'PUT',
+            'workflows/configuration',
+            body: {'taskWritesEnabled': true},
+          );
+          // Changing permission invalidates prior approval previews; obtain a fresh one.
+          approval = await widget.client.call(
+            'POST',
+            'workflows/actions/preview',
+            body: {
+              'jobId': job!['id'],
+              'actionId': action['id'],
+              'expectedVersion': action['version'],
+              'draft': draft,
+            },
+          );
+        } catch (e) {
+          if (mounted) setState(() => error = aiError(e));
+          return;
+        }
+      }
+    }
+    if (!mounted) return;
+    setState(() {
+      busy = true;
+      error = null;
+    });
+    try {
+      final result = await widget.client.call(
+        'POST',
+        'workflows/actions/mutate',
+        body: {
+          'commandId': const Uuid().v4(),
+          'jobId': job!['id'],
+          'actionId': action['id'],
+          'expectedVersion': action['version'],
+          'operation': operation,
+          'confirmed': true,
+          if (approval != null) 'approvalPreview': approval['approvalPreview'],
+        },
+      );
+      await openResult(job!['id'] as String);
+      if (mounted && result['error'] != null) {
+        setState(() => error = '创建任务失败：${result['error']}。草稿保留，可修正后重试。');
+      }
+    } catch (e) {
+      if (mounted) setState(() => error = aiError(e));
+    } finally {
+      if (mounted) setState(() => busy = false);
     }
   }
 
@@ -400,6 +614,42 @@ class _AiWorkflowPanelState extends State<AiWorkflowPanel> {
                         ),
                       ),
                     ),
+                  if (pendingRequestId != null)
+                    TextButton(
+                      onPressed: busy
+                          ? null
+                          : () async {
+                              try {
+                                final value = await widget.client.call(
+                                  'GET',
+                                  'requests/$pendingRequestId',
+                                );
+                                if (!mounted) return;
+                                setState(() {
+                                  job = value;
+                                  pendingRequestId = null;
+                                  running = [
+                                    'queued',
+                                    'running',
+                                  ].contains(value['status']);
+                                });
+                                if (running) {
+                                  timer = Timer.periodic(
+                                    const Duration(milliseconds: 800),
+                                    (_) => poll(),
+                                  );
+                                }
+                              } catch (e) {
+                                if (mounted) {
+                                  setState(
+                                    () => error =
+                                        '${aiError(e)}；生成结果尚未确认。请用原请求重试查询或提交，不要另建付费请求。',
+                                  );
+                                }
+                              }
+                            },
+                      child: const Text('查询刚才的请求（避免重复计费）'),
+                    ),
                   if (board != null)
                     ExpansionTile(
                       initiallyExpanded: true,
@@ -438,10 +688,15 @@ class _AiWorkflowPanelState extends State<AiWorkflowPanel> {
                         ),
                         onTap: running
                             ? null
-                            : () => setState(() {
-                                job = item;
-                                preview = null;
-                              }),
+                            : () async {
+                                try {
+                                  await openResult(item['id'] as String);
+                                } catch (e) {
+                                  if (mounted) {
+                                    setState(() => error = aiError(e));
+                                  }
+                                }
+                              },
                       ),
                     TextButton(
                       onPressed: () async {
@@ -783,13 +1038,55 @@ class _AiWorkflowPanelState extends State<AiWorkflowPanel> {
   Widget buildActions(Json workflow) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
+      SwitchListTile(
+        value: writesEnabled,
+        title: const Text('允许本机在逐项确认后创建任务'),
+        subtitle: const Text('关闭后仍可查看草稿、拒绝建议和使用原任务管理。'),
+        onChanged: busy
+            ? null
+            : (v) async {
+                try {
+                  await widget.client.call(
+                    'PUT',
+                    'workflows/configuration',
+                    body: {'taskWritesEnabled': v},
+                  );
+                  if (mounted) setState(() => writesEnabled = v);
+                } catch (e) {
+                  if (mounted) setState(() => error = aiError(e));
+                }
+              },
+      ),
       for (final action in (workflow['actions'] as List? ?? []).cast<Json>())
-        ListTile(
-          title: Text(action['draft']['title'] as String),
-          subtitle: Text(
-            '${action['draft']['expectedOutcome']} · ${action['state']}',
+        Card(
+          child: ListTile(
+            title: Text(action['draft']['title'] as String),
+            subtitle: Text(
+              '${action['draft']['expectedOutcome']} · ${action['state']}',
+            ),
+            trailing: Wrap(
+              children: [
+                if (['proposed', 'failed'].contains(action['state'])) ...[
+                  TextButton(
+                    onPressed: busy || running
+                        ? null
+                        : () => act(action, 'reject'),
+                    child: const Text('拒绝'),
+                  ),
+                  FilledButton(
+                    onPressed: busy || running
+                        ? null
+                        : () => act(action, 'execute'),
+                    child: const Text('编辑并采纳'),
+                  ),
+                ],
+                if (action['taskId'] != null)
+                  Text(
+                    '任务：${(linkedTasks[action['id']] as Json?)?['status'] ?? action['taskId']}',
+                  ),
+              ],
+            ),
           ),
-          trailing: const Text('待人工确认'),
         ),
     ],
   );

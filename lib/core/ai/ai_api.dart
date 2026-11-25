@@ -10,6 +10,22 @@ class AiApi {
     if (path == 'workflows/catalog' && method == 'GET') {
       return {'items': core.workflows.catalog};
     }
+    if (path == 'workflows/configuration') {
+      if (method == 'GET') return core.workflows.actions.configuration();
+      if (method == 'PUT') return core.configureWorkflows(body);
+    }
+    if (path == 'workflows/actions/preview' && method == 'POST') {
+      return core.workflows.actions.preview(body);
+    }
+    if (path == 'workflows/actions/mutate' && method == 'POST') {
+      return core.workflowAction(body);
+    }
+    if (segments.length == 3 &&
+        segments[0] == 'workflows' &&
+        segments[1] == 'results' &&
+        method == 'GET') {
+      return core.workflows.actions.detail(segments[2]);
+    }
     if (path == 'workflows/dashboard' && method == 'GET') {
       return core.workflows.dashboard();
     }

@@ -11,6 +11,8 @@ import '../../../shared/design_system/fly_color_scheme.dart';
 import '../../tasks/presentation/task_providers.dart';
 import '../data/dashboard_service.dart';
 import '../domain/dashboard_snapshot.dart';
+import '../../ai/presentation/ai_client.dart';
+import '../../ai/presentation/ai_workflow_panel.dart';
 
 final dashboardServiceProvider = Provider<DashboardService>(
   (ref) => DashboardService(ref.watch(databaseProvider)),
@@ -34,10 +36,27 @@ class DashboardPage extends ConsumerWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                'Dashboard',
-                style: Theme.of(context).textTheme.headlineSmall
-                    ?.copyWith(fontWeight: FontWeight.w700),
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      'Dashboard',
+                      style: Theme.of(context).textTheme.headlineSmall
+                          ?.copyWith(fontWeight: FontWeight.w700),
+                    ),
+                  ),
+                  if (ref.watch(aiClientProvider) != null)
+                    TextButton.icon(
+                      onPressed: () => showBusinessWorkflow(
+                        context,
+                        ref.read(aiClientProvider)!,
+                        initial: 'daily_plan',
+                        dashboard: true,
+                      ),
+                      icon: const Icon(Icons.auto_awesome_outlined),
+                      label: const Text('今日业务 / AI 计划'),
+                    ),
+                ],
               ),
               const SizedBox(height: 4),
               Text(
