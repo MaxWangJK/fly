@@ -12,7 +12,7 @@
 
 ## 状态与持久化
 
-`queued → running → succeeded / failed / cancelled`。进程再次打开把遗留 queued/running 标成 interrupted，不重发。流式约250ms保存一次 partial；终态事务保存结果、用量与对话。失败的 partial 保留在 job，不作为完成的助手回复加入后续上下文。终态写库失败会在下一次启动显示 interrupted，不能认为已成功持久化。
+`queued → running → succeeded / failed / cancelled`。进程再次打开把遗留 queued/running 标成 interrupted，不重发。流式约250ms保存一次 partial；终态事务保存结果、用量与对话。失败的文本保留在 job；已经收到的合成音频保留 partial 消息引用，可查看、导出和随对话删除，不作为完成的助手回复加入后续上下文。终态写库失败会在下一次启动显示 interrupted，不能认为已成功持久化。
 
 requestId 使用 UUID，同一 ID/请求 hash 返回原 job；同 ID 不同内容拒绝。重新生成产生新 ID，保留原结果；后续发送时排除最后一组待重生成的问答。模型推理片段不混入最终回复、不持久化。本机幂等无法保证第三方绝对只计费一次。
 

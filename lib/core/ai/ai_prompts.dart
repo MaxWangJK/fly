@@ -12,6 +12,7 @@ const aiPromptTemplates = <String, String>{
   'image_understanding': 'Describe the selected image and answer the question. Distinguish visible evidence from uncertain interpretation. Transcribe text faithfully.',
   'product_analysis': 'Analyse only supplied product information or image. Separate visible features, user supplied specifications and unknowns.',
   'speech_recognition': 'Transcribe the selected audio faithfully.',
+  'speech_synthesis': 'Read only the user supplied text aloud. Preserve its words and numbers; do not add commentary.',
   'customer_analysis': 'Analyse only user supplied customer information. Separate facts from hypotheses; no automatic database access.',
   'work_review': 'Reflect on the user supplied events: outcomes, causes and one concrete next action.',
   'negotiation_strategy': 'Suggest negotiation options from supplied facts; never make commitments on behalf of the user.',

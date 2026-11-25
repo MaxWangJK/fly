@@ -1,0 +1,80 @@
+{
+  "verifiedDate": "2026-11-25",
+  "platform": "Windows 10 build 19045 x64",
+  "flutter": "3.47.7",
+  "dart": "3.13.5",
+  "schema": 24,
+  "implementationCheckpoint": "03c4758",
+  "localRollbackTag": "p0-stage02-verified-20261125",
+  "syntheticDataOnly": true,
+  "productionDatabaseUpgradedDuringTests": false,
+  "analyzer": {
+    "issues": 0,
+    "seconds": 25.1
+  },
+  "fullRegression": {
+    "passed": 698,
+    "skipped": 3,
+    "failed": 0,
+    "seconds": 894,
+    "skippedScope": "Existing cloud protocol backend integration tests; no isolated backend configured"
+  },
+  "followupRegression": {
+    "passed": 32,
+    "failed": 0,
+    "scope": "AI core, API, widgets and LAN transfer completion"
+  },
+  "windowsBuild": {
+    "passed": true,
+    "seconds": 143.2,
+    "mode": "release",
+    "output": "build/windows/x64/runner/Release",
+    "formalRelease": false,
+    "signed": false,
+    "installerCreated": false,
+    "apkBuilt": false
+  },
+  "bundle": {
+    "filesVerified": 175,
+    "notices": 173,
+    "desktopSha256": "4419A9DF6D423D5C33DC54D569EF89BA976820771F2177E2973E58510BCA84DD",
+    "helperSha256": "03B022ECDFF050D26C3983F63DEABFA5DDEDE2E94D227D38E77698C47BBFA34E"
+  },
+  "packagedService": {
+    "coldStartupMs": 1817,
+    "duplicateInstanceRejected": true,
+    "reusedAfterClientClose": true,
+    "workingSetBytes": 27267072,
+    "privateBytes": 21454848,
+    "idleSampleMs": 10301,
+    "idleCpuOneCorePercent": 0.0,
+    "recoveryMs": 2240,
+    "abnormalExitRecovered": true,
+    "persistedRecordRetained": true,
+    "discoveryRemovedAfterStop": true,
+    "platform": "windows",
+    "dart": "3.13.5",
+    "syntheticDataOnly": true
+  },
+  "priorBundleRelocation": {
+    "chineseAndSpaceRoot": true,
+    "unauthorizedRequestRejected": true,
+    "syntheticDataOnly": true,
+    "schema": 24,
+    "relocatedBundleStarted": true
+  },
+  "unverified": [
+    "Real provider keys, model availability, generation quality and billing",
+    "macOS Keychain, signing, sandbox, lifecycle and runtime",
+    "Manual full desktop window interactions",
+    "Large datasets, prolonged load and system-wide traffic capture"
+  ],
+  "logSha256": {
+    "p0-stage2-analyze-final.log": "11211b210975c13d4422eaf5fb52d428e631ce18b3a3bd30cc6c4520c7538618",
+    "p0-stage2-full-tests-verified.log": "3bd11bc045e0c0df37bd05da6560e131e8be7a63a64ec977bf817580d26e3e07",
+    "p0-stage2-final-followup-tests.log": "d59c7e4aa7852cada59918e1129cca5598a8cceea974bfc1bcdff7c78947ff83",
+    "p0-stage2-helper-final-build.log": "af9fd66c5103e8c602031ecf6ee7ab74c7f3d5079fc5f1ba509dab17b637af2f",
+    "p0-stage2-windows-build-final.log": "676d6a05088370b8f9d2d51b640a7cfc32067a34827b90ffaaa4558ff1809f07",
+    "p0-stage2-service-smoke-verified.log": "bcd82c51c9abcf4830585b256059242ca645905c7c5c2d3a0e3d40afd4dfa596"
+  }
+}

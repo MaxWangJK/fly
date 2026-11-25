@@ -161,7 +161,7 @@ void main() {
         '/v1/ai/providers/deepseek',
         body: {
           'id': 'deepseek',
-          'baseUrl': 'https://api.deepseek.com/v1',
+          'baseUrl': 'https://api.deepseek.com',
           'enabled': true,
           'apiKey': 'synthetic-key-must-not-be-in-backup',
           'model': 'deepseek-flash',
@@ -190,7 +190,7 @@ void main() {
         'input': 'explicit input',
         'consent': {
           'provider': 'deepseek',
-          'baseUrl': 'https://api.deepseek.com/v1',
+          'baseUrl': 'https://api.deepseek.com',
           'attachments': [],
           'history': true,
         },
@@ -240,7 +240,7 @@ void main() {
           'attachments': [image['id']],
           'consent': {
             'provider': 'deepseek',
-            'baseUrl': 'https://api.deepseek.com/v1',
+            'baseUrl': 'https://api.deepseek.com',
             'attachments': [image['id']],
             'history': false,
           },

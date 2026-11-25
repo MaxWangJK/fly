@@ -92,6 +92,20 @@ class _Client implements AiClient {
 }
 
 void main() {
+  test('usage labels preserve unknown values and distinct billing units', () {
+    expect(aiUsageLabel(null), '未知');
+    expect(aiUsageLabel('{invalid'), '未知');
+    expect(aiUsageLabel('{"input":0,"audioSeconds":4}'), '输入 Token 0 · 音频秒数 4');
+    expect(aiUsageLabel('{"output":12}'), '输出 Token 12');
+    expect(aiStatusLabel('cancelled'), '已停止');
+    expect(aiPriceLabel('{}'), '未配置，费用未知');
+    expect(
+      aiPriceLabel(
+        '{"version":"v1","effectiveAt":"2026-11-25","currency":"USD","perSecond":0.01}',
+      ),
+      contains('每秒音频 0.01 USD'),
+    );
+  });
   testWidgets(
     'settings preserve key privacy and deletion does not reinsert draft',
     (tester) async {
@@ -143,7 +157,7 @@ void main() {
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);
-      final client = _Client();
+      final client = _Client()..job['finish_reason'] = 'length';
       await tester.pumpWidget(
         ProviderScope(
           overrides: [aiClientProvider.overrideWithValue(client)],
@@ -155,10 +169,7 @@ void main() {
       await tester.tap(find.widgetWithText(FilledButton, '发送'));
       await tester.pumpAndSettle();
       expect(client.submitted, isNull);
-      expect(
-        find.textContaining('https://api.deepseek.com/v1'),
-        findsOneWidget,
-      );
+      expect(find.textContaining('https://api.deepseek.com'), findsOneWidget);
       await tester.tap(find.widgetWithText(FilledButton, '确认'));
       await tester.pumpAndSettle();
       expect(
@@ -167,6 +178,7 @@ void main() {
       );
       expect(client.submitted!['attachments'], isEmpty);
       expect(find.byType(Table), findsOneWidget);
+      expect(find.textContaining('已达到输出上限'), findsOneWidget);
       expect(find.text('重新生成'), findsOneWidget);
       expect(find.textContaining('预估费用：未知'), findsOneWidget);
       expect(tester.takeException(), isNull);

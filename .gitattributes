@@ -1,3 +1,4 @@
 # Linux deployment files must remain executable by Bash/systemd after a Windows checkout.
 server/deploy/*.sh text eol=lf
 server/deploy/*.service text eol=lf
+scripts/build_macos_local_service.sh text eol=lf

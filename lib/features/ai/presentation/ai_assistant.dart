@@ -688,7 +688,11 @@ class _AiAssistantState extends ConsumerState<AiAssistant> {
                                     Row(
                                       children: [
                                         Text(
-                                          m['role'] == 'user' ? '你' : 'Fly AI',
+                                          m['role'] == 'user'
+                                              ? '你'
+                                              : m['role'] == 'partial'
+                                              ? 'Fly AI（未完成）'
+                                              : 'Fly AI',
                                           style: const TextStyle(
                                             fontWeight: FontWeight.w600,
                                           ),
@@ -731,12 +735,24 @@ class _AiAssistantState extends ConsumerState<AiAssistant> {
                                 ),
                               ),
                             if (job != null &&
-                                (running || job!['status'] != 'succeeded'))
+                                (running || job!['status'] != 'succeeded') &&
+                                !messages.any(
+                                  (m) =>
+                                      m['request_id'] == job!['id'] &&
+                                      m['role'] == 'partial',
+                                ))
                               AiMarkdown(job!['content'] as String? ?? ''),
                             if (job != null)
                               Text(
-                                '${job!['provider']} · ${job!['model']} · ${job!['status']}\n用量：${job!['usage_json']}\n预估费用：${job!['cost'] ?? '未知'} ${job!['currency'] ?? ''}',
+                                '${job!['provider']} · ${job!['model']} · ${aiStatusLabel(job!['status'])}\n用量：${aiUsageLabel(job!['usage_json'])}\n预估费用：${job!['cost'] ?? '未知'} ${job!['currency'] ?? ''}',
                                 style: Theme.of(context).textTheme.bodySmall,
+                              ),
+                            if (job?['finish_reason'] == 'length')
+                              const Padding(
+                                padding: EdgeInsets.symmetric(vertical: 8),
+                                child: Text(
+                                  '已达到输出上限，内容可能不完整。可调整输出长度后重新生成，可能产生额外费用。',
+                                ),
                               ),
                             if (job?['task'] == 'speech_recognition' &&
                                 job?['status'] == 'succeeded')

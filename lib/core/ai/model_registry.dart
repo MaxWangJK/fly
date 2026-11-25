@@ -1,7 +1,7 @@
 import 'ai_types.dart';
 
 const officialAiBases = <String, String>{
-  'deepseek': 'https://api.deepseek.com/v1',
+  'deepseek': 'https://api.deepseek.com',
   'qwen': 'https://dashscope-intl.aliyuncs.com/compatible-mode/v1',
   'openai': 'https://api.openai.com/v1',
 };

@@ -99,7 +99,15 @@ void main() {
       );
       await _until(() async {
         final record = await ManagedFileRepository(a).find(fileId);
+        // Existence is not the transfer completion contract. On Windows the
+        // publish/hash/upload cycle can still hold the file when it appears.
+        // Wait for the verified content receipt and both cycles to finish
+        // before independently reading the bytes.
         return record != null &&
+            await SyncOutboxRepository(a).state('localBlob:$fileId') ==
+                sha256.convert(content).toString() &&
+            desktop.engine?.running == false &&
+            phone.engine?.running == false &&
             await File('${desktop.root}/${record.relativePath}').exists();
       });
       final transferred = (await ManagedFileRepository(a).find(fileId))!;

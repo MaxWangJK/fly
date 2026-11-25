@@ -215,7 +215,7 @@ class _AiSettingsState extends ConsumerState<AiSettings> {
         ? null
         : '${route['provider']}|${route['model']}';
     return ListTile(
-      title: Text(task),
+      title: Text(aiTaskLabel(task)),
       trailing: DropdownButton<String>(
         hint: const Text('发送时选择'),
         value: items.any((m) => '${m['provider']}|${m['id']}' == current)
@@ -710,17 +710,17 @@ class _AiSettingsState extends ConsumerState<AiSettings> {
                 const Divider(),
                 for (final value in rows.map((r) => r[field]).toSet())
                   Text(
-                    '$value：${summary(rows.where((r) => r[field] == value))}',
+                    '${field == 'task' ? aiTaskLabel('$value') : value}：${summary(rows.where((r) => r[field] == value))}',
                   ),
               ],
               const Divider(),
               for (final row in rows.take(100))
                 ListTile(
                   title: Text(
-                    '${row['provider']} · ${row['model']} · ${row['status']}',
+                    '${row['provider']} · ${row['model']} · ${aiStatusLabel(row['status'])}',
                   ),
                   subtitle: Text(
-                    '${row['created_at']}\n${row['usage_json']}\n价格快照：${row['price_json']}',
+                    '${row['created_at']}\n${aiUsageLabel(row['usage_json'])}\n价格快照：${aiPriceLabel(row['price_json'])}',
                   ),
                 ),
             ],

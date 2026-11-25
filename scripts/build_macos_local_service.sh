@@ -4,7 +4,7 @@ set -eu
 if [ "$(uname -s)" != Darwin ]; then echo 'macOS host required' >&2; exit 1; fi
 cd "$(dirname "$0")/.."
 : "${FLUTTER_ROOT:?Set FLUTTER_ROOT to the fixed Flutter SDK}"
-app="${1:-build/macos/Build/Products/Release/Fly.app}"
+app="${1:-build/macos/Build/Products/Release/fly.app}"
 if [ ! -d "$app/Contents" ]; then echo 'Build the desktop app first' >&2; exit 1; fi
 "$FLUTTER_ROOT/bin/cache/dart-sdk/bin/dart" build cli --target bin/fly_service.dart --output build/fly_service_macos
 target="$app/Contents/Helpers/fly_service"

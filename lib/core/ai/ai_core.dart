@@ -790,13 +790,13 @@ class AiCore {
             request.requestId,
           ],
         );
-        if (status == 'succeeded') {
+        if (status == 'succeeded' || generatedAttachments.isNotEmpty) {
           await repository.execute(
             'INSERT INTO ai_messages(id,conversation_id,role,content,request_id,created_at,attachments_json) VALUES(?,?,?,?,?,?,?)',
             [
               const Uuid().v4(),
               conversationId,
-              'assistant',
+              status == 'succeeded' ? 'assistant' : 'partial',
               content,
               request.requestId,
               DateTime.now().toUtc().toIso8601String(),

@@ -7,6 +7,7 @@ FlyData/
   fly.db                     SQLite 业务库
   files/                     文件库
   attachments/               附件
+    ai/                      主动提供的AI附件和合成音频（UUID文件名）
   orders/; customers/        历史业务附件
   backups/                   ZIP、数据库快照、共享备份对象
   logs/; cache/              可清理的非业务目录

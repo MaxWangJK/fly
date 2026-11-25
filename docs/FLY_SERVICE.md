@@ -25,7 +25,7 @@ Windows 主程序目录下需有完整 `fly_service/bin` 和 `fly_service/lib`�
 
 Windows发布脚本现已先构建helper并让桌面测试实际使用它，主程序编译后再复制完整bundle、许可证和SHA256清单；可显式传FlutterRoot覆盖固定SDK路径。复制已有bundle使用SkipBuild，不重复嵌套bin/lib。macOS提供 `scripts/build_macos_local_service.sh` 编译/复制说明，仍需在Mac完成原生签名、许可和生命周期验证。
 
-macOS 约定目录为 `Fly.app/Contents/Helpers/fly_service/{bin,lib}`，在 Mac 上编译对应架构并签署 helper 及库。当前 Windows 环境未验证这一分发流程；不能据此宣称 Mac 可交付。
+macOS当前PRODUCT_NAME为小写fly，目录为 `fly.app/Contents/Helpers/fly_service/{bin,lib}`，在Mac上编译对应架构并签署helper及库。当前Windows环境未验证这一分发流程，不能宣称Mac可交付。
 
 设置 → 后台服务：检查状态、重新连接/启动、停止、关闭窗口后继续运行、登录系统后启动。后两项默认关闭，仅在用户启用后持久化。Windows 使用当前用户 Run 项；macOS 写用户 LaunchAgent，下次登录生效。没有暗装管理员服务。
 

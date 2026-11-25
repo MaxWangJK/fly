@@ -14,6 +14,7 @@ import 'package:fly/core/ai/ai_schema.dart';
 import 'package:fly/core/ai/ai_pricing.dart';
 import 'package:fly/core/ai/model_registry.dart';
 import 'package:fly/core/ai/provider_adapter.dart';
+import 'package:fly/core/ai/openai_speech.dart';
 import 'package:fly/core/database/app_database.dart';
 import 'package:fly/core/local_service/credential_vault.dart';
 
@@ -93,6 +94,27 @@ class _Provider implements AiProvider {
       usage: AiUsage(input: 100, output: 20, cached: 10),
       finishReason: 'stop',
     );
+  }
+}
+
+class _CancelledAudioProvider extends _Provider {
+  _CancelledAudioProvider({this.cancelAfterAudio = true});
+  final bool cancelAfterAudio;
+  @override
+  Stream<AiEvent> generate(
+    AiProviderConfig c,
+    AiRequest request,
+    String key,
+    AiCancellation cancellation,
+  ) async* {
+    calls++;
+    yield AiEvent(
+      delta: 'AI generated audio',
+      audio: pcm16Wave(Uint8List(48000)),
+      usage: const AiUsage(audioSeconds: 1),
+      finishReason: 'stop',
+    );
+    if (cancelAfterAudio) cancellation.cancel();
   }
 }
 
@@ -681,6 +703,61 @@ void main() {
         expect(provider.calls, 1);
       },
     );
+    for (final cancelled in [false, true]) {
+      test(
+        'synthesis persists removable audio; cancellation=$cancelled excludes partial history',
+        () async {
+          await core.close();
+          provider = _CancelledAudioProvider(cancelAfterAudio: cancelled);
+          core = AiCore(
+            repository: AiRepository(db),
+            credentials: AiCredentialManager(vault, root.path),
+            root: root.path,
+            provider: provider,
+          );
+          await core.configureProvider({
+            'id': 'qwen',
+            'baseUrl': officialAiBases['qwen'],
+            'enabled': true,
+            'model': 'qwen-plus',
+            'apiKey': 'synthetic-qwen',
+          });
+          final request = body()
+            ..addAll({
+              'provider': 'qwen',
+              'model': 'qwen-audio-3.1-tts-next',
+              'task': 'speech_synthesis',
+              'consent': {
+                'provider': 'qwen',
+                'baseUrl': officialAiBases['qwen'],
+                'attachments': [],
+                'history': false,
+                'temporaryAudioStorage': true,
+              },
+            });
+          await core.start(request);
+          final result = await finished(request['requestId'] as String);
+          expect(result['status'], cancelled ? 'cancelled' : 'succeeded');
+          final messages = await core.repository.messages(
+            result['conversation_id'] as String,
+          );
+          expect(messages.last['role'], cancelled ? 'partial' : 'assistant');
+          final id =
+              (jsonDecode(
+                    messages.last['attachments_json'] as String,
+                  ) as List).single
+                  as String;
+          expect(await File('${root.path}/attachments/ai/$id').exists(), true);
+          expect(
+            await core.repository.history(result['conversation_id'] as String),
+            hasLength(cancelled ? 1 : 2),
+          );
+          await core.close();
+          await core.deleteConversation(result['conversation_id'] as String);
+          expect(await File('${root.path}/attachments/ai/$id').exists(), false);
+        },
+      );
+    }
     test('key deletion wins over stale key draft and nested key configuration is rejected', () async {
       await expectLater(
         core.configureProvider({

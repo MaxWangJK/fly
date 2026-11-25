@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/ai/ai_types.dart';
@@ -15,6 +17,87 @@ class AiClient {
   Future<Json> call(String method, String path, {Json? body}) => service
       .request(method, '/v1/ai/$path', body: body)
       .timeout(const Duration(seconds: 30));
+}
+
+String aiStatusLabel(Object? status) =>
+    const {
+      'queued': '等待处理',
+      'running': '生成中',
+      'succeeded': '已完成',
+      'failed': '失败',
+      'cancelled': '已停止',
+      'interrupted': '已中断',
+    }[status] ??
+    '未知状态';
+
+String aiTaskLabel(String task) =>
+    const {
+      'general_chat': '普通对话',
+      'customer_analysis': '客户分析',
+      'negotiation_strategy': '谈判策略',
+      'work_review': '工作复盘',
+      'task_planning': '任务规划',
+      'business_reply': '商务回复',
+      'translation': '翻译',
+      'writing_polish': '商务润色',
+      'image_understanding': '图片理解',
+      'speech_recognition': '语音转文字',
+      'speech_synthesis': '文字转语音',
+      'memory_extraction': '摘要提取',
+      'product_analysis': '产品分析',
+    }[task] ??
+    task;
+
+Map<String, dynamic> _aiRecord(Object? value) {
+  if (value is Map<String, dynamic>) return value;
+  if (value is! String) return {};
+  try {
+    final parsed = jsonDecode(value);
+    return parsed is Map<String, dynamic> ? parsed : {};
+  } on FormatException {
+    return {};
+  }
+}
+
+String aiUsageLabel(Object? value) {
+  final usage = _aiRecord(value);
+  const labels = {
+    'input': '输入 Token',
+    'output': '输出 Token',
+    'cached': '缓存 Token',
+    'reasoning': '推理 Token',
+    'imageTokens': '图片 Token',
+    'audioInputTokens': '音频输入 Token',
+    'audioOutputTokens': '音频输出 Token',
+    'audioSeconds': '音频秒数',
+    'characters': '字符数',
+  };
+  final parts = [
+    for (final entry in labels.entries)
+      if (usage[entry.key] is num) '${entry.value} ${usage[entry.key]}',
+  ];
+  return parts.isEmpty ? '未知' : parts.join(' · ');
+}
+
+String aiPriceLabel(Object? value) {
+  final price = _aiRecord(value);
+  if (price.isEmpty) return '未配置，费用未知';
+  const labels = {
+    'input': '输入/百万 Token',
+    'output': '输出/百万 Token',
+    'cached': '缓存/百万 Token',
+    'audioInput': '音频输入/百万 Token',
+    'audioOutput': '音频输出/百万 Token',
+    'perSecond': '每秒音频',
+    'perMillionCharacters': '每百万字符',
+  };
+  return [
+    '版本 ${price['version'] ?? '未知'}',
+    '生效 ${price['effectiveAt'] ?? '未知'}',
+    for (final entry in labels.entries)
+      if (price[entry.key] is num)
+        '${entry.value} ${price[entry.key]} ${price['currency'] ?? ''}',
+  ].join(' · ');
 }
 
 String aiError(Object error) {

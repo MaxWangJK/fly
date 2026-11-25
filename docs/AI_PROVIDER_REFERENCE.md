@@ -6,7 +6,7 @@
 
 | 服务商 | 默认 Base URL | 本轮协议与模型 |
 | --- | --- | --- |
-| DeepSeek | `https://api.deepseek.com/v1` | Chat Completions；`deepseek-flash`、`deepseek-v4-pro`，文本/流式/思考模式 |
+| DeepSeek | `https://api.deepseek.com` | Chat Completions；`deepseek-flash`、`deepseek-v4-pro`，文本/流式/思考模式 |
 | Qwen | `https://dashscope-intl.aliyuncs.com/compatible-mode/v1` | Chat Completions；`qwen-plus` 文本、`qwen3-vl-plus` 文本与图片 |
 | Qwen ASR | 同一域名的 `/api/v1/services/aigc/multimodal-generation/generation` | 原生协议 `qwen-audio-3.1-asr-flash`，短文件识别 |
 | Qwen TTS | 同一域名的 `/api/v1/services/audio/tts/SpeechSynthesizer` | 原生协议 `qwen-audio-3.1-tts-next`，非实时生成 WAV |
