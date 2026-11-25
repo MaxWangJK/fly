@@ -64,6 +64,11 @@ Source: "..\build\windows\x64\runner\Release\*"; DestDir: "{app}"; Flags: ignore
 Name: "{group}\Fly"; Filename: "{app}\{#AppExeName}"; WorkingDir: "{app}"; AppUserModelID: "Fly.Desktop.Productivity.1"
 Name: "{autodesktop}\Fly"; Filename: "{app}\{#AppExeName}"; WorkingDir: "{app}"; AppUserModelID: "Fly.Desktop.Productivity.1"; Tasks: desktopicon
 
+[Registry]
+; Runtime registers this after data-directory selection. Do not overwrite the
+; user's preference during an upgrade; remove only our value on uninstall.
+Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: none; ValueName: "FlyLocalService"; Flags: dontcreatekey uninsdeletevalue
+
 [Run]
 Filename: "{app}\{#AppExeName}"; Description: "{cm:LaunchFly}"; Flags: nowait postinstall skipifsilent
 

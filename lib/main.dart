@@ -160,10 +160,12 @@ class _FlyBootstrapState extends State<FlyBootstrap> {
               client: client,
               support: support,
               preferences: await ServicePreferences.load(support),
+              executable: widget.serviceExecutable,
               reconnect: _reconnectService,
               backup: (databaseOnly) =>
                   _coordinatedBackup(databaseOnly: databaseOnly),
             );
+      await controller?.initializeLoginStartup();
       client?.onDisconnect = controller?.disconnected;
       if (seedDemo) {
         await FirstRunDemoSeeder(
@@ -773,6 +775,10 @@ class _FlyFirstRunPageState extends State<FlyFirstRunPage> {
               const SizedBox(height: 8),
               const Text(
                 '请选择数据保存目录。这里会保存客户、订单、任务、数据库、附件和备份。建议使用“文档\\FlyData”，不要放在桌面。',
+              ),
+              const SizedBox(height: 8),
+              const Text(
+                '完成设置后，本机后台服务默认随当前用户登录启动，关闭窗口后继续运行。可在设置 → 后台服务中关闭或手动停止。',
               ),
               const SizedBox(height: 20),
               Row(

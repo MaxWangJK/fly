@@ -4,10 +4,7 @@ import 'dart:io';
 import 'package:path/path.dart' as p;
 
 final class ServicePreferences {
-  const ServicePreferences({
-    this.keepRunning = false,
-    this.loginStartup = false,
-  });
+  const ServicePreferences({this.keepRunning = true, this.loginStartup = true});
   final bool keepRunning;
   final bool loginStartup;
   static Future<ServicePreferences> load(Directory support) async {
@@ -15,8 +12,12 @@ final class ServicePreferences {
     if (!await file.exists()) return const ServicePreferences();
     final value = jsonDecode(await file.readAsString()) as Map;
     return ServicePreferences(
-      keepRunning: value['keepRunning'] == true,
-      loginStartup: value['loginStartup'] == true,
+      keepRunning: value['keepRunning'] is bool
+          ? value['keepRunning'] as bool
+          : true,
+      loginStartup: value['loginStartup'] is bool
+          ? value['loginStartup'] as bool
+          : true,
     );
   }
 
@@ -33,7 +34,8 @@ final class ServicePreferences {
   }
 }
 
-/// Opt-in, per-user registration; no admin/system service and no secret arguments.
+/// User-level registration, enabled by default under the current product policy.
+/// No admin/system service or secret arguments; users can disable it in settings.
 Future<void> configureLoginStartup({
   required bool enabled,
   required String executable,

@@ -25,11 +25,15 @@ build/fly_service/bundle/bin/fly_service.exe --root "D:/FlyData"
 
 Windows 主程序目录下需有完整 `fly_service/bin` 和 `fly_service/lib`。`scripts/build_local_service.ps1` 会构建并复制该目录，之后安装器/便携包必须递归包含它。缺失 helper 时应明确报错，不能静默打开数据库。
 
+Windows构建脚本在签名/生成摘要前使用现有Visual C++工具中的[EDITBIN /SUBSYSTEM:WINDOWS](https://learn.microsoft.com/en-us/cpp/build/reference/subsystem?view=msvc-170)调整本项目生成的helper，保留入口和原生库，使用户登录直接启动时不分配控制台。进程实测检查PE subsystem=2，再验证健康检查/单实例/重连/异常恢复；不以此冒充实际注销登录验收。终端用户不需要安装构建工具。
+
 Windows发布脚本现已先构建helper并让桌面测试实际使用它，主程序编译后再复制完整bundle、许可证和SHA256清单；可显式传FlutterRoot覆盖固定SDK路径。复制已有bundle使用SkipBuild，不重复嵌套bin/lib。macOS提供 `scripts/build_macos_local_service.sh` 编译/复制说明，仍需在Mac完成原生签名、许可和生命周期验证。
 
 macOS当前PRODUCT_NAME为小写fly，目录为 `fly.app/Contents/Helpers/fly_service/{bin,lib}`，在Mac上编译对应架构并签署helper及库。当前Windows环境未验证这一分发流程，不能宣称Mac可交付。
 
-设置 → 后台服务：检查状态、重新连接/启动、停止、关闭窗口后继续运行、登录系统后启动。后两项默认关闭，仅在用户启用后持久化。Windows 使用当前用户 Run 项；macOS 写用户 LaunchAgent，下次登录生效。没有暗装管理员服务。
+设置 → 后台服务：检查状态、重新连接/启动、停止、关闭窗口后继续运行、登录系统后启动。按2026-11-25用户追加要求，新配置后两项默认开启；首次运行选好数据目录后注册，旧显式关闭值保留。Windows使用当前用户Run项；macOS写用户LaunchAgent，下次登录生效。仅用户登录后运行，不是开机尚未登录就运行的管理员服务。
+
+每次桌面启动更新已启用的登录项路径，适应软件升级/数据目录迁移；注册失败显示提示但不阻断本地数据使用，可以重连重试。设置中仍能关闭登录启动或主动停止服务。关窗先保存草稿再断开UI连接，默认不停止后台。异常退出后下次桌面连接按需重启，不承诺关窗期间具有系统级崩溃守护。卸载器只清理Fly自己的Run值、不删除业务数据；实际注销登录/卸载及macOS仍需原生验收。
 
 服务连接中断显示提示并阻止继续提交；旧输入保留在现有界面。重连后应检查并重试未确认成功的操作。不要自动换回旧数据库连接或自动重发非幂等操作。
 

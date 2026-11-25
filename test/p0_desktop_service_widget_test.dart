@@ -1,7 +1,9 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fly/app/app.dart';
@@ -10,6 +12,7 @@ import 'package:fly/core/local_service/desktop_repositories.dart';
 import 'package:fly/core/local_service/desktop_service_controller.dart';
 import 'package:fly/core/local_service/service_client.dart';
 import 'package:fly/core/local_service/service_identity.dart';
+import 'package:fly/core/local_service/service_preferences.dart';
 import 'package:fly/core/storage/data_root_service.dart';
 import 'package:fly/features/customers/presentation/customer_providers.dart';
 import 'package:fly/features/tasks/presentation/task_providers.dart';
@@ -41,6 +44,8 @@ void main() {
         platform: TargetPlatform.windows,
       );
       await tester.runAsync(() async {
+        // Native integration must not install a login entry for a temporary DB.
+        await const ServicePreferences(loginStartup: false).save(support);
         await roots.ensureStructure(root);
         await roots.saveDataRoot(root);
       });
@@ -126,6 +131,7 @@ void main() {
           () => controller.client.request('GET', '/v1/status'),
         );
         final servicePid = status!['pid'];
+        expect(controller.preferences.keepRunning, isTrue);
         await tester.runAsync(
           () => controller.setPreferences(keepRunning: true),
         );
@@ -150,6 +156,19 @@ void main() {
         final backupPath = await action(() => controller.backup(true));
         debugPrint("P0 backup complete");
         expect(await tester.runAsync(() => File(backupPath!).exists()), isTrue);
+        await settle(); // The backup remounts the runtime and its close handler.
+        final closeReply = Completer<ByteData?>();
+        // Exercise the same native close request as the Windows window runner.
+        // ignore: deprecated_member_use
+        tester.binding.defaultBinaryMessenger.handlePlatformMessage(
+          'fly/window_lifecycle',
+          const StandardMethodCodec().encodeMethodCall(
+            const MethodCall('prepareClose'),
+          ),
+          closeReply.complete,
+        );
+        final reply = await action(() => closeReply.future);
+        expect(const StandardMethodCodec().decodeEnvelope(reply!), isTrue);
         await tester.pumpWidget(const SizedBox());
         await settle();
         independent = await tester.runAsync(

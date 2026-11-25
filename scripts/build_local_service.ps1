@@ -32,6 +32,24 @@ try {
   }
   $bundle = Join-Path $Output 'bundle'
   if (-not (Test-Path -LiteralPath (Join-Path $bundle 'bin/fly_service.exe'))) { throw 'Fly Service bundle is missing.' }
+  # Dart CLI emits a console image. A Run login entry would allocate a console
+  # even though normal desktop launches use DETACHED_PROCESS. Retain the existing
+  # entrypoint and mark our own unsigned image as WINDOWS before signing/hashing.
+  # EDITBIN ships with the Visual C++ build tools already required by Flutter.
+  $serviceImage = Join-Path $bundle 'bin/fly_service.exe'
+  $imageBytes = [IO.File]::ReadAllBytes($serviceImage)
+  $peOffset = [BitConverter]::ToInt32($imageBytes, 0x3c)
+  if ($peOffset -lt 64 -or ($peOffset + 94) -gt $imageBytes.Length -or [BitConverter]::ToUInt32($imageBytes, $peOffset) -ne 0x4550) { throw 'Invalid Service PE image.' }
+  if ([BitConverter]::ToUInt16($imageBytes, $peOffset + 92) -ne 2) {
+    $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio/Installer/vswhere.exe'
+    if (-not (Test-Path -LiteralPath $vswhere)) { throw 'Visual C++ vswhere is required for the hidden background image.' }
+    $editbin = & $vswhere -latest -products '*' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -find 'VC/Tools/MSVC/**/bin/Hostx64/x64/editbin.exe' | Select-Object -First 1
+    if (-not $editbin) { throw 'Visual C++ EDITBIN is missing.' }
+    & $editbin /NOLOGO /SUBSYSTEM:WINDOWS $serviceImage
+    if ($LASTEXITCODE -ne 0) { throw 'Could not build the console-free background image.' }
+    $imageBytes = [IO.File]::ReadAllBytes($serviceImage)
+    if ([BitConverter]::ToUInt16($imageBytes, $peOffset + 92) -ne 2) { throw 'Service still has a console subsystem.' }
+  }
   Set-Content -LiteralPath (Join-Path $Output '.fly-service-build-output') -Encoding ascii -Value 'Fly Service generated build output'
   $target = Join-Path $DesktopOutput 'fly_service'
   New-Item -ItemType Directory -Force -Path $target | Out-Null

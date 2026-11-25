@@ -49,6 +49,7 @@ class _ServiceSettingsPanelState extends ConsumerState<ServiceSettingsPanel> {
             subtitle: const Text('只允许经过认证的本机访问，不向局域网开放业务接口。'),
           ),
           if (controller.error != null) Text(controller.error!),
+          if (controller.startupError != null) Text(controller.startupError!),
           if (_error != null)
             Text(
               _error!,
@@ -109,7 +110,7 @@ class _ServiceSettingsPanelState extends ConsumerState<ServiceSettingsPanel> {
           SwitchListTile(
             contentPadding: EdgeInsets.zero,
             title: const Text('登录系统后启动后台服务'),
-            subtitle: const Text('仅为当前系统用户启用，下次登录生效。'),
+            subtitle: const Text('默认开启，仅当前用户登录后启动；可随时关闭。'),
             value: controller.preferences.loginStartup,
             onChanged: (value) =>
                 run(() => controller.setPreferences(loginStartup: value)),

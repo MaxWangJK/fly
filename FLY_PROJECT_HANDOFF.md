@@ -6,6 +6,10 @@
 
 仍是单Dart Service+同executor、schema24，不改旧业务数据；权限默认关闭，普通AI不读业务，家庭财务排除。新增助手模式、可选JSON解析、预览、来源与分析历史；没有长期记忆/Chrome/手机/Drive/支付。最终测试、工件和真实Provider结果只认第三阶段报告，不把前一阶段安装器自动当成本轮成品。
 
+追加授权：DeepSeek已完成4次合成业务及2次隔离真实客户请求；真实客户正文不进公开证据，原库SHA256不变，临时库和密钥已清理。新配置默认关窗保留后台并在首次选定目录后登记当前用户登录启动，旧显式关闭设置保留，仍可手动停止。用户登录启动不等于系统启动即以管理员服务运行；Mac/实际注销登录未验证。
+
+第三阶段最终本地标签`p0-stage03-verified-20261125`，未推送。全量727通过/3跳过、追加回归及最终analyze无问题；Windows验证构建`build/windows/x64/runner/Release/fly.exe`须带整个Release目录，helper已无控制台且175文件校验通过；本轮没有重新生成dist安装器/APK。实际交付范围、资源和未验证项看第三阶段报告，不使用旧包测试新功能。
+
 ## 当前状态：2026-11-25
 
 先读[AGENTS](AGENTS.md)、[任务](docs/DEVELOPMENT_TASKS.md)、[第一阶段](docs/P0_STAGE_01_REPORT.md)、[第二阶段](docs/P0_STAGE_02_REPORT.md)。正式服务是根 `bin/fly_service.dart`，`packages/fly_service`是旧health原型。

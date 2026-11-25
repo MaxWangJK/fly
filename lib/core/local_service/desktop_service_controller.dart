@@ -17,15 +17,45 @@ final class DesktopServiceController extends ChangeNotifier {
     required this.preferences,
     required this.reconnect,
     required this.backup,
+    this.executable,
+    this.startupRegistrar = configureLoginStartup,
   });
   final ServiceClient client;
   final Directory support;
   ServicePreferences preferences;
   final Future<void> Function() reconnect;
   final Future<String?> Function(bool databaseOnly) backup;
+  final String? executable;
+  final Future<void> Function({
+    required bool enabled,
+    required String executable,
+    required String root,
+  })
+  startupRegistrar;
   bool connected = true;
   bool busy = false;
   String? error;
+  String? startupError;
+
+  /// Refresh the registration after an upgrade or directory move. Failure must
+  /// never prevent users from opening their existing local business data.
+  Future<void> initializeLoginStartup() async {
+    if (!preferences.loginStartup) return;
+    try {
+      await _registerStartup(true);
+      await preferences.save(support);
+      startupError = null;
+    } catch (_) {
+      startupError = '登录启动未设置成功；当前后台服务仍可使用，请在此重试开启。';
+    }
+    notifyListeners();
+  }
+
+  Future<void> _registerStartup(bool enabled) => startupRegistrar(
+    enabled: enabled,
+    executable: executable ?? ServiceClient.bundledExecutable,
+    root: client.root,
+  );
   Future<void> refresh() async {
     try {
       await client
@@ -65,12 +95,9 @@ final class DesktopServiceController extends ChangeNotifier {
       keepRunning: keepRunning ?? preferences.keepRunning,
       loginStartup: loginStartup ?? preferences.loginStartup,
     );
-    if (next.loginStartup != preferences.loginStartup) {
-      await configureLoginStartup(
-        enabled: next.loginStartup,
-        executable: ServiceClient.bundledExecutable,
-        root: client.root,
-      );
+    if (next.loginStartup != preferences.loginStartup || startupError != null) {
+      await _registerStartup(next.loginStartup);
+      startupError = null;
     }
     await next.save(support);
     preferences = next;

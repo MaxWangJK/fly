@@ -1,0 +1,16 @@
+{
+  "date": "2026-11-25",
+  "sourceCheckpoint": "p0-stage03-verified-20261125",
+  "appVersion": "2.0.32+68",
+  "validationBuildOnly": true,
+  "installerBuilt": false,
+  "apkBuilt": false,
+  "signedDistributionVerified": false,
+  "bundleFilesVerified": 175,
+  "windowsServiceSubsystem": 2,
+  "appSha256": "4419a9df6d423d5c33dc54d569ef89ba976820771f2177e2973e58510bca84dd",
+  "serviceSha256": "40959071f6333ba54fc3ea1b6ce74d734f54d73f8cbb74f4cffa744e61a7c0ad",
+  "sqliteNativeFiles": [
+    "sqlite3.dll"
+  ]
+}

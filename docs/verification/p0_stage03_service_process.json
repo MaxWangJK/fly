@@ -1,0 +1,17 @@
+{
+  "windowsSubsystem": 2,
+  "coldStartupMs": 2042,
+  "duplicateInstanceRejected": true,
+  "reusedAfterClientClose": true,
+  "workingSetBytes": 27652096,
+  "privateBytes": 21749760,
+  "idleSampleMs": 10910,
+  "idleCpuOneCorePercent": 0.0,
+  "recoveryMs": 4479,
+  "abnormalExitRecovered": true,
+  "persistedRecordRetained": true,
+  "discoveryRemovedAfterStop": true,
+  "platform": "windows",
+  "dart": "3.13.5",
+  "syntheticDataOnly": true
+}

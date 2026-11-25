@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:fly/core/local_service/credential_vault.dart';
 import 'package:fly/core/local_service/service_client.dart';
@@ -9,10 +10,18 @@ import 'package:uuid/uuid.dart';
 Future<void> main(List<String> args) async {
   if (args.length != 2) throw ArgumentError('binary output-json');
   final executable = File(args[0]).absolute.path;
-  final root = await Directory.systemTemp.createTemp('fly-p0-process-');
-  final canonical = await root.resolveSymbolicLinks();
   ServiceClient? client;
   final metrics = <String, Object?>{};
+  if (Platform.isWindows) {
+    final image = ByteData.sublistView(await File(executable).readAsBytes());
+    final pe = image.getUint32(0x3c, Endian.little);
+    metrics['windowsSubsystem'] = image.getUint16(pe + 92, Endian.little);
+    if (metrics['windowsSubsystem'] != 2) {
+      throw StateError('background_image_must_not_allocate_console');
+    }
+  }
+  final root = await Directory.systemTemp.createTemp('fly-p0-process-');
+  final canonical = await root.resolveSymbolicLinks();
   Future<Map<String, dynamic>> processMetrics(int id) async {
     final result = await Process.run('powershell.exe', [
       '-NoProfile',

@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:drift/native.dart';
+import 'package:crypto/crypto.dart';
 import 'package:uuid/uuid.dart';
 import 'package:fly/core/ai/ai_credentials.dart';
 import 'package:fly/core/ai/ai_types.dart';
@@ -11,17 +12,21 @@ import 'package:fly/core/local_service/business_service.dart';
 import 'package:fly/core/local_service/credential_vault.dart';
 import 'package:fly/core/local_service/service_client.dart';
 import 'package:fly/core/local_service/service_identity.dart';
+import 'package:fly/core/storage/database_safety.dart';
 
 import 'support/business_fixture.dart';
 
-/// Explicit opt-in, synthetic workspace, at most four paid business calls.
+/// Explicit opt-in, isolated workspace, at most four paid business calls.
+/// Real data mode makes a consistent read-only source snapshot and sends only
+/// one customer and their latest follow-up. It never prints customer content.
 /// A credential is read from the OS vault; never accepted on the command line.
 Future<void> main(List<String> args) async {
-  if (args.length != 4 ||
-      args[0] != '--allow-paid-deepseek' ||
+  final real = args.isNotEmpty && args[0] == '--allow-real-customer-snapshot';
+  if (args.length != (real ? 5 : 4) ||
+      (!real && args[0] != '--allow-paid-deepseek') ||
       !RegExp(r'^Fly\.LiveTest\.[a-f0-9-]{36}$').hasMatch(args[1])) {
     stderr.writeln(
-      'Usage: --allow-paid-deepseek <OS credential reference> <service executable> <report JSON>',
+      'Usage: --allow-paid-deepseek <OS credential reference> <service executable> <report JSON>; or --allow-real-customer-snapshot with an additional source DB path',
     );
     exitCode = 2;
     return;
@@ -47,8 +52,8 @@ Future<void> main(List<String> args) async {
   final report = <String, dynamic>{
     'date': DateTime.now().toUtc().toIso8601String(),
     'realProvider': true,
-    'syntheticBusinessDatabase': true,
-    'maxRequests': 4,
+    'syntheticBusinessDatabase': !real,
+    'maxRequests': real ? 2 : 4,
     'automaticRetries': 0,
     'maxOutputTokens': 768,
     'officialInvoiceVerified': false,
@@ -56,11 +61,31 @@ Future<void> main(List<String> args) async {
     'passed': false,
   };
   ServiceClient? client;
+  String? originalHash;
   try {
+    if (real) {
+      final source = File(args[4]);
+      originalHash = sha256.convert(await source.readAsBytes()).toString();
+      report['sourceSchema'] = DatabaseSafety.inspect(source.path);
+      await DatabaseSafety.snapshot(source.path, '$root/fly.db');
+      report['snapshotIntegrityVerified'] = true;
+      await DatabaseSafety.beforeOpen(root);
+    }
+    var customerId = 'demo-customer-a';
     final db = AppDatabase(NativeDatabase(File('$root/fly.db')));
     try {
       await db.ensureBuiltInData();
-      await seedBusinessFixture(db, DateTime.now());
+      if (real) {
+        final rows = await db.customSelect('''SELECT c.id FROM customers c
+          WHERE c.deleted_at IS NULL
+          ORDER BY (SELECT MAX(f.followed_up_at) FROM customer_follow_ups f
+            WHERE f.customer_id=c.id AND f.deleted_at IS NULL) DESC,
+            c.created_at DESC,c.id LIMIT 1''').get();
+        if (rows.isEmpty) throw const AiFailure('NO_CUSTOMER_TO_VERIFY');
+        customerId = rows.single.read<String>('id');
+      } else {
+        await seedBusinessFixture(db, DateTime.now());
+      }
     } finally {
       await db.close();
     }
@@ -76,12 +101,18 @@ Future<void> main(List<String> args) async {
         'options': {'maxOutput': 768, 'timeoutSeconds': 90, 'thinking': false},
       },
     );
+    final previousUsageRows =
+        ((await client.request('GET', '/v1/ai/usage'))['items'] as List).length;
     await client.request(
       'PUT',
       '/v1/ai/business/configuration',
       body: {
         ...target,
-        'permissions': ['customers', 'followups', 'tasks', 'records'],
+        'permissions': [
+          'customers',
+          'followups',
+          if (!real) ...['tasks', 'records'],
+        ],
       },
     );
     final cases = <Json>[
@@ -92,11 +123,11 @@ Future<void> main(List<String> args) async {
         'calls': [
           {
             'tool': 'get_customer_profile',
-            'parameters': {'id': 'demo-customer-a'},
+            'parameters': {'id': customerId},
           },
           {
             'tool': 'get_customer_activity',
-            'parameters': {'id': 'demo-customer-a'},
+            'parameters': {'id': customerId, if (real) 'limit': 1},
           },
         ],
       },
@@ -107,11 +138,11 @@ Future<void> main(List<String> args) async {
         'calls': [
           {
             'tool': 'get_customer_profile',
-            'parameters': {'id': 'demo-customer-a'},
+            'parameters': {'id': customerId},
           },
           {
             'tool': 'get_customer_activity',
-            'parameters': {'id': 'demo-customer-a'},
+            'parameters': {'id': customerId, if (real) 'limit': 1},
           },
         ],
       },
@@ -133,7 +164,7 @@ Future<void> main(List<String> args) async {
         ],
       },
     ];
-    for (final item in cases) {
+    for (final item in real ? cases.take(2) : cases) {
       final preview = await client.request(
         'POST',
         '/v1/ai/business/preview',
@@ -178,8 +209,9 @@ Future<void> main(List<String> args) async {
         'sourceCount': ((saved['business'] as Json)['sources'] as List).length,
         'sourceStillValid': saved['validForReuse'],
         'nonEmpty': text.trim().isNotEmpty,
-        'outputText': text,
-      }; // Synthetic-only qualitative evidence, no real user data.
+        if (!real) 'outputText': text,
+        if (real) 'outputCharacters': text.runes.length,
+      }; // Public evidence must never contain real customer data or responses.
       (report['checks'] as List).add(check);
       stdout.writeln(
         '${item['case']}: ${job['status']}; ${watch.elapsedMilliseconds}ms',
@@ -199,8 +231,10 @@ Future<void> main(List<String> args) async {
       if (replay['id'] != id) throw const AiFailure('IDEMPOTENCY_FAILED');
     }
     report['usageRows'] =
-        ((await client.request('GET', '/v1/ai/usage'))['items'] as List).length;
-    report['passed'] = report['usageRows'] == 4;
+        ((await client.request('GET', '/v1/ai/usage'))['items'] as List)
+            .length -
+        previousUsageRows;
+    report['passed'] = report['usageRows'] == (real ? 2 : 4);
   } on BusinessFailure catch (e) {
     report['error'] = e.code;
     exitCode = 1;
@@ -211,6 +245,15 @@ Future<void> main(List<String> args) async {
     report['error'] = 'LOCAL_LIVE_VERIFICATION_FAILED';
     exitCode = 1;
   } finally {
+    if (real && originalHash != null) {
+      report['sourceDatabaseUnchanged'] =
+          sha256.convert(await File(args[4]).readAsBytes()).toString() ==
+          originalHash;
+      if (report['sourceDatabaseUnchanged'] != true) {
+        report['passed'] = false;
+        exitCode = 1;
+      }
+    }
     AiCredentialManager(vault, root).delete(config);
     vault.delete(args[1]);
     try {
