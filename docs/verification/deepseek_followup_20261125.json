@@ -1,0 +1,70 @@
+{
+  "date": "2026-11-25",
+  "baselineCheckpoint": "4a837fb",
+  "followupTag": "p0-stage02-deepseek-live-20261125",
+  "change": "AI action POST/PUT empty JSON and safe draft recovery after declining budget confirmation",
+  "analyzer": {
+    "issues": 0,
+    "seconds": 20.0
+  },
+  "targetedRegression": {
+    "passed": 37,
+    "failed": 0,
+    "seconds": 49,
+    "scope": "AI core, native speech adapter, authenticated API, widgets and actual service desktop integration"
+  },
+  "priorFullRegression": {
+    "checkpoint": "4a837fb",
+    "passed": 698,
+    "skipped": 3,
+    "failed": 0,
+    "rerunAfterThisNarrowFix": false
+  },
+  "realDeepseek": {
+    "evidence": "deepseek_live_20261125.json",
+    "sha256": "6cd0b428a5f04f9001ea6b2a3fd53aba5ff02bd2ca18e1a83613202e8593da50",
+    "generatedRequests": 4,
+    "inputTokens": 482,
+    "outputTokens": 35,
+    "reasoningTokensIncludedInOutput": 18,
+    "feeEstimate": null,
+    "officialInvoiceVerified": false
+  },
+  "windowsBuild": {
+    "passed": true,
+    "seconds": 107.0,
+    "mode": "release",
+    "signed": false,
+    "formalInstallerCreated": false,
+    "apkBuilt": false,
+    "output": "build/windows/x64/runner/Release",
+    "appSnapshotSha256": "ea60d8418e3affeaeee1adf0a6ad4538cbba0a10b2e11ee33af4c176de56d93b"
+  },
+  "packagedHelperAndNotices": {
+    "verifiedFiles": 175,
+    "helperSha256": "03B022ECDFF050D26C3983F63DEABFA5DDEDE2E94D227D38E77698C47BBFA34E",
+    "desktopSha256": "4419A9DF6D423D5C33DC54D569EF89BA976820771F2177E2973E58510BCA84DD",
+    "notices": 173
+  },
+  "sourceSha256": {
+    "lib/features/ai/presentation/ai_client.dart": "26d537309b45bfea7dca1dba11677728549d23729dc1719b84fe7dcc02658aaa",
+    "lib/features/ai/presentation/ai_assistant.dart": "ed44456910dfa1868817437cb10a9b1554e74156a4e1c84fd652e56f1e26fdca",
+    "test/ai_service_test.dart": "6d3f47c9367a282a1fb0936a8f0c48899c34df44570e7efbc71318cc308b1c24",
+    "test/ai_widget_test.dart": "ca6aea89291d8c802d166e383b12fd1674c879f2f714eb067c1f97a87bcef7ca",
+    "tool/ai_live_verification.dart": "dabf764ce0f5e231c3824df2265747bce8b88ed6b1d07ed607d6692ce24b6a33"
+  },
+  "logSha256": {
+    "deepseek-followup-analyze-final.log": "0681b233bb58c6b16d9bcac488944361b69ccc0d4d846479e18ef2164eb90b50",
+    "deepseek-followup-regression-final.log": "b59db289df292451bc0d44e5a01d0a417b2fced0a0c70cc386156d0d6369c5a2",
+    "deepseek-followup-windows-final.log": "17a72656156f89bd5dd1e4f9bf539cc15f6d591900c25b6e00c050147fae3aa3",
+    "deepseek-live-20261125.log": "c82727198d30d7196d98bdd415c59e79770e4f990d6f5e34196812826733189d"
+  },
+  "notVerified": [
+    "Qwen and OpenAI real calls",
+    "macOS",
+    "Official invoices and real rate limits",
+    "DeepSeek vision, speech, long-context and quality benchmarks"
+  ],
+  "testSecretsRetained": false,
+  "productionDataUsed": false
+}

@@ -1,0 +1,126 @@
+{
+  "date": "2026-11-25T05:32:42.883781Z",
+  "provider": "deepseek",
+  "baseUrl": "https://api.deepseek.com",
+  "realApi": true,
+  "syntheticInputsOnly": true,
+  "automaticRetries": 0,
+  "maxGeneratedRequests": 4,
+  "maxOutputTokensPerRequest": 512,
+  "feeEstimate": null,
+  "officialInvoiceVerified": false,
+  "checks": [
+    {
+      "case": "non_stream_text",
+      "requestId": "b5438e9e-5125-4ca8-80b1-aba4f1867d85",
+      "model": "deepseek-flash",
+      "status": "succeeded",
+      "finishReason": "stop",
+      "error": null,
+      "durationMs": 472,
+      "partialObserved": false,
+      "usage": {
+        "input": 109,
+        "output": 5,
+        "cached": 0,
+        "reasoning": null,
+        "audioSeconds": null,
+        "imageTokens": null,
+        "audioInputTokens": null,
+        "audioOutputTokens": null,
+        "characters": null,
+        "known": true
+      },
+      "cost": null,
+      "expectedAnswerMatched": true
+    },
+    {
+      "case": "stream_multi_turn",
+      "requestId": "c0a696b1-9091-403e-89d1-204cd9e16946",
+      "model": "deepseek-flash",
+      "status": "succeeded",
+      "finishReason": "stop",
+      "error": null,
+      "durationMs": 792,
+      "partialObserved": true,
+      "usage": {
+        "input": 129,
+        "output": 5,
+        "cached": 0,
+        "reasoning": null,
+        "audioSeconds": null,
+        "imageTokens": null,
+        "audioInputTokens": null,
+        "audioOutputTokens": null,
+        "characters": null,
+        "known": true
+      },
+      "cost": null,
+      "expectedAnswerMatched": true
+    },
+    {
+      "case": "stream_thinking_low",
+      "requestId": "dfb27fd1-5930-4cf7-b311-b070384bf805",
+      "model": "deepseek-flash",
+      "status": "succeeded",
+      "finishReason": "stop",
+      "error": null,
+      "durationMs": 1100,
+      "partialObserved": false,
+      "usage": {
+        "input": 136,
+        "output": 20,
+        "cached": 0,
+        "reasoning": 18,
+        "audioSeconds": null,
+        "imageTokens": null,
+        "audioInputTokens": null,
+        "audioOutputTokens": null,
+        "characters": null,
+        "known": true
+      },
+      "cost": null,
+      "expectedAnswerMatched": true
+    },
+    {
+      "case": "pro_non_stream_text",
+      "requestId": "931954a2-dfc0-416b-af8a-4b8b784f3167",
+      "model": "deepseek-v4-pro",
+      "status": "succeeded",
+      "finishReason": "stop",
+      "error": null,
+      "durationMs": 976,
+      "partialObserved": false,
+      "usage": {
+        "input": 108,
+        "output": 5,
+        "cached": 0,
+        "reasoning": null,
+        "audioSeconds": null,
+        "imageTokens": null,
+        "audioInputTokens": null,
+        "audioOutputTokens": null,
+        "characters": null,
+        "known": true
+      },
+      "cost": null,
+      "expectedAnswerMatched": true
+    }
+  ],
+  "passed": true,
+  "phase": "generation_3",
+  "modelDiscovery": {
+    "items": [
+      "deepseek-flash",
+      "deepseek-v4-pro"
+    ],
+    "note": "Model listing verifies credentials and connectivity only; use a paid test request to verify model access."
+  },
+  "idempotentReplaySameJob": true,
+  "reconnectedResultRetained": true,
+  "usageRows": 4,
+  "temporaryProviderCredentialRemoved": true,
+  "temporaryServiceStopped": true,
+  "secretAbsentFromTestFiles": true,
+  "temporaryDirectoryRemoved": true
+}

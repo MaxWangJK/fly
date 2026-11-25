@@ -5,7 +5,8 @@
 - [x] 正式Dart Service内增加Fly AI Core；UI → 认证AI API → AiCore → 选定Provider，存储复用同一executor，无官方AI网关/新微服务。
 - [x] schema24六张本地AI表及受管附件，不进入旧Sync白名单；OS密钥不进业务备份，原业务ID与家庭财务私有边界保留。
 - [x] 三家文本/流式、双视觉/ASR与非实时合成，能力/授权/费用检查、设置和助手。见[Provider设计](AI_PROVIDER_DESIGN.md)。没有自动业务检索、工具执行或长期记忆。
-- [ ] 真实Provider/账单、macOS及负载未验证；最终结果见[第二阶段报告](P0_STAGE_02_REPORT.md)。下方为第一阶段与初始审查历史。
+- [x] DeepSeek短文本真实链路4项、模型列举、幂等/重连持久化通过。
+- [ ] 其他Provider/账单、macOS及负载未验证；最终结果见[第二阶段报告](P0_STAGE_02_REPORT.md)。下方为第一阶段与初始审查历史。
 
 ## P0 第一阶段实施更新
 

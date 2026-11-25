@@ -12,6 +12,7 @@ import 'package:fly/core/local_service/credential_vault.dart';
 import 'package:fly/core/local_service/local_business_server.dart';
 import 'package:fly/core/local_service/service_client.dart';
 import 'package:fly/shared/backup/backup_service.dart';
+import 'package:fly/features/ai/presentation/ai_client.dart';
 
 class _Vault implements CredentialVault {
   final values = <String, String>{};
@@ -168,6 +169,16 @@ void main() {
         },
       );
       final config = await client.request('GET', '/v1/ai/configuration');
+      final aiClient = AiClient(client);
+      final discovered = await aiClient.call(
+        'POST',
+        'providers/deepseek/models',
+      );
+      expect(
+        discovered['items'],
+        contains('deepseek-flash'),
+        reason: 'Bodyless UI actions still send the JSON object required by the local API',
+      );
       expect(
         jsonEncode(config),
         isNot(contains('synthetic-key-must-not-be-in-backup')),
@@ -207,6 +218,13 @@ void main() {
         await Future<void>.delayed(const Duration(milliseconds: 10));
       }
       expect(job['status'], 'succeeded');
+      expect(
+        (await aiClient.call(
+          'POST',
+          'requests/$requestId/cancel',
+        ))['cancelRequested'],
+        true,
+      );
       await client.request('POST', '/v1/ai/requests', body: body);
       expect(provider.requests, 1);
       // Associate the already imported image with a second, vision-capable model

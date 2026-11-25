@@ -253,9 +253,13 @@ class _AiAssistantState extends ConsumerState<AiAssistant> {
         started = await client.call('POST', 'requests', body: body);
       } catch (e) {
         if (!e.toString().contains('BUDGET_CONFIRMATION_REQUIRED')) rethrow;
+        // The service explicitly rejected this attempt before creating a job.
+        // Declining the budget prompt must not leave an uncertain paid request.
+        uncertainRequest = null;
         if (!mounted || !await confirm('预算提醒', '已达到预算提醒，或存在无法统计的费用。仍继续本次请求？')) {
           return;
         }
+        uncertainRequest = body['requestId'] as String;
         started = await client.call(
           'POST',
           'requests',

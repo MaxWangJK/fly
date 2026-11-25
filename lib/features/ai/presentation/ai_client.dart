@@ -15,7 +15,13 @@ class AiClient {
   AiClient(this.service);
   final ServiceClient service;
   Future<Json> call(String method, String path, {Json? body}) => service
-      .request(method, '/v1/ai/$path', body: body)
+      .request(
+        method,
+        '/v1/ai/$path',
+        body:
+            body ??
+            (method == 'POST' || method == 'PUT' ? <String, dynamic>{} : null),
+      )
       .timeout(const Duration(seconds: 30));
 }
 

@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:fly/core/ai/ai_types.dart';
 import 'package:fly/core/ai/model_registry.dart';
 import 'package:fly/core/local_service/service_client.dart';
+import 'package:fly/core/local_service/business_service.dart';
 import 'package:fly/features/ai/presentation/ai_client.dart';
 import 'package:fly/features/ai/presentation/ai_settings.dart';
 import 'package:fly/features/ai/presentation/ai_assistant.dart';
@@ -27,6 +28,7 @@ class _Client implements AiClient {
   ];
   Json? submitted, configured;
   bool hasConversation = false;
+  bool rejectBudget = false;
   final job = <String, dynamic>{
     'id': 'request-fixture',
     'conversation_id': 'conversation-fixture',
@@ -72,6 +74,9 @@ class _Client implements AiClient {
       };
     }
     if (path == 'requests' && method == 'POST') {
+      if (rejectBudget && body?['confirmBudget'] != true) {
+        throw const BusinessFailure('BUDGET_CONFIRMATION_REQUIRED');
+      }
       submitted = body;
       hasConversation = true;
       return job;
@@ -92,6 +97,46 @@ class _Client implements AiClient {
 }
 
 void main() {
+  testWidgets(
+    'declining budget keeps the draft and allows a later authorized send',
+    (tester) async {
+      tester.view.physicalSize = const Size(1300, 1000);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final client = _Client()..rejectBudget = true;
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [aiClientProvider.overrideWithValue(client)],
+          child: const MaterialApp(home: Scaffold(body: AiAssistant())),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), 'Hello');
+      await tester.tap(find.widgetWithText(FilledButton, '发送'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(FilledButton, '确认'));
+      await tester.pumpAndSettle();
+      expect(find.text('预算提醒'), findsOneWidget);
+      await tester.tap(find.widgetWithText(TextButton, '取消'));
+      await tester.pumpAndSettle();
+      expect(client.submitted, isNull);
+      expect(find.text('查询上次请求状态，避免重复计费'), findsNothing);
+      expect(
+        tester.widget<TextField>(find.byType(TextField)).controller!.text,
+        'Hello',
+      );
+      client.rejectBudget = false;
+      await tester.tap(find.widgetWithText(FilledButton, '发送'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(FilledButton, '确认'));
+      await tester.pumpAndSettle();
+      expect(client.submitted, isNotNull);
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox());
+      await tester.pumpAndSettle();
+    },
+  );
   test('usage labels preserve unknown values and distinct billing units', () {
     expect(aiUsageLabel(null), '未知');
     expect(aiUsageLabel('{invalid'), '未知');
