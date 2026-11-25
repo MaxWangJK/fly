@@ -39,6 +39,10 @@ Future<void> main(List<String> args) async {
     watch.stop();
     metrics['coldStartupMs'] = watch.elapsedMilliseconds;
     final firstStatus = await client.request('GET', '/v1/status');
+    metrics['date'] = DateTime.now().toUtc().toIso8601String();
+    metrics['serviceVersion'] = firstStatus['version'];
+    metrics['schema'] = firstStatus['schema'];
+    metrics['features'] = firstStatus['features'];
     final firstPid = firstStatus['pid'] as int;
     final memoryIdentity =
         (await client.request('GET', '/v1/ai/memory/configuration'))['identity']

@@ -1,6 +1,6 @@
 # P0 第四阶段：Fly Memory 实施与验收报告
 
-日期：2026-11-25。当前已完成记忆闭环、真实模型联调及Windows构建，最终全量收尾正在验证；下列未验证项不会作为完成交付。基准`9dd3496` / `p0-stage04-baseline-20261125`；存储检查点`8574cb7`；引擎与桌面审核检查点`5dafc6e`；联调/来源/提示修正检查点`ace0165`。未推送、发布、部署或开始第五阶段；原官网`web/src/site.php`及独立书稿修改保留且不夹带。
+实施日期：2026-11-25，最终验收：2026-11-26。第四阶段Windows实现与验收完成：全量763通过、3跳过、零失败，全项目analyze无问题（20.9秒），五次真实DeepSeek有界联调及Windows验证构建通过；下列未验证项不作为完成交付。基准`9dd3496` / `p0-stage04-baseline-20261125`；存储检查点`8574cb7`；引擎与桌面审核`5dafc6e`；联调修正`ace0165`；排除范围`6fb7113`；关闭握手`922048b`；最终生产源码`f338f46`。收尾本地标签`p0-stage04-verified-20261126`。未推送、发布、部署或开始第五阶段；原官网`web/src/site.php`及独立书稿修改保留且不夹带。
 
 ## 1. 实际完成及复用
 
@@ -14,7 +14,7 @@
 
 复用第三阶段：24个固定工具及`BusinessReadRepository`、`LocalBusinessService`、`BusinessAccess`权限/分页/参数/预览/来源、`AiCore`与Provider/SSE/取消、`AiRepository`的Job/Message/Usage、`workspaceId/localUserId`、OS vault、SQLite Backup API、维护锁、目录迁移和桌面服务连接。没有另造作业/账本/分析表或第二数据库连接，没有新增依赖、开源许可或后台微服务。
 
-主要文件：`lib/core/ai/memory/{memory_schema,memory_types,memory_repository,memory_service,memory_engine}.dart`；`ai_core.dart`、`ai_api.dart`、`ai_types.dart`、`ai_prompts.dart`、`business_access.dart`、`business_tools.dart`、`provider_adapter.dart`；`lib/features/ai/presentation/ai_memory_panel.dart`、`ai_assistant.dart`、`ai_business_panel.dart`、`ai_client.dart`、客户详情入口；`app_database.dart`、`database_safety.dart`、`service_client.dart`及服务版本/错误文案。新增四个memory测试文件与显式live工具；原schema固定版本断言升级为25，保留旧14/15/21/23/24迁移夹具和保护标准。
+主要文件：`lib/core/ai/memory/{memory_schema,memory_types,memory_repository,memory_service,memory_engine}.dart`；`ai_core.dart`、`ai_api.dart`、`ai_types.dart`、`ai_prompts.dart`、`business_access.dart`、`business_tools.dart`、`provider_adapter.dart`；`lib/features/ai/presentation/ai_memory_panel.dart`、`ai_assistant.dart`、`ai_business_panel.dart`、`ai_client.dart`、客户详情入口；`app_database.dart`、`database_safety.dart`、`service_client.dart`及服务版本/错误文案；`wire_channel.dart`修复真实关闭握手。新增四个memory测试文件与显式live工具；原schema固定版本断言升级为25，保留旧14/15/21/23/24迁移夹具和保护标准。
 
 ## 2. 存储、升级和回滚
 
@@ -62,10 +62,14 @@ Provider无关不等于共享授权：出站要memory及所有原资料/已用�
 - [x] 原业务工具与助手保留；未为旧测试重开隐藏的云功能。新增多Provider授权共享、恶意记忆只进入untrusted用户数据、有效期和回复格式的回归；OpenAI在此仅Mock/本地配置，不代表真实账号。
 - [x] 全局界面3项通过，1400×1000与1000×720视觉检查无溢出；截图在忽略的`.buildlog/p0-stage04-*.png`，不是macOS或真实生产窗口验收。
 - [x] 10000条合成记忆、20次每页20条：中位37.54ms、最大68.399ms、0 API，历史未全量装入页面；SQLite内存夹具而非所有用户磁盘性能保证。[证据](verification/memory_performance_20261125.json)。
-- [x] 最新模块联合28项/55秒通过（14引擎、7存储、2备份迁移、3界面、2HTTP）；全项目analyze无问题（42.5秒）。全量仍待填写实际结果，之前阶段727不能充当本轮结果。
+- [x] 模块联合28项/55秒通过（14引擎、7存储、2备份迁移、3界面、2HTTP）；当次全项目analyze无问题（42.5秒）。这是模块中间检查点，最终全量另列，不借用第三阶段727项结果。
 - [x] 追加排除范围修正后，15引擎+原业务28工具/6界面，49项/31秒通过，analyze无问题（21.9秒）；从既有预览提取也保留明确排除集，状态不再把它算待处理。先前全量到100项时主动中止用于修正，不作为通过；最终源码重新构建及重跑。
-- [x] 最终Windows Release编译213.8秒通过，配套Service1.2.0/schema25、SQLite与许可证，175个随包文件摘要一致；主程序/实际Dart AOT/Service SHA256见[构建证据](verification/p0_stage04_windows_build.json)。本轮是验证构建，没有重做安装器、APK或签名分发。
-- [x] 独立原生后台冷启动3156ms、空闲working set 27,549,696字节（约26.3MiB）、private 22,085,632字节，11.623秒采样CPU增量0%；异常重启2234ms。重复实例拒绝、关客户端不退出、重连同PID、任务及画像/身份/锁定/修订保留、停止移除发现文件均通过。[证据](verification/p0_stage04_service_runtime.json)。
+- [x] 首次完整执行30分26秒，760通过/3跳过/2失败：一项遗漏的schema24目标断言，另一项真实桌面退出时WebSocket五秒关闭计时器未清理。前者仅改目标25，数据/关联检查保留；后者修正旧wire_channel过早取消读取端，不能把发送完成当对端关闭响应。新增五轮实际socket握手回归，和原生桌面/旧迁移联合17项44秒全部通过，analyze无问题（15.0秒），未移除计时器泄漏校验。最终源码另做完整验收，不将本次有失败的执行写成通过。
+- [x] 补严普通业务模式的范围：确定参数只指向一位客户时采用客户范围；无客户范围的全局/任务/产品请求排除个体客户来源及派生依赖。任务对象使用用户工作记忆而不另造任务记忆类型。记忆/业务/界面/握手/原生桌面63项、60秒通过。中途补测命令漏设新版helper路径曾误用旧测试工件，按现有保护拒绝启动；改正路径后通过，旧隔离进程和临时目录已清理，未放宽版本检查。
+- [x] 范围补强后的最终Windows Release增量编译21.4秒通过，配套Service1.2.0/schema25、SQLite与许可证，175个随包文件摘要一致；主程序/实际Dart AOT/Service SHA256见[构建证据](verification/p0_stage04_windows_build.json)，生产源码检查点f338f46。此前握手修正编译110秒；最后仅后端范围规则改变，桌面AOT可复用。本轮是验证构建，没有重做安装器、APK或签名分发。
+- [x] 最终独立原生后台冷启动1851ms、空闲working set 27,549,696字节（约26.3MiB）、private 21,954,560字节，10.291秒采样CPU增量0%；异常重启2238ms。重复实例拒绝、关客户端不退出、重连同PID、任务及画像/身份/锁定/修订保留、停止移除发现文件均通过。[证据](verification/p0_stage04_service_runtime.json)。
+- [x] 最终冻结生产源码`f338f46`完整回归：763通过、3跳过、零失败，759秒（并发2）；全项目analyze无问题（20.9秒）。普通自动化本轮零收费请求。见[最终记录](verification/p0_stage04_test_run.json)及保留的[首轮失败记录](verification/p0_stage04_test_run_initial.json)，不以重跑隐藏原失败及修复。
+- [ ] 三个既有环境依赖测试跳过：`sync_cloud_runtime_test.dart`、`sync_three_device_test.dart`、`sync_two_client_test.dart`需要隔离同步服务器或`FLY_SYNC_TEST_URL`；未启动这些服务器，不记为通过。
 
 本轮早期新增测试夹具问题（产品无version字段、禁止备份进业务子目录、Windows路径分隔比较、fake getter类型、尚未登记Provider、AiRequest将systemPrompt与messages分开）已按真实架构修正，未削弱产品校验；运行中看到的Drift多实例调试提示来自不同隔离库的恢复测试，正式Service仍是同executor。
 
@@ -81,9 +85,16 @@ Service **1.2.0 / API v1 / schema25 / ai.memory.v1**。旧24后台与新UI不兼
 
 - [ ] macOS构建、签名、公证、Keychain、Sandbox、LaunchAgent及真机；真实Windows注销/登录与全新Win10安装仍未验证。
 - [ ] Qwen/OpenAI真实记忆调用、官方账单、真实限流/超时/无效输出；本轮五次DeepSeek也不证明全部模型/任务。
+- [ ] 真实JSON意图解析仍未另行验收；本轮结构化记忆JSON不等价于工具意图解析已验证，不扩大第三阶段结论。
 - [ ] 任意近义语义去重、隐含矛盾、模型内容完全正确、敏感信息语义过滤零漏检未实现/未证明；狭窄凭据哨兵不能替代安全审计。
 - [ ] 完整独立Markdown/JSON批量导出/所有来源页面深链接未实现；有当前页JSON、来源ID/版本和真正完整备份恢复。历史分析自然语言语义提取仍需主动模型调用，已有记忆候选直接本地阅读不再收费。
 - [ ] 不承诺跨任意查询范围完美增量去重；最多40候选/12条记忆的排序可能遗漏较旧相关资料，用户可置顶、指定对象或缩小范围；当前无Embedding/FTS语义检索。
 - [ ] 自动收费更新、批量全库扫描、跨设备记忆同步、Chrome、Mobile、Drive、语音/输入法、Agent及支付未开发。阶段结束后停止，不自行开始第五阶段。
 
 保留策略下独立AI历史可能仍含被删记忆的解释；原来源已外发后不能撤回第三方。用户编辑/显式重述属于本人重新断言，仍保留原权限限制，不代表旧证据重新有效。正式安全边界是应用身份/受控接口/授权和校验，不声称防御同OS用户的任意恶意程序。
+
+## 8. 交付与停止边界
+
+- [x] Windows验证程序位于`build/windows/x64/runner/Release/fly.exe`，须携带整个Release目录及其Service、SQLite、许可证；不能只复制exe。开始测试前保存工作、停止旧后台并关闭旧窗口，再从新版目录启动。
+- [x] 文档、实际证据和本地回滚标签`p0-stage04-verified-20261126`一并保存；基准和中间检查点保留。代码回滚不能代替数据库恢复，schema25不能由旧24程序盲开。
+- [x] 本阶段结束，不进入第五阶段；未推送远端、部署、生成安装器/APK或宣称签名分发/macOS已通过。

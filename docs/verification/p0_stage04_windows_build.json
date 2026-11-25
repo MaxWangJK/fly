@@ -1,6 +1,6 @@
 {
-  "date": "2026-11-25",
-  "sourceCheckpoint": "ace0165",
+  "date": "2026-11-26",
+  "sourceCheckpoint": "f338f46",
   "appVersion": "2.0.32+68",
   "validationBuildOnly": true,
   "installerBuilt": false,
@@ -9,8 +9,8 @@
   "bundleFilesVerified": 175,
   "windowsServiceSubsystem": 2,
   "appSha256": "4419a9df6d423d5c33dc54d569ef89ba976820771f2177e2973e58510bca84dd",
-  "dartAotSha256": "cb8d3c8f773f543ea7ece034e589e784268ac990a89bf7e82ef228abb83e3e34",
-  "serviceSha256": "9ef3cc4c4f2ae4dd91946ae7cb0cd6cfe514f5900bfecc985f667b86768a7e31",
+  "dartAotSha256": "38a15217356c4999707f2e0f74cb6cb41d08a96e367a4a25b78929c39cf31216",
+  "serviceSha256": "d1ad39caba54da45a1dc1a34f4debcd0bbc0eb38c0b794b419bdc3b62b5582a9",
   "sqliteNativeFiles": [
     "sqlite3.dll"
   ]

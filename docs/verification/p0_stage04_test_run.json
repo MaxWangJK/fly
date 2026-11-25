@@ -1,0 +1,16 @@
+{
+  "date": "2026-11-25T16:46:04.6493931Z",
+  "sourceCheckpoint": "f338f46",
+  "testExitCode": 0,
+  "analyzeExitCode": 0,
+  "testConcurrency": 2,
+  "fullSuiteLog": ".buildlog/p0-stage04-full-test-delivery.log",
+  "analyzeLog": ".buildlog/p0-stage04-analyze-delivery.log",
+  "paidApiCalls": 0,
+  "nativeServiceBundle": "build/windows/x64/runner/Release/fly_service",
+  "finalGreen": true,
+  "elapsedSeconds": 759,
+  "passed": 763,
+  "skipped": 3,
+  "failed": 0
+}

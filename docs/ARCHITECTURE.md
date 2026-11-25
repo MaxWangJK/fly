@@ -2,6 +2,8 @@
 
 ## 当前 P0 第四阶段
 
+- [x] Windows实施与验收于2026-11-26完成：生产源码f338f46，全量763通过/3跳过/零失败，analyze无问题；真实DeepSeek五次有界请求及完整Windows验证构建通过。Mac与其他Provider真实调用未验证，本阶段结束后停止。
+
 UI（全局/客户/助手）→原desktop认证AI API→MemoryEngine/MemoryService→MemoryRepository→原唯一Drift executor。提取仍由AiCore调度原Provider、job、取消和用量账本；没有新进程、消息队列或向量库。schema25的五张记忆表只存本机，不进入旧LAN同步白名单。详见[记忆设计](MEMORY_DESIGN.md)、[存储](AI_MEMORY_STORAGE.md)、[报告](P0_STAGE_04_REPORT.md)。
 
 来源和已用记忆ID/版本是依赖图；查询范围是显式、分页、有界的。一次24KB预算合并业务数据、必要记忆及选定历史分析，不附加无限“长期记忆提示词”。普通聊天不默认访问记忆，表达偏好需主动预览授权；新摘要继承旧记忆权限。变更通知只做本机提示，不后台调用收费API。
