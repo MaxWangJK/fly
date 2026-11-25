@@ -30,6 +30,8 @@ import 'customer_providers.dart';
 import '../domain/customer_lifecycle.dart';
 import '../../../app/shell/mobile_details.dart';
 import '../../../shared/design_system/responsive_layout.dart';
+import '../../ai/presentation/ai_assistant.dart';
+import '../../ai/presentation/ai_client.dart';
 
 class CustomerDetailPanel extends ConsumerStatefulWidget {
   const CustomerDetailPanel({required this.customerId, super.key});
@@ -553,6 +555,15 @@ class _CustomerHeader extends ConsumerWidget {
           onSave: (value) => onSave(customer.copyWith(name: value)),
         ),
       ),
+      if (ref.watch(aiClientProvider) != null)
+        IconButton(
+          tooltip: 'AI 分析此客户',
+          icon: const Icon(Icons.auto_awesome_outlined),
+          onPressed: () => showAiAssistant(
+            context,
+            businessObject: {'type': 'customer', 'id': customer.id},
+          ),
+        ),
       PopupMenuButton<String>(
         tooltip: context.crmCopy('更多'),
         onSelected: (value) async {

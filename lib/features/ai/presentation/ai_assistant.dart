@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../core/ai/ai_types.dart';
 import '../../../core/ai/ai_prompts.dart';
@@ -13,17 +14,27 @@ import '../../../core/ai/model_registry.dart';
 import '../../../core/local_service/business_service.dart';
 import 'ai_client.dart';
 import 'ai_markdown.dart';
+import 'ai_business_panel.dart';
+import '../../../core/ai/business/business_access.dart';
+import '../../customers/presentation/customer_providers.dart';
+import '../../tasks/presentation/task_providers.dart';
 
-Future<void> showAiAssistant(BuildContext context) => showDialog<void>(
-  context: context,
-  builder: (_) => const Dialog(
-    insetPadding: EdgeInsets.all(24),
-    child: SizedBox(width: 1200, height: 850, child: AiAssistant()),
-  ),
-);
+Future<void> showAiAssistant(BuildContext context, {Json? businessObject}) =>
+    showDialog<void>(
+      context: context,
+      builder: (_) => Dialog(
+        insetPadding: EdgeInsets.all(24),
+        child: SizedBox(
+          width: 1200,
+          height: 850,
+          child: AiAssistant(businessObject: businessObject),
+        ),
+      ),
+    );
 
 class AiAssistant extends ConsumerStatefulWidget {
-  const AiAssistant({super.key});
+  const AiAssistant({super.key, this.businessObject});
+  final Json? businessObject;
   @override
   ConsumerState<AiAssistant> createState() => _AiAssistantState();
 }
@@ -43,11 +54,18 @@ class _AiAssistantState extends ConsumerState<AiAssistant> {
   Uint8List? image;
   Timer? poll;
   bool polling = false;
+  String businessMode = 'ordinary';
+  Json? selectedObject, businessPreview;
   AiClient get client => ref.read(aiClientProvider)!;
   @override
   void initState() {
     super.initState();
     ownedClient = ref.read(aiClientProvider);
+    if (widget.businessObject != null) {
+      selectedObject = widget.businessObject;
+      businessMode = 'object';
+      task = 'customer_analysis';
+    }
     Future.microtask(load);
   }
 
@@ -209,13 +227,31 @@ class _AiAssistantState extends ConsumerState<AiAssistant> {
               input.text)
         : input.text;
     if (text.trim().isEmpty && files.isEmpty) return;
+    if (businessMode != 'ordinary' &&
+        ![
+          'translation',
+          'writing_polish',
+          'speech_recognition',
+          'speech_synthesis',
+        ].contains(task)) {
+      if (businessPreview?['question'] != text ||
+          businessPreview?['provider'] != provider ||
+          businessPreview?['baseUrl'] != businessTarget['baseUrl']) {
+        await prepareScope(question: text);
+      }
+      if (businessPreview == null || businessPreview?['question'] != text) {
+        return;
+      }
+    } else {
+      businessPreview = null;
+    }
     final c = (config!['providers'] as List).cast<Json>().firstWhere(
       (p) => p['id'] == provider,
     );
     final ids = files.map((f) => f['id']).toList();
     if (!await confirm(
       '发送给 $provider · $model',
-      '内容将从本机直接发送至 ${c['baseUrl']}。\n${includeHistory ? '包含本地当前对话历史' : '只发送本次输入'}；附件 ${files.length} 个。\n此操作可能产生 API 费用；价格和用量缺失时费用显示未知。Fly 不接收正文或密钥。${task == 'speech_synthesis' ? (provider == 'qwen' ? '\n生成音频由服务商临时存储后下载至本机；声音为 AI 合成。' : '\n本次只合成语音文件，不使用麦克风；声音为 AI 合成。') : ''}',
+      '内容将从本机直接发送至 ${c['baseUrl']}。\n${includeHistory ? '包含当前对话中普通消息；旧业务分析不自动重发' : '只发送本次输入'}；附件 ${files.length} 个。${businessPreview == null ? '' : '\n业务上下文 ${businessPreview!['recordCount']} 条，${businessPreview!['bytes']} 字节；${businessPreview!['sensitive'] == true ? '含敏感类别' : '基本业务类别'}。'}\n此操作可能产生 API 费用；价格和用量缺失时费用显示未知。Fly 不接收正文或密钥。${task == 'speech_synthesis' ? (provider == 'qwen' ? '\n生成音频由服务商临时存储后下载至本机；声音为 AI 合成。' : '\n本次只合成语音文件，不使用麦克风；声音为 AI 合成。') : ''}',
     )) {
       return;
     }
@@ -232,6 +268,8 @@ class _AiAssistantState extends ConsumerState<AiAssistant> {
       'model': model,
       'task': task,
       'input': text,
+      if (businessPreview != null)
+        'businessPreview': businessPreview!['previewId'],
       'stream': stream,
       'attachments': ids,
       'variables': {'language': language, 'style': style},
@@ -270,6 +308,7 @@ class _AiAssistantState extends ConsumerState<AiAssistant> {
       uncertainRequest = null;
       conversation = started['conversation_id'] as String;
       input.clear();
+      businessPreview = null;
       files = [];
       image = null;
       final result = await client.call('GET', 'conversations/$conversation');
@@ -293,6 +332,84 @@ class _AiAssistantState extends ConsumerState<AiAssistant> {
       if (mounted) setState(() => error = aiError(e));
     } finally {
       if (mounted) setState(() => sending = false);
+    }
+  }
+
+  Json get businessTarget {
+    final c = (config?['providers'] as List? ?? [])
+        .cast<Json>()
+        .where((c) => c['id'] == provider)
+        .firstOrNull;
+    return {
+      'provider': c?['id'] ?? 'local',
+      'baseUrl': c?['baseUrl'] ?? 'local',
+    };
+  }
+
+  Future<void> prepareScope({String? question}) async {
+    if (config?['businessAccessVersion'] != BusinessAccess.version) {
+      setState(() {
+        businessPreview = null;
+        error = '当前后台服务版本不支持业务助手。请先结束AI请求，在后台设置停止旧服务，再关闭并重新打开Fly。';
+      });
+      return;
+    }
+    final text = question ?? input.text;
+    if (text.trim().isEmpty) {
+      setState(() => error = '请先输入本次问题，再选择业务范围。');
+      return;
+    }
+    try {
+      final m = models.where((m) => m.id == model).firstOrNull;
+      final safeBudget = ((m?.context ?? 32000) - 10000).clamp(
+        1000,
+        BusinessAccess.maxBytes,
+      );
+      final p = await prepareBusinessScope(
+        context,
+        client,
+        businessTarget,
+        text,
+        object: businessMode == 'object' ? selectedObject : null,
+        contextBytes: safeBudget,
+        model: model,
+      );
+      if (mounted) {
+        setState(() {
+          businessPreview = p;
+          error = null;
+        });
+      }
+    } catch (e) {
+      if (mounted) setState(() => error = aiError(e));
+    }
+  }
+
+  Json? get analysisMetadata {
+    try {
+      return (jsonDecode(job?['options_json'] as String? ?? '{}')
+              as Json)['business']
+          as Json?;
+    } on FormatException {
+      return null;
+    }
+  }
+
+  void openBusinessSource(Json source) {
+    final router = GoRouter.maybeOf(context);
+    if (router == null) return;
+    String? route;
+    if (source['module'] == 'customers' || source['customerId'] != null) {
+      ref.read(selectedCustomerIdProvider.notifier).state =
+          (source['customerId'] ?? source['id']) as String;
+      route = '/customers/all';
+    } else if (source['module'] == 'tasks') {
+      ref.read(selectedTaskIdProvider.notifier).state = source['id'] as String;
+      route = '/tasks/all';
+    }
+    if (route != null) {
+      if (Navigator.of(context).canPop()) Navigator.pop(context);
+      router.go(route);
     }
   }
 
@@ -446,6 +563,17 @@ class _AiAssistantState extends ConsumerState<AiAssistant> {
               TextButton.icon(
                 onPressed: running
                     ? null
+                    : () => showBusinessAnalysisHistory(
+                        context,
+                        client,
+                        onOpenSource: openBusinessSource,
+                      ),
+                icon: const Icon(Icons.history),
+                label: const Text('业务分析历史'),
+              ),
+              TextButton.icon(
+                onPressed: running
+                    ? null
                     : () {
                         poll?.cancel();
                         setState(() {
@@ -527,7 +655,9 @@ class _AiAssistantState extends ConsumerState<AiAssistant> {
                   child: Column(
                     children: [
                       if (config == null) const LinearProgressIndicator(),
-                      if (config != null && enabled.isEmpty)
+                      if (config != null &&
+                          enabled.isEmpty &&
+                          businessMode == 'ordinary')
                         const Padding(
                           padding: EdgeInsets.all(12),
                           child: Text(
@@ -540,11 +670,82 @@ class _AiAssistantState extends ConsumerState<AiAssistant> {
                         crossAxisAlignment: WrapCrossAlignment.center,
                         children: [
                           DropdownButton<String>(
+                            value: businessMode,
+                            items: [
+                              const DropdownMenuItem(
+                                value: 'ordinary',
+                                child: Text('普通 AI'),
+                              ),
+                              DropdownMenuItem(
+                                enabled:
+                                    config?['businessAccessVersion'] ==
+                                    BusinessAccess.version,
+                                value: 'business',
+                                child: Text('Fly 业务助手'),
+                              ),
+                              DropdownMenuItem(
+                                enabled:
+                                    config?['businessAccessVersion'] ==
+                                    BusinessAccess.version,
+                                value: 'object',
+                                child: Text('指定业务对象'),
+                              ),
+                            ],
+                            onChanged: running
+                                ? null
+                                : (v) => setState(() {
+                                    businessMode = v!;
+                                    if (businessMode != 'ordinary' &&
+                                        provider == null) {
+                                      provider = 'local';
+                                    }
+                                    businessPreview = null;
+                                  }),
+                          ),
+                          if (businessMode == 'object')
+                            TextButton.icon(
+                              icon: const Icon(Icons.person_search_outlined),
+                              label: Text(
+                                selectedObject == null
+                                    ? '选择客户 / 任务 / 产品'
+                                    : '对象：${selectedObject!['id']}',
+                              ),
+                              onPressed: running
+                                  ? null
+                                  : () async {
+                                      final o = await selectBusinessObject(
+                                        context,
+                                        client,
+                                        businessTarget,
+                                      );
+                                      if (mounted && o != null) {
+                                        setState(() {
+                                          selectedObject = o;
+                                          businessPreview = null;
+                                        });
+                                      }
+                                    },
+                            ),
+                          if (businessMode != 'ordinary')
+                            TextButton.icon(
+                              onPressed: running ? null : prepareScope,
+                              icon: const Icon(Icons.preview_outlined),
+                              label: const Text('查询并预览业务范围'),
+                            ),
+                          DropdownButton<String>(
                             hint: const Text('服务商'),
-                            value: enabled.any((p) => p['id'] == provider)
+                            value:
+                                enabled.any((p) => p['id'] == provider) ||
+                                    businessMode != 'ordinary' &&
+                                        provider == 'local'
                                 ? provider
                                 : null,
                             items: [
+                              if (businessMode != 'ordinary')
+                                const DropdownMenuItem(
+                                  value: 'local',
+                                  child: Text('仅本地查询'),
+                                ),
                               for (final c in enabled)
                                 DropdownMenuItem(
                                   value: c['id'] as String,
@@ -555,6 +756,7 @@ class _AiAssistantState extends ConsumerState<AiAssistant> {
                                 ? null
                                 : (v) => setState(() {
                                     provider = v;
+                                    businessPreview = null;
                                     model = null;
                                     _chooseModel();
                                   }),
@@ -573,13 +775,20 @@ class _AiAssistantState extends ConsumerState<AiAssistant> {
                             ],
                             onChanged: running
                                 ? null
-                                : (v) => setState(() => model = v),
+                                : (v) => setState(() {
+                                    model = v;
+                                    businessPreview = null;
+                                  }),
                           ),
                           DropdownButton<String>(
                             value: task,
                             items: [
                               for (final t in [
                                 'general_chat',
+                                'customer_analysis',
+                                'negotiation_strategy',
+                                'work_review',
+                                'task_planning',
                                 'translation',
                                 'writing_polish',
                                 'business_reply',
@@ -593,6 +802,10 @@ class _AiAssistantState extends ConsumerState<AiAssistant> {
                                   child: Text(
                                     {
                                       'general_chat': '对话',
+                                      'customer_analysis': '客户分析',
+                                      'negotiation_strategy': '谈判策略',
+                                      'work_review': '工作复盘',
+                                      'task_planning': '任务规划',
                                       'translation': '翻译',
                                       'writing_polish': '商务润色',
                                       'business_reply': '客户回复',
@@ -751,6 +964,19 @@ class _AiAssistantState extends ConsumerState<AiAssistant> {
                                 '${job!['provider']} · ${job!['model']} · ${aiStatusLabel(job!['status'])}\n用量：${aiUsageLabel(job!['usage_json'])}\n预估费用：${job!['cost'] ?? '未知'} ${job!['currency'] ?? ''}',
                                 style: Theme.of(context).textTheme.bodySmall,
                               ),
+                            if (analysisMetadata != null && job != null)
+                              TextButton.icon(
+                                icon: const Icon(Icons.source_outlined),
+                                label: const Text('查看业务分析、来源与人工备注'),
+                                onPressed: running
+                                    ? null
+                                    : () => showBusinessAnalysis(
+                                        context,
+                                        client,
+                                        job!['id'] as String,
+                                        onOpenSource: openBusinessSource,
+                                      ),
+                              ),
                             if (job?['finish_reason'] == 'length')
                               const Padding(
                                 padding: EdgeInsets.symmetric(vertical: 8),
@@ -775,6 +1001,55 @@ class _AiAssistantState extends ConsumerState<AiAssistant> {
                             style: TextStyle(
                               color: Theme.of(context).colorScheme.error,
                             ),
+                          ),
+                        ),
+                      if (businessPreview != null)
+                        Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 6),
+                          child: Row(
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  '本地查询：${businessPreview!['recordCount']} 条 · ${businessPreview!['bytes']} 字节${businessPreview!['truncated'] == true ? ' · 已省略部分结果' : ''}；尚未发送给 AI。',
+                                ),
+                              ),
+                              TextButton(
+                                onPressed: () => showDialog<void>(
+                                  context: context,
+                                  builder: (ctx) => AlertDialog(
+                                    title: const Text('本地查询结果（不调用 AI）'),
+                                    content: SizedBox(
+                                      width: 700,
+                                      height: 500,
+                                      child: SingleChildScrollView(
+                                        child: SelectableText(
+                                          const JsonEncoder.withIndent('  ')
+                                              .convert(
+                                                businessPreview!['preview'],
+                                              ),
+                                        ),
+                                      ),
+                                    ),
+                                    actions: [
+                                      TextButton(
+                                        onPressed: () => Navigator.pop(ctx),
+                                        child: const Text('关闭'),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                child: const Text('查看结果'),
+                              ),
+                              IconButton(
+                                tooltip: '移除本次业务上下文',
+                                onPressed: running
+                                    ? null
+                                    : () => setState(
+                                        () => businessPreview = null,
+                                      ),
+                                icon: const Icon(Icons.close, size: 18),
+                              ),
+                            ],
                           ),
                         ),
                       if (uncertainRequest != null)

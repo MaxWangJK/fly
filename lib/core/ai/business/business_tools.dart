@@ -31,6 +31,7 @@ const _customerFilters = <String, String>{
   ..._page,
 };
 const _taskFilters = <String, String>{
+  'dateField': 'due|created|completed',
   'query': 'text',
   'id': 'id',
   'status': 'open|completed',
@@ -281,7 +282,7 @@ const businessTools = <BusinessTool>[
     'get_sales_statistics',
     '订单金额和回款',
     ['orders', 'sales'],
-    _period,
+    {..._period, ..._page},
     note: '按币种及订单状态分别统计；不推定成交、确认利润或汇率。',
   ),
 ];

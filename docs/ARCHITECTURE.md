@@ -1,5 +1,12 @@
 # Fly 架构审查与目标架构
 
+## 当前 P0 第三阶段（2026-11-25）
+
+- [x] 在原Dart Service中增加受控业务只读投影、24个工具及严格参数校验；同一executor，不授予模型SQL/路径/写权限。见[业务访问](AI_BUSINESS_ACCESS.md)。
+- [x] 普通/业务/指定对象三模式，权限按Provider和地址隔离；本地规则、可选JSON意图解析与手动范围，预览、预算、出站重检和来源指纹。没有自主工具循环。
+- [x] schema24原位复用：business.v1设置和jobs.options_json.business版本化元数据，未改原业务表；备份恢复仍走原维护边界。
+- [ ] 最终检查、全量回归、Windows构建与真实业务联调以[第三阶段报告](P0_STAGE_03_REPORT.md)最终证据为准；Mac不由Windows测试代验。下方第二阶段边界为历史。
+
 ## 当前 P0 第二阶段（2026-11-25）
 
 - [x] 正式Dart Service内增加Fly AI Core；UI → 认证AI API → AiCore → 选定Provider，存储复用同一executor，无官方AI网关/新微服务。

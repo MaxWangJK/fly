@@ -42,7 +42,10 @@ class AiCore {
   Future<void> _serial = Future.value();
   bool _closing = false;
   bool get busy => _active.isNotEmpty || business.activeQueries > 0;
-  Future<void> initialize() => repository.interrupt();
+  Future<void> initialize() async {
+    await repository.interrupt();
+    await business.initialize();
+  }
 
   Future<T> _exclusive<T>(Future<T> Function() action) {
     final result = _serial.then((_) => action());
@@ -84,6 +87,7 @@ class AiCore {
       'tasks': aiTasks,
       'promptDefaults': aiPromptTemplates,
       'promptVersion': aiPromptVersion,
+      'businessAccessVersion': BusinessAccess.version,
     };
   }
 
@@ -309,6 +313,48 @@ class AiCore {
   }
 
   Future<Json> businessConfiguration() => business.configuration();
+  Future<Json> businessIntent(String id) async {
+    validateAiId(id);
+    final job = await repository.job(id);
+    if (job == null ||
+        job['task'] != 'business_intent' ||
+        job['status'] != 'succeeded' ||
+        job['finish_reason'] == 'length') {
+      throw const AiFailure('INVALID_BUSINESS_QUERY');
+    }
+    final input = await repository.one(
+      "SELECT content FROM ai_messages WHERE request_id=? AND role='user'",
+      [id],
+    );
+    if (input == null) throw const AiFailure('NOT_FOUND');
+    final plan = decodeBusinessIntent(
+      job['content'] as String,
+      input['content'] as String,
+    );
+    final target =
+        (jsonDecode(job['options_json'] as String) as Json)['intentTarget']
+            as Json;
+    final config = _configs(await repository.settings()).firstWhere(
+      (c) => c.id == target['provider'] && c.baseUrl == target['baseUrl'],
+      orElse: () => throw const AiFailure('BUSINESS_TARGET_NOT_AUTHORIZED'),
+    );
+    final settings = await business.settings();
+    for (final call in plan['calls'] as List<Json>) {
+      business.check(
+        settings,
+        config,
+        businessTool(call['tool'] as String).permissions,
+      );
+    }
+    return {
+      ...plan,
+      'requestId': id,
+      'target': target,
+      'usage': job['usage_json'],
+      'cost': job['cost'],
+    };
+  }
+
   Future<Json> configureBusiness(Json body) => _exclusive(
     () async => business.configure(body, _configs(await repository.settings())),
   );
@@ -332,7 +378,11 @@ class AiCore {
     return {
       'job': publicJob(job),
       'business': meta,
-      'validForReuse': c != null && await business.reusable(meta, c),
+      'validForReuse':
+          job['status'] == 'succeeded' &&
+          job['finish_reason'] != 'length' &&
+          c != null &&
+          await business.reusable(meta, c),
       'state': job['status'],
       'readOnly': true,
     };
@@ -372,7 +422,40 @@ class AiCore {
       throw const AiFailure('NOT_FOUND');
     }
     // Keep the independent usage ledger; deleting history must not reset budgets.
-    await repository.execute('DELETE FROM ai_jobs WHERE id=?', [id]);
+    final attachments =
+        (await repository.rows(
+              'SELECT attachments_json FROM ai_messages WHERE request_id=?',
+              [id],
+            ))
+            .expand(
+              (r) => (jsonDecode(r['attachments_json'] as String) as List)
+                  .cast<String>(),
+            )
+            .toSet();
+    final conversation = row['conversation_id'] as String;
+    await repository.database.transaction(() async {
+      await repository.execute('DELETE FROM ai_jobs WHERE id=?', [id]);
+      final remaining = await repository.one(
+        'SELECT content FROM ai_messages WHERE conversation_id=? AND role=\'user\' ORDER BY created_at,rowid LIMIT 1',
+        [conversation],
+      );
+      if (remaining == null) {
+        await repository.execute('DELETE FROM ai_conversations WHERE id=?', [
+          conversation,
+        ]);
+      } else {
+        await repository.execute(
+          'UPDATE ai_conversations SET title=? WHERE id=?',
+          [
+            String.fromCharCodes(
+              (remaining['content'] as String).runes.take(60),
+            ),
+            conversation,
+          ],
+        );
+      }
+    });
+    await _removeUnusedAttachments(attachments);
     return {'deleted': true};
   });
 
@@ -478,9 +561,20 @@ class AiCore {
       routes: settings['routes'] as Json? ?? {},
     );
     final config = _configs(settings).firstWhere((c) => c.id == model.provider);
+    if (task == 'business_intent' &&
+        (model.provider != 'deepseek' ||
+            !model.has(AiCapability.structuredOutput))) {
+      throw const AiFailure('MODEL_NOT_SUPPORTED');
+    }
     final key = credentials.obtain(config);
     final consent = body['consent'] as Map?;
     final ids = (body['attachments'] as List? ?? []).cast<String>();
+    if (task == 'business_intent' &&
+        (ids.isNotEmpty ||
+            consent?['history'] == true ||
+            body['businessPreview'] != null)) {
+      throw const AiFailure('INVALID_BUSINESS_QUERY');
+    }
     if (consent == null ||
         consent['provider'] != config.id ||
         consent['baseUrl'] != config.baseUrl ||
@@ -533,6 +627,10 @@ class AiCore {
       ...defaults,
       ...?body['options'] as Json?,
     };
+    if (task == 'business_intent') {
+      options['maxOutput'] = 1024;
+      options['thinking'] = false;
+    }
     if (options['language'] != null &&
         !['auto', 'zh', 'en'].contains(options['language'])) {
       throw const AiFailure('INVALID_REQUEST');
@@ -647,7 +745,7 @@ class AiCore {
             .isAfter(DateTime.now())) {
       price = {};
     }
-    final prompt =
+    var prompt =
         buildAiPrompt(
           task,
           body['variables'] as Json? ?? {},
@@ -657,6 +755,22 @@ class AiCore {
         (businessMeta == null
             ? ''
             : '\n$businessAnalysisRules\n${businessMeta['prompt']}');
+    if (task == 'business_intent') {
+      final grants = business.allowed(await business.settings(), config);
+      final catalog = businessTools
+          .where((t) => t.permissions.every(grants.contains))
+          .map(
+            (t) => {
+              'name': t.name,
+              'description': t.label,
+              'parameters': t.schema['inputSchema'],
+            },
+          )
+          .toList();
+      if (catalog.isEmpty) throw const AiFailure('BUSINESS_PERMISSION_DENIED');
+      prompt +=
+          '\nLocal current date: ${DateTime.now().toLocal().toIso8601String()}. Allowed read-only registry JSON: ${jsonEncode(catalog)}';
+    }
     final contextLimit = options['contextLimit'] as int? ?? model.context;
     final contextBytes =
         utf8.encode(prompt).length +
@@ -733,6 +847,11 @@ class AiCore {
             'promptHash': sha256.convert(utf8.encode(prompt)).toString(),
             'promptText': prompt,
             'promptRevision': settings['promptRevision'],
+            if (task == 'business_intent')
+              'intentTarget': {
+                'provider': config.id,
+                'baseUrl': config.baseUrl,
+              },
             if (businessMeta != null)
               'business': Map<String, dynamic>.of(businessMeta)
                 ..remove('sendContext'),
@@ -1012,16 +1131,22 @@ class AiCore {
         )
         .toSet();
     await repository.execute('DELETE FROM ai_conversations WHERE id=?', [id]);
+    await _removeUnusedAttachments(attachmentIds);
+  });
+
+  Future<void> _removeUnusedAttachments(Iterable<String> attachmentIds) async {
+    final remaining = await repository.rows(
+      'SELECT attachments_json FROM ai_messages',
+    );
+    final used = remaining
+        .expand(
+          (r) => (jsonDecode(r['attachments_json'] as String) as List)
+              .cast<String>(),
+        )
+        .toSet();
     for (final fileId in attachmentIds) {
       validateAiId(fileId);
-      final remaining = await repository.rows(
-        'SELECT attachments_json FROM ai_messages',
-      );
-      if (remaining.any(
-        (m) => (jsonDecode(m['attachments_json'] as String) as List).contains(
-          fileId,
-        ),
-      )) {
+      if (used.contains(fileId)) {
         continue;
       }
       final file = File(p.join(root, 'attachments', 'ai', fileId));
@@ -1030,7 +1155,8 @@ class AiCore {
         fileId,
       ]);
     }
-  });
+  }
+
   Future<void> close() async {
     _closing = true;
     business.close();

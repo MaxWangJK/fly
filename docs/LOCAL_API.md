@@ -1,5 +1,7 @@
 # Fly 本机 API v1
 
+P0第三阶段扩展：Service1.1.0保留protocol1/schema24；GET status/version/health新增features，AI configuration新增businessAccessVersion。业务只读、范围预览、权限和分析历史全部在desktop专属/v1/ai/business下，详见[完整工具与输入输出](AI_BUSINESS_TOOLS.md)。不向business身份或AI开放desktop SQL通道，未知能力需要提示升级重启，不能静默假设同schema已支持新API。
+
 - [x] schema24增加 `/v1/ai/`，仅desktop身份，见[AI接口](AI_PROVIDER_DESIGN.md)。AI输入附件上传允许10MiB JSON，其他请求1MiB。
 - [x] `POST /v1/customers/query`、`POST /v1/tasks/query`提供原UI受控筛选/分页，无SQL参数。
 - [x] `GET /internal/integrity`仅desktop，检查完整性及外键；维护不能绕过活动AI和其他窗口保护。

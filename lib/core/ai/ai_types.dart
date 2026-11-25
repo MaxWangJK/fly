@@ -31,6 +31,7 @@ const aiTasks = <String>[
   'speech_synthesis',
   'memory_extraction',
   'product_analysis',
+  'business_intent',
 ];
 
 class AiFailure implements Exception {

@@ -6,6 +6,7 @@ import '../../../core/ai/ai_types.dart';
 import '../../../core/ai/model_registry.dart';
 import 'ai_client.dart';
 import 'ai_assistant.dart';
+import 'ai_business_panel.dart';
 
 class AiSettings extends ConsumerStatefulWidget {
   const AiSettings({super.key});
@@ -131,8 +132,22 @@ class _AiSettingsState extends ConsumerState<AiSettings> {
         ExpansionTile(
           title: const Text('任务模型分配'),
           subtitle: const Text('仅配置一家时使用其兼容模型；不会自动切换服务商'),
-          children: [for (final task in aiTasks) _route(task, models)],
+          children: [
+            for (final task
+                in (config!['tasks'] as List? ?? aiTasks).cast<String>())
+              _route(task, models),
+          ],
         ),
+        if (config!['businessAccessVersion'] != null)
+          AiBusinessSettings(
+            client: client!,
+            providers: (config!['providers'] as List).cast<Json>(),
+          ),
+        if (config!['businessAccessVersion'] == null)
+          const ListTile(
+            title: Text('业务助手需要新版后台服务'),
+            subtitle: Text('请先结束AI请求，在后台服务设置中停止旧服务，然后关闭并重新打开Fly。普通AI仍可使用。'),
+          ),
         ExpansionTile(
           title: const Text('提示词模板'),
           subtitle: const Text('用户输入不能覆盖固定商务安全规则'),

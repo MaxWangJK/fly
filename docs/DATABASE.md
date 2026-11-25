@@ -1,5 +1,13 @@
 # Fly 数据库、存储与迁移设计
 
+## P0 第三阶段：schema24不变
+
+- [x] 不修改53个原Drift业务声明、主键、关系、软删除、同步outbox或金额语义。没有新Schema迁移，不新增盲目索引或用生产库测试。
+- [x] `ai_settings/id=business.v1`保存Provider/地址隔离授权、模板/修订、保留策略及本地workspace/user UUID；不会保存API Key。
+- [x] `ai_jobs.options_json.business`保存上下文v1、真实来源/指纹/范围、分析ID/用途及人工备注确认；结果/失败/用量继续复用现有AI表。详见[分析存储](AI_ANALYSIS_STORAGE.md)。
+- [x] 固定SQL投影在库内过滤/分页/聚合，条件绑定参数；没有面向AI的SQL接口、任意表CRUD或业务写入。
+- [ ] 历史schema21/22不得直接打开24；代码回滚及第三阶段旧AI历史过滤风险见[报告](P0_STAGE_03_REPORT.md)。
+
 ## 当前 schema24：本机 AI（2026-11-25）
 
 - [x] `ai_settings(id,json)` 保存非秘密配置；API Key只放OS凭据。

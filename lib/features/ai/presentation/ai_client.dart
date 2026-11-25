@@ -51,6 +51,7 @@ String aiTaskLabel(String task) =>
       'speech_synthesis': '文字转语音',
       'memory_extraction': '摘要提取',
       'product_analysis': '产品分析',
+      'business_intent': '业务问题解析（只读规划）',
     }[task] ??
     task;
 
@@ -109,6 +110,14 @@ String aiPriceLabel(Object? value) {
 String aiError(Object error) {
   final code = error.toString();
   const messages = <String, String>{
+    'BUSINESS_PERMISSION_DENIED': '未获此类别授权。请在设置 → AI → 业务数据权限中为当前接收方开启所需类别。',
+    'INVALID_BUSINESS_QUERY': '业务查询条件无效，请检查日期、必填对象及数量。',
+    'BUSINESS_TOOL_NOT_FOUND': '此查询工具不可用，不执行任意数据库或文件操作。',
+    'BUSINESS_TARGET_NOT_AUTHORIZED': '接收方或接口已变化，请重新授权并预览。',
+    'BUSINESS_CONTEXT_STALE': '来源或授权已改变，请重新查询并预览后再发送。',
+    'BUSINESS_CONTEXT_EXPIRED': '业务预览已过期，请重新查询后再发送。',
+    'BUSINESS_QUERY_LIMIT': '单次最多四个业务查询，同时最多两个本地查询。请缩小范围。',
+    'BUSINESS_QUERY_TIMEOUT': '本地查询超时，请缩小范围；尚未调用模型。',
     'LOCAL_STORAGE_ERROR': '结果未能完整保存。请先复制内容、检查磁盘空间，再重启本地服务；不要直接重复收费请求。',
     'AUDIO_TOO_LONG': '音频超过五分钟，请截取后重试。',
     'INVALID_API_KEY': '密钥无效、未配置或已删除。',

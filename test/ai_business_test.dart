@@ -8,6 +8,8 @@ import 'package:fly/core/ai/ai_core.dart';
 import 'package:fly/core/ai/ai_credentials.dart';
 import 'package:fly/core/ai/ai_repository.dart';
 import 'package:fly/core/ai/ai_types.dart';
+import 'package:fly/core/ai/provider_adapter.dart';
+import 'package:fly/core/ai/model_registry.dart';
 import 'package:fly/core/ai/business/business_access.dart';
 import 'package:fly/core/ai/business/business_tools.dart';
 import 'package:fly/core/database/app_database.dart';
@@ -15,6 +17,7 @@ import 'package:fly/core/local_service/business_read_repository.dart';
 import 'package:fly/core/local_service/credential_vault.dart';
 import 'package:fly/core/local_service/local_business_server.dart';
 import 'package:fly/core/local_service/service_client.dart';
+import 'package:fly/shared/backup/backup_service.dart';
 
 import '../tool/support/business_fixture.dart';
 
@@ -51,6 +54,14 @@ class _Provider implements AiProvider {
   ) async* {
     requests.add(r);
     if (fail) throw const AiFailure('NETWORK_ERROR');
+    if (r.taskType == 'business_intent') {
+      yield const AiEvent(
+        delta: '{"calls":[{"tool":"get_overdue_tasks","parameters":{}}],"clarification":""}',
+        usage: AiUsage(input: 40, output: 20),
+        finishReason: 'stop',
+      );
+      return;
+    }
     yield const AiEvent(
       delta: '已知事实：样品需求尚待确认。\n推测：需求可能处于初期。\n建议：询问规格。',
       usage: AiUsage(input: 40, output: 20),
@@ -142,7 +153,7 @@ void main() {
     ..._target,
     'question': question,
     'calls': calls,
-    if (bytes != null) 'contextBytes': bytes,
+    'contextBytes': ?bytes,
   });
   Json call(String name, [Json? p]) => {
     'tool': name,
@@ -155,7 +166,7 @@ void main() {
     'task': 'customer_analysis',
     'input': p['question'],
     'businessPreview': p['previewId'],
-    if (conversation != null) 'conversationId': conversation,
+    'conversationId': ?conversation,
     'consent': {..._target, 'attachments': [], 'history': history},
   };
 
@@ -407,6 +418,7 @@ void main() {
     expect((await core.analysis(job['id'] as String))['validForReuse'], false);
     await core.deleteAnalysis(job['id'] as String);
     expect((await core.analyses({}))['items'], isEmpty);
+    expect(await core.repository.conversations(), isEmpty);
     expect(await core.repository.usage(), hasLength(1));
   });
   test('ordinary translation never includes business history even with consent to history', () async {
@@ -445,6 +457,10 @@ void main() {
       final job = await _finish(core, await core.start(request(p)));
       expect(job['status'], 'failed');
       expect((await core.analysis(job['id'] as String))['state'], 'failed');
+      expect(
+        (await core.analysis(job['id'] as String))['validForReuse'],
+        false,
+      );
       expect(
         (await BusinessReadRepository(db)
             .query('search_customers', {}, _now))['total'],
@@ -607,6 +623,326 @@ void main() {
       await server.close();
       await serverRoot.delete(recursive: true);
     }
+  });
+  test('model intent is persisted and strictly validated before any business query', () async {
+    await grant(['tasks']);
+    final body = <String, dynamic>{
+      'requestId': const Uuid().v4(),
+      'provider': 'deepseek',
+      'model': 'deepseek-flash',
+      'task': 'business_intent',
+      'input': '哪些任务逾期？',
+      'stream': false,
+      'consent': {..._target, 'attachments': [], 'history': false},
+    };
+    final job = await _finish(core, await core.start(body));
+    expect(job['status'], 'succeeded');
+    final plan = await core.businessIntent(job['id'] as String);
+    expect((plan['calls'] as List).single['tool'], 'get_overdue_tasks');
+    expect(provider.requests.single.messages, hasLength(1));
+    expect(
+      provider.requests.single.systemPrompt,
+      isNot(contains('demo-customer-a')),
+    );
+    final wire = buildGenerationBody(_config, provider.requests.single);
+    expect(wire['response_format'], {'type': 'json_object'});
+    expect(provider.requests.single.options['maxOutput'], 1024);
+    final r = await preview(
+      (plan['calls'] as List).cast<Json>(),
+      question: '哪些任务逾期？',
+    );
+    expect(r['recordCount'], greaterThan(0));
+    await grant([]);
+    await expectLater(
+      core.businessIntent(job['id'] as String),
+      throwsA(isA<AiFailure>()),
+    );
+    expect(provider.requests, hasLength(1));
+  });
+  test('invalid or malicious JSON model plans fall back without executing', () {
+    for (final text in [
+      '```json\n{}\n```',
+      '{"calls":[],"clarification":"","sql":"DROP TABLE customers"}',
+      '{"calls":[{"tool":"get_customer_profile","parameters":{"id":"guessed"}}],"clarification":""}',
+      '{"calls":[{"tool":"search_tasks","parameters":{"path":"C:/secret"}}],"clarification":""}',
+      '{"calls":[{"tool":"delete_customer","parameters":{}}],"clarification":""}',
+    ]) {
+      expect(
+        () => decodeBusinessIntent(text, '分析客户'),
+        throwsA(isA<AiFailure>()),
+      );
+    }
+    expect(
+      decodeBusinessIntent(
+        '{"calls":[],"clarification":"哪个客户？"}',
+        '分析客户',
+      )['needsScope'],
+      true,
+    );
+    expect(capabilityForTask('business_intent'), AiCapability.structuredOutput);
+  });
+  test('preview cancellation prevents using the cancelled context', () async {
+    await grant();
+    final p = await preview([call('get_customer_profile')]);
+    core.business.cancel(p['previewId'] as String);
+    await expectLater(core.start(request(p)), throwsA(isA<AiFailure>()));
+    expect(provider.requests, isEmpty);
+  });
+  test('user-excluded business records are absent from the actual outbound context', () async {
+    await grant(['customers']);
+    final p = await core.prepareBusiness({
+      ..._target,
+      'question': '分析客户',
+      'calls': [call('search_customers', {})],
+      'excludedSources': [
+        {'module': 'customers', 'id': 'demo-customer-b'},
+      ],
+    });
+    expect(jsonEncode(p['preview']), isNot(contains('Demo Doors')));
+    expect(p['recordCount'], 1);
+    await _finish(core, await core.start(request(p)));
+    expect(
+      jsonEncode(provider.requests.single.messages),
+      isNot(contains('Demo Doors')),
+    );
+    expect(p.containsKey('sendContext'), false);
+  });
+  test('inactivity threshold includes exactly N calendar days and deleted customer prices are hidden', () async {
+    final last =
+        DateTime(
+          _now.year,
+          _now.month,
+          _now.day - 30,
+          18,
+        ).millisecondsSinceEpoch ~/
+        1000;
+    await db.customStatement(
+      "UPDATE customers SET last_follow_up_at=? WHERE id='demo-customer-a'",
+      [last],
+    );
+    final r = BusinessReadRepository(db);
+    expect(
+      (await r.query('get_inactive_customers', {'days': 30}, _now))['total'],
+      1,
+    );
+    expect(
+      (await r.query('get_inactive_customers', {'days': 31}, _now))['total'],
+      0,
+    );
+    await db.customStatement(
+      "UPDATE customers SET deleted_at=? WHERE id='demo-customer-a'",
+      [_now.millisecondsSinceEpoch ~/ 1000],
+    );
+    expect(
+      (await r.query('get_product_prices', {
+        'id': 'demo-product-a',
+      }, _now))['total'],
+      0,
+    );
+  });
+  test('ordinary queries paginate and context never includes other customer or credentials', () async {
+    await grant(['customers']);
+    final p = await preview([call('get_customer_profile')]);
+    expect(jsonEncode(p['preview']), contains('Demo Panels'));
+    expect(jsonEncode(p['preview']), isNot(contains('Demo Doors')));
+    expect(jsonEncode(p), isNot(contains('synthetic-key-only')));
+    final r = await BusinessReadRepository(db)
+        .query('search_customers', {'limit': 1}, _now);
+    expect(r['truncated'], true);
+    expect(r['nextOffset'], 1);
+    expect(r['total'], 2);
+  });
+  test('business analysis, permissions, sources and review survive real full backup restore and restart', () async {
+    final original = await Directory.systemTemp.createTemp(
+      'fly-business-backup-',
+    );
+    final restored = await Directory.systemTemp.createTemp(
+      'fly-business-restore-',
+    );
+    final vault = _Vault(), fake = _Provider();
+    var server = await LocalBusinessServer.start(
+      original.path,
+      vault: vault,
+      aiProvider: fake,
+    );
+    try {
+      await seedBusinessFixture(server.database, _now);
+      await File('${original.path}/NEVER_SEND_PRIVATE_PATH')
+          .writeAsString('synthetic asset');
+      await server.ai.configureProvider({
+        ..._config.toJson(),
+        'apiKey': 'backup-secret-must-be-absent',
+      });
+      await server.ai.configureBusiness({
+        ..._target,
+        'permissions': ['customers', 'followups', 'reviews'],
+      });
+      final p = await server.ai.prepareBusiness({
+        ..._target,
+        'question': '分析客户',
+        'calls': [call('get_customer_profile'), call('get_work_reviews', {})],
+      });
+      final job = await _finish(server.ai, await server.ai.start(request(p)));
+      expect(job['status'], 'succeeded');
+      final client = await ServiceClient.connect(
+        original.path,
+        vault: vault,
+        launch: false,
+      );
+      late String backupPath;
+      try {
+        backupPath =
+            (await client.request('POST', '/internal/backup', body: {}))['path']
+                as String;
+      } finally {
+        client.dispose();
+      }
+      await server.close();
+      final temporary = AppDatabase(NativeDatabase.memory());
+      await temporary.ensureBuiltInData();
+      try {
+        final backup = FlyBackupService(
+          database: temporary,
+          dataRootPath: restored.path,
+        );
+        await backup.commitRestore(await backup.prepareRestore(backupPath));
+      } finally {
+        await temporary.close();
+      }
+      server = await LocalBusinessServer.start(
+        restored.path,
+        vault: vault,
+        aiProvider: fake,
+      );
+      final stored = await server.ai.analysis(job['id'] as String);
+      expect((stored['business'] as Json)['context'], isNotNull);
+      expect(stored['validForReuse'], true);
+      expect(fake.requests, hasLength(1));
+      final c = await server.ai.configuration();
+      expect((c['providers'] as List).every((e) => e['hasKey'] == false), true);
+      expect((await server.ai.businessConfiguration())['grants'], isNotEmpty);
+      expect(
+        (await server.database
+                .customSelect('PRAGMA integrity_check')
+                .getSingle())
+            .data
+            .values
+            .single,
+        'ok',
+      );
+    } finally {
+      await server.close();
+      await original.delete(recursive: true);
+      await restored.delete(recursive: true);
+    }
+  });
+  test('large aggregate distributions disclose truncation and sales groups support pagination', () async {
+    await db.customStatement(
+      "WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i+1 FROM n WHERE i<60) INSERT INTO customers(id,name,country,sort_order,created_at,updated_at) SELECT 'group-c-'||i,'Customer '||i,'Country'||i,i,1700000000,1700000000 FROM n",
+    );
+    await db.customStatement(
+      "WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i+1 FROM n WHERE i<55) INSERT INTO task_lists(id,name,sort_order,created_at,updated_at) SELECT 'group-l-'||i,'List '||i,i,1700000000,1700000000 FROM n",
+    );
+    await db.customStatement(
+      "WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i+1 FROM n WHERE i<55) INSERT INTO tasks(id,title,list_id,sort_order,created_at,updated_at) SELECT 'group-t-'||i,'Task '||i,'group-l-'||i,i,1700000000,1700000000 FROM n",
+    );
+    await db.customStatement(
+      "WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i+1 FROM n WHERE i<60) INSERT INTO orders(id,order_number,currency,sort_order,created_at,updated_at) SELECT 'group-o-'||i,'Number-'||i,'C'||i,i,1700000000,1700000000 FROM n",
+    );
+    final r = BusinessReadRepository(db);
+    final customers = await r.query('get_customer_statistics', {}, _now);
+    expect(customers['truncated'], true);
+    expect(
+      ((customers['items'] as List).single['country'] as List),
+      hasLength(50),
+    );
+    final tasks = await r.query('get_task_statistics', {}, _now);
+    expect(tasks['truncated'], true);
+    expect(((tasks['items'] as List).single['byList'] as List), hasLength(50));
+    final sales = await r.query('get_sales_statistics', {
+      'limit': 10,
+      'offset': 10,
+    }, _now);
+    expect(sales['total'], 62);
+    expect(sales['returned'], 10);
+    expect(sales['nextOffset'], 20);
+    expect(sales['truncated'], true);
+  });
+  test('natural date and completion queries never silently use the wrong date field', () async {
+    final month = resolveBusinessIntent('最近一个月新增了多少客户', _now);
+    final params =
+        ((month['calls'] as List).single as Json)['parameters'] as Json;
+    expect(params['from'], '2026-10-27');
+    expect(params['to'], '2026-11-25');
+    expect(resolveBusinessIntent('2025年6月新增多少客户', _now)['needsScope'], true);
+    expect(resolveBusinessIntent('今天实际跟进了多少客户', _now)['needsScope'], true);
+    final plan = resolveBusinessIntent('今天完成了多少任务', _now);
+    final args = ((plan['calls'] as List).single as Json)['parameters'] as Json;
+    expect(args['dateField'], 'completed');
+    expect(args['status'], 'completed');
+    final r = await BusinessReadRepository(db)
+        .query('get_task_statistics', args, _now);
+    expect((r['items'] as List).single['total'], 1);
+    final object = resolveBusinessIntent(
+      '总结这个客户的采购沟通历史',
+      _now,
+      object: {'type': 'customer', 'id': 'demo-customer-a'},
+    );
+    expect((object['calls'] as List).map((e) => e['tool']), [
+      'get_customer_profile',
+      'get_customer_activity',
+    ]);
+  });
+  test('deleting one business analysis removes its exclusive managed image and title, preserves cost ledger', () async {
+    const qtarget = <String, dynamic>{
+      'provider': 'qwen',
+      'baseUrl': 'https://dashscope-intl.aliyuncs.com/compatible-mode/v1',
+    };
+    await core.configureProvider({
+      'id': 'qwen',
+      'baseUrl': qtarget['baseUrl'],
+      'enabled': true,
+      'model': 'qwen3-vl-plus',
+      'apiKey': 'synthetic-image-key',
+    });
+    await core.configureBusiness({
+      ...qtarget,
+      'permissions': ['customers'],
+    });
+    final p = await core.prepareBusiness({
+      ...qtarget,
+      'question': '分析客户',
+      'calls': [call('get_customer_profile')],
+    });
+    final image = await core.importAttachment({
+      'name': 'image.png',
+      'mime': 'image/png',
+      'data': 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aXfoAAAAASUVORK5CYII=',
+    });
+    final job = await _finish(
+      core,
+      await core.start({
+        'requestId': const Uuid().v4(),
+        'provider': 'qwen',
+        'model': 'qwen3-vl-plus',
+        'task': 'customer_analysis',
+        'input': '分析客户',
+        'businessPreview': p['previewId'],
+        'attachments': [image['id']],
+        'consent': {
+          ...qtarget,
+          'attachments': [image['id']],
+          'history': false,
+        },
+      }),
+    );
+    expect(job['status'], 'succeeded');
+    final file = File('${root.path}/attachments/ai/${image['id']}');
+    expect(await file.exists(), true);
+    await core.deleteAnalysis(job['id'] as String);
+    expect(await file.exists(), false);
+    expect(await core.repository.conversations(), isEmpty);
+    expect(await core.repository.usage(), hasLength(1));
   });
   test(
     '10000-customer pagination and aggregate measured against actual database',

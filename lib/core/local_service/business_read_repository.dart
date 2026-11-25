@@ -183,7 +183,11 @@ class BusinessReadRepository {
       w.add("t.title LIKE ? ESCAPE '\\'");
       a.add(_like(p['query'] as String));
     }
-    _range(w, a, p, 'COALESCE(t.due_date,t.start_date)');
+    _range(w, a, p, switch (p['dateField']) {
+      'created' => 't.created_at',
+      'completed' => 't.completed_at',
+      _ => 'COALESCE(t.due_date,t.start_date)',
+    });
   }
 
   Future<Json> query(String name, Json input, DateTime now) async {
@@ -204,23 +208,27 @@ class BusinessReadRepository {
         w.add('c.last_follow_up_at IS NOT NULL AND c.last_follow_up_at < ?');
         a.add(
           _seconds(
-            DateTime(now.year, now.month, now.day - (p['days'] as int? ?? 30)),
+            DateTime(
+              now.year,
+              now.month,
+              now.day - (p['days'] as int? ?? 30) + 1,
+            ),
           ),
         );
       }
       if (name == 'get_customer_statistics') {
         final count = await _rows(
           '''SELECT COUNT(*) AS total,
-          SUM(CASE WHEN c.last_follow_up_at IS NULL THEN 1 ELSE 0 END) AS unknownLastContact,
-          SUM(CASE WHEN c.last_follow_up_at IS NOT NULL AND c.last_follow_up_at < ? THEN 1 ELSE 0 END) AS inactive,
-          SUM(CASE WHEN c.next_follow_up_date IS NOT NULL AND c.next_follow_up_date < ? THEN 1 ELSE 0 END) AS due
+          COALESCE(SUM(CASE WHEN c.last_follow_up_at IS NULL THEN 1 ELSE 0 END),0) AS unknownLastContact,
+          COALESCE(SUM(CASE WHEN c.last_follow_up_at IS NOT NULL AND c.last_follow_up_at < ? THEN 1 ELSE 0 END),0) AS inactive,
+          COALESCE(SUM(CASE WHEN c.next_follow_up_date IS NOT NULL AND c.next_follow_up_date < ? THEN 1 ELSE 0 END),0) AS due
           FROM $_customerFrom WHERE ${w.join(' AND ')}''',
           [
             _seconds(
               DateTime(
                 now.year,
                 now.month,
-                now.day - (p['days'] as int? ?? 30),
+                now.day - (p['days'] as int? ?? 30) + 1,
               ),
             ),
             _seconds(DateTime(now.year, now.month, now.day + 1)),
@@ -246,13 +254,19 @@ class BusinessReadRepository {
             ? count.single['total']
             : null;
         count.single['inactiveThresholdDays'] = p['days'] ?? 30;
-        return result(
+        final stats = result(
           name,
           'customers',
           count,
           criteria: p,
           missing: ['NULL联系时间为unknown，不代表长期未联系；阶段取现有客户状态；无单独销售阶段或结构化采购意向'],
         );
+        stats['truncated'] = [
+          'countryTruncated',
+          'statusTruncated',
+          'trendTruncated',
+        ].any((k) => count.single[k] == true);
+        return stats;
       }
       final sql =
           'SELECT $_customerColumns FROM $_customerFrom WHERE ${w.join(' AND ')}';
@@ -365,12 +379,16 @@ class BusinessReadRepository {
         r.single['completionRate'] = total == 0
             ? null
             : (r.single['completed'] as int) / total;
-        r.single['denominator'] = '全部匹配且未删除任务；日期筛选按到期日，缺少到期日时取开始日';
-        r.single['byList'] = await _rows(
-          'SELECT t.list_id,l.name,COUNT(*) AS count FROM $_taskFrom WHERE ${w.join(' AND ')} GROUP BY t.list_id ORDER BY count DESC,t.list_id LIMIT 50',
+        r.single['denominator'] =
+            '全部匹配且未删除任务（包含status筛选）；日期口径${p['dateField'] ?? 'due'}：due取到期日或开始日，created取创建日，completed取完成日';
+        final groups = await _rows(
+          'SELECT t.list_id,l.name,COUNT(*) AS count FROM $_taskFrom WHERE ${w.join(' AND ')} GROUP BY t.list_id ORDER BY count DESC,t.list_id LIMIT 51',
           a,
         );
-        return result(name, 'tasks', r, criteria: p);
+        r.single['byList'] = groups.take(50).toList();
+        r.single['listGroupsTruncated'] = groups.length > 50;
+        return result(name, 'tasks', r, criteria: p)
+          ..['truncated'] = groups.length > 50;
       }
       final r = await _page(
         name,
@@ -444,6 +462,7 @@ class BusinessReadRepository {
         'p.deleted_at IS NULL',
         'i.deleted_at IS NULL',
         'o.deleted_at IS NULL',
+        '(c.id IS NULL OR c.deleted_at IS NULL)',
       ]);
       a.add(p['id'] as String);
       _range(w, a, p, 'COALESCE(o.order_date,o.created_at)');
@@ -451,7 +470,7 @@ class BusinessReadRepository {
         name,
         'prices',
         '''SELECT i.id,i.product_id,i.order_id,i.unit_price AS unit_price_minor,i.unit,o.currency,i.updated_at
-        FROM order_production_items i JOIN products p ON p.id=i.product_id JOIN orders o ON o.id=i.order_id WHERE ${w.join(' AND ')}''',
+        FROM order_production_items i JOIN products p ON p.id=i.product_id JOIN orders o ON o.id=i.order_id LEFT JOIN customers c ON c.id=o.customer_id WHERE ${w.join(' AND ')}''',
         a,
         p,
         missing: ['这是历史订单行价格，不是产品标准报价；数量单位与币种必须保留，不返回工厂成本'],
@@ -589,10 +608,13 @@ class BusinessReadRepository {
           ],
           pa = <Object>[];
       _range(pw, pa, p, 'p.paid_at');
-      r['receipts'] = await _rows(
-        '''SELECT p.currency,SUM(p.amount) AS received_minor,COUNT(*) AS receipt_count FROM order_payments p JOIN orders o ON o.id=p.order_id LEFT JOIN customers c ON c.id=o.customer_id WHERE ${pw.join(' AND ')} GROUP BY p.currency ORDER BY p.currency LIMIT 50''',
+      final receipts = await _rows(
+        '''SELECT p.currency,SUM(p.amount) AS received_minor,COUNT(*) AS receipt_count FROM order_payments p JOIN orders o ON o.id=p.order_id LEFT JOIN customers c ON c.id=o.customer_id WHERE ${pw.join(' AND ')} GROUP BY p.currency ORDER BY p.currency LIMIT 51''',
         pa,
       );
+      r['receipts'] = receipts.take(50).toList();
+      r['receiptsTruncated'] = receipts.length > 50;
+      r['truncated'] = r['truncated'] == true || receipts.length > 50;
       r['missing'] = ['金额均为最小币种单位；按币种和状态分组，订单金额不等于成交或回款；无确认利润字段；不读取银行/成本/付款附件'];
       r['snapshotHash'] = fingerprint([
         r['items'],

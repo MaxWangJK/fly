@@ -7,6 +7,12 @@ class AiApi {
   final AiCore core;
   Future<Json> handle(String method, List<String> segments, Json body) async {
     final path = segments.join('/');
+    if (segments.length == 3 &&
+        segments[0] == 'business' &&
+        segments[1] == 'intents' &&
+        method == 'GET') {
+      return core.businessIntent(segments[2]);
+    }
     if (path == 'business/configuration') {
       if (method == 'GET') return core.businessConfiguration();
       if (method == 'PUT') return core.configureBusiness(body);

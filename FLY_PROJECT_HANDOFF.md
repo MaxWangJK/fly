@@ -1,5 +1,11 @@
 # Fly：新电脑 / 新对话接续入口
 
+## 第三阶段开发接续（2026-11-25）
+
+用户已授权AI业务只读访问，覆盖第二阶段停止边界。新入口见[第三阶段报告](docs/P0_STAGE_03_REPORT.md)、[业务访问](docs/AI_BUSINESS_ACCESS.md)、[工具](docs/AI_BUSINESS_TOOLS.md)、[权限](docs/AI_DATA_PERMISSIONS.md)。基准5deee8c/本地标签p0-stage03-baseline-20261125；查询与上下文模块检查点c6ed6a2。原官网与书稿仍保留，不夹带提交。
+
+仍是单Dart Service+同executor、schema24，不改旧业务数据；权限默认关闭，普通AI不读业务，家庭财务排除。新增助手模式、可选JSON解析、预览、来源与分析历史；没有长期记忆/Chrome/手机/Drive/支付。最终测试、工件和真实Provider结果只认第三阶段报告，不把前一阶段安装器自动当成本轮成品。
+
 ## 当前状态：2026-11-25
 
 先读[AGENTS](AGENTS.md)、[任务](docs/DEVELOPMENT_TASKS.md)、[第一阶段](docs/P0_STAGE_01_REPORT.md)、[第二阶段](docs/P0_STAGE_02_REPORT.md)。正式服务是根 `bin/fly_service.dart`，`packages/fly_service`是旧health原型。

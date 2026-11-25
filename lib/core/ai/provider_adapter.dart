@@ -518,5 +518,13 @@ Json buildGenerationBody(AiProviderConfig config, AiRequest request) {
       !(config.id == 'deepseek' && request.options['thinking'] != false)) {
     body['temperature'] = request.options['temperature'];
   }
+  if (request.taskType == 'business_intent') {
+    if (config.id != 'deepseek' ||
+        !request.model.has(AiCapability.structuredOutput) ||
+        request.model.protocol != AiProtocol.chat) {
+      throw const AiFailure('MODEL_NOT_SUPPORTED');
+    }
+    body['response_format'] = {'type': 'json_object'};
+  }
   return body;
 }

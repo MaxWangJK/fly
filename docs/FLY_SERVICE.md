@@ -1,5 +1,7 @@
 # Fly Service 本地业务服务
 
+P0第三阶段：Service版本1.1.0，协议v1/schema24保持不变，状态新增features中的ai.business.read.v1；AI configuration提供businessAccessVersion。新增受控只读业务API见[工具文档](AI_BUSINESS_TOOLS.md)。旧后台可继续服务原功能，新UI在能力缺失时要求结束AI并手动停止旧服务、关闭重开；不强停其他窗口的未保存操作。第三阶段验收见[报告](P0_STAGE_03_REPORT.md)。
+
 P0 第一阶段，2026-11-24。最终验收见 [阶段报告](P0_STAGE_01_REPORT.md)。不接入 AI、浏览器插件或官方业务云。
 
 ## 进程和代码

@@ -15,6 +15,7 @@ const aiModelSeeds = <AiModel>[
       AiCapability.textGeneration,
       AiCapability.streaming,
       AiCapability.reasoning,
+      AiCapability.structuredOutput,
     },
     context: 1000000,
     maxOutput: 393216,
@@ -29,6 +30,7 @@ const aiModelSeeds = <AiModel>[
       AiCapability.textGeneration,
       AiCapability.streaming,
       AiCapability.reasoning,
+      AiCapability.structuredOutput,
     },
     context: 1000000,
     maxOutput: 393216,
@@ -109,6 +111,7 @@ const aiModelSeeds = <AiModel>[
 ];
 
 AiCapability capabilityForTask(String task) => switch (task) {
+  'business_intent' => AiCapability.structuredOutput,
   'speech_recognition' => AiCapability.speechRecognition,
   'speech_synthesis' => AiCapability.speechSynthesis,
   'image_understanding' => AiCapability.imageInput,

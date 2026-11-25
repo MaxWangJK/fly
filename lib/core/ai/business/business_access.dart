@@ -22,6 +22,18 @@ class BusinessAccess {
   static const version = 'fly-business-context-v1';
   static const maxCalls = 4, maxBytes = 24000;
 
+  Future<void> initialize() async {
+    final value = await settings();
+    if (value['workspaceId'] == null || value['localUserId'] == null) {
+      value['workspaceId'] ??= const Uuid().v4();
+      value['localUserId'] ??= const Uuid().v4();
+      await repository.execute(
+        "INSERT INTO ai_settings(id,json) VALUES('business.v1',?) ON CONFLICT(id) DO UPDATE SET json=excluded.json",
+        [jsonEncode(value)],
+      );
+    }
+  }
+
   Future<Json> settings() async {
     final row = await repository.one(
       "SELECT json FROM ai_settings WHERE id='business.v1'",
@@ -149,6 +161,7 @@ class BusinessAccess {
         'template',
         'contextBytes',
         'object',
+        'excludedSources',
       }.contains(k),
     )) {
       throw const AiFailure('INVALID_BUSINESS_QUERY');
@@ -242,7 +255,46 @@ class BusinessAccess {
       if (jsonEncode(current) != jsonEncode(state)) {
         throw const AiFailure('BUSINESS_CONTEXT_STALE');
       }
-      final optimized = optimizeBusinessContext(results, budget);
+      final excluded = body['excludedSources'] ?? <dynamic>[];
+      if (excluded is! List ||
+          excluded.length > 200 ||
+          excluded.any(
+            (e) =>
+                e is! Map ||
+                e.keys.any((k) => !{'module', 'id'}.contains(k)) ||
+                e['module'] is! String ||
+                e['id'] is! String ||
+                (e['module'] as String).length > 40 ||
+                (e['id'] as String).length > 128,
+          )) {
+        throw const AiFailure('INVALID_BUSINESS_QUERY');
+      }
+      final excludedKeys = {
+        for (final e in excluded) '${e['module']}:${e['id']}',
+      };
+      final selected = <Json>[];
+      for (final r in results) {
+        final rows = (r['items'] as List).cast<Json>(),
+            sources = (r['sources'] as List).cast<Json>();
+        final kept = <Json>[], used = <Json>[];
+        for (var i = 0; i < rows.length; i++) {
+          if (!excludedKeys.contains(
+            '${sources[i]['module']}:${sources[i]['id']}',
+          )) {
+            kept.add(rows[i]);
+            used.add(sources[i]);
+          }
+        }
+        selected.add({
+          ...r,
+          'items': kept,
+          'sources': used,
+          'returned': kept.length,
+          'excludedRecords': rows.length - kept.length,
+          'truncated': r['truncated'] == true || kept.length != rows.length,
+        });
+      }
+      final optimized = optimizeBusinessContext(selected, budget);
       _previews.removeWhere(
         (_, p) => now.difference(p.created) > const Duration(minutes: 5),
       );
@@ -254,7 +306,10 @@ class BusinessAccess {
         config: config,
         question: question,
         calls: calls,
-        results: results,
+        // Cache only bounded context and hashes, not discarded large records.
+        results: results
+            .map((r) => <String, dynamic>{'snapshotHash': r['snapshotHash']})
+            .toList(),
         context: optimized,
         state: state,
         permissions: permissions,
@@ -332,8 +387,13 @@ class BusinessAccess {
       if (meta['provider'] != config.id || meta['baseUrl'] != config.baseUrl) {
         return false;
       }
+      final currentSettings = await settings();
+      if ((currentSettings['templateRevision'] ?? 'builtin-v1') !=
+          meta['templateRevision']) {
+        return false;
+      }
       check(
-        await settings(),
+        currentSettings,
         config,
         (meta['permissions'] as List).cast<String>(),
       );
@@ -394,6 +454,7 @@ class _Preview {
     'version': BusinessAccess.version,
     'analysisId': id,
     'analysisType': template,
+    'workspaceId': state['workspaceId'], 'localUserId': state['localUserId'],
     'provider': config.id,
     'baseUrl': config.baseUrl,
     'asOf': created.toIso8601String(),
@@ -506,10 +567,39 @@ Json resolveBusinessIntent(String question, DateTime now, {Json? object}) {
   };
   var period = <String, dynamic>{};
   if (RegExp(r'本周|这周').hasMatch(question)) {
-    period = range(today.subtract(Duration(days: today.weekday - 1)), today);
+    period = range(
+      DateTime(now.year, now.month, now.day - now.weekday + 1),
+      today,
+    );
   }
   if (question.contains('本月')) {
     period = range(DateTime(now.year, now.month), today);
+  }
+  if (question.contains('今天')) period = range(today, today);
+  if (question.contains('昨天')) {
+    period = range(
+      DateTime(now.year, now.month, now.day - 1),
+      DateTime(now.year, now.month, now.day - 1),
+    );
+  }
+  if (question.contains('今年')) period = range(DateTime(now.year), today);
+  if (question.contains('去年')) {
+    period = range(DateTime(now.year - 1), DateTime(now.year, 1, 0));
+  }
+  if (question.contains('上个月')) {
+    period = range(
+      DateTime(now.year, now.month - 1),
+      DateTime(now.year, now.month, 0),
+    );
+  }
+  if (question.contains('上周') && !question.contains('本周')) {
+    period = range(
+      DateTime(now.year, now.month, now.day - now.weekday - 6),
+      DateTime(now.year, now.month, now.day - now.weekday),
+    );
+  }
+  if (RegExp(r'(?:最近|近|过去)一个月').hasMatch(question)) {
+    period = range(DateTime(now.year, now.month, now.day - 29), today);
   }
   final days = RegExp(r'(?:最近|过去|近)\s*(\d{1,3})\s*天').firstMatch(question);
   if (days != null && int.parse(days[1]!) > 0) {
@@ -526,6 +616,11 @@ Json resolveBusinessIntent(String question, DateTime now, {Json? object}) {
     switch (object['type']) {
       case 'customer':
         calls.add(call('get_customer_profile', {'id': object['id']}));
+        if (RegExp(r'跟进|沟通|采购|历史').hasMatch(question)) {
+          calls.add(
+            call('get_customer_activity', {'id': object['id'], ...period}),
+          );
+        }
       case 'task':
         calls.add(call('search_tasks', {'id': object['id']}));
       case 'product':
@@ -543,6 +638,16 @@ Json resolveBusinessIntent(String question, DateTime now, {Json? object}) {
     caseSensitive: false,
   ).hasMatch(question)) {
     return {'calls': [], 'ordinary': true, 'reason': '翻译与润色不主动查询业务'};
+  } else if (period.isEmpty &&
+      RegExp(r'\d{4}年|\d{1,2}月|\d{4}-\d{2}-\d{2}|近期|最近|过去')
+          .hasMatch(question) &&
+      !RegExp(r'\d{1,3}\s*天.*(?:没有|没|未).*(?:联系|跟进)').hasMatch(question)) {
+    return {
+      'calls': [],
+      'ordinary': false,
+      'needsScope': true,
+      'reason': '请明确日期范围，不将未识别的时间条件扩成全部历史',
+    };
   } else if (question.contains('客户')) {
     final inactive = RegExp(r'(\d{1,3})\s*天.*(?:没有|没|未).*(?:联系|跟进)')
         .firstMatch(question);
@@ -550,11 +655,14 @@ Json resolveBusinessIntent(String question, DateTime now, {Json? object}) {
       calls.add(
         call('get_inactive_customers', {'days': int.parse(inactive[1]!)}),
       );
-    } else if (question.contains('今天') && question.contains('跟进')) {
+    } else if (question.contains('今天') &&
+        question.contains('跟进') &&
+        RegExp(r'应该|需要|哪些|谁|待').hasMatch(question)) {
       calls.add(
         call('search_customers', {'due': true, 'sort': 'followup_asc'}),
       );
-    } else if (RegExp(r'多少|分布|统计|新增|数量').hasMatch(question)) {
+    } else if (!RegExp(r'跟进|联系|沟通').hasMatch(question) &&
+        RegExp(r'多少|分布|统计|新增|数量').hasMatch(question)) {
       final country = RegExp(r'(菲律宾|美国|英国|德国|法国|澳大利亚|加拿大|越南|印度尼西亚|马来西亚|泰国)')
           .firstMatch(question)?[1];
       calls.add(
@@ -564,19 +672,22 @@ Json resolveBusinessIntent(String question, DateTime now, {Json? object}) {
   } else if (question.contains('逾期') && question.contains('任务')) {
     calls.add(call('get_overdue_tasks', {}));
   } else if (question.contains('任务')) {
+    final completed =
+        !RegExp(r'未完成|待完成').hasMatch(question) &&
+        RegExp(r'已完成|完成了|完成的|完成多少').hasMatch(question);
+    final tool = RegExp(r'统计|完成率|多少|完成情况').hasMatch(question)
+        ? 'get_task_statistics'
+        : question.contains('今天') && !completed
+        ? 'get_today_tasks'
+        : 'search_tasks';
     calls.add(
-      call(
-        question.contains('今天')
-            ? 'get_today_tasks'
-            : RegExp(r'统计|完成率|多少').hasMatch(question)
-            ? 'get_task_statistics'
-            : 'search_tasks',
-        {
-          ...period,
-          if (question.contains('待完成') || question.contains('未完成'))
-            'status': 'open',
-        },
-      ),
+      call(tool, {
+        if (tool != 'get_today_tasks') ...period,
+        if (completed) ...{'status': 'completed', 'dateField': 'completed'},
+        if (tool != 'get_today_tasks' &&
+            (question.contains('待完成') || question.contains('未完成')))
+          'status': 'open',
+      }),
     );
   } else if (RegExp(r'对比|比较').hasMatch(question) &&
       question.contains('本周') &&
@@ -615,5 +726,49 @@ Json resolveBusinessIntent(String question, DateTime now, {Json? object}) {
     'reason': calls.isEmpty
         ? '需要明确对象或筛选；请手动选择范围，不猜测客户ID或读取全库'
         : '本地确定性意图规则，无额外模型请求',
+  };
+}
+
+/// A model-generated plan is data, not authority. This parser accepts no code
+/// fences, extra keys, implicit table names, unknown parameters or guessed IDs.
+Json decodeBusinessIntent(String text, String question) {
+  if (text.length > 24000) throw const AiFailure('INVALID_BUSINESS_QUERY');
+  final Object? decoded;
+  try {
+    decoded = jsonDecode(text);
+  } on FormatException {
+    throw const AiFailure('INVALID_BUSINESS_QUERY');
+  }
+  if (decoded is! Map<String, dynamic> ||
+      decoded.keys.any((k) => !{'calls', 'clarification'}.contains(k)) ||
+      decoded['calls'] is! List ||
+      (decoded['calls'] as List).length > BusinessAccess.maxCalls ||
+      decoded['clarification'] is! String ||
+      (decoded['clarification'] as String).length > 1000) {
+    throw const AiFailure('INVALID_BUSINESS_QUERY');
+  }
+  final calls = <Json>[];
+  for (final item in decoded['calls'] as List) {
+    if (item is! Map<String, dynamic> ||
+        item.keys.any((k) => !{'tool', 'parameters'}.contains(k)) ||
+        item['tool'] is! String ||
+        item['parameters'] is! Map) {
+      throw const AiFailure('INVALID_BUSINESS_QUERY');
+    }
+    final tool = businessTool(item['tool'] as String);
+    final p = tool.validate(
+      (item['parameters'] as Map).cast<String, dynamic>(),
+    );
+    for (final key in ['id', 'otherId', 'customerId', 'listId']) {
+      if (p[key] != null && !question.contains(p[key] as String)) {
+        throw const AiFailure('INVALID_BUSINESS_QUERY');
+      }
+    }
+    calls.add({'tool': tool.name, 'parameters': p});
+  }
+  return {
+    'calls': calls,
+    'clarification': decoded['clarification'],
+    'needsScope': calls.isEmpty,
   };
 }
