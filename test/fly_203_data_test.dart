@@ -191,7 +191,7 @@ void main() {
           (await db.customSelect('PRAGMA user_version').getSingle()).read<int>(
             'user_version',
           ),
-          24,
+          25,
         );
       } finally {
         await db.close();
