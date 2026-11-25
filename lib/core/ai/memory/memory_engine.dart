@@ -68,10 +68,11 @@ class MemoryEngine extends MemoryService {
     return true;
   }
 
-  Future<bool> safeExpressionPreference(
+  Future<bool> safeGlobalSources(
     Json row, {
     Set<String>? visited,
     DateTime? deadline,
+    bool expressionOnly = true,
   }) async {
     deadline ??= DateTime.now().add(const Duration(seconds: 10));
     if (!deadline.isAfter(DateTime.now())) {
@@ -80,16 +81,26 @@ class MemoryEngine extends MemoryService {
     final seen = {...?visited};
     if (seen.length >= 8 ||
         !seen.add(row['id'] as String) ||
-        !{'user', 'enterprise'}.contains(row['subject_type'])) {
+        expressionOnly &&
+            !{'user', 'enterprise'}.contains(row['subject_type'])) {
       return false;
     }
     for (final ref in await sources(row['id'] as String)) {
       final source = ref['source'] as Json;
       if (source['customerId'] != null ||
           source['module'] == 'customers' && source['aggregate'] != true ||
-          (ref['permissions'] as List? ?? []).any(
-            {'prices', 'sales', 'orders'}.contains,
-          )) {
+          expressionOnly &&
+              (ref['permissions'] as List? ?? []).any(
+                {'prices', 'sales', 'orders'}.contains,
+              ) ||
+          !expressionOnly &&
+              {
+                'contacts',
+                'notes',
+                'followups',
+                'orders',
+              }.contains(source['module']) &&
+              source['aggregate'] != true) {
         return false;
       }
     }
@@ -97,10 +108,11 @@ class MemoryEngine extends MemoryService {
         in ((row['origin'] as Json)['memoryRefs'] as List? ?? [])
             .cast<Json>()) {
       try {
-        if (!await safeExpressionPreference(
+        if (!await safeGlobalSources(
           await item(dep['id'] as String),
           visited: seen,
           deadline: deadline,
+          expressionOnly: expressionOnly,
         )) {
           return false;
         }
@@ -233,6 +245,38 @@ class MemoryEngine extends MemoryService {
     final config = configs.firstWhere(
       (c) => c.id == preview['provider'] && c.baseUrl == preview['baseUrl'],
     );
+    // A task uses current-user work knowledge; its own ID and version remain
+    // in the separately validated business context, not a new memory category.
+    if (object?['type'] == 'task') {
+      object = null;
+    }
+    if (object == null) {
+      final calls = (preview['calls'] as List).cast<Json>();
+      const customerTools = {
+        'get_customer_profile',
+        'get_customer_contacts',
+        'get_customer_notes',
+        'get_customer_activity',
+      };
+      final ids = <String>{};
+      var onlyCustomer = calls.isNotEmpty;
+      for (final call in calls) {
+        final params = call['parameters'] as Json;
+        final id = customerTools.contains(call['tool'])
+            ? params['id']
+            : call['tool'] == 'search_orders'
+            ? params['customerId']
+            : null;
+        if (id is! String) {
+          onlyCustomer = false;
+        } else {
+          ids.add(id);
+        }
+      }
+      if (onlyCustomer && ids.length == 1) {
+        object = {'type': 'customer', 'id': ids.single};
+      }
+    }
     final who = await identity(),
         kind = object?['type'] ?? 'user',
         id = object?['id'] ?? who['user'];
@@ -366,7 +410,7 @@ class MemoryEngine extends MemoryService {
           (m['knowledgeType'] == 'preference' ||
               (m['semanticKey'] as String).startsWith('term.')),
     )) {
-      if (!await safeExpressionPreference(await item(m['id'] as String))) {
+      if (!await safeGlobalSources(await item(m['id'] as String))) {
         continue;
       }
       selected.add(m);
@@ -526,6 +570,14 @@ class MemoryEngine extends MemoryService {
     for (final raw in rows) {
       final row = decodeMemory(raw);
       if (subjectType == 'customer' && !await safeForCustomer(row, subjectId)) {
+        continue;
+      }
+      if (subjectType != 'customer' &&
+          !await safeGlobalSources(
+            row,
+            expressionOnly: false,
+            deadline: deadline,
+          )) {
         continue;
       }
       if (excluded.contains(row['id'])) continue;

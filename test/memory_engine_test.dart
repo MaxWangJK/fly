@@ -738,7 +738,7 @@ void main() {
       'source_changed',
     );
   });
-  test('customer A and expression-only retrieval exclude user memory derived from customer B', () async {
+  test('customer and unscoped business queries exclude other-customer derived global memories', () async {
     final who = await core.memory.identity(),
         read = await core.business.service.readForAi('get_customer_profile', {
           'id': 'demo-customer-b',
@@ -782,6 +782,62 @@ void main() {
       ))['memoryCount'],
       0,
     );
+    expect(
+      await core.memory.retrieve(
+        config,
+        subjectType: 'user',
+        subjectId: who['user'] as String,
+      ),
+      isEmpty,
+    );
+    Future<Json> ordinary(List<Json> calls) => core.prepareBusiness({
+      ...target,
+      'question': 'Analyze selected business records',
+      'calls': calls,
+      'useMemory': true,
+    });
+    final singleCustomerCalls = <Json>[
+      {
+        'tool': 'get_customer_profile',
+        'parameters': {'id': 'demo-customer-a'},
+      },
+    ];
+    expect((await ordinary(singleCustomerCalls))['memoryCount'], 0);
+    final own = await core.memory.mutate({
+      'commandId': const Uuid().v4(),
+      'action': 'create',
+      'draft': {
+        'type': 'customer',
+        'subjectType': 'customer',
+        'subjectId': 'demo-customer-a',
+        'semanticKey': 'sample.need',
+        'title': 'A own requirement',
+        'content': 'Confirm the A sample specification',
+        'knowledgeType': 'user_fact',
+      },
+    });
+    final selected = await ordinary(singleCustomerCalls);
+    expect(
+      (selected['memories'] as List).single['id'],
+      own['id'],
+      reason: 'A single explicit customer query infers customer scope even without object mode',
+    );
+    expect(
+      (await ordinary([
+        {'tool': 'get_task_statistics', 'parameters': {}},
+      ]))['memoryCount'],
+      0,
+      reason: 'Unrelated task analysis must not inherit B customer facts from a global user profile',
+    );
+    final task = await core.prepareBusiness({
+      ...target,
+      'question': 'Plan this task',
+      'object': {'type': 'task', 'id': 'demo-task-today'},
+      'useMemory': true,
+    });
+    expect(task['memoryCount'], 0);
+    expect(task['recordCount'], 1);
+    expect(provider.requests, isEmpty);
   });
   test('manual policy conflicts require resolution and repeated clear does not remove newly created entries', () async {
     final who = await core.memory.identity();
