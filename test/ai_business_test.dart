@@ -187,7 +187,7 @@ void main() {
         expect(r['snapshotHash'], isA<String>());
         expect(jsonEncode(r), isNot(contains('NEVER_SEND_PRIVATE_PATH')));
       }
-      expect(db.schemaVersion, 24);
+      expect(db.schemaVersion, 25);
     },
   );
   test('customer filters, unknown contact times, soft deletion and exact local counts', () async {

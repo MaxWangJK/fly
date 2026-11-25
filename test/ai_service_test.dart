@@ -55,7 +55,7 @@ class _Provider implements AiProvider {
 
 void main() {
   test(
-    'schema23 draft upgrades to24 and backfills usage without losing AI result',
+    'schema23 draft upgrades to25 and backfills usage without losing AI result',
     () async {
       final root = await Directory.systemTemp.createTemp('fly-ai-schema23-');
       final db = AppDatabase(NativeDatabase(File('${root.path}/fly.db')));
@@ -93,7 +93,7 @@ void main() {
           vault: _Vault(),
         );
         try {
-          expect(server.database.schemaVersion, 24);
+          expect(server.database.schemaVersion, 25);
           expect(
             (await server.ai.getJob(request))['content'],
             'retained answer',
@@ -101,7 +101,7 @@ void main() {
           expect((await server.ai.repository.usage()).single['id'], request);
           expect(
             (await Directory('${root.path}/backups').list().toList()).any(
-              (e) => e.path.contains('BeforeSchema23To24'),
+              (e) => e.path.contains('BeforeSchema23To25'),
             ),
             true,
           );

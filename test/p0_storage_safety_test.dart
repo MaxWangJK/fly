@@ -65,7 +65,7 @@ void main() {
         3,
       ]);
       expect(await File('$root/fly.db').exists(), isTrue);
-      expect(DatabaseSafety.inspect('$target/fly.db'), 24);
+      expect(DatabaseSafety.inspect('$target/fly.db'), 25);
       expect((await DataPaths(target).usage())['attachments'], 3);
     },
   );
@@ -83,7 +83,7 @@ void main() {
         throwsStateError,
       );
       expect(await service.loadDataRoot(), p.normalize(root));
-      expect(DatabaseSafety.inspect('$root/fly.db'), 24);
+      expect(DatabaseSafety.inspect('$root/fly.db'), 25);
       final normal = FlyDataRootService(
         supportDirectory: Directory('${workspace.path}/support'),
       );

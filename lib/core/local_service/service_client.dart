@@ -54,6 +54,7 @@ final class ServiceClient {
       canonical,
       vault ?? CredentialVault.system(),
     );
+    var incompatible = false;
     Future<ServiceClient?> discover() async {
       ServiceClient? client;
       try {
@@ -75,7 +76,8 @@ final class ServiceClient {
         final status = await client
             .request('GET', '/v1/status')
             .timeout(const Duration(seconds: 2));
-        if (status['protocol'] != 1 || status['schema'] != 24) {
+        if (status['protocol'] != 1 || status['schema'] != 25) {
+          incompatible = true;
           throw StateError('service_version_mismatch');
         }
         return client;
@@ -87,6 +89,7 @@ final class ServiceClient {
 
     final existing = await discover();
     if (existing != null) return existing;
+    if (incompatible) throw StateError('service_version_mismatch');
     if (!launch) throw StateError('service_not_running');
     final binary = File(executable ?? bundledExecutable).absolute.path;
     if (!await File(binary).exists()) {

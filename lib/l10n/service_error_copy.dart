@@ -5,21 +5,63 @@ import 'fly_localizations.dart';
 import '../core/local_service/business_service.dart';
 
 const _localServiceCodes = <String, (String, String)>{
-  'version_conflict': ('数据已被其他操作更新，请查看最新内容后再保存。', 'This record changed. Review the latest version before saving.'),
-  'idempotency_conflict': ('操作标识与内容不一致，请重新发起操作。', 'The operation key was reused with different content.'),
-  'service_binary_missing': ('后台服务组件缺失，请使用包含 Fly Service 的完整安装包。', 'The local service component is missing. Reinstall the complete Fly package.'),
-  'service_start_failed': ('无法启动后台服务，请关闭使用同一数据目录的旧版 Fly 后重试。', 'Could not start the local service. Close older Fly instances using this data folder and retry.'),
-  'service_version_mismatch': ('后台服务版本不兼容，请更新完整软件包。', 'The service version is incompatible. Update the complete app package.'),
-  'data_root_in_use': ('数据目录正被后台服务或维护操作占用。', 'This data folder is in use by another service or maintenance operation.'),
-  'close_desktop_before_maintenance': ('请先关闭使用此数据目录的其他 Fly 窗口，再进行备份。', 'Close other Fly windows using this data folder before backing up.'),
-  'database_version_too_new': ('数据库来自较新版本，请使用相同或更高版本的 Fly。', 'This database requires a newer Fly version.'),
-  'database_integrity_failed': ('数据库完整性检查未通过，请保留原数据并选择已验证的备份。', 'Database integrity check failed. Preserve the original data and select a verified backup.'),
-  'database_references_failed': ('数据库关联检查未通过，请保留原数据并检查备份。', 'Database reference checks failed. Preserve the original data and check your backups.'),
+  'version_conflict': (
+    '数据已被其他操作更新，请查看最新内容后再保存。',
+    'This record changed. Review the latest version before saving.',
+  ),
+  'idempotency_conflict': (
+    '操作标识与内容不一致，请重新发起操作。',
+    'The operation key was reused with different content.',
+  ),
+  'service_binary_missing': (
+    '后台服务组件缺失，请使用包含 Fly Service 的完整安装包。',
+    'The local service component is missing. Reinstall the complete Fly package.',
+  ),
+  'service_start_failed': (
+    '无法启动后台服务，请关闭使用同一数据目录的旧版 Fly 后重试。',
+    'Could not start the local service. Close older Fly instances using this data folder and retry.',
+  ),
+  'service_version_mismatch': (
+    '后台服务版本不兼容。请先在旧版设置中停止后台服务、关闭窗口，再使用完整新版软件包；不要删除数据库。',
+    'The background service is incompatible. Stop it in the old app settings, close the window, then open the complete updated package. Keep your database.',
+  ),
+  'data_root_in_use': (
+    '数据目录正被后台服务或维护操作占用。',
+    'This data folder is in use by another service or maintenance operation.',
+  ),
+  'close_desktop_before_maintenance': (
+    '请先关闭使用此数据目录的其他 Fly 窗口，再进行备份。',
+    'Close other Fly windows using this data folder before backing up.',
+  ),
+  'database_version_too_new': (
+    '数据库来自较新版本，请使用相同或更高版本的 Fly。',
+    'This database requires a newer Fly version.',
+  ),
+  'database_integrity_failed': (
+    '数据库完整性检查未通过，请保留原数据并选择已验证的备份。',
+    'Database integrity check failed. Preserve the original data and select a verified backup.',
+  ),
+  'database_references_failed': (
+    '数据库关联检查未通过，请保留原数据并检查备份。',
+    'Database reference checks failed. Preserve the original data and check your backups.',
+  ),
   'invalid_field': ('请检查输入内容后重试。', 'Check the entered values and retry.'),
-  'maintenance': ('正在维护本机数据，请稍后再试。', 'Local data maintenance is in progress. Try again shortly.'),
-  'ai_requests_running': ('有 AI 请求正在执行，请先停止或等待完成，再进行备份。', 'Wait for AI requests to finish or stop them before backing up.'),
-  'unauthorized': ('本机服务认证失败，请重新连接后台服务。', 'Local authentication failed. Reconnect to the service.'),
-  'operation_failed': ('操作未确认成功，请先检查最新数据和服务状态。', 'The operation was not confirmed. Check the latest data and service status.'),
+  'maintenance': (
+    '正在维护本机数据，请稍后再试。',
+    'Local data maintenance is in progress. Try again shortly.',
+  ),
+  'ai_requests_running': (
+    '有 AI 请求正在执行，请先停止或等待完成，再进行备份。',
+    'Wait for AI requests to finish or stop them before backing up.',
+  ),
+  'unauthorized': (
+    '本机服务认证失败，请重新连接后台服务。',
+    'Local authentication failed. Reconnect to the service.',
+  ),
+  'operation_failed': (
+    '操作未确认成功，请先检查最新数据和服务状态。',
+    'The operation was not confirmed. Check the latest data and service status.',
+  ),
 };
 
 // Translate only known application messages. Preserve unknown platform diagnostics
@@ -105,11 +147,20 @@ const _prefixes = <String, String>{
 };
 
 String localizedServiceError(Object? error, {required bool isZh}) {
-  final code = error is BusinessFailure ? error.code : error is StateError ? error.message
-    : error is FormatException ? error.message : error.toString();
+  final code = error is BusinessFailure
+      ? error.code
+      : error is StateError
+      ? error.message
+      : error is FormatException
+      ? error.message
+      : error.toString();
   final local = _localServiceCodes[code];
   if (local != null) return isZh ? local.$1 : local.$2;
-  if (error is BusinessFailure) return isZh ? '操作未完成，请检查填写内容和后台服务状态。' : 'Operation incomplete. Check the values and local service status.';
+  if (error is BusinessFailure) {
+    return isZh
+        ? '操作未完成，请检查填写内容和后台服务状态。'
+        : 'Operation incomplete. Check the values and local service status.';
+  }
   if (isZh) return error.toString();
   String message;
   if (error is StateError) {
