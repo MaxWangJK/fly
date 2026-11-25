@@ -1,5 +1,15 @@
 # Fly 长期开发约束
 
+## P0 第一阶段实施约束（2026-11-24）
+
+- 正式本地服务入口是 `bin/fly_service.dart` 和 `lib/core/local_service`；`packages/fly_service` 是旧health原型。使用固定SDK的 `dart build cli` 并携带SQLite原生库，不能只复制exe。
+- schema22只添加本机命令回执，保留原53个Drift表/ID/关联。服务先取得根目录锁和SQLite独占连接，在同一连接生成升级前快照再迁移；禁止生产库测试。
+- 客户/任务主要读写通过受控JSON API。其余旧仓储共享Service唯一executor的原生desktop专用兼容通道；该通道有SQL权限，绝不能给business token、网页、扩展或AI。逐域迁移，不批量搬移生成代码。
+- 维护先flush笔记/复盘并取消UI订阅，再关闭UI连接；服务排空写入且拒绝仍有其他桌面连接的备份请求。迁移/恢复必须停止Service并持维护锁。回滚本身失败时保留原数据副本，不能清理唯一原始资料。
+- 窗口退出先保存草稿，再按用户开关停止/保留后台。不得通过复用GlobalKey把旧业务界面重挂到无ProviderScope的维护页面。每条WebSocket必须取消心跳并正确完成关闭握手。
+- 新服务默认loopback，旧LAN主机新装默认关闭；官方匿名统计默认停用。Mac代码不等于Keychain、签名、Sandbox、LaunchAgent已经实测。
+- 以 `docs/P0_STAGE_01_REPORT.md` 记录最终验收；本阶段完成后停止，不自行开始AI/Chrome/手机/Drive/支付。
+
 本文件适用于本仓库；子目录如独立书稿的AGENTS继续适用。用户当前明确指令优先。先读`FLY_PROJECT_HANDOFF.md`、`docs/PRODUCT_ROADMAP.md`、`docs/ARCHITECTURE.md`、`docs/DEVELOPMENT_TASKS.md`，再检查实际源码和Git状态。不要从零重建Fly。
 
 ## 架构与产品

@@ -12,6 +12,11 @@ import 'app/startup_services_runtime.dart';
 import 'core/analytics/analytics_service.dart';
 import 'core/analytics/analytics_storage.dart';
 import 'core/database/app_database.dart';
+import 'core/local_service/desktop_repositories.dart';
+import 'core/local_service/desktop_service_controller.dart';
+import 'core/local_service/service_client.dart';
+import 'core/local_service/service_preferences.dart';
+import 'core/local_service/root_owner.dart';
 import 'core/storage/data_root_providers.dart';
 import 'core/storage/data_root_service.dart';
 import 'features/customers/data/drift_customer_repository.dart';
@@ -32,6 +37,8 @@ import 'shared/design_system/design_tokens.dart';
 import 'shared/design_system/fly_color_scheme.dart';
 import 'shared/dev/release_capture.dart';
 import 'shared/dev/first_run_demo_seeder.dart';
+import 'features/notes/presentation/note_close_guard.dart';
+import 'l10n/service_error_copy.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -43,9 +50,14 @@ Future<void> main() async {
 }
 
 class FlyBootstrap extends StatefulWidget {
-  const FlyBootstrap({required this.dataRootService, super.key});
+  const FlyBootstrap({
+    required this.dataRootService,
+    this.serviceExecutable,
+    super.key,
+  });
 
   final FlyDataRootService dataRootService;
+  final String? serviceExecutable;
 
   @override
   State<FlyBootstrap> createState() => _FlyBootstrapState();
@@ -60,6 +72,10 @@ class _FlyBootstrapState extends State<FlyBootstrap> {
   String? _error;
   bool _loading = true;
   Future<void>? _backupFlight;
+  ServiceClient? _serviceClient;
+  DesktopServiceController? _serviceController;
+  Future<void> Function()? _flushDrafts;
+  bool _maintaining = false;
 
   @override
   void initState() {
@@ -93,7 +109,7 @@ class _FlyBootstrapState extends State<FlyBootstrap> {
       if (mounted) {
         setState(() {
           _loading = false;
-          _error = '$error';
+          _error = localizedServiceError(error, isZh: true);
         });
       }
     }
@@ -107,7 +123,18 @@ class _FlyBootstrapState extends State<FlyBootstrap> {
       });
     }
     await widget.dataRootService.ensureStructure(rootPath);
-    final database = AppDatabase.atDataRoot(rootPath);
+    final useService =
+        !widget.dataRootService.isMobile &&
+        (Platform.isWindows || Platform.isMacOS);
+    final client = useService
+        ? await ServiceClient.connect(
+            rootPath,
+            executable: widget.serviceExecutable,
+          )
+        : null;
+    final database = client == null
+        ? AppDatabase.atDataRoot(rootPath)
+        : AppDatabase(await client.databaseConnection());
     try {
       await database.ensureBuiltInData();
       final paletteSetting = await (database.select(
@@ -119,9 +146,25 @@ class _FlyBootstrapState extends State<FlyBootstrap> {
           row.key: row.value,
       };
       await TagCleanupService(database).cleanupOrphanTags();
-      final taskRepository = DriftTaskRepository(database);
-      final customerRepository = DriftCustomerRepository(database);
+      final taskRepository = client == null
+          ? DriftTaskRepository(database)
+          : DesktopTaskRepository(database, client);
+      final customerRepository = client == null
+          ? DriftCustomerRepository(database)
+          : DesktopCustomerRepository(database, client);
       final orderRepository = DriftOrderRepository(database);
+      final support = await widget.dataRootService.localConfigurationDirectory;
+      final controller = client == null
+          ? null
+          : DesktopServiceController(
+              client: client,
+              support: support,
+              preferences: await ServicePreferences.load(support),
+              reconnect: _reconnectService,
+              backup: (databaseOnly) =>
+                  _coordinatedBackup(databaseOnly: databaseOnly),
+            );
+      client?.onDisconnect = controller?.disconnected;
       if (seedDemo) {
         await FirstRunDemoSeeder(
           database: database,
@@ -146,6 +189,7 @@ class _FlyBootstrapState extends State<FlyBootstrap> {
         key: ValueKey(rootPath),
         overrides: [
           databaseProvider.overrideWithValue(database),
+          desktopServiceProvider.overrideWithValue(controller),
           taskRepositoryProvider.overrideWithValue(
             taskRepository as TaskRepository,
           ),
@@ -171,7 +215,11 @@ class _FlyBootstrapState extends State<FlyBootstrap> {
             ),
           ),
           backupRuntimeActionsProvider.overrideWithValue(
-            BackupRuntimeActions(restoreFrom: _restoreBackup),
+            BackupRuntimeActions(
+              restoreFrom: _restoreBackup,
+              createBackup: ({bool databaseOnly = false}) =>
+                  _coordinatedBackup(databaseOnly: databaseOnly),
+            ),
           ),
           if (captured.taskId != null)
             selectedTaskIdProvider.overrideWith((ref) => captured.taskId),
@@ -190,23 +238,28 @@ class _FlyBootstrapState extends State<FlyBootstrap> {
               (ref) => captured.orderExtension!,
             ),
         ],
-        child: StartupServicesRuntime(
-          backup: widget.dataRootService.isMobile
-              ? null
-              : () =>
-                    _backupFlight ??= _runStartupBackup(rootPath)
-                        .whenComplete(() => _backupFlight = null),
-          analyticsFactory: () async {
-            final directory =
-                await widget.dataRootService.localConfigurationDirectory;
-            return AnalyticsService(
-              storage: FileAnalyticsStorage(
-                File.fromUri(directory.uri.resolve('anonymous-analytics.json')),
-              ),
-              transport: HttpAnalyticsTransport(),
-            );
-          },
-          child: app,
+        child: RuntimeMaintenanceHooks(
+          onHook: (hook) => _flushDrafts = hook,
+          child: StartupServicesRuntime(
+            backup: widget.dataRootService.isMobile
+                ? null
+                : () =>
+                      _backupFlight ??= _runStartupBackup(rootPath)
+                          .whenComplete(() => _backupFlight = null),
+            analyticsFactory: () async {
+              final directory =
+                  await widget.dataRootService.localConfigurationDirectory;
+              return AnalyticsService(
+                storage: FileAnalyticsStorage(
+                  File.fromUri(
+                    directory.uri.resolve('anonymous-analytics.json'),
+                  ),
+                ),
+                transport: HttpAnalyticsTransport(),
+              );
+            },
+            child: app,
+          ),
         ),
       );
       if (!mounted) {
@@ -215,6 +268,11 @@ class _FlyBootstrapState extends State<FlyBootstrap> {
       }
       setState(() {
         _database = database;
+        _serviceClient?.onDisconnect = null;
+        _serviceClient?.dispose();
+        _serviceController?.dispose();
+        _serviceClient = client;
+        _serviceController = controller;
         _currentRoot = rootPath;
         _runtime = runtime;
         _loading = false;
@@ -227,9 +285,13 @@ class _FlyBootstrapState extends State<FlyBootstrap> {
 
   Future<void> _runStartupBackup(String rootPath) async {
     try {
-      await FlyBackupService.runAutomaticBackupInBackground(rootPath);
-    } on Object catch (error) {
-      debugPrint('Fly automatic backup failed: $error');
+      if (_serviceClient != null) {
+        await _coordinatedBackup(automatic: true);
+      } else {
+        await FlyBackupService.runAutomaticBackupInBackground(rootPath);
+      }
+    } on Object {
+      debugPrint('Fly automatic backup failed');
       if (!mounted) return;
       _scaffoldMessengerKey.currentState?.showSnackBar(
         const SnackBar(content: Text('今日自动备份失败；数据仍可使用，请到设置检查备份目录。')),
@@ -242,6 +304,7 @@ class _FlyBootstrapState extends State<FlyBootstrap> {
     final oldRoot = _currentRoot;
     final oldDatabase = _database;
     if (oldRoot == null || oldDatabase == null) return '当前数据目录不可用';
+    await _flushDrafts?.call();
     if (mounted) {
       setState(() {
         _loading = true;
@@ -249,14 +312,29 @@ class _FlyBootstrapState extends State<FlyBootstrap> {
       });
     }
     await WidgetsBinding.instance.endOfFrame;
+    await Future<void>.delayed(const Duration(milliseconds: 50)); // Drain canceled provider query streams before Drift closes its stream map.
     await oldDatabase.close();
     _database = null;
     try {
+      await _stopServiceForMaintenance();
       await widget.dataRootService.migrateDataRoot(oldRoot, targetPath);
+      final preferences = _serviceController?.preferences;
+      if (preferences?.loginStartup == true) {
+        await configureLoginStartup(
+          enabled: true,
+          executable:
+              widget.serviceExecutable ?? ServiceClient.bundledExecutable,
+          root: targetPath,
+        );
+      }
       await _startRuntime(targetPath);
       return null;
     } on Object catch (error) {
+      await widget.dataRootService.saveDataRoot(oldRoot);
       await _startRuntime(oldRoot);
+      _scaffoldMessengerKey.currentState?.showSnackBar(
+        const SnackBar(content: Text('迁移未完成，已保留并重新打开原数据目录。')),
+      );
       return '$error';
     }
   }
@@ -272,13 +350,11 @@ class _FlyBootstrapState extends State<FlyBootstrap> {
     );
     PreparedRestore? prepared;
     var databaseClosed = false;
+    RootOwner? owner;
     try {
+      await _flushDrafts?.call();
+      // Validate the incoming archive before pausing the current workspace.
       prepared = await service.prepareRestore(packagePath);
-      final settings = await service.loadSettings();
-      await service.createBackup(
-        directory: settings.directory,
-        preRestore: true,
-      );
       if (mounted) {
         setState(() {
           _loading = true;
@@ -286,14 +362,31 @@ class _FlyBootstrapState extends State<FlyBootstrap> {
         });
       }
       await WidgetsBinding.instance.endOfFrame;
+      await Future<void>.delayed(const Duration(milliseconds: 50));
       await currentDatabase.close();
       databaseClosed = true;
       _database = null;
+      if (_serviceClient != null) {
+        await _serviceClient!.request(
+          'POST',
+          '/internal/backup',
+          body: {'preRestore': true},
+        );
+        await _stopServiceForMaintenance();
+        owner = await RootOwner.acquire(root);
+      } else {
+        // Mobile restore is not exposed; desktop supported platforms use Service.
+        throw StateError('coordinated_restore_requires_service');
+      }
       await service.commitRestore(prepared);
       prepared = null;
+      await owner.release();
+      owner = null;
       await _startRuntime(root);
       return null;
     } on Object catch (error) {
+      await owner?.release();
+      owner = null;
       if (prepared != null) await prepared.dispose();
       if (databaseClosed) {
         try {
@@ -306,10 +399,103 @@ class _FlyBootstrapState extends State<FlyBootstrap> {
     }
   }
 
+  Future<void> _stopServiceForMaintenance() async {
+    final client = _serviceClient;
+    if (client == null) return;
+    client.onDisconnect = null;
+    await client.stop();
+    for (var i = 0; i < 50; i++) {
+      if (!await File('${client.root}/.fly-service.json').exists()) return;
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+    }
+    throw StateError('service_stop_timeout');
+  }
+
+  Future<void> _reconnectService() async {
+    final root = _currentRoot;
+    if (root == null) return;
+    _serviceClient?.onDisconnect = null;
+    try {
+      await _database?.close().timeout(const Duration(seconds: 3));
+    } catch (_) {
+      /* Broken transport has no uncommitted acknowledged writes. */
+    }
+    await _startRuntime(root);
+  }
+
+  Future<String?> _coordinatedBackup({
+    bool databaseOnly = false,
+    bool automatic = false,
+  }) async {
+    if (_maintaining) throw StateError('maintenance_in_progress');
+    final root = _currentRoot;
+    final client = _serviceClient;
+    if (root == null || client == null) throw StateError('service_not_ready');
+    // Check automatic schedule without interrupting the UI when no backup is due.
+    if (automatic && _database != null) {
+      final backup = FlyBackupService(database: _database!, dataRootPath: root);
+      final settings = await backup.loadSettings();
+      final last = await (_database!.select(
+        _database!.appSettings,
+      )..where((r) => r.key.equals('backup.lastDate'))).getSingleOrNull();
+      final date = DateTime.now();
+      final today =
+          '${date.year.toString().padLeft(4, '0')}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}';
+      if (!settings.enabled || last?.value == today) return null;
+    }
+    _maintaining = true;
+    String? resultPath;
+    String? failureMessage;
+    try {
+      await _flushDrafts?.call();
+      client.onDisconnect = null;
+      if (mounted) {
+        setState(() {
+          _runtime = null;
+          _loading = true;
+        });
+      }
+      await WidgetsBinding.instance.endOfFrame;
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      await _database?.close();
+      _database = null;
+      final result = await client.request(
+        'POST',
+        '/internal/backup',
+        body: {'databaseOnly': databaseOnly, 'automatic': automatic},
+      );
+      resultPath = result['path'] as String?;
+      return resultPath;
+    } catch (_) {
+      failureMessage = '备份未完成。请关闭此数据目录的其他 Fly 窗口，检查磁盘空间后重试。';
+      rethrow;
+    } finally {
+      try {
+        await _startRuntime(root);
+      } finally {
+        _maintaining = false;
+      }
+      if (mounted && (!automatic || failureMessage != null)) {
+        _scaffoldMessengerKey.currentState?.showSnackBar(
+          SnackBar(content: Text(failureMessage ?? '备份已保存：$resultPath')),
+        );
+      }
+    }
+  }
+
   @override
   void dispose() {
     final database = _database;
-    if (database != null) unawaited(database.close());
+    if (database != null) {
+      unawaited(
+        database.close().catchError((Object _) {
+          /* Transport may already be closed during process exit. */
+        }),
+      );
+    }
+    _serviceClient?.onDisconnect = null;
+    _serviceClient?.dispose();
+    _serviceController?.dispose();
     super.dispose();
   }
 
@@ -318,7 +504,6 @@ class _FlyBootstrapState extends State<FlyBootstrap> {
     if (_runtime != null) return _runtime!;
     return MaterialApp(
       title: 'Fly',
-      scaffoldMessengerKey: _scaffoldMessengerKey,
       debugShowCheckedModeBanner: false,
       theme: FlyTheme.light(),
       darkTheme: FlyTheme.dark(),

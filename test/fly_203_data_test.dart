@@ -191,7 +191,7 @@ void main() {
           (await db.customSelect('PRAGMA user_version').getSingle()).read<int>(
             'user_version',
           ),
-          20,
+          22,
         );
       } finally {
         await db.close();
@@ -234,7 +234,7 @@ void main() {
         expect(controller.lanEndpoint, endpoint);
         expect(controller.connected, isTrue);
         expect(controller.engine!.failureLimit, 3);
-        expect(controller.engine!.pollInterval, const Duration(seconds: 2));
+        expect(controller.engine!.pollInterval, const Duration(minutes: 5));
         expect(await controller.outbox.pendingCount(), 0);
         await controller.suspend();
       } finally {

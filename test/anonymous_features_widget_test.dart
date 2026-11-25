@@ -107,7 +107,7 @@ void main() {
           UncontrolledProviderScope(
             container: container,
             child: ui.app(
-              StartupServicesRuntime(
+              StartupServicesRuntime(allowAnonymousAnalytics: true,
                 backup: () async {
                   backups++;
                 },

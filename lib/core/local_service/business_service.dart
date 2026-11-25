@@ -5,6 +5,7 @@ import 'package:drift/drift.dart';
 
 import 'existing_data.dart';
 import 'model_codec.dart';
+import '../../features/customers/domain/customer_name.dart';
 
 final class BusinessFailure implements Exception {
   const BusinessFailure(this.code, {this.status = 422});
@@ -55,8 +56,9 @@ final class LocalBusinessService {
     int offset = 0,
     int limit = 100,
   }) async {
-    if (offset < 0 || limit < 1 || limit > 500)
+    if (offset < 0 || limit < 1 || limit > 500) {
       throw const BusinessFailure('invalid_page');
+    }
     final List<Map<String, Object?>> values;
     if (kind == 'customers') {
       values =
@@ -87,7 +89,9 @@ final class LocalBusinessService {
     required Map<String, dynamic> body,
     String? id,
   }) async {
-    if (!RegExp(r'^[a-fA-F0-9-]{36}$').hasMatch(commandId)) {
+    if (!RegExp(
+      r'^[a-fA-F0-9]{8}-[a-fA-F0-9]{4}-[a-fA-F0-9]{4}-[a-fA-F0-9]{4}-[a-fA-F0-9]{12}$',
+    ).hasMatch(commandId)) {
       throw const BusinessFailure('invalid_command_id');
     }
     Object? sorted(Object? value) => switch (value) {
@@ -114,7 +118,18 @@ final class LocalBusinessService {
         return (jsonDecode(previous.read<String>('result_json')) as Map)
             .cast<String, Object?>();
       }
-      final result = await _execute(operation, body, id);
+      final Map<String, Object?> result;
+      try {
+        result = await _execute(operation, body, id);
+      } on FormatException {
+        throw const BusinessFailure('invalid_field');
+      } on TypeError {
+        throw const BusinessFailure('invalid_field');
+      } on ArgumentError {
+        throw const BusinessFailure('invalid_field');
+      } on DuplicateCustomerName {
+        throw const BusinessFailure('customer_name_exists', status: 409);
+      }
       await database.customStatement(
         'INSERT INTO service_commands(command_id,request_hash,operation,result_json,created_at) VALUES(?,?,?,?,?)',
         [
@@ -127,6 +142,89 @@ final class LocalBusinessService {
       );
       return result;
     });
+  }
+
+  Future<Map<String, Object?>> view(
+    String kind,
+    Map<String, dynamic> body,
+  ) async {
+    _keys(body, {
+      'projection',
+      'categoryId',
+      'categoryTagId',
+      'search',
+      'tagIds',
+      'sort',
+      'today',
+      'view',
+      'date',
+      'start',
+      'end',
+      'listId',
+      'offset',
+      'limit',
+    });
+    final offset = body['offset'] ?? 0, limit = body['limit'] ?? 500;
+    if (offset is! int ||
+        limit is! int ||
+        offset < 0 ||
+        limit < 1 ||
+        limit > 500) {
+      throw const BusinessFailure('invalid_page');
+    }
+    DateTime date(Object? value) => DateTime.parse(text(value));
+    final List<Map<String, Object?>> rows;
+    if (kind == 'customers') {
+      final tags = body['tagIds'] ?? <String>[];
+      if (tags is! List || tags.length > 50) {
+        throw const BusinessFailure('invalid_field');
+      }
+      final values = await customers
+          .watchCustomers(
+            CustomerQuery(
+              projection: CustomerProjection.values.byName(
+                text(body['projection'] ?? 'all'),
+              ),
+              categoryId: optionalId(body['categoryId']),
+              categoryTagId: optionalId(body['categoryTagId']),
+              search: text(body['search'] ?? '', max: 500),
+              tagIds: tags
+                  .map((id) => text(id, max: 128, required: true))
+                  .toSet(),
+              sort: CustomerSort.values.byName(
+                text(body['sort'] ?? 'todayDefault'),
+              ),
+              today: body['today'] == null ? null : date(body['today']),
+            ),
+          )
+          .first;
+      rows = values.map(customerJson).toList();
+    } else if (kind == 'tasks') {
+      final stream = switch (body['view'] ?? 'all') {
+        'all' => tasks.watchAllTasks(),
+        'completed' => tasks.watchCompletedTasks(),
+        'deleted' => tasks.watchDeletedTasks(),
+        'inbox' => tasks.watchInboxTasks(),
+        'today' => tasks.watchTodayTasks(date(body['date'])),
+        'upcoming' => tasks.watchUpcomingTasks(date(body['date'])),
+        'list' => tasks.watchTasksForList(
+          text(body['listId'], max: 128, required: true),
+        ),
+        'range' => tasks.watchTasksForRange(
+          date(body['start']),
+          date(body['end']),
+        ),
+        _ => throw const BusinessFailure('invalid_view'),
+      };
+      rows = (await stream.first).map(taskJson).toList();
+    } else {
+      throw const BusinessFailure('not_found', status: 404);
+    }
+    final end = (offset + limit).clamp(0, rows.length);
+    return {
+      'items': offset >= rows.length ? <Object?>[] : rows.sublist(offset, end),
+      'nextOffset': end < rows.length ? end : null,
+    };
   }
 
   Future<Map<String, Object?>> _execute(
@@ -165,13 +263,15 @@ final class LocalBusinessService {
         throw const BusinessFailure('list_not_found');
       }
       if ((body['importance'] != null && body['importance'] is! bool) ||
-          (body['urgency'] != null && body['urgency'] is! bool))
+          (body['urgency'] != null && body['urgency'] is! bool)) {
         throw const BusinessFailure('invalid_field');
+      }
       final due = body['dueDate'] == null
           ? null
           : DateTime.tryParse(text(body['dueDate']));
-      if (body['dueDate'] != null && due == null)
+      if (body['dueDate'] != null && due == null) {
         throw const BusinessFailure('invalid_date');
+      }
       final created = await tasks.createTask(
         title: text(body['title'], required: true),
         description: text(body['description'] ?? '', max: 100000),
@@ -184,33 +284,41 @@ final class LocalBusinessService {
     }
     if (operation == 'customer.update') {
       final current = id == null ? null : await customers.readCustomer(id);
-      if (current == null)
+      if (current == null) {
         throw const BusinessFailure('not_found', status: 404);
+      }
       _keys(body, customerJson(current).keys.toSet());
       final value = customerFromJson(body);
-      if (value.id != id || value.version != current.version)
+      if (value.id != id || value.version != current.version) {
         throw const BusinessFailure('version_conflict', status: 409);
+      }
       text(value.name, required: true);
       if (value.createdAt != current.createdAt ||
           value.deletedAt != current.deletedAt) {
         throw const BusinessFailure('protected_field');
       }
-      await _references(value.categoryId, value.statusId);
+      await _references(
+        value.categoryId == current.categoryId ? null : value.categoryId,
+        value.statusId == current.statusId ? null : value.statusId,
+      );
       await customers.saveCustomer(value);
       return customerJson((await customers.readCustomer(id!))!);
     }
     if (operation == 'task.update') {
       final current = id == null ? null : await tasks.readTask(id);
-      if (current == null)
+      if (current == null) {
         throw const BusinessFailure('not_found', status: 404);
+      }
       _keys(body, taskJson(current).keys.toSet());
       final value = taskFromJson(body);
-      if (value.id != id || value.version != current.version)
+      if (value.id != id || value.version != current.version) {
         throw const BusinessFailure('version_conflict', status: 409);
+      }
       text(value.title, required: true);
       if (value.createdAt != current.createdAt ||
-          value.deletedAt != current.deletedAt)
+          value.deletedAt != current.deletedAt) {
         throw const BusinessFailure('protected_field');
+      }
       if (await (database.select(
                 database.taskLists,
               )..where((r) => r.id.equals(value.listId) & r.deletedAt.isNull()))
@@ -229,18 +337,21 @@ final class LocalBusinessService {
         await (database.select(database.customerCategories)
                   ..where((r) => r.id.equals(category) & r.isActive))
                 .getSingleOrNull() ==
-            null)
+            null) {
       throw const BusinessFailure('category_not_found');
+    }
     if (status != null &&
         await (database.select(database.customerStatuses)
                   ..where((r) => r.id.equals(status) & r.isActive))
                 .getSingleOrNull() ==
-            null)
+            null) {
       throw const BusinessFailure('status_not_found');
+    }
   }
 
   void _keys(Map<String, dynamic> body, Set<String> allowed) {
-    if (body.keys.any((key) => !allowed.contains(key)))
+    if (body.keys.any((key) => !allowed.contains(key))) {
       throw const BusinessFailure('unknown_field');
+    }
   }
 }

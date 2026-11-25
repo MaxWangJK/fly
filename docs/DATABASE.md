@@ -1,5 +1,15 @@
 # Fly 数据库、存储与迁移设计
 
+## P0 schema22 实施更新
+
+- [x] `service_commands`：command_id TEXT主键、request_hash、operation、result_json、created_at及时间索引。只用于本机命令幂等，同业务修改/outbox同一事务，未进入同步实体白名单。
+- [x] 原53个声明业务表、UUID、外键、软删除和旧关系保留；没有修改生成代码或替换主键。原仓储新增事务内即时读取，避免watch缓存返回旧version。
+- [x] 正式Service先取得根目录锁和同一SQLite连接的独占锁，Backup API保存升级前快照，然后将连接交给Drift。失败关闭连接并恢复快照，保留失败文件。
+- [x] schema21→22保留记录、故障注入恢复、WAL一致快照、真实备份还原已有临时库测试；当前真实用户库仍保持schema21，未用于新功能测试。
+- [ ] Mac与断电/拔盘等故障矩阵未验证。完整表字段仍参考下方schema21快照，schema22增量以本节及service_metadata.dart为准。
+
+代码回滚不等于DB降级。详见[备份恢复](BACKUP_AND_RESTORE.md)。普通.db快照不含附件实体，完整v2备份需ZIP与共享对象目录一起迁移。
+
 审查日期：2026-11-24。现状来自新建内存AppDatabase，**未打开用户业务库**。详细字段类型、默认值、外键、索引和触发器见[实际schema21快照](architecture/audit_20261124/schema21.json)。下面的现有结构和后续设计必须区分，不以设计表冒充已迁移数据。
 
 ## 当前数据库

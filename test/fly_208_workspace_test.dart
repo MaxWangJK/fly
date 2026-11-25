@@ -197,56 +197,19 @@ void main() {
           expect(created?.statusId, 'customer-intent');
           expect(created?.sourceId, isNotNull);
           await pump(const MySettingsPanel());
-          expect(
-            tester.widget<TextField>(key('my-sync-server')).controller!.text,
-            isEmpty,
-          );
-          expect(find.textContaining('world-workshop.cn'), findsNothing);
+          expect(key('my-sync-server'), findsNothing);
           await type('my-display-name', 'Sam');
           await tap('my-save-profile');
           final saved = await tester.runAsync(
             () => LocalProfileRepository(db).watch().first,
           );
           expect(saved!.name, 'Sam');
-          await type('my-sync-server', 'https://sync.example.test/api');
-          await tap('my-save-server');
-          expect(sync.server, 'https://sync.example.test/api');
-          await tap('my-reset-server');
-          expect(sync.server, SyncServerConfig.defaultBaseUrl);
-          expect(
-            tester.widget<TextField>(key('my-sync-server')).controller!.text,
-            isEmpty,
-          );
-          await tester.ensureVisible(find.text('个人资料'));
-          await tester.pump(const Duration(seconds: 5));
-          await settle();
-          await capture('my');
-          var openMy = 0;
-          await pump(SyncSettingsPanel(onOpenMy: () => openMy++));
-          await tester.tap(find.text('云同步'));
-          await settle();
-          expect(find.byType(AlertDialog), findsOneWidget);
-          await tester.tap(find.text('取消'));
-          await settle();
-          expect(sync.connectionMode, SyncConnectionMode.lan);
-          await tester.tap(find.text('云同步'));
-          await settle();
-          await tap('confirm-sync-mode-switch');
-          expect(sync.connectionMode, SyncConnectionMode.cloud);
-          await tap('enable-cloud-sync');
-          expect(openMy, 1);
-          sync.signIn();
-          await settle();
-          await tap('enable-cloud-sync');
-          expect(sync.cloudEnabled, isTrue);
-          expect(find.text('demo@example.com'), findsNothing);
-          expect(find.textContaining('world-workshop.cn'), findsNothing);
-          await capture('sync');
-          await tester.tap(find.text('本地同步'));
-          await settle();
-          await tap('confirm-sync-mode-switch');
-          expect(sync.connectionMode, SyncConnectionMode.lan);
+          await pump(const SyncSettingsPanel());
+          expect(find.text('云同步'), findsNothing);
+          expect(key('sync-mode-selector'), findsNothing);
+          expect(key('enable-cloud-sync'), findsNothing);
           expect(sync.cloudEnabled, isFalse);
+          expect(find.textContaining('world-workshop.cn'), findsNothing);
           expect(tester.takeException(), isNull);
         } finally {
           await tester.pumpWidget(const SizedBox.shrink());

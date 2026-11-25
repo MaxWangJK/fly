@@ -4,5 +4,7 @@ import 'package:path_provider/path_provider.dart';
 
 QueryExecutor openDefaultDatabase() => driftDatabase(
   name: const String.fromEnvironment('FLY_DATABASE_NAME', defaultValue: 'fly'),
-  native: const DriftNativeOptions(databaseDirectory: getApplicationSupportDirectory),
+  native: const DriftNativeOptions(
+    databaseDirectory: getApplicationSupportDirectory,
+  ),
 );

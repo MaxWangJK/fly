@@ -1,6 +1,9 @@
 import '../../l10n/service_error_copy.dart';
 
 import 'dart:async';
+import 'dart:io';
+
+import 'package:path/path.dart' as p;
 
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
@@ -30,6 +33,8 @@ class _BackupSettingsDialogState extends ConsumerState<BackupSettingsDialog> {
   BackupSettings? _settings;
   bool _busy = false;
   String? _message;
+  List<File> _files = [];
+  Map<String, int> _sizes = {};
 
   @override
   void initState() {
@@ -39,7 +44,22 @@ class _BackupSettingsDialogState extends ConsumerState<BackupSettingsDialog> {
 
   Future<void> _load() async {
     final value = await ref.read(backupServiceProvider).loadSettings();
-    if (mounted) setState(() => _settings = value);
+    final files = await ref.read(backupServiceProvider).listBackups();
+    final sizes = <String, int>{};
+    for (final file in files) {
+      try {
+        sizes[file.path] = await file.length();
+      } catch (_) {
+        /* Another window may delete a recovery point. */
+      }
+    }
+    if (mounted) {
+      setState(() {
+        _settings = value;
+        _files = files.where((file) => sizes.containsKey(file.path)).toList();
+        _sizes = sizes;
+      });
+    }
   }
 
   Future<void> _save(BackupSettings value) async {
@@ -62,10 +82,14 @@ class _BackupSettingsDialogState extends ConsumerState<BackupSettingsDialog> {
       _message = null;
     });
     try {
-      final file = await ref
-          .read(backupServiceProvider)
-          .createBackup(directory: _settings?.directory);
-      if (mounted) setState(() => _message = '${tr('备份成功')}: ${file.path}');
+      final coordinated = ref.read(backupRuntimeActionsProvider)?.createBackup;
+      final path = coordinated != null
+          ? await coordinated(databaseOnly: false)
+          : (await ref
+                    .read(backupServiceProvider)
+                    .createBackup(directory: _settings?.directory))
+                .path;
+      if (mounted) setState(() => _message = '${tr('备份成功')}: $path');
     } on Object catch (error) {
       if (mounted) {
         setState(() => _message = '${tr('备份失败')}: ${context.flyError(error)}');
@@ -79,14 +103,49 @@ class _BackupSettingsDialogState extends ConsumerState<BackupSettingsDialog> {
     final root = ref.read(dataRootPathProvider);
     if (root == null) return;
     await FlyDataRootService().openInFileManager(
-      _settings?.directory ?? '$root\\backups',
+      _settings?.directory ?? p.join(root, 'backups'),
     );
   }
 
+  Future<void> _deleteBackup(File file) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('永久删除这份备份？'),
+        content: Text(p.basename(file.path)),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('取消'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('删除备份'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    setState(() => _busy = true);
+    try {
+      await ref.read(backupServiceProvider).deleteBackup(file.path);
+      await _load();
+    } catch (_) {
+      if (mounted) setState(() => _message = '删除未完成，请刷新备份列表后重试。');
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
   Future<void> _restore() async {
-    const group = XTypeGroup(label: 'Fly backup', extensions: ['zip']);
+    const group = XTypeGroup(label: 'Fly backup', extensions: ['zip', 'db']);
     final file = await openFile(acceptedTypeGroups: const [group]);
-    if (file == null || !mounted) return;
+    if (file == null) return;
+    await _restorePath(file.path);
+  }
+
+  Future<void> _restorePath(String path) async {
+    if (!mounted) return;
     final confirmed =
         await showDialog<bool>(
           context: context,
@@ -117,7 +176,7 @@ class _BackupSettingsDialogState extends ConsumerState<BackupSettingsDialog> {
     });
     final error = await ref
         .read(backupRuntimeActionsProvider)
-        ?.restoreFrom(file.path);
+        ?.restoreFrom(path);
     if (mounted) {
       setState(() {
         _busy = false;
@@ -132,6 +191,7 @@ class _BackupSettingsDialogState extends ConsumerState<BackupSettingsDialog> {
   Widget build(BuildContext context) {
     final settings = _settings;
     final dialog = AlertDialog(
+      scrollable: true,
       title: Text(tr('数据备份')),
       content: SizedBox(
         width: 480,
@@ -179,6 +239,59 @@ class _BackupSettingsDialogState extends ConsumerState<BackupSettingsDialog> {
                     ],
                   ),
                   const SizedBox(height: FlySpacing.md),
+                  Row(
+                    children: [
+                      const Expanded(child: Text('最多保留份数')),
+                      DropdownButton<int>(
+                        value: settings.maximumCount,
+                        items:
+                            ({7, 30, 90, settings.maximumCount}.toList()
+                                  ..sort())
+                                .map(
+                                  (n) => DropdownMenuItem(
+                                    value: n,
+                                    child: Text('$n 份'),
+                                  ),
+                                )
+                                .toList(),
+                        onChanged: _busy
+                            ? null
+                            : (n) => _save(settings.copyWith(maximumCount: n)),
+                      ),
+                    ],
+                  ),
+                  Row(
+                    children: [
+                      const Expanded(child: Text('备份空间上限')),
+                      DropdownButton<int>(
+                        value: settings.maximumBytes,
+                        items:
+                            ({
+                                    1,
+                                    5,
+                                    20,
+                                  }.map((n) => n * 1024 * 1024 * 1024).toSet()
+                                  ..add(settings.maximumBytes))
+                                .map(
+                                  (n) => DropdownMenuItem(
+                                    value: n,
+                                    child: Text(
+                                      '${(n / 1024 / 1024 / 1024).toStringAsFixed(0)} GB',
+                                    ),
+                                  ),
+                                )
+                                .toList(),
+                        onChanged: _busy
+                            ? null
+                            : (n) => _save(settings.copyWith(maximumBytes: n)),
+                      ),
+                    ],
+                  ),
+                  const Text(
+                    '空间统计包含共享媒体对象；最新备份和升级/恢复前的安全备份不会为了限额而被自动删除。',
+                    style: TextStyle(fontSize: 12),
+                  ),
+                  const SizedBox(height: FlySpacing.md),
                   Text(
                     tr(
                       '库文件采用增量备份。迁移或复制备份时，请同时保留 ZIP 和同目录的 .fly-file-objects 文件夹。',
@@ -217,6 +330,48 @@ class _BackupSettingsDialogState extends ConsumerState<BackupSettingsDialog> {
                       style: Theme.of(context).textTheme.bodySmall,
                     ),
                   ],
+                  ExpansionTile(
+                    tilePadding: EdgeInsets.zero,
+                    title: Text('备份文件（${_files.length}）'),
+                    children: [
+                      if (_files.isEmpty) const Text('暂无备份。'),
+                      for (final file in _files)
+                        ListTile(
+                          dense: true,
+                          contentPadding: EdgeInsets.zero,
+                          title: Text(
+                            p.basename(file.path),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          subtitle: Text(
+                            '${((_sizes[file.path] ?? 0) / 1024 / 1024).toStringAsFixed(1)} MB',
+                          ),
+                          trailing: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              IconButton(
+                                tooltip: '恢复此备份',
+                                onPressed: _busy
+                                    ? null
+                                    : () => _restorePath(file.path),
+                                icon: const Icon(Icons.restore, size: 20),
+                              ),
+                              IconButton(
+                                tooltip: '删除此备份',
+                                onPressed: _busy
+                                    ? null
+                                    : () => _deleteBackup(file),
+                                icon: const Icon(
+                                  Icons.delete_outline,
+                                  size: 20,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                    ],
+                  ),
                 ],
               ),
       ),

@@ -11,6 +11,7 @@ import 'package:fly/features/orders/data/drift_order_repository.dart';
 import 'package:fly/features/tasks/presentation/task_providers.dart';
 import 'package:fly/shared/search/global_search_service.dart';
 import 'package:fly/shared/search/global_search_palette.dart';
+import 'package:fly/shared/search/global_search_providers.dart';
 import 'package:fly/l10n/fly_localizations.dart';
 
 void main() {
@@ -121,7 +122,7 @@ void main() {
       await NoteTagRepository(db).add(id, 'WPC');
     });
     final container = ProviderContainer(
-      overrides: [databaseProvider.overrideWithValue(db)],
+      overrides: [databaseProvider.overrideWithValue(db), globalSearchServiceProvider.overrideWithValue(GlobalSearchService(db))],
     );
     await tester.pumpWidget(
       UncontrolledProviderScope(

@@ -4,6 +4,48 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'note_providers.dart';
 import '../../reviews/presentation/review_providers.dart';
+import '../../../core/local_service/desktop_service_controller.dart';
+
+Future<void> _flushDrafts(WidgetRef ref) async {
+  for (final session in List.of(ref.read(reviewSessionsProvider).values)) {
+    await session.flush();
+  }
+  for (final session in List.of(ref.read(noteSessionsProvider).values)) {
+    await session.flush();
+  }
+}
+
+/// Registers a quiescing hook at the same provider scope as the real editors.
+class RuntimeMaintenanceHooks extends ConsumerStatefulWidget {
+  const RuntimeMaintenanceHooks({
+    required this.onHook,
+    required this.child,
+    super.key,
+  });
+  final void Function(Future<void> Function()? hook) onHook;
+  final Widget child;
+  @override
+  ConsumerState<RuntimeMaintenanceHooks> createState() =>
+      _RuntimeMaintenanceHooksState();
+}
+
+class _RuntimeMaintenanceHooksState
+    extends ConsumerState<RuntimeMaintenanceHooks> {
+  @override
+  void initState() {
+    super.initState();
+    widget.onHook(() => _flushDrafts(ref));
+  }
+
+  @override
+  void dispose() {
+    widget.onHook(null);
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
+}
 
 class NoteCloseGuard extends ConsumerStatefulWidget {
   const NoteCloseGuard({required this.child, super.key});
@@ -39,6 +81,12 @@ class _NoteCloseGuardState extends ConsumerState<NoteCloseGuard> {
             return false;
           }
         }
+      }
+      final service = ref.read(desktopServiceProvider);
+      if (service != null &&
+          !service.preferences.keepRunning &&
+          service.connected) {
+        await service.stop();
       }
       return true;
     });

@@ -66,7 +66,7 @@ void main() {
       expect(await File(f.path).exists(), isFalse);
     }
     expect(await File(storage.absolute('files/a/quote.pdf')).exists(), isTrue);
-    await ManagedFileRepository(db).rename('a', 'Revised');
+    await ManagedFileRepository(db, storage: storage).rename('a', 'Revised');
     final renamed = await FileBatchActions(db, storage).prepareShare({'a'});
     expect(renamed.files.single.name, 'Revised.pdf');
     await renamed.cleanup();

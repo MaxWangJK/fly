@@ -131,9 +131,9 @@ class SyncController extends ChangeNotifier {
           SyncConnectionMode.lan.name,
         );
         await outbox.saveState('cloudEnabled', 'false');
-        if (!isMobile) await outbox.saveState('lanHostEnabled', 'true');
+        if (!isMobile) await outbox.saveState('lanHostEnabled', 'false');
       }
-      final savedHost = await outbox.state('lanHostEnabled') != 'false';
+      final savedHost = await outbox.state('lanHostEnabled') == 'true';
       if (connectionMode == SyncConnectionMode.lan) {
         if (savedHost && !isMobile) await _startHost();
         if (!host.running &&

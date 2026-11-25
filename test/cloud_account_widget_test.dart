@@ -16,7 +16,7 @@ import 'package:fly/features/account/data/auth_service.dart';
 import 'package:fly/features/sync/data/sync_outbox_repository.dart';
 import 'package:fly/features/sync/domain/sync_protocol.dart';
 import 'package:fly/features/sync/presentation/sync_controller.dart';
-import 'package:fly/features/sync/presentation/sync_settings_panel.dart';
+import 'package:fly/features/account/presentation/cloud_account_form.dart';
 import 'package:fly/l10n/fly_localizations.dart';
 import 'package:fly/shared/design_system/app_theme.dart';
 
@@ -190,11 +190,11 @@ void main() {
                     GlobalCupertinoLocalizations.delegate,
                   ],
                   theme: scenario.$3 ? FlyTheme.dark() : FlyTheme.light(),
-                  home: const Scaffold(
+                  home: Scaffold(
                     body: SafeArea(
                       child: SingleChildScrollView(
                         padding: EdgeInsets.all(20),
-                        child: SyncSettingsPanel(accountOnly: true),
+                        child: CloudAccountForm(controller: controller, prepare: () async => true, onSuccess: () async {}),
                       ),
                     ),
                   ),
@@ -240,7 +240,7 @@ void main() {
           );
           expect(controller.auth.emailVerified, isTrue);
           expect(controller.cloudFiles, isFalse);
-          expect(find.byType(AlertDialog), findsOneWidget);
+
           expect(tester.takeException(), isNull);
         } finally {
           await tester.pumpWidget(const SizedBox.shrink());

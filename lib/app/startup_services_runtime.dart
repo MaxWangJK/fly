@@ -14,11 +14,13 @@ class StartupServicesRuntime extends ConsumerStatefulWidget {
     required this.analyticsFactory,
     required this.child,
     this.backup,
+    this.allowAnonymousAnalytics = false,
     super.key,
   });
   final Future<AnalyticsService> Function() analyticsFactory;
   final Widget child;
   final Future<void> Function()? backup;
+  final bool allowAnonymousAnalytics;
   @override
   ConsumerState<StartupServicesRuntime> createState() =>
       _StartupServicesRuntimeState();
@@ -51,7 +53,7 @@ class _StartupServicesRuntimeState extends ConsumerState<StartupServicesRuntime>
       await widget.backup?.call();
     }
     if (!mounted) return;
-    await _report();
+    if (widget.allowAnonymousAnalytics) await _report();
     if (mounted) await ref.read(updateControllerProvider).check(silent: true);
   }
 

@@ -34,6 +34,7 @@ import 'shell/my_page.dart';
 import '../shared/design_system/responsive_layout.dart';
 import 'settings/navigation_settings.dart';
 import '../core/updates/update_widgets.dart';
+import '../core/local_service/service_connection_guard.dart';
 
 const _initialLocation = String.fromEnvironment(
   'FLY_INITIAL_ROUTE',
@@ -348,7 +349,7 @@ class FlyApp extends ConsumerWidget {
                 ? Brightness.light
                 : Brightness.dark,
           ),
-          child: SyncRuntime(child: content),
+          child: ServiceConnectionGuard(child: SyncRuntime(child: content)),
         );
       },
     );

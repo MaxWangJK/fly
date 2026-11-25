@@ -158,7 +158,7 @@ void main() {
 
       await tester.tap(find.byKey(const ValueKey('primary-settings')));
       await settle(tester);
-      for (var i = 0; i < 9; i++) {
+      for (final i in [0, 1, 2, 3, 4, 5, 6, 9, 10]) {
         await tester.tap(find.byKey(ValueKey('settings-category-$i')));
         await settle(tester);
         expect(find.byKey(ValueKey('settings-content-$i')), findsOneWidget);

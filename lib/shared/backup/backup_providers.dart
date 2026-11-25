@@ -14,9 +14,10 @@ final backupServiceProvider = Provider<FlyBackupService>((ref) {
 });
 
 class BackupRuntimeActions {
-  const BackupRuntimeActions({required this.restoreFrom});
+  const BackupRuntimeActions({required this.restoreFrom, this.createBackup});
 
   final Future<String?> Function(String packagePath) restoreFrom;
+  final Future<String?> Function({bool databaseOnly})? createBackup;
 }
 
 final backupRuntimeActionsProvider = Provider<BackupRuntimeActions?>(
