@@ -40,6 +40,36 @@ Future<void> main(List<String> args) async {
     metrics['coldStartupMs'] = watch.elapsedMilliseconds;
     final firstStatus = await client.request('GET', '/v1/status');
     final firstPid = firstStatus['pid'] as int;
+    final memoryIdentity =
+        (await client.request('GET', '/v1/ai/memory/configuration'))['identity']
+            as Map;
+    final profile = await client.request(
+      'POST',
+      '/v1/ai/memory/mutate',
+      body: {
+        'commandId': const Uuid().v4(),
+        'action': 'create',
+        'draft': {
+          'type': 'user',
+          'subjectType': 'user',
+          'subjectId': memoryIdentity['user'],
+          'semanticKey': 'reply.style',
+          'title': 'Synthetic profile',
+          'content': 'Keep business replies concise',
+          'knowledgeType': 'preference',
+        },
+      },
+    );
+    await client.request(
+      'POST',
+      '/v1/ai/memory/mutate',
+      body: {
+        'commandId': const Uuid().v4(),
+        'action': 'lock',
+        'id': profile['id'],
+        'expectedVersion': 1,
+      },
+    );
     final command = const Uuid().v4();
     final task = await client.command('tasks', {
       'title': 'survives-process-restart',
@@ -91,6 +121,25 @@ Future<void> main(List<String> args) async {
     metrics['persistedRecordRetained'] =
         (await client.request('GET', '/v1/tasks/${task['id']}'))['title'] ==
         task['title'];
+    final restoredProfile = await client.request(
+      'GET',
+      "/v1/ai/memory/items/${profile['id']}",
+    );
+    metrics['memoryProfileRetainedAfterCrash'] =
+        restoredProfile['content'] == 'Keep business replies concise' &&
+        restoredProfile['locked'] == 1 &&
+        restoredProfile['version'] == 2 &&
+        (restoredProfile['revisions'] as List).length == 1;
+    metrics['memoryIdentityRetained'] =
+        (await client.request(
+          'GET',
+          '/v1/ai/memory/configuration',
+        ))['identity'].toString() ==
+        memoryIdentity.toString();
+    if (metrics['memoryProfileRetainedAfterCrash'] != true ||
+        metrics['memoryIdentityRetained'] != true) {
+      throw StateError('memory_restart_verification_failed');
+    }
     await client.stop();
     client.dispose();
     client = null;

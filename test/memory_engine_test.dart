@@ -333,6 +333,51 @@ void main() {
     });
     expect((state['states'] as List).single['processedThisRequest'], 2);
   });
+  test('record exclusions survive a reused preview and are excluded from pending update counts', () async {
+    const exclusions = [
+      {'module': 'followups', 'id': 'demo-followup'},
+    ];
+    final selected = await preview(extra: {'excludedSources': exclusions});
+    expect(selected['recordCount'], 1);
+    expect((await run(selected))['status'], 'succeeded');
+    final state = await core.memory.status({
+      'subjectType': 'customer',
+      'subjectId': 'demo-customer-a',
+    });
+    expect((state['states'] as List).single['pendingNewOrChanged'], 0);
+    final business = await core.prepareBusiness({
+      ...target,
+      'question': '分析这个客户的长期需求',
+      'calls': [
+        {
+          'tool': 'get_customer_profile',
+          'parameters': {'id': 'demo-customer-a'},
+        },
+        {
+          'tool': 'get_customer_activity',
+          'parameters': {'id': 'demo-customer-a', 'limit': 50},
+        },
+      ],
+      'excludedSources': exclusions,
+    });
+    final reused = await preview(
+      extra: {'businessPreview': business['previewId']},
+    );
+    expect(reused['noChanges'], true);
+    expect(provider.requests, hasLength(1));
+    final unrestricted = await preview();
+    expect(
+      unrestricted['recordCount'],
+      2,
+      reason: 'A different excluded-record set is a different explicit scope',
+    );
+    await newFollowup('new-after-exclusion', 'New sample requirement');
+    final updated = await core.memory.status({
+      'subjectType': 'customer',
+      'subjectId': 'demo-customer-a',
+    });
+    expect((updated['states'] as List).single['pendingNewOrChanged'], 1);
+  });
   test('memory-assisted reply prioritizes requested output language and excludes the analysis template', () async {
     final p = await core.prepareBusiness({
       ...target,

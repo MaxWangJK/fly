@@ -17,7 +17,10 @@ import 'support/business_fixture.dart';
 /// No secret arguments, files, retries, production DB or automatic test hooks.
 Future<void> main(List<String> args) async {
   if (args.length != 4 ||
-      args[0] != '--allow-paid-deepseek' ||
+      !{
+        '--allow-paid-deepseek',
+        '--allow-paid-deepseek-reply-only',
+      }.contains(args[0]) ||
       !RegExp(r'^Fly\.LiveTest\.[a-f0-9-]{36}$').hasMatch(args[1])) {
     stderr.writeln(
       'Usage: --allow-paid-deepseek <OS credential reference> <service executable> <report JSON>',
@@ -25,6 +28,8 @@ Future<void> main(List<String> args) async {
     exitCode = 2;
     return;
   }
+  final replyOnly = args[0] == '--allow-paid-deepseek-reply-only';
+  final maximum = replyOnly ? 1 : 4;
   final vault = CredentialVault.system(),
       secret = CredentialVault.system().read(args[1]);
   vault.delete(args[1]);
@@ -46,7 +51,8 @@ Future<void> main(List<String> args) async {
     'date': DateTime.now().toUtc().toIso8601String(),
     'realProvider': true,
     'syntheticDataOnly': true,
-    'maxPaidRequests': 4,
+    'maxPaidRequests': maximum,
+    'replyOnly': replyOnly,
     'automaticRetries': 0,
     'officialInvoiceVerified': false,
     'checks': <Json>[],
@@ -83,7 +89,7 @@ Future<void> main(List<String> args) async {
   );
   var paid = 0;
   Future<Json> generate(String label, Json body, Json context) async {
-    if (++paid > 4) throw const AiFailure('LIVE_REQUEST_LIMIT');
+    if (++paid > maximum) throw const AiFailure('LIVE_REQUEST_LIMIT');
     final watch = Stopwatch()..start();
     var job = await client!.request('POST', '/v1/ai/requests', body: body);
     while (['queued', 'running'].contains(job['status']) &&
@@ -156,79 +162,82 @@ Future<void> main(List<String> args) async {
         'permissions': ['memory', 'customers', 'followups', 'records', 'goals'],
       },
     );
-    const question =
-        '提取这个客户有明确依据的长期候选记忆，最多3条，summary不超过200字；采购数量、价格和承诺未知时不要编造。请返回规定JSON。';
-    final initial = await preview(question);
-    await generate('initial_customer_memory', request(initial), initial);
-    var memories =
-        (await client.request(
-              'POST',
-              '/v1/ai/memory/list',
-              body: {
-                'type': 'customer',
-                'subjectType': 'customer',
-                'subjectId': 'demo-customer-a',
-              },
-            ))['items']
-            as List;
-    if (memories.isEmpty) throw const AiFailure('NO_LIVE_CANDIDATES');
-    report['initialCandidates'] = memories.length;
-    report['candidateStatesOnly'] = memories.every(
-      (m) => {'proposed', 'disputed'}.contains(m['confirmation']),
-    );
-    var validSources = 0;
-    for (final m in memories) {
-      validSources +=
-          ((await client.request(
-                    'GET',
-                    "/v1/ai/memory/items/${m['id']}",
-                  ))['sources']
-                  as List)
-              .length;
-    }
-    report['sourceBindingsVerified'] = validSources;
-    final before =
-        ((await client.request('GET', '/v1/ai/usage'))['items'] as List).length;
-    final cached = await preview(question);
-    report['noChangeWithoutApi'] =
-        cached['noChanges'] == true &&
-        ((await client.request('GET', '/v1/ai/usage'))['items'] as List)
-                .length ==
-            before;
-    final shared = AppDatabase(await client.databaseConnection());
-    try {
-      final at = DateTime.now().millisecondsSinceEpoch ~/ 1000;
-      await shared.customStatement(
-        'INSERT INTO customer_follow_ups(id,customer_id,followed_up_at,content,next_action,created_at,updated_at) VALUES(?,?,?,?,?,?,?)',
-        [
-          'demo-live-new',
-          'demo-customer-a',
-          at,
-          'Customer confirmed neutral carton for the sample. Quantity not yet specified.',
-          'Confirm sample delivery address',
-          at,
-          at,
-        ],
-      );
-    } finally {
-      await shared.close();
-    }
-    final delta = await preview(question);
-    report['deltaOnlyNewRecord'] = delta['recordCount'] == 1;
-    await generate('incremental_new_followup', request(delta), delta);
     final identity =
         (await client.request('GET', '/v1/ai/memory/configuration'))['identity']
             as Json;
-    final profile = await preview(
-      '仅根据已记录目标和工作记录提出业务画像候选，区分当前重点与长期偏好，不推断私人敏感属性。返回规定JSON。',
-      type: 'user',
-      subjectId: identity['user'] as String,
-      calls: [
-        {'tool': 'get_business_goals', 'parameters': {}},
-        {'tool': 'get_work_records', 'parameters': {}},
-      ],
-    );
-    await generate('user_business_profile', request(profile), profile);
+    var memories = <dynamic>[], validSources = 0;
+    if (!replyOnly) {
+      const question =
+          '提取这个客户有明确依据的长期候选记忆，最多3条，summary不超过200字；采购数量、价格和承诺未知时不要编造。请返回规定JSON。';
+      final initial = await preview(question);
+      await generate('initial_customer_memory', request(initial), initial);
+      memories =
+          (await client.request(
+                'POST',
+                '/v1/ai/memory/list',
+                body: {
+                  'type': 'customer',
+                  'subjectType': 'customer',
+                  'subjectId': 'demo-customer-a',
+                },
+              ))['items']
+              as List;
+      if (memories.isEmpty) throw const AiFailure('NO_LIVE_CANDIDATES');
+      report['initialCandidates'] = memories.length;
+      report['candidateStatesOnly'] = memories.every(
+        (m) => {'proposed', 'disputed'}.contains(m['confirmation']),
+      );
+      for (final m in memories) {
+        validSources +=
+            ((await client.request(
+                      'GET',
+                      "/v1/ai/memory/items/${m['id']}",
+                    ))['sources']
+                    as List)
+                .length;
+      }
+      report['sourceBindingsVerified'] = validSources;
+      final before =
+          ((await client.request('GET', '/v1/ai/usage'))['items'] as List)
+              .length;
+      final cached = await preview(question);
+      report['noChangeWithoutApi'] =
+          cached['noChanges'] == true &&
+          ((await client.request('GET', '/v1/ai/usage'))['items'] as List)
+                  .length ==
+              before;
+      final shared = AppDatabase(await client.databaseConnection());
+      try {
+        final at = DateTime.now().millisecondsSinceEpoch ~/ 1000;
+        await shared.customStatement(
+          'INSERT INTO customer_follow_ups(id,customer_id,followed_up_at,content,next_action,created_at,updated_at) VALUES(?,?,?,?,?,?,?)',
+          [
+            'demo-live-new',
+            'demo-customer-a',
+            at,
+            'Customer confirmed neutral carton for the sample. Quantity not yet specified.',
+            'Confirm sample delivery address',
+            at,
+            at,
+          ],
+        );
+      } finally {
+        await shared.close();
+      }
+      final delta = await preview(question);
+      report['deltaOnlyNewRecord'] = delta['recordCount'] == 1;
+      await generate('incremental_new_followup', request(delta), delta);
+      final profile = await preview(
+        '仅根据已记录目标和工作记录提出业务画像候选，区分当前重点与长期偏好，不推断私人敏感属性。返回规定JSON。',
+        type: 'user',
+        subjectId: identity['user'] as String,
+        calls: [
+          {'tool': 'get_business_goals', 'parameters': {}},
+          {'tool': 'get_work_records', 'parameters': {}},
+        ],
+      );
+      await generate('user_business_profile', request(profile), profile);
+    }
     await client.request(
       'POST',
       '/v1/ai/memory/mutate',
@@ -289,7 +298,7 @@ Future<void> main(List<String> args) async {
     if ((reply['memoryCount'] as int) < 1) {
       throw const AiFailure('MEMORY_NOT_IN_REPLY_CONTEXT');
     }
-    await generate('memory_assisted_business_reply', {
+    final replyJob = await generate('memory_assisted_business_reply', {
       'requestId': const Uuid().v4(),
       'provider': 'deepseek',
       'model': 'deepseek-flash',
@@ -299,18 +308,32 @@ Future<void> main(List<String> args) async {
       'stream': true,
       'consent': {...target, 'attachments': [], 'history': false},
     }, reply);
+    final replyText = replyJob['content'] as String;
+    report['replyUsesEnglish'] =
+        RegExp(r'[A-Za-z]{3,}').hasMatch(replyText) &&
+        !RegExp(r'[\u4e00-\u9fff]').hasMatch(replyText);
+    report['replyIsConciseDraft'] =
+        replyText.length < 2000 &&
+        !replyText.contains('demo-customer-a') &&
+        !replyText.contains('memory ');
     report['usageRows'] =
         ((await client.request('GET', '/v1/ai/usage'))['items'] as List).length;
     report['memoryMetrics'] = await client.request(
       'GET',
       '/v1/ai/memory/metrics',
     );
-    report['passed'] =
-        report['usageRows'] == 4 &&
-        report['noChangeWithoutApi'] == true &&
-        report['deltaOnlyNewRecord'] == true &&
-        report['candidateStatesOnly'] == true &&
-        validSources > 0;
+    report['passed'] = replyOnly
+        ? report['usageRows'] == 1 &&
+              report['replyUsesEnglish'] == true &&
+              report['replyIsConciseDraft'] == true
+        : report['usageRows'] == 4 &&
+              report['noChangeWithoutApi'] == true &&
+              report['deltaOnlyNewRecord'] == true &&
+              report['candidateStatesOnly'] == true &&
+              validSources > 0;
+    if (report['passed'] != true) {
+      exitCode = 1;
+    }
   } on AiFailure catch (e) {
     report['error'] = e.code;
     exitCode = 1;

@@ -773,7 +773,7 @@ class MemoryEngine extends MemoryService {
       type,
       purpose,
       preview['calls'],
-      body['excludedSources'] ?? [],
+      preview['excludedSources'] ?? [],
       memorySchemaVersion,
     ]);
     final previous = await _state(scope),
@@ -1253,6 +1253,7 @@ class MemoryEngine extends MemoryService {
       'lastError': null,
       'schema': memorySchemaVersion,
       'calls': plan['preview']['calls'],
+      'excludedSources': plan['preview']['excludedSources'] ?? [],
       'truncated': plan['context']['truncated'],
       'processedThisRequest': (plan['bindings'] as Json).length,
       'inserted': inserted,
@@ -1282,6 +1283,7 @@ class MemoryEngine extends MemoryService {
     final who = await identity();
     final value = {
       'calls': plan['preview']['calls'],
+      'excludedSources': plan['preview']['excludedSources'] ?? [],
       'processed': <String, dynamic>{},
       ...?previous,
       'status': 'failed',
@@ -1321,6 +1323,10 @@ class MemoryEngine extends MemoryService {
       final state = jsonDecode(row['json'] as String) as Json;
       var changed = 0, missing = 0;
       final current = <String, String>{};
+      final excluded = (state['excludedSources'] as List? ?? [])
+          .cast<Json>()
+          .map((e) => '${e['module']}:${e['id']}')
+          .toSet();
       String? checkError;
       for (final call in (state['calls'] as List? ?? []).cast<Json>()) {
         final key = jsonEncode(call);
@@ -1350,6 +1356,9 @@ class MemoryEngine extends MemoryService {
           break;
         }
         for (final source in (result['sources'] as List).cast<Json>()) {
+          if (excluded.contains('${source['module']}:${source['id']}')) {
+            continue;
+          }
           current[sourceKey({'call': call, 'source': source})] =
               source['fingerprint'] as String;
         }

@@ -1,0 +1,51 @@
+{
+  "date": "2026-11-25T15:28:46.172058Z",
+  "realProvider": true,
+  "syntheticDataOnly": true,
+  "maxPaidRequests": 1,
+  "replyOnly": true,
+  "automaticRetries": 0,
+  "officialInvoiceVerified": false,
+  "checks": [
+    {
+      "case": "memory_assisted_business_reply",
+      "status": "succeeded",
+      "finishReason": "stop",
+      "durationMs": 1524,
+      "recordCount": 2,
+      "memoryCount": 1,
+      "contextBytes": 2565,
+      "usage": {
+        "input": 1170,
+        "output": 116,
+        "cached": 0,
+        "reasoning": null,
+        "audioSeconds": null,
+        "imageTokens": null,
+        "audioInputTokens": null,
+        "audioOutputTokens": null,
+        "characters": null,
+        "known": true
+      },
+      "cost": null,
+      "currency": null,
+      "idempotentReplay": true,
+      "outputText": "Subject: Following Up on Your Sample Request\n\nDear Demo Panels team,\n\nThank you for your interest in our panels and for reaching out via WhatsApp. We're glad to hear you'd like a sample.\n\nTo move things forward, could you please confirm the specification you need for the sample — for example, the panel type, size and thickness?\n\nOnce we have your specification, we'll follow up with the relevant details. Please note that pricing and delivery timelines have not yet been confirmed and will be provided separately.\n\nWe look forward to your reply.\n\nBest regards,\n[Your name]"
+    }
+  ],
+  "passed": true,
+  "replyUsesEnglish": true,
+  "replyIsConciseDraft": true,
+  "usageRows": 1,
+  "memoryMetrics": {
+    "local": {
+      "localReads": 3
+    },
+    "jobs": [],
+    "costNote": "费用按原用量账本和价格快照计算；未知保持null，不推算节省比例。"
+  },
+  "credentialRemoved": true,
+  "serviceStopped": true,
+  "secretAbsentFromFiles": true,
+  "temporaryDirectoryRemoved": true
+}

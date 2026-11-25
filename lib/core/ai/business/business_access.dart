@@ -315,6 +315,7 @@ class BusinessAccess {
         permissions: permissions,
         created: now,
         template: template,
+        excludedSources: excluded.cast<Json>(),
         elapsed: watch.elapsedMilliseconds,
       );
       _previews[id] = preview;
@@ -451,11 +452,12 @@ class _Preview {
     required this.permissions,
     required this.created,
     required this.template,
+    required this.excludedSources,
     required this.elapsed,
   });
   final String id, question, template;
   final AiProviderConfig config;
-  final List<Json> calls, results;
+  final List<Json> calls, results, excludedSources;
   final Json context, state;
   final Set<String> permissions;
   final DateTime created;
@@ -469,6 +471,7 @@ class _Preview {
     'baseUrl': config.baseUrl,
     'asOf': created.toIso8601String(),
     'permissions': permissions.toList()..sort(), 'calls': calls,
+    'excludedSources': excludedSources,
     'queryHashes': results.map((r) => r['snapshotHash']).toList(),
     'sources': (context['results'] as List)
         .expand((r) => (r as Json)['sources'] as List)
