@@ -13,6 +13,7 @@ import 'package:fly/core/local_service/business_service.dart';
 import 'package:fly/core/local_service/local_business_server.dart';
 import 'package:fly/core/storage/database_safety.dart';
 import 'package:uuid/uuid.dart';
+import 'package:sqlite3/sqlite3.dart' as sqlite;
 
 class _Vault implements CredentialVault {
   final values = <String, String>{};
@@ -269,6 +270,57 @@ void main() {
       );
     } finally {
       await server?.close();
+      await root.delete(recursive: true);
+    }
+  });
+  test('failed schema24 to25 upgrade restores original data and keeps both recovery copies', () async {
+    final root = await Directory.systemTemp.createTemp(
+      'fly-memory-failed-upgrade-',
+    );
+    try {
+      final old = AppDatabase(NativeDatabase(File('${root.path}/fly.db')));
+      await old.ensureBuiltInData();
+      await old.customStatement(
+        "INSERT INTO products(id,name,unit,created_at,updated_at) VALUES('kept','before failure','pcs',1,1)",
+      );
+      for (final name in [
+        'memory_sources',
+        'memory_revisions',
+        'memory_items',
+        'memory_update_states',
+        'memory_suppressions',
+      ]) {
+        await old.customStatement('DROP TABLE $name');
+      }
+      await old.customStatement(
+        'CREATE VIEW memory_items AS SELECT 1 AS marker',
+      );
+      await old.customStatement('PRAGMA user_version=24');
+      await old.close();
+      await expectLater(
+        LocalBusinessServer.start(root.path, vault: _Vault()),
+        throwsA(anything),
+      );
+      expect(DatabaseSafety.inspect('${root.path}/fly.db'), 24);
+      final original = sqlite.sqlite3.open(
+        '${root.path}/fly.db',
+        mode: sqlite.OpenMode.readOnly,
+      );
+      try {
+        expect(
+          original
+              .select("SELECT name FROM products WHERE id='kept'")
+              .single['name'],
+          'before failure',
+        );
+      } finally {
+        original.close();
+      }
+      expect(await File('${root.path}/.fly-service.json').exists(), isFalse);
+      final backups = await Directory('${root.path}/backups').list().toList();
+      expect(backups.any((e) => e.path.contains('BeforeSchema24To25')), isTrue);
+      expect(backups.any((e) => e.path.contains('FailedUpgrade-')), isTrue);
+    } finally {
       await root.delete(recursive: true);
     }
   });

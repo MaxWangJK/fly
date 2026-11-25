@@ -1,0 +1,155 @@
+{
+  "date": "2026-11-25T12:24:51.773179Z",
+  "realProvider": true,
+  "syntheticDataOnly": true,
+  "maxPaidRequests": 4,
+  "automaticRetries": 0,
+  "officialInvoiceVerified": false,
+  "checks": [
+    {
+      "case": "initial_customer_memory",
+      "status": "succeeded",
+      "finishReason": "stop",
+      "durationMs": 2417,
+      "recordCount": 2,
+      "memoryCount": 0,
+      "contextBytes": 942,
+      "usage": {
+        "input": 844,
+        "output": 375,
+        "cached": 0,
+        "reasoning": null,
+        "audioSeconds": null,
+        "imageTokens": null,
+        "audioInputTokens": null,
+        "audioOutputTokens": null,
+        "characters": null,
+        "known": true
+      },
+      "cost": null,
+      "currency": null,
+      "idempotentReplay": true,
+      "outputText": "{\"memories\":[{\"semanticKey\":\"customer.profile.country\",\"title\":\"客户所在国家为菲律宾\",\"content\":\"客户 Demo Panels（Demo Panels Ltd）资料显示所在国家为菲律宾，客户类别为 A级，状态为意向客户，优先级为 high。以上均来自客户档案的当前字段，未经过客户口头确认。\",\"knowledgeType\":\"source_fact\",\"sources\":[\"S1\"]},{\"semanticKey\":\"engagement.channel\",\"title\":\"最近一次跟进渠道为 WhatsApp\",\"content\":\"最近一次跟进记录（S2）显示联系渠道为 WhatsApp。仅有一次记录，不能据此推断客户偏好该渠道。\",\"knowledgeType\":\"source_fact\",\"sources\":[\"S2\"]},{\"semanticKey\":\"request.sample_requested\",\"title\":\"客户已提出样品需求，但数量未确认\",\"content\":\"客户在 WhatsApp 中询问样品（Asked for a sample），但未确认数量（no quantity confirmed）。原记录的下一步行动为「确认样品规格」（Confirm sample specification）。样品规格、数量和报价均未知，不能视为已确认需求或订单。\",\"knowledgeType\":\"source_fact\",\"sources\":[\"S1\",\"S2\"]}],\"summary\":\"已确认事实：客户 Demo Panels 位于菲律宾，类别 A级，状态意向客户，优先级高；最近一次跟进通过 WhatsApp，客户索要样品，但未确认数量，原记录的下一步为确认样品规格。未知：城市、网站、样品规格、数量、价格、付款与交付条件，以及最近跟进之后是否有新进展。推断/假设：客户对样品有兴趣，可能处于早期评估阶段，但这只是推断，非事实。建议：先与客户确认样品规格和用途，再谈数量与报价；所有价格与条件在客户书面确认前均视为未确认。\"}"
+    },
+    {
+      "case": "incremental_new_followup",
+      "status": "succeeded",
+      "finishReason": "stop",
+      "durationMs": 1756,
+      "recordCount": 1,
+      "memoryCount": 0,
+      "contextBytes": 597,
+      "usage": {
+        "input": 746,
+        "output": 259,
+        "cached": 0,
+        "reasoning": null,
+        "audioSeconds": null,
+        "imageTokens": null,
+        "audioInputTokens": null,
+        "audioOutputTokens": null,
+        "characters": null,
+        "known": true
+      },
+      "cost": null,
+      "currency": null,
+      "idempotentReplay": true,
+      "outputText": "{\"memories\":[{\"semanticKey\":\"sample.carton_confirmed_neutral\",\"title\":\"客户确认样品使用中性纸箱\",\"content\":\"客户通过WhatsApp确认样品使用中性纸箱；采购数量尚未明确。\",\"knowledgeType\":\"source_fact\",\"sources\":[\"S1\"]},{\"semanticKey\":\"next_action.sample_delivery_address\",\"title\":\"下一步：确认样品收货地址\",\"content\":\"记录的下一步行动为确认样品收货地址；跟进日期未设定。\",\"knowledgeType\":\"suggestion\",\"sources\":[\"S1\"]},{\"semanticKey\":\"communication.channel_preference\",\"title\":\"沟通渠道：WhatsApp\",\"content\":\"本次沟通通过WhatsApp进行（单次事件，不足以推断为稳定偏好）。\",\"knowledgeType\":\"source_fact\",\"sources\":[\"S1\"]}],\"summary\":\"事实：客户通过WhatsApp确认样品采用中性纸箱；下一步行动记录为确认样品收货地址，未设跟进日期。未知：采购数量未指定；价格、付款条件、交货期、承诺均无记录。推断/假设：仅一次沟通，无法判断渠道偏好或采购意向。建议：先确认样品收货地址与数量，再询问价格与交付要求；所有条款以用户核实后为准。\"}"
+    },
+    {
+      "case": "user_business_profile",
+      "status": "succeeded",
+      "finishReason": "stop",
+      "durationMs": 3765,
+      "recordCount": 3,
+      "memoryCount": 0,
+      "contextBytes": 702,
+      "usage": {
+        "input": 782,
+        "output": 666,
+        "cached": 0,
+        "reasoning": null,
+        "audioSeconds": null,
+        "imageTokens": null,
+        "audioInputTokens": null,
+        "audioOutputTokens": null,
+        "characters": null,
+        "known": true
+      },
+      "cost": null,
+      "currency": null,
+      "idempotentReplay": true,
+      "outputText": "{\"memories\":[{\"semanticKey\":\"focus.current_weekly\",\"title\":\"当前周重点：确认两个样品申请\",\"content\":\"S1记录当前weeklyFocus为“Confirm two sample requests”（确认两个样品申请）。这是当前阶段的重点事项，不代表长期偏好，也不证明样品申请已经确认。\",\"knowledgeType\":\"source_fact\",\"sources\":[\"S1\"]},{\"semanticKey\":\"task.sample_size_confirmation\",\"title\":\"工作记录：确认样品规格/数量\",\"content\":\"S2（2026-11-25，daily_focus）记录内容为“Confirm sample size”（确认样品数量）。仅记录为待办/关注事项，样品数量本身未在记录中给出，规模与规格均未知。\",\"knowledgeType\":\"source_fact\",\"sources\":[\"S2\"]},{\"semanticKey\":\"task.sample_list_prepared\",\"title\":\"工作记录：准备样品清单\",\"content\":\"S3（tasks）记录“Prepare sample list”（准备样品清单）已完成类工作项。仅为任务记录，不代表样品已寄出、客户已确认或形成订单。\",\"knowledgeType\":\"source_fact\",\"sources\":[\"S3\"]},{\"semanticKey\":\"workflow.sample_request_process\",\"title\":\"候选业务工作流：样品申请需先定清单再定数量\",\"content\":\"由S1（确认两个样品申请）、S2（确认样品数量）、S3（准备样品清单）综合看，当前工作围绕样品流程推进：清单准备、数量确认、申请确认。此为推断的工作流模式，非长期偏好，需用户确认。\",\"knowledgeType\":\"inference\",\"sources\":[\"S1\",\"S2\",\"S3\"]}],\"summary\":\"【已确认事实】S1：当前周重点为“确认两个样品申请”。S2：2026-11-25工作记录为“确认样品数量”。S3：任务记录“准备样品清单”已记录为完成项。\\n【当前状态】工作处于样品阶段的前置准备：清单已准备（S3），数量待确认（S2），两项样品申请待确认（S1）。\\n【未知】客户身份与背景、行业、联系人角色、具体产品、样品数量与规格、价格与币种、交付日期、付款条件与账期、客户是否已提出正式需求，记录中均未出现，属未知，不作推断。\\n【证据局限】记录条数少、仅含目标与任务模块，无沟通往来文本、无订单或报价数据；数据未截断（truncated=false），但字段缺失较多。\\n【假设（待验证）】样品数量确认可能取决于清单内容与客户实际需求，二者在当前记录中未建立关联。\\n【建议下一步】1) 与客户核实所需样品规格与数量；2) 确认两项样品申请的状态与责任人；3) 记录客户对样品的反馈与后续时间点；4) 如涉及报价或交期，需以正式确认信息更新，不得预先承诺。\\n【长期偏好】现有记录不足以识别任何稳定偏好（仅单一时间点事件，不外推为习惯）。隐私类属性不作推断。\"}"
+    },
+    {
+      "case": "memory_assisted_business_reply",
+      "status": "succeeded",
+      "finishReason": "stop",
+      "durationMs": 3706,
+      "recordCount": 3,
+      "memoryCount": 2,
+      "contextBytes": 3534,
+      "usage": {
+        "input": 1379,
+        "output": 570,
+        "cached": 0,
+        "reasoning": null,
+        "audioSeconds": null,
+        "imageTokens": null,
+        "audioInputTokens": null,
+        "audioOutputTokens": null,
+        "characters": null,
+        "known": true
+      },
+      "cost": null,
+      "currency": null,
+      "idempotentReplay": true,
+      "outputText": "# 邮件草稿（供你审阅）\n\n**主题：**样品跟进 — 确认收货地址\n**风格：** 礼貌、简洁的商务英语。按你的偏好，只提一个具体问题。不包含价格、交期或其他商业承诺。\n\n\n## 客户背景分析\n\n**已确认事实（仅来自所提供数据）**\n- 客户：Demo Panels Ltd，国家为菲律宾，类别为 A 级，状态为意向客户，优先级为高。*（来源：customers / demo-customer-a）*\n- 跟进记录 1：通过 WhatsApp 索要样品；未确认数量。*（来源：followups / demo-followup）*\n- 跟进记录 2：客户确认样品使用中性纸箱；数量仍未明确。*（来源：followups / demo-live-new）*\n- 记录的下一步行动：确认样品收货地址。*（来源：memory 20e70cb1…，confirmed）*\n- 你的回复风格偏好：简洁、礼貌的英语；提一个具体问题；不做商业承诺。*（来源：memory b823bfb6…，confirmed）*\n\n**当前状态**\n- 处于有购买意向的样品阶段，尚未报价，也未下订单。早前资料中已将样品规格标记为待确认。\n\n**机会与风险**\n- 机会：客户已确认包装方式（中性纸箱），并主动跟进，意向度良好。\n- 风险：样品数量、规格、收货地址均未确认，因此我们无法衡量或安排寄样。价格和交期均无记录，不能承诺。\n\n**未确认事项**\n- 样品数量、样品规格、收货地址、期望日期、运费由谁承担、定价、交期。\n\n**下一步**\n1. 发送下方草稿，询问收货地址（唯一未决问题）。\n2. 收到地址后再确定数量与规格。\n3. 完成上述步骤后再准备报价。\n\n**数据限制：** 未返回联系方式、报价、订单与任务记录；数据中未包含任何价格或交期。\n\n\n## 邮件草稿\n\n> 主题：样品跟进 — 确认收货地址\n>\n> 尊敬的 [收件人姓名]，\n>\n> 感谢您确认样品将使用中性纸箱包装。\n>\n> 为方便我们安排，能否请您告知样品的收货地址？\n>\n> 样品数量与规格一经确认，我会立即向您反馈。\n>\n> 此致\n> [你的姓名]\n> [公司]\n\n**发送前请确认：**\n- [收件人姓名] 称谓及发送渠道（历史记录显示为 WhatsApp）\n- 是否需要同时询问数量？你的偏好是只提一个问题，因此草稿仅询问地址。"
+    }
+  ],
+  "passed": true,
+  "initialCandidates": 3,
+  "candidateStatesOnly": true,
+  "sourceBindingsVerified": 4,
+  "noChangeWithoutApi": true,
+  "deltaOnlyNewRecord": true,
+  "confirmedModelCandidateForReply": true,
+  "usageRows": 4,
+  "memoryMetrics": {
+    "local": {
+      "localReads": 19,
+      "cacheHits": 1
+    },
+    "jobs": [
+      {
+        "task": "memory_incremental_update",
+        "status": "succeeded",
+        "requests": 1,
+        "inputTokens": 746,
+        "outputTokens": 259,
+        "durationMs": 1722
+      },
+      {
+        "task": "memory_initial_extraction",
+        "status": "succeeded",
+        "requests": 1,
+        "inputTokens": 844,
+        "outputTokens": 375,
+        "durationMs": 2368
+      },
+      {
+        "task": "user_profile_extraction",
+        "status": "succeeded",
+        "requests": 1,
+        "inputTokens": 782,
+        "outputTokens": 666,
+        "durationMs": 3735
+      }
+    ],
+    "costNote": "费用按原用量账本和价格快照计算；未知保持null，不推算节省比例。"
+  },
+  "credentialRemoved": true,
+  "serviceStopped": true,
+  "secretAbsentFromFiles": true,
+  "temporaryDirectoryRemoved": true
+}

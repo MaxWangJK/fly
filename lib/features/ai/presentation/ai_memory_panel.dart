@@ -746,6 +746,14 @@ class _AiMemoryPanelState extends State<AiMemoryPanel> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
+                              if ({
+                                'customer',
+                                'product',
+                              }.contains(row['subject_type']))
+                                Text(
+                                  '${row['subject_type'] == 'customer' ? '客户' : '产品'}：${row['subjectName'] ?? row['subject_id']}',
+                                  style: Theme.of(context).textTheme.bodySmall,
+                                ),
                               Row(
                                 children: [
                                   if (row['locked'] == 1)

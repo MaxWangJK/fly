@@ -178,11 +178,31 @@ class MemoryService {
     );
     final cache = <String, Json>{};
     final deadline = DateTime.now().add(const Duration(seconds: 10));
+    final names = <String, String>{};
+    for (final kind in ['customer', 'product']) {
+      final ids = rows
+          .where((r) => r['subject_type'] == kind)
+          .map((r) => r['subject_id'] as String)
+          .toSet()
+          .toList();
+      if (ids.isEmpty) {
+        continue;
+      }
+      final markers = List.filled(ids.length, '?').join(',');
+      final table = kind == 'customer' ? 'customers' : 'products';
+      for (final object in await ai.rows(
+        'SELECT id,name FROM $table WHERE id IN ($markers)',
+        ids,
+      )) {
+        names['$kind/${object['id']}'] = object['name'] as String;
+      }
+    }
     return {
       'items': [
         for (final r in rows)
           {
             ...decodeMemory(r),
+            'subjectName': names['${r['subject_type']}/${r['subject_id']}'],
             'freshness': await freshness(
               decodeMemory(r),
               cache: cache,

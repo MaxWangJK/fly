@@ -395,7 +395,7 @@ void main() {
           final copy = await FamilyFinanceRepository(restored).snapshot();
           expect(copy.entries.single.id, 'private');
           expect(copy.balance('bank'), 87655);
-          expect(restored.schemaVersion, 24);
+          expect(restored.schemaVersion, 25);
         } finally {
           await restored.close();
           await prepared.dispose();

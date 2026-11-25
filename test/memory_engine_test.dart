@@ -333,6 +333,50 @@ void main() {
     });
     expect((state['states'] as List).single['processedThisRequest'], 2);
   });
+  test('memory-assisted reply prioritizes requested output language and excludes the analysis template', () async {
+    final p = await core.prepareBusiness({
+      ...target,
+      'question': 'Write a concise English reply',
+      'calls': [
+        {
+          'tool': 'get_customer_profile',
+          'parameters': {'id': 'demo-customer-a'},
+        },
+      ],
+      'object': {'type': 'customer', 'id': 'demo-customer-a'},
+      'useMemory': true,
+    });
+    var job = await core.start({
+      'requestId': const Uuid().v4(),
+      'provider': config.id,
+      'model': config.model,
+      'task': 'business_reply',
+      'input': p['question'],
+      'businessPreview': p['previewId'],
+      'consent': {...target, 'attachments': [], 'history': false},
+    });
+    for (
+      var n = 0;
+      n < 200 && ['running', 'queued'].contains(job['status']);
+      n++
+    ) {
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+      job = await core.getJob(job['id'] as String);
+    }
+    expect(job['status'], 'succeeded');
+    expect(
+      provider.requests.single.systemPrompt,
+      contains('Output ONLY a concise customer-facing reply'),
+    );
+    expect(
+      provider.requests.single.systemPrompt,
+      contains('language explicitly requested'),
+    );
+    expect(
+      provider.requests.single.systemPrompt,
+      isNot(contains(businessAnalysisTemplates['customer']!)),
+    );
+  });
   test('confirmed locked memory remains unchanged while its changed source becomes unusable', () async {
     await run(await preview());
     var m = (await memories()).single;

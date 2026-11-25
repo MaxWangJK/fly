@@ -19,7 +19,12 @@ class MemoryEngine extends MemoryService {
     Json row,
     String customerId, {
     Set<String>? visited,
+    DateTime? deadline,
   }) async {
+    deadline ??= DateTime.now().add(const Duration(seconds: 10));
+    if (!deadline.isAfter(DateTime.now())) {
+      return false;
+    }
     final seen = {...?visited};
     if (seen.length >= 8 || !seen.add(row['id'] as String)) return false;
     if (row['subject_type'] == 'customer') {
@@ -52,6 +57,7 @@ class MemoryEngine extends MemoryService {
           await item(dep['id'] as String),
           customerId,
           visited: seen,
+          deadline: deadline,
         )) {
           return false;
         }
@@ -65,7 +71,12 @@ class MemoryEngine extends MemoryService {
   Future<bool> safeExpressionPreference(
     Json row, {
     Set<String>? visited,
+    DateTime? deadline,
   }) async {
+    deadline ??= DateTime.now().add(const Duration(seconds: 10));
+    if (!deadline.isAfter(DateTime.now())) {
+      return false;
+    }
     final seen = {...?visited};
     if (seen.length >= 8 ||
         !seen.add(row['id'] as String) ||
@@ -89,6 +100,7 @@ class MemoryEngine extends MemoryService {
         if (!await safeExpressionPreference(
           await item(dep['id'] as String),
           visited: seen,
+          deadline: deadline,
         )) {
           return false;
         }

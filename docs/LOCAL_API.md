@@ -7,7 +7,7 @@
 | 方法 | /v1/ai/ 下路径 | 输入/职责 |
 | --- | --- | --- |
 | GET/PUT | memory/configuration | enabled、updateOnUse；GET另返回本地identity |
-| POST | memory/subjects | type=customer/product、query；限50个ID/名称供人工选择 |
+| POST | memory/subjects | kind=customer/product、query；限50个ID/名称供人工选择 |
 | POST | memory/list | type/subjectType/subjectId/confirmation/lifecycle/query/limit(1–50)/offset；当前身份分页 |
 | GET | memory/items/:id | 当前内容、来源、修订及有效性 |
 | POST | memory/mutate | commandId、action；旧项id/expectedVersion；新建/编辑draft，删除/解决冲突另需confirmed |
