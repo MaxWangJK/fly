@@ -1,0 +1,579 @@
+import 'dart:convert';
+
+import 'package:uuid/uuid.dart';
+
+import '../../local_service/business_read_repository.dart';
+import '../ai_core.dart';
+import '../ai_prompts.dart';
+import '../ai_types.dart';
+import 'business_fact_check.dart';
+import 'workflow_types.dart';
+
+/// Orchestration only: the existing core owns providers, jobs, permissions and
+/// the sole database executor. Plans are immutable, short-lived and bounded.
+class BusinessWorkflowEngine {
+  BusinessWorkflowEngine(this.core);
+  final AiCore core;
+  final _plans = <String, Json>{};
+  List<Json> get catalog => businessWorkflows.map((w) => w.json).toList();
+
+  Json options(Json job) => jsonDecode(job['options_json'] as String) as Json;
+  static String day(DateTime value) => BusinessReadRepository.dayKey(value);
+  Future<List<AiProviderConfig>> configs() async =>
+      ((await core.configuration())['providers'] as List)
+          .map((c) => AiProviderConfig.fromJson(c as Json))
+          .toList();
+
+  Future<Json> prepare(Json body) async {
+    workflowKeys(body, {
+      'workflowType',
+      'provider',
+      'baseUrl',
+      'model',
+      'question',
+      'object',
+      'from',
+      'to',
+      'language',
+      'style',
+      'replyOnly',
+      'useMemory',
+      'calls',
+      'excludedSources',
+      'excludedMemories',
+      'availableMinutes',
+      'force',
+      'communicationMode',
+      'productQuery',
+    });
+    final type = workflowType(body['workflowType']);
+    final text = workflowText(body['question']);
+    final language = workflowText(body['language'] ?? '中文', max: 80);
+    final style = workflowText(body['style'] ?? '礼貌专业', max: 200);
+    for (final key in ['replyOnly', 'useMemory', 'force']) {
+      if (body[key] != null && body[key] is! bool) {
+        throw const AiFailure('INVALID_WORKFLOW');
+      }
+    }
+    final minutes = body['availableMinutes'];
+    if (minutes != null && (minutes is! int || minutes < 1 || minutes > 1440)) {
+      throw const AiFailure('INVALID_WORKFLOW');
+    }
+    final configuration = await core.configuration();
+    final providers = await configs();
+    final config = providers
+        .where(
+          (c) =>
+              c.id == body['provider'] &&
+              c.baseUrl == body['baseUrl'] &&
+              c.enabled,
+        )
+        .firstOrNull;
+    if (config == null) throw const AiFailure('BUSINESS_TARGET_NOT_AUTHORIZED');
+    final model = workflowText(body['model'] ?? config.model, max: 200);
+    final now = DateTime.now();
+    final period = defaultPeriod(type.id, now);
+    final from = workflowDate(body['from'] ?? period['from'])!,
+        to = workflowDate(body['to'] ?? period['to'])!;
+    if (from.compareTo(to) > 0 ||
+        DateTime.parse(to).difference(DateTime.parse(from)).inDays > 3660) {
+      throw const AiFailure('INVALID_WORKFLOW');
+    }
+    Json? object;
+    if (body['object'] != null) {
+      if (body['object'] is! Json) throw const AiFailure('INVALID_WORKFLOW');
+      object = Map<String, dynamic>.of(body['object'] as Json);
+      workflowKeys(object, {'type', 'id'});
+      if (!{'customer', 'task', 'product'}.contains(object['type'])) {
+        throw const AiFailure('INVALID_WORKFLOW');
+      }
+      workflowText(object['id'], max: 128);
+    }
+    if (type.customer && object?['type'] != 'customer') {
+      throw const AiFailure('WORKFLOW_CUSTOMER_REQUIRED');
+    }
+    final controls = <String, dynamic>{
+      'language': language,
+      'style': style,
+      'replyOnly': body['replyOnly'] == true,
+      'from': from,
+      'to': to,
+      'communicationMode': workflowText(
+        body['communicationMode'] ?? '业务草稿',
+        max: 120,
+      ),
+      'availableMinutes': ?minutes,
+    };
+    final question =
+        '$text\n用户指定范围 $from 至 $to（含首尾）；目标语言：$language；表达：$style。'
+        '${minutes == null ? '' : '可用时间$minutes分钟。'}';
+    final calls =
+        body['calls'] ??
+        callsFor(
+          type,
+          object,
+          from,
+          to,
+          productQuery: body['productQuery'] as String?,
+        );
+    Json? preview, preference;
+    if (type.id == 'business_translation') {
+      if (object != null || body['calls'] != null) {
+        throw const AiFailure('INVALID_WORKFLOW');
+      }
+      if (body['useMemory'] == true) {
+        preference = await core.memory.preferencesPreview({
+          'provider': config.id,
+          'baseUrl': config.baseUrl,
+          'question': question,
+          'excludedMemories': body['excludedMemories'] ?? <String>[],
+        }, providers);
+      }
+    } else {
+      preview = await core.prepareBusiness({
+        'provider': config.id,
+        'baseUrl': config.baseUrl,
+        'question': question,
+        'template': type.template,
+        'calls': calls,
+        'object': ?object,
+        'useMemory': body['useMemory'] == true,
+        'excludedSources': body['excludedSources'] ?? <Json>[],
+        'excludedMemories': body['excludedMemories'] ?? <String>[],
+      });
+      if (preview['previewId'] == null) {
+        throw const AiFailure('INVALID_WORKFLOW');
+      }
+    }
+    final who = await core.memory.identity();
+    final cacheKey = BusinessReadRepository.fingerprint([
+      workflowVersion,
+      aiPromptVersion,
+      type.id,
+      text,
+      controls,
+      object,
+      model,
+      config.toJson(),
+      configuration['prompts'],
+      configuration['promptRevision'],
+      configuration['routes'],
+      configuration['limits'],
+      who,
+      day(now),
+      preview?['queryHashes'],
+      preview?['excludedSources'],
+      preview?['snapshotHash'],
+      preview?['memories'],
+      preference?['memories'],
+      await core.business.settings(),
+    ]);
+    final metadata = <String, dynamic>{
+      ...type.json,
+      'workflowId': const Uuid().v4(),
+      'workspaceId': who['workspace'],
+      'localUserId': who['user'],
+      'controls': controls,
+      'object': object,
+      'model': model,
+      'provider': config.toJson(),
+      'cacheKey': cacheKey,
+      'createdAt': now.toUtc().toIso8601String(),
+      'expiresAt': now.add(const Duration(days: 7)).toUtc().toIso8601String(),
+      'version': 1,
+      'actions': <Json>[],
+    };
+    final id = const Uuid().v4();
+    _plans.removeWhere(
+      (_, p) =>
+          DateTime.parse(p['createdAt'] as String)
+              .isBefore(now.subtract(const Duration(minutes: 5))),
+    );
+    while (_plans.length >= 16) {
+      _plans.remove(_plans.keys.first);
+    }
+    _plans[id] = {
+      'metadata': metadata,
+      'question': question,
+      'originalInput': text,
+      'createdAt': now.toIso8601String(),
+      'businessPreview': preview?['previewId'],
+      'memoryContext': preference?['memoryContext'],
+    };
+    Json? cache;
+    if (body['force'] != true) {
+      final rows = await core.repository.rows(
+        "SELECT * FROM ai_jobs WHERE status='succeeded' AND json_extract(options_json,'\$.workflow.cacheKey')=? ORDER BY created_at DESC LIMIT 5",
+        [cacheKey],
+      );
+      for (final row in rows) {
+        if (await valid(row)) {
+          cache = core.publicJob(row);
+          break;
+        }
+      }
+    }
+    return {
+      'workflowPreview': id,
+      ...metadata,
+      'question': question,
+      'businessPreview': preview,
+      'preferencesPreview': preference,
+      'cached': cache,
+      'calls': calls,
+      'permissions':
+          preview?['permissions'] ?? preference?['permissions'] ?? [],
+      'modelRequests': cache == null ? 1 : 0,
+      'note': '预览只做本地查询；生成需确认。历史结果不产生模型调用。',
+    };
+  }
+
+  Json plan(String id) {
+    final value = _plans[id];
+    if (value == null ||
+        DateTime.parse(value['createdAt'] as String)
+            .isBefore(DateTime.now().subtract(const Duration(minutes: 5)))) {
+      throw const AiFailure('WORKFLOW_PREVIEW_EXPIRED');
+    }
+    return jsonDecode(jsonEncode(value)) as Json;
+  }
+
+  Json authorize(
+    String id,
+    AiProviderConfig config,
+    String question,
+    String model,
+    String? businessPreview,
+    String? memoryContext,
+  ) {
+    final value = plan(id), meta = value['metadata'] as Json;
+    if (jsonEncode(meta['provider']) != jsonEncode(config.toJson()) ||
+        meta['model'] != model ||
+        value['question'] != question ||
+        value['businessPreview'] != businessPreview ||
+        value['memoryContext'] != memoryContext) {
+      throw const AiFailure('BUSINESS_CONTEXT_STALE');
+    }
+    return meta;
+  }
+
+  Future<Json> start(Json body) async {
+    workflowKeys(body, {
+      'workflowPreview',
+      'requestId',
+      'confirmed',
+      'confirmBudget',
+    });
+    final id = workflowText(body['requestId'], max: 40);
+    validateAiId(id);
+    // Preserve core request-id semantics even after the ephemeral preview expires.
+    final previous = await core.repository.job(id);
+    if (previous != null) {
+      if (options(previous)['workflow']?['previewId'] !=
+          body['workflowPreview']) {
+        throw const AiFailure('REQUEST_ID_REUSED');
+      }
+      return core.publicJob(previous);
+    }
+    if (body['confirmed'] != true) {
+      throw const AiFailure('WORKFLOW_CONFIRMATION_REQUIRED');
+    }
+    final p = plan(workflowText(body['workflowPreview'], max: 40));
+    final meta = p['metadata'] as Json, config = meta['provider'] as Json;
+    return core.start({
+      'requestId': id,
+      'task': workflowType(meta['workflowType']).task,
+      'provider': config['id'],
+      'model': meta['model'],
+      'input': p['question'],
+      'workflowPreview': body['workflowPreview'],
+      if (p['businessPreview'] != null) 'businessPreview': p['businessPreview'],
+      if (p['memoryContext'] != null) 'memoryContext': p['memoryContext'],
+      'stream': false,
+      'options': {'thinking': false, 'maxOutput': 4096},
+      'confirmBudget': body['confirmBudget'] == true,
+      'consent': {
+        'provider': config['id'],
+        'baseUrl': config['baseUrl'],
+        'attachments': [],
+      },
+    });
+  }
+
+  Future<void> commit(
+    String previewId,
+    String jobId,
+    String text,
+    AiProviderConfig config,
+    String? finish,
+  ) async {
+    if (finish == 'length') throw const AiFailure('INVALID_WORKFLOW_OUTPUT');
+    final p = plan(previewId), meta = p['metadata'] as Json;
+    final parsed = validateWorkflowOutput(
+      text,
+      replyOnly: (meta['controls'] as Json)['replyOnly'] == true,
+    );
+    if (p['businessPreview'] != null) {
+      await core.business.authorize(
+        p['businessPreview'] as String,
+        config,
+        p['question'] as String,
+      );
+      await core.memory.authorizeAugmentation(
+        p['businessPreview'] as String,
+        config,
+        p['question'] as String,
+      );
+    }
+    if (p['memoryContext'] != null) {
+      await core.memory.authorizePreferences(
+        p['memoryContext'] as String,
+        config,
+        p['question'] as String,
+      );
+    }
+    final job = (await core.repository.job(jobId))!;
+    final opts = options(job), data = opts['workflow'] as Json;
+    data['result'] = parsed..remove('actions');
+    data['actions'] =
+        (validateWorkflowOutput(text, replyOnly: false)['actions'] as List)
+            .map(
+              (a) => {
+                'id': const Uuid().v4(),
+                'draft': a,
+                'state': 'proposed',
+                'version': 1,
+                'taskId': null,
+                'confirmedAt': null,
+                'result': null,
+                'customerId': (meta['object'] as Json?)?['type'] == 'customer'
+                    ? (meta['object'] as Json)['id']
+                    : null,
+              },
+            )
+            .toList();
+    data['checks'] = checkBusinessFacts(
+      p['originalInput'] as String,
+      parsed['reply'] as String,
+      (meta['controls'] as Json)['language'] as String,
+      translation: meta['workflowType'] == 'business_translation',
+    );
+    await core.repository.execute(
+      'UPDATE ai_jobs SET options_json=? WHERE id=?',
+      [jsonEncode(opts), jobId],
+    );
+  }
+
+  Future<bool> valid(Json row) async {
+    final opts = options(row), meta = opts['workflow'] as Json?;
+    if (meta == null ||
+        meta['workflowVersion'] != workflowVersion ||
+        row['status'] != 'succeeded') {
+      return false;
+    }
+    final who = await core.memory.identity();
+    if (meta['workspaceId'] != who['workspace'] ||
+        meta['localUserId'] != who['user']) {
+      return false;
+    }
+    final c = (await configs())
+        .where((c) => jsonEncode(c.toJson()) == jsonEncode(meta['provider']))
+        .firstOrNull;
+    if (c == null) return false;
+    if (opts['business'] != null &&
+        !await core.business.reusable(opts['business'] as Json, c)) {
+      return false;
+    }
+    if (opts['memory'] != null &&
+        !await core.memory.reusable(
+          opts['memory'] as Json,
+          c,
+          ignoreTime: true,
+        )) {
+      return false;
+    }
+    return true;
+  }
+
+  Future<Json> history(Json body) async {
+    workflowKeys(body, {'offset', 'workflowType', 'objectId'});
+    final offset = body['offset'] ?? 0;
+    if (offset is! int || offset < 0 || offset > 100000) {
+      throw const AiFailure('INVALID_WORKFLOW');
+    }
+    final where = <String>["json_type(options_json,'\$.workflow')='object'"],
+        args = <String>[];
+    if (body['workflowType'] != null) {
+      workflowType(body['workflowType']);
+      where.add("json_extract(options_json,'\$.workflow.workflowType')=?");
+      args.add(body['workflowType'] as String);
+    }
+    if (body['objectId'] != null) {
+      where.add("json_extract(options_json,'\$.workflow.object.id')=?");
+      args.add(workflowText(body['objectId'], max: 128));
+    }
+    final rows = await core.repository.rows(
+      'SELECT * FROM ai_jobs WHERE ${where.join(' AND ')} ORDER BY created_at DESC LIMIT 20 OFFSET ?',
+      [...args, '$offset'],
+    );
+    return {
+      'items': rows.map(core.publicJob).toList(),
+      'nextOffset': rows.length == 20 ? offset + 20 : null,
+    };
+  }
+
+  static Json defaultPeriod(String type, DateTime now) {
+    final today = DateTime(now.year, now.month, now.day);
+    final start = type == 'weekly_review'
+        ? today.subtract(Duration(days: today.weekday - 1))
+        : type == 'monthly_review'
+        ? DateTime(today.year, today.month)
+        : today;
+    return {'from': day(start), 'to': day(today)};
+  }
+
+  static List<Json> callsFor(
+    BusinessWorkflow type,
+    Json? object,
+    String from,
+    String to, {
+    String? productQuery,
+  }) {
+    Json call(String tool, [Json p = const {}]) => {
+      'tool': tool,
+      'parameters': p,
+    };
+    final period = {'from': from, 'to': to};
+    if (type.customer) {
+      return [
+        call('get_customer_profile', {'id': object!['id']}),
+        call('get_customer_activity', {'id': object['id'], 'limit': 20}),
+        call('search_orders', {'customerId': object['id'], 'limit': 10}),
+      ];
+    }
+    switch (type.id) {
+      case 'business_translation':
+        return [];
+      case 'daily_plan':
+        return [
+          call('get_today_tasks'),
+          call('get_overdue_tasks'),
+          call('search_customers', {'due': true, 'limit': 10}),
+          call('get_business_goals'),
+        ];
+      case 'task_breakdown':
+        return [
+          call('search_tasks', {
+            if (object?['type'] == 'task') 'id': object!['id'],
+            'limit': 20,
+          }),
+          call('get_business_goals'),
+        ];
+      case 'sales_goal_review':
+        return [
+          call('get_business_goals'),
+          call('get_sales_statistics', period),
+          call('get_work_statistics', period),
+        ];
+      case 'product_matching':
+        return [
+          if (object?['type'] == 'product')
+            call('get_product_details', {
+              'id': object!['id'],
+              'kind': 'product',
+            })
+          else
+            call('search_products', {
+              'kind': 'product',
+              'limit': 20,
+              if (productQuery != null && productQuery.trim().isNotEmpty)
+                'query': workflowText(productQuery, max: 200),
+            }),
+        ];
+      default:
+        final start = DateTime.parse(from), end = DateTime.parse(to);
+        final length = end.difference(start).inDays + 1;
+        return [
+          call('get_work_statistics', period),
+          call('get_work_records', {...period, 'limit': 20}),
+          call('get_work_reviews', {...period, 'limit': 10}),
+          call('compare_work_periods', {
+            ...period,
+            'otherFrom': day(start.subtract(Duration(days: length))),
+            'otherTo': day(start.subtract(const Duration(days: 1))),
+          }),
+        ];
+    }
+  }
+
+  Future<Json> dashboard() async {
+    final now = DateTime.now();
+    final watch = Stopwatch()..start();
+    final today = await core.business.service.readForAi('get_today_tasks', {
+      'limit': 20,
+    }, now);
+    final overdue = await core.business.service.readForAi('get_overdue_tasks', {
+      'limit': 20,
+    }, now);
+    final customers = await core.business.service.readForAi(
+      'search_customers',
+      {'limit': 50, 'sort': 'followup_asc'},
+      now,
+    );
+    final goals = await core.business.service.readForAi(
+      'get_business_goals',
+      {},
+      now,
+    );
+    final ranked = <Json>[];
+    for (final c in (customers['items'] as List).cast<Json>()) {
+      final due = c['next_follow_up_date'] as int?,
+          last = c['last_follow_up_at'] as int?;
+      final reasons = <String>[];
+      var score = 0;
+      if (due != null &&
+          due <
+              DateTime(
+                    now.year,
+                    now.month,
+                    now.day + 1,
+                  ).millisecondsSinceEpoch ~/
+                  1000) {
+        score += 100;
+        reasons.add('约定跟进已到期');
+      }
+      if (c['priority'] == 'high') {
+        score += 30;
+        reasons.add('用户设为高优先级');
+      }
+      if (last == null) {
+        reasons.add('联系时间缺失，需了解');
+      } else if (now
+              .difference(DateTime.fromMillisecondsSinceEpoch(last * 1000))
+              .inDays >=
+          30) {
+        score += 10;
+        reasons.add('至少30天未联系');
+      }
+      if (reasons.isEmpty) reasons.add('日常维护；依据有限');
+      ranked.add({...c, 'score': score, 'reasons': reasons});
+    }
+    ranked.sort((a, b) => (b['score'] as int).compareTo(a['score'] as int));
+    final history = await this.history({'workflowType': 'daily_plan'});
+    return {
+      'today': today,
+      'overdue': overdue,
+      'customers': ranked.take(10).toList(),
+      'customerScope': {
+        'total': customers['total'],
+        'examined': ranked.length,
+        'truncated': customers['truncated'],
+        'note': '按最近跟进时间的最多50位候选，仅本地规则，不是成交概率',
+      },
+      'goals': goals,
+      'plans': history['items'],
+      'elapsedMs': watch.elapsedMilliseconds,
+      'modelRequests': 0,
+    };
+  }
+}

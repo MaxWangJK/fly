@@ -30,7 +30,7 @@ import 'customer_providers.dart';
 import '../domain/customer_lifecycle.dart';
 import '../../../app/shell/mobile_details.dart';
 import '../../../shared/design_system/responsive_layout.dart';
-import '../../ai/presentation/ai_assistant.dart';
+import '../../ai/presentation/ai_workflow_panel.dart';
 import '../../ai/presentation/ai_client.dart';
 import '../../ai/presentation/ai_memory_panel.dart';
 
@@ -570,9 +570,14 @@ class _CustomerHeader extends ConsumerWidget {
         IconButton(
           tooltip: 'AI 分析此客户',
           icon: const Icon(Icons.auto_awesome_outlined),
-          onPressed: () => showAiAssistant(
+          onPressed: () => showBusinessWorkflow(
             context,
-            businessObject: {'type': 'customer', 'id': customer.id},
+            ref.read(aiClientProvider)!,
+            object: {
+              'type': 'customer',
+              'id': customer.id,
+              'name': customer.name,
+            },
           ),
         ),
       PopupMenuButton<String>(

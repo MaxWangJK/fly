@@ -7,6 +7,21 @@ class AiApi {
   final AiCore core;
   Future<Json> handle(String method, List<String> segments, Json body) async {
     final path = segments.join('/');
+    if (path == 'workflows/catalog' && method == 'GET') {
+      return {'items': core.workflows.catalog};
+    }
+    if (path == 'workflows/dashboard' && method == 'GET') {
+      return core.workflows.dashboard();
+    }
+    if (path == 'workflows/preview' && method == 'POST') {
+      return core.workflows.prepare(body);
+    }
+    if (path == 'workflows/start' && method == 'POST') {
+      return core.workflows.start(body);
+    }
+    if (path == 'workflows/history' && method == 'POST') {
+      return core.workflows.history(body);
+    }
     if (path == 'memory/preferences' && method == 'POST') {
       final configuration = await core.configuration();
       return core.memory.preferencesPreview(

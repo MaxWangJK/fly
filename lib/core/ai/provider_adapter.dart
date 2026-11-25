@@ -518,7 +518,8 @@ Json buildGenerationBody(AiProviderConfig config, AiRequest request) {
       !(config.id == 'deepseek' && request.options['thinking'] != false)) {
     body['temperature'] = request.options['temperature'];
   }
-  if (request.taskType == 'business_intent' ||
+  if (config.id == 'deepseek' && request.options['workflowSchema'] != null ||
+      request.taskType == 'business_intent' ||
       config.id == 'deepseek' &&
           {
             'memory_initial_extraction',

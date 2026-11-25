@@ -1,0 +1,264 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:drift/native.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:uuid/uuid.dart';
+import 'package:fly/core/ai/ai_core.dart';
+import 'package:fly/core/ai/ai_credentials.dart';
+import 'package:fly/core/ai/ai_repository.dart';
+import 'package:fly/core/ai/ai_types.dart';
+import 'package:fly/core/ai/business/business_tools.dart';
+import 'package:fly/core/ai/workflows/business_fact_check.dart';
+import 'package:fly/core/ai/workflows/workflow_types.dart';
+import 'package:fly/core/database/app_database.dart';
+import 'package:fly/core/local_service/credential_vault.dart';
+
+import '../tool/support/business_fixture.dart';
+
+class TestWorkflowVault implements CredentialVault {
+  final values = <String, String>{};
+  @override
+  String? read(String key) => values[key];
+  @override
+  void write(String key, String value) {
+    values[key] = value;
+  }
+
+  @override
+  void delete(String key) {
+    values.remove(key);
+  }
+}
+
+Json sampleWorkflowOutput({
+  String reply = 'Could you confirm the required specifications?',
+}) => {
+  'summary': '需求和付款尚需确认',
+  'sections': [
+    {'title': '待确认', 'kind': 'unknown', 'content': '采购数量、付款和交期未知'},
+  ],
+  'reply': reply,
+  'actions': [
+    {
+      'title': '确认样品采购规格',
+      'description': '询问客户的宽度和表面要求',
+      'priority': 'high',
+      'dueDate': null,
+      'expectedOutcome': '取得明确规格',
+      'completionCriteria': '记录已询问及客户反馈',
+    },
+  ],
+  'experience': ['先核实规格可能减少无效报价，尚未验证'],
+};
+
+class TestWorkflowProvider implements AiProvider {
+  final requests = <AiRequest>[];
+  String? output;
+  Completer<void>? barrier;
+  @override
+  Future<List<String>> models(
+    AiProviderConfig c,
+    String key,
+    AiCancellation cancel,
+  ) async => ['deepseek-flash'];
+  @override
+  Stream<AiEvent> generate(
+    AiProviderConfig c,
+    AiRequest request,
+    String key,
+    AiCancellation cancel,
+  ) async* {
+    requests.add(request);
+    await barrier?.future;
+    yield AiEvent(
+      delta: output ?? jsonEncode(sampleWorkflowOutput()),
+      usage: const AiUsage(input: 100, output: 150),
+      finishReason: 'stop',
+    );
+  }
+}
+
+void main() {
+  late Directory root;
+  late AppDatabase db;
+  late AiCore core;
+  late TestWorkflowProvider provider;
+  const target = {
+    'provider': 'deepseek',
+    'baseUrl': 'https://api.deepseek.com',
+  };
+  setUp(() async {
+    root = await Directory.systemTemp.createTemp('fly-stage05-workflow-');
+    db = AppDatabase(NativeDatabase.memory());
+    await db.ensureBuiltInData();
+    await seedBusinessFixture(db, DateTime.now());
+    provider = TestWorkflowProvider();
+    core = AiCore(
+      repository: AiRepository(db),
+      credentials: AiCredentialManager(TestWorkflowVault(), root.path),
+      root: root.path,
+      provider: provider,
+    );
+    await core.initialize();
+    await core.configureProvider(
+      {
+        ...target,
+        'id': 'deepseek',
+        'enabled': true,
+        'model': 'deepseek-flash',
+        'apiKey': 'synthetic-only',
+      }..remove('provider'),
+    );
+    await core.configureBusiness({
+      ...target,
+      'permissions': businessPermissions.keys.toList(),
+    });
+  });
+  tearDown(() async {
+    provider.barrier?.complete();
+    provider.barrier = null;
+    await core.close();
+    await db.close();
+    await root.delete(recursive: true);
+  });
+  Future<Json> prepare([Json extra = const {}]) => core.workflows.prepare({
+    ...target,
+    'workflowType': 'customer_analysis',
+    'question': '分析需求与下一步',
+    'object': {'type': 'customer', 'id': 'demo-customer-a'},
+    ...extra,
+  });
+  Future<Json> finish(Json p, {String? requestId}) async {
+    final start = await core.workflows.start({
+      'workflowPreview': p['workflowPreview'],
+      'requestId': requestId ?? const Uuid().v4(),
+      'confirmed': true,
+      'confirmBudget': true,
+    });
+    for (var i = 0; i < 300; i++) {
+      final job = await core.getJob(start['id'] as String);
+      if (!['queued', 'running'].contains(job['status'])) return job;
+      await Future<void>.delayed(const Duration(milliseconds: 5));
+    }
+    throw StateError('job did not finish');
+  }
+
+  test('M1 customer workflow persists one structured job, pending actions and reuses a valid result', () async {
+    final p = await prepare();
+    expect(provider.requests, isEmpty);
+    expect(p['modelRequests'], 1);
+    final job = await finish(p);
+    expect(job['status'], 'succeeded');
+    final meta =
+        (jsonDecode(job['options_json'] as String) as Json)['workflow'];
+    expect(meta['result']['reply'], contains('specifications'));
+    expect(meta['actions'].single['state'], 'proposed');
+    expect(meta['actions'].single['customerId'], 'demo-customer-a');
+    expect((await core.business.service.query('tasks'))['items'], hasLength(4));
+    final cached = await prepare();
+    expect(cached['cached']['id'], job['id']);
+    expect(cached['modelRequests'], 0);
+    expect(provider.requests, hasLength(1));
+    expect((await core.repository.usage()).single['cost'], isNull);
+  });
+  test(
+    'M1 invalid JSON and forged action keys fail without writing tasks',
+    () async {
+      provider.output = jsonEncode(
+        sampleWorkflowOutput()
+          ..['actions'] = [
+            {
+              ...(sampleWorkflowOutput()['actions'] as List).single as Json,
+              'customerId': 'demo-customer-b',
+            },
+          ],
+      );
+      final job = await finish(await prepare());
+      expect(job['status'], 'failed');
+      expect(job['error'], 'INVALID_WORKFLOW_OUTPUT');
+      expect(
+        (jsonDecode(job['options_json'] as String)
+            as Json)['workflow']['actions'],
+        isEmpty,
+      );
+      expect(
+        (await core.business.service.query('tasks'))['items'],
+        hasLength(4),
+      );
+    },
+  );
+  test(
+    'M1 stale data and revoked grants invalidate preview and cached analysis',
+    () async {
+      final p = await prepare();
+      await db.customStatement(
+        "UPDATE customers SET company_name='changed',version=version+1 WHERE id='demo-customer-a'",
+      );
+      await expectLater(finish(p), throwsA(isA<AiFailure>()));
+      expect(provider.requests, isEmpty);
+      final job = await finish(await prepare());
+      await core.configureBusiness({
+        ...target,
+        'permissions': ['customers'],
+      });
+      expect(await core.workflows.valid(job), false);
+      await expectLater(prepare(), throwsA(isA<AiFailure>()));
+    },
+  );
+  test('M1 reply-only schema and facts/language checks flag concrete risks without claiming correctness', () {
+    expect(
+      () => validateWorkflowOutput('{"summary":"x"}', replyOnly: false),
+      throwsA(isA<AiFailure>()),
+    );
+    expect(
+      checkBusinessFacts(
+        '十五美元，100厘米',
+        'USD 15, 1m',
+        'English',
+        translation: true,
+      ).where((i) => i['code'] == 'NUMBERS_CHANGED'),
+      isEmpty,
+    );
+    expect(
+      checkBusinessFacts(
+        'USD 15',
+        'USD 50',
+        'English',
+        translation: true,
+      ).first['code'],
+      'NUMBERS_CHANGED',
+    );
+    expect(
+      checkBusinessFacts(
+        '付款未知',
+        'Payment received. We will deliver tomorrow. 中文内部分析',
+        'English',
+      ).map((i) => i['code']),
+      containsAll(['COMMERCIAL_COMMITMENT', 'TARGET_LANGUAGE']),
+    );
+    expect(
+      checkBusinessFacts(
+        '回复',
+        'Hello, please confirm your requirements for our products.',
+        'Spanish',
+      ).map((i) => i['code']),
+      contains('TARGET_LANGUAGE'),
+    );
+  });
+  test(
+    'M1 same request id replays one job; a different preview cannot reuse it',
+    () async {
+      final p = await prepare(), id = const Uuid().v4();
+      final first = await finish(p, requestId: id);
+      final again = await finish(p, requestId: id);
+      expect(again['id'], first['id']);
+      expect(provider.requests, hasLength(1));
+      await expectLater(
+        finish(await prepare(), requestId: id),
+        throwsA(isA<AiFailure>()),
+      );
+    },
+  );
+}

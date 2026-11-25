@@ -18,6 +18,8 @@ import 'business/business_access.dart';
 import 'business/business_tools.dart';
 import 'memory/memory_engine.dart';
 import 'memory/memory_types.dart';
+import 'workflows/business_workflow_engine.dart';
+import 'workflows/workflow_types.dart';
 
 final _uuidPattern = RegExp(
   r'^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$',
@@ -39,6 +41,7 @@ class AiCore {
   final AiProvider provider;
   late final business = BusinessAccess(repository);
   late final memory = MemoryEngine(repository, business);
+  late final workflows = BusinessWorkflowEngine(this);
   final _active = <String, AiCancellation>{};
   final _futures = <Future<void>>{};
   final _unsaved = <String, Json>{};
@@ -614,6 +617,13 @@ class AiCore {
     final key = credentials.obtain(config);
     final consent = body['consent'] as Map?;
     final ids = (body['attachments'] as List? ?? []).cast<String>();
+    if (body['workflowPreview'] != null &&
+        (body['workflowPreview'] is! String ||
+            ids.isNotEmpty ||
+            consent?['history'] == true ||
+            body['memoryPreview'] != null)) {
+      throw const AiFailure('INVALID_WORKFLOW');
+    }
     if (body['memoryPreview'] != null &&
         (ids.isNotEmpty || consent?['history'] == true)) {
       throw const AiFailure('INVALID_MEMORY');
@@ -744,8 +754,11 @@ class AiCore {
               .where(
                 (r) =>
                     (jsonDecode(r['options_json'] as String)
-                        as Json)['business'] !=
-                    null,
+                            as Json)['business'] !=
+                        null ||
+                    (jsonDecode(r['options_json'] as String)
+                            as Json)['workflow'] !=
+                        null,
               )
               .map((r) => r['id'])
               .toSet();
@@ -812,6 +825,22 @@ class AiCore {
       businessMeta = authorized['business'] as Json;
       memoryMeta = authorized['metadata'] as Json;
     }
+    final workflowPreview = body['workflowPreview'] as String?;
+    Json? workflowMeta;
+    if (workflowPreview != null) {
+      workflowMeta = workflows.authorize(
+        workflowPreview,
+        config,
+        input,
+        model.id,
+        previewId as String?,
+        memoryContext as String?,
+      );
+      if (workflowType(workflowMeta['workflowType']).task != task) {
+        throw const AiFailure('INVALID_WORKFLOW');
+      }
+      options['workflowSchema'] = workflowVersion;
+    }
     final messages = [
       ...history,
       if (businessMeta != null)
@@ -865,6 +894,10 @@ class AiCore {
       if (catalog.isEmpty) throw const AiFailure('BUSINESS_PERMISSION_DENIED');
       prompt +=
           '\nLocal current date: ${DateTime.now().toLocal().toIso8601String()}. Allowed read-only registry JSON: ${jsonEncode(catalog)}';
+    }
+    if (workflowMeta != null) {
+      prompt +=
+          '\n${workflowPrompt(workflowType(workflowMeta['workflowType']), workflowMeta['controls'] as Json)}';
     }
     final contextLimit = options['contextLimit'] as int? ?? model.context;
     final contextBytes =
@@ -951,6 +984,8 @@ class AiCore {
               'business': Map<String, dynamic>.of(businessMeta)
                 ..remove('sendContext'),
             'memory': ?memoryMeta,
+            if (workflowMeta != null)
+              'workflow': {...workflowMeta, 'previewId': workflowPreview},
           }),
         ],
       );
@@ -982,6 +1017,7 @@ class AiCore {
           businessQuestion: input,
           memoryPreview: memoryPreview,
           memoryContext: memoryContext as String?,
+          workflowPreview: workflowPreview,
         ).whenComplete(() {
           _active.remove(id);
           _futures.remove(work);
@@ -1072,6 +1108,7 @@ class AiCore {
     String? businessQuestion,
     String? memoryPreview,
     String? memoryContext,
+    String? workflowPreview,
   }) async {
     var content = '', status = 'succeeded';
     String? error, finish;
@@ -1160,6 +1197,15 @@ class AiCore {
     }
     try {
       await repository.database.transaction(() async {
+        if (workflowPreview != null && status == 'succeeded') {
+          await workflows.commit(
+            workflowPreview,
+            request.requestId,
+            content,
+            config,
+            finish,
+          );
+        }
         if (memoryPreview != null && status == 'succeeded') {
           await memory.commit(
             memoryPreview,
@@ -1204,7 +1250,8 @@ class AiCore {
         }
       });
     } catch (failure) {
-      if (failure is AiFailure && memoryPreview != null) {
+      if (failure is AiFailure &&
+          (memoryPreview != null || workflowPreview != null)) {
         try {
           await repository.database.transaction(() async {
             await repository.execute(
@@ -1220,7 +1267,9 @@ class AiCore {
               ],
             );
             await repository.recordUsage(request.requestId);
-            await memory.failed(memoryPreview, failure.code);
+            if (memoryPreview != null) {
+              await memory.failed(memoryPreview, failure.code);
+            }
           });
           return;
         } catch (_) {

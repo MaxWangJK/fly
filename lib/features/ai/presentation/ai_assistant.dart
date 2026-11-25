@@ -16,6 +16,7 @@ import 'ai_client.dart';
 import 'ai_memory_panel.dart';
 import 'ai_markdown.dart';
 import 'ai_business_panel.dart';
+import 'ai_workflow_panel.dart';
 import '../../../core/ai/business/business_access.dart';
 import '../../customers/presentation/customer_providers.dart';
 import '../../tasks/presentation/task_providers.dart';
@@ -708,6 +709,20 @@ class _AiAssistantState extends ConsumerState<AiAssistant> {
                     ),
                   ),
                 ),
+              TextButton.icon(
+                onPressed: running
+                    ? null
+                    : () => showBusinessWorkflow(
+                        context,
+                        client,
+                        object: selectedObject,
+                        initial: selectedObject?['type'] == 'customer'
+                            ? 'customer_analysis'
+                            : 'daily_plan',
+                      ),
+                icon: const Icon(Icons.auto_awesome_outlined),
+                label: const Text('业务工作流'),
+              ),
               TextButton.icon(
                 onPressed: () => showFlyMemory(
                   context,
