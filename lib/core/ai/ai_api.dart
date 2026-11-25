@@ -7,6 +7,30 @@ class AiApi {
   final AiCore core;
   Future<Json> handle(String method, List<String> segments, Json body) async {
     final path = segments.join('/');
+    if (path == 'business/configuration') {
+      if (method == 'GET') return core.businessConfiguration();
+      if (method == 'PUT') return core.configureBusiness(body);
+    }
+    if (path == 'business/preview' && method == 'POST') {
+      return core.prepareBusiness(body);
+    }
+    if (path == 'business/analyses' && method == 'POST') {
+      return core.analyses(body);
+    }
+    if (segments.length == 3 &&
+        segments[0] == 'business' &&
+        segments[1] == 'queries' &&
+        method == 'DELETE') {
+      core.business.cancel(segments[2]);
+      return {'cancelled': true};
+    }
+    if (segments.length == 3 &&
+        segments[0] == 'business' &&
+        segments[1] == 'analyses') {
+      if (method == 'GET') return core.analysis(segments[2]);
+      if (method == 'PUT') return core.annotateAnalysis(segments[2], body);
+      if (method == 'DELETE') return core.deleteAnalysis(segments[2]);
+    }
     if (method == 'GET' && path == 'configuration') return core.configuration();
     if (method == 'PUT' && path == 'configuration') return core.configure(body);
     if (segments.length == 2 &&

@@ -5,6 +5,7 @@ import 'package:drift/drift.dart';
 
 import 'existing_data.dart';
 import 'model_codec.dart';
+import 'business_read_repository.dart';
 import '../../features/customers/domain/customer_name.dart';
 
 final class BusinessFailure implements Exception {
@@ -23,6 +24,13 @@ final class LocalBusinessService {
   final AppDatabase database;
   final DriftCustomerRepository customers;
   final DriftTaskRepository tasks;
+
+  /// Read-only business projections for AI; never the desktop SQL channel.
+  Future<Map<String, dynamic>> readForAi(
+    String tool,
+    Map<String, dynamic> parameters,
+    DateTime now,
+  ) => BusinessReadRepository(database).query(tool, parameters, now);
 
   static String text(Object? value, {int max = 200, bool required = false}) {
     if (value is! String ||

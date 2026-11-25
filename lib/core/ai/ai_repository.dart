@@ -39,7 +39,7 @@ class AiRepository {
     [id],
   );
   Future<List<Json>> history(String id) => rows(
-    "SELECT role,content FROM ai_messages WHERE conversation_id=? AND role IN ('user','assistant') ORDER BY created_at,rowid",
+    "SELECT role,content,request_id FROM ai_messages WHERE conversation_id=? AND role IN ('user','assistant') ORDER BY created_at,rowid",
     [id],
   );
   Future<List<Json>> usage() => rows(
