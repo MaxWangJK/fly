@@ -5,7 +5,7 @@
 - [x] 在同一Dart Service/executor中增加BusinessWorkflowEngine/ActionCenter/Glossary，UI只调用原desktop认证API。Service1.3.0、API v1、schema25、ai.business.workflow.v1；下方前四阶段为历史记录。
 - [x] 工作流复用AiCore/Provider/Job/Usage、24工具与MemoryEngine；单次模型给严格结构草稿，人工确认后的有限任务创建走原业务命令并与行动回执同事务。无微服务、向量库、新数据库或依赖。
 - [x] 原首页/客户/任务/复盘入口共用面板；本地工作台、历史/有效缓存不收费，同范围活动请求防重复。保守追加跟进增量及当前时间/来源/权限重检，不将历史摘要当新事实。
-- [ ] 最终全量、Windows成品/资源和未验证平台以[第五阶段报告](P1_STAGE_05_REPORT.md)为准；不因本地接口存在自动开始第六阶段浏览器。
+- [x] 最终全量794通过/3跳过/零失败、analyze零问题；Windows完整目录与配套175文件及便携ZIP验证通过。未验证平台以[第五阶段报告](P1_STAGE_05_REPORT.md)为准；不因本地接口存在自动开始第六阶段浏览器。
 
 ## 当前 P0 第四阶段
 

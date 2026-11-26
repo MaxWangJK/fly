@@ -1,6 +1,6 @@
 # P1 第五阶段：AI业务智能与外贸工作闭环
 
-日期：2026-11-26。当前为**模块已实现、最终全量及Windows收尾验收中**，未验证项不记通过。正式Service1.3.0 / API v1 / schema25 / ai.business.workflow.v1。工作流版本`fly-workflow-2026-11-26.6`；未开始第六阶段，不推送/发布/部署。
+日期：2026-11-26。本阶段实现及Windows验收已完成；macOS等未验证项继续保持未验证。正式Service1.3.0 / API v1 / schema25 / ai.business.workflow.v1。工作流版本`fly-workflow-2026-11-26.6`；未开始第六阶段，不推送/发布/部署。
 
 ## 基准、模块和复用
 
@@ -9,7 +9,7 @@
 - [x] M2工作计划和行动中心：原Dashboard/任务详情入口、有限本地工作台、可调整本地优先级规则、每日计划/任务拆解、真实任务创建、幂等回执、失败回滚和重启。检查点ce6514b。
 - [x] M3复盘及成长：日/周/月、目标和销售成长建议，日历范围与本地统计，人工复盘版本、执行反馈、待验证经验及原记忆审核。原经典/引导卡片不覆盖。检查点cda9d5d。
 - [x] M4功能：产品匹配/空结果阻止生成、原比较/附件索引/历史价格工具联用、商务术语CRUD、翻译/润色、数字/币种/术语/语言/关系历史提醒，以及原语音识别/修正版主动进入商务工作流。不是新语音识别或模型训练。
-- [ ] 最终全量、最终Windows完整目录、原生资源及收尾标签在下文据实填写，不能用第四阶段763项或中间构建冒充本轮最终验收。
+- [x] 最终生产源码38a9f90，全量794通过/3个环境依赖跳过/零失败（进程688.4秒）；全项目analyze零问题（工具24.6秒）。匹配Windows完整目录、便携包与175个后台文件核对通过；收尾本地标签p1-stage05-verified-20261126，未推送。
 
 复用同一Dart Service和executor、BusinessReadRepository/LocalBusinessService、24个固定工具、BusinessAccess、AiCore/Provider/Registry/任务路由/提示、MemoryEngine/Service/Repository、Job/Message/Usage、OS vault、Backup API与既有目录迁移。无第二数据库、AI Gateway、消息队列、向量库、新依赖或许可变化。
 
@@ -51,14 +51,24 @@
 | 增量/当前时间与联合回归 | 70项18秒通过、analyze零问题13.8秒 |
 | 最终计划/防重/预检恢复模块 | 29项17秒通过、analyze零问题16.3秒；修正跨窗口活动/刚完成请求复用及仅展示今日计划 |
 | 人工回复编辑及输入生命周期 | 31项13秒通过；真实备份恢复包含人工回复，原模型/内部分析保留，未新增模型调用 |
-| 最终模块/全量/静态 | [ ] 收尾实际结果待填 |
-| Windows/原生资源 | [ ] 最终构建及匹配工件待填；中间Windows110.1秒通过不代替最终版 |
+| 最终模块/全量/静态 | 模块31项13秒通过；最终全量794通过/3跳过/零失败，进程688.4秒（runner 11分04秒）；analyze零问题24.6秒（含启动外层30.3秒） |
+| Windows/原生资源 | 最终生产源码38a9f90，Windows release构建130.1秒通过；配套后台175个文件SHA-256核对通过，Service1.3.0 / schema25 / workflow.v1；未生成安装器/APK |
 | 真实Provider | 六次DeepSeek合成调用，协议/落盘/缓存/真实隔离任务通过，语义有下列警示 |
 | Mac/Qwen/OpenAI真实/官方账单 | [ ] 未验证 |
 
 早期错误如实保留：两处新测试误写夹具任务数、下拉框10px溢出、误用不存在的测试文件名、自动修复错误替换闭包rethrow、手动live工具参数名误写，均在对应后续检查修正；没有删除旧测试、放宽数据/安全标准或把中止运行记通过。Drift多实例调试提示来自独立测试数据库，不是正式服务多写连接。
 
+三个跳过项为sync_cloud_runtime_test.dart、sync_three_device_test.dart、sync_two_client_test.dart，缺少隔离同步后端/FLY_SYNC_TEST_URL；没有计入794通过。
+
 完整备份实际测试流程为：生成工作流→确认真实任务→保存术语/人工复盘→完整备份→关闭原服务→隔离恢复→新根重启→重放同命令仍同taskId、记忆/复盘存在、schema25和integrity_check通过、Key不随备份。不是只验证ZIP生成；原目录不覆盖。未用生产数据库。
+
+### Windows原生实测与工件
+
+[后台运行证据](verification/p1_stage05_service_runtime.json)来自随包AOT后台、隔离合成目录：冷启动1669ms，working set 27709440字节（26.4MiB）、private bytes 22114304字节（21.1MiB）；10.282秒空闲采样单核CPU增量0%。异常退出恢复2234ms。客户端关闭后重连同服务、拒绝第二实例、异常退出后业务记录/记忆画像/身份保留、主动停止后清理发现信息均通过。后台为Windows GUI subsystem 2，无命令行黑窗。这是小库短时实测，不是长期空闲或大库压力保证。
+
+[Windows工件证据](verification/p1_stage05_windows_build.json)记录生产源码38a9f90、Fly 2.0.32+68、Flutter release构建130.1秒以及EXE、Dart AOT、Service和SQLite摘要；175个后台包文件逐一核对。完整目录为`build/windows/x64/runner/Release`，正式签名分发、独立Win10全新安装和macOS没有验证。没有用只替换原生runner EXE的方式冒充新版Dart业务程序。
+
+另提供便携包`build/windows/Fly-P1-Stage05-Windows-x64.zip`，解压后运行`Release/fly.exe`；包含整个Release。ZIP完整性及包内175个后台文件摘要另外核对，摘要和大小记录在同一工件证据中；不是安装器，也不更改用户的数据目录。
 
 ## 六次真实DeepSeek及语义复核
 
@@ -79,6 +89,8 @@
 
 收尾两次中止重建（均未进入全量测试），用于修正今日默认计划/跨窗口防重及补齐人工回复编辑；这些中止构建不当作最终验收。新增编辑测试暴露关闭动画期间控制器提前释放，最初出现6项新界面失败；已修正控制器所有权并重跑31项通过，没有屏蔽生命周期断言。
 
+最终首轮全量在对话接续时进程结束，日志到13分45秒、644项通过，无测试失败但也没有全量结束记录，不当作验收通过；同一冻结源码38a9f90重新执行完整套件，最终重跑794通过/3跳过/零失败，完整结果保存于[测试证据](verification/p1_stage05_test_run.json)。为缩短等待使用4个独立测试进程，不删测试、不缩减断言或增加跳过项。
+
 ## 主要文件及可复用接口
 
 - `lib/core/ai/workflows/`：注册与Schema、编排/保存/缓存、保守增量、行动、术语及本地事实提醒。
@@ -93,7 +105,7 @@ API详见[LOCAL_API](LOCAL_API.md)：workflows/catalog、dashboard、preview、s
 
 先在设置配置模型和当前接收方业务权限。普通页面/工作台只做本地查询；点击预览→核对范围/语言/记忆→确认费用才生成。动作编辑后再次明确确认，写许可可关闭；基础管理不依赖AI。
 
-最终程序将位于`build/windows/x64/runner/Release/fly.exe`，必须携带整个Release和匹配Service/SQLite/许可证；不是旧dist安装器。保存工作、在旧版设置停止旧Service并关闭旧窗口再启动新版；旧后台1.2会被能力检查立即拒绝，不循环拉起。若旧窗口已关闭，可通过任务管理器结束本用户的Fly Service后重开，不删库。
+最终程序位于`build/windows/x64/runner/Release/fly.exe`，必须携带整个Release和匹配Service/SQLite/许可证；不是旧dist安装器。保存工作、在旧版设置停止旧Service并关闭旧窗口再启动新版；旧后台1.2会被能力检查立即拒绝，不循环拉起。若旧窗口已关闭，可通过任务管理器结束本用户的Fly Service后重开，不删库。
 
 回滚先停止生成、完整备份并停服务，使用基准代码/完整配套程序在隔离副本上验证，再切换目录；schema未升级，无25→26降级。旧程序不认识workflow隔离规则，不应继续用旧AI发送新工作流历史，不能以代码回滚取代数据备份。保留用户全部现有数据，不执行reset/clean或覆盖原业务库。
 

@@ -1,0 +1,31 @@
+{
+  "sourceCheckpoint": "38a9f9096ac73065ed561b592d4f0681f542e0b3",
+  "workflowVersion": "fly-workflow-2026-11-26.6",
+  "startedUtc": "2026-11-26T05:01:08.5410869Z",
+  "completedUtc": "2026-11-26T05:13:07.3007403Z",
+  "testExitCode": 0,
+  "analyzeExitCode": 0,
+  "testSeconds": 688.4,
+  "analyzeSeconds": 30.3,
+  "concurrency": 4,
+  "testLog": ".buildlog/p1-stage05-final-test.log",
+  "analyzeLog": ".buildlog/p1-stage05-final-analyze.log",
+  "priorInterruptedRun": "p1-stage05-complete-test.log ended at 644 passed without a suite result; not counted as complete",
+  "syntheticDataOnly": true,
+  "passed": 794,
+  "skipped": 3,
+  "failed": 0,
+  "allTestsPassed": true,
+  "analyzerIssues": 0,
+  "analyzerReportedSeconds": 24.6,
+  "testRunnerReportedSeconds": 664,
+  "skippedTests": [
+    "sync_cloud_runtime_test.dart",
+    "sync_three_device_test.dart",
+    "sync_two_client_test.dart"
+  ],
+  "skipReason": "Requires isolated backend/FLY_SYNC_TEST_URL; not counted as passed",
+  "fullSuiteCommand": "flutter test --no-pub --concurrency=4",
+  "analyzeCommand": "flutter analyze --no-pub",
+  "nativeServiceBinary": "build/fly_service/bundle/bin/fly_service.exe"
+}

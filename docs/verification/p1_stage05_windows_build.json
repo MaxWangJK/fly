@@ -1,0 +1,37 @@
+{
+  "date": "2026-11-26T00:54:38.3564185Z",
+  "sourceCheckpoint": "38a9f9096ac73065ed561b592d4f0681f542e0b3",
+  "appVersion": "2.0.32+68",
+  "workflowVersion": "fly-workflow-2026-11-26.6",
+  "serviceVersion": "1.3.0",
+  "schema": 25,
+  "platform": "windows-x64",
+  "validationBuildOnly": true,
+  "installerBuilt": false,
+  "apkBuilt": false,
+  "signedDistributionVerified": false,
+  "independentWin10InstallVerified": false,
+  "macOSVerified": false,
+  "flutterBuildSeconds": 130.1,
+  "bundleFilesVerified": 175,
+  "windowsServiceSubsystem": 2,
+  "appSha256": "4419A9DF6D423D5C33DC54D569EF89BA976820771F2177E2973E58510BCA84DD",
+  "dartAotSha256": "48368CB96DD83B91B49299B6267DDAF7F3E26814C0C48B289320BEEFF2B844A5",
+  "serviceSha256": "C87AE0BF352EEA698831CA99315A8DC342ECDB9AFF353B86323C576994A6D455",
+  "sqliteNativeFiles": [
+    {
+      "name": "sqlite3.dll",
+      "sha256": "2BF39F2AADAFDC59A90B260F582A8FCCEBC5B89EB94175FDBAA9148C1E1F084D"
+    }
+  ],
+  "deliveryDirectory": "build/windows/x64/runner/Release",
+  "fullDirectoryRequired": true,
+  "runtimeEvidence": "p1_stage05_service_runtime.json",
+  "notes": "Synthetic native-service verification; no installer, APK, signing or clean Windows 10 installation verification.",
+  "portableArchive": "build/windows/Fly-P1-Stage05-Windows-x64.zip",
+  "portableArchiveBytes": 32222078,
+  "portableArchiveSha256": "2D00FB4A8EDB892F1CDDCA2CA80AD79E956DC9C03885D769FA29D66509D9C912",
+  "portableArchiveIntegrityVerified": true,
+  "portableArchiveBundleFilesVerified": 175,
+  "portableArchiveEntries": 236
+}

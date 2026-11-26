@@ -2,7 +2,7 @@
 
 ## P1 第五阶段：继续schema25，无新迁移
 
-- [x] `ai_jobs.options_json.workflow`保存版本化场景/对象/缓存/有界行动、taskId、人工复盘及有限修订/执行反馈/原分析引用；未复制AI作业/消息/用量或业务表。
+- [x] `ai_jobs.options_json.workflow`保存版本化场景/对象/缓存/有界行动、taskId、人工复盘、独立人工回复草稿及有限修订/执行反馈/原分析引用；未复制AI作业/消息/用量或业务表。人工修改不覆盖原模型结果和内部分析。
 - [x] `service_commands`继续承担确认与执行幂等；原task.create与行动结果同事务，失败回滚。术语是enterprise memory的term.*结构正文，沿用版本、权限和删除。53个Drift业务声明及既有ID/软删除/outbox不变。
 - [x] 完整备份实际恢复后重启、重放执行回执不重复建任务，工作流/人工复盘/术语可读、Key缺席、schema25及integrity_check通过；只用隔离合成库。
 - [ ] 未发生25→26升级，不能把无迁移称为新的失败迁移演练；既有旧库升级/故障恢复仍由原回归验证。交付及安全回滚见[第五阶段报告](P1_STAGE_05_REPORT.md)。
