@@ -18,6 +18,7 @@ class _Client implements AiClient {
   final bool withActions;
   bool writes = false, executed = false;
   bool failPreflight = false;
+  String? manualReply;
   Json get storedJob => {
     'id': 'job',
     'task': 'customer_analysis',
@@ -27,6 +28,9 @@ class _Client implements AiClient {
     'model': 'deepseek-flash',
     'options_json': jsonEncode({
       'workflow': {
+        'version': 1,
+        if (manualReply != null)
+          'replyDraft': {'text': manualReply, 'checks': []},
         'result': {
           'summary': '内部判断：数量未知',
           'sections': [],
@@ -60,6 +64,10 @@ class _Client implements AiClient {
   @override
   Future<Json> call(String method, String path, {Json? body}) async {
     calls.add('$method $path');
+    if (path == 'workflows/annotate') {
+      manualReply = body!['text'] as String;
+      return {'saved': true};
+    }
     if (path == 'configuration') {
       return {
         'providers': [
@@ -136,6 +144,43 @@ class _Client implements AiClient {
 }
 
 void main() {
+  testWidgets(
+    'M4 external draft can be edited and saved without changing the internal analysis',
+    (tester) async {
+      tester.view.physicalSize = const Size(1400, 1000);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final client = _Client(withActions: true);
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(body: AiWorkflowPanel(client: client)),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('行动与历史'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('customer_analysis · 已完成'));
+      await tester.pumpAndSettle();
+      final edit = find.text('编辑并保存对外草稿');
+      await tester.ensureVisible(edit);
+      await tester.tap(edit);
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.descendant(
+          of: find.byType(AlertDialog),
+          matching: find.byType(TextField),
+        ),
+        'Please confirm the colour.',
+      );
+      await tester.tap(find.text('确认保存'));
+      await tester.pumpAndSettle();
+      expect(find.text('Please confirm the colour.'), findsOneWidget);
+      expect(find.text('内部判断：数量未知'), findsOneWidget);
+      expect(client.calls.where((s) => s.endsWith('workflows/start')), isEmpty);
+      expect(tester.takeException(), isNull);
+    },
+  );
   testWidgets(
     'M4 definitive preflight failure keeps text editable and permits a fresh local preview',
     (tester) async {

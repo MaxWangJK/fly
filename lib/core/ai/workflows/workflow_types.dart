@@ -3,7 +3,7 @@ import 'dart:convert';
 import '../ai_types.dart';
 import '../business/business_tools.dart';
 
-const workflowVersion = 'fly-workflow-2026-11-26.5';
+const workflowVersion = 'fly-workflow-2026-11-26.6';
 
 Json workflowPeriod(String preset, DateTime now) {
   final today = DateTime(now.year, now.month, now.day);

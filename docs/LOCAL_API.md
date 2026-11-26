@@ -15,7 +15,7 @@ Service1.3.0 / schema25 / ai.business.workflow.v1；configuration返回businessW
 | GET/PUT | workflows/configuration | taskWritesEnabled默认false及本地候选权重/联系间隔；不是Provider写权限 |
 | POST | workflows/actions/preview | jobId/actionId/expectedVersion/可选编辑draft，返回绑定实际草稿的2分钟令牌 |
 | POST | workflows/actions/mutate | commandId/jobId/actionId/expectedVersion/operation/confirmed/approvalPreview；execute/reject/cancel/feedback/experience，不能任意写表 |
-| POST | workflows/annotate | commandId/jobId/expectedVersion/action(review或experience)/text/confirmed/可选acknowledgeHistorical |
+| POST | workflows/annotate | commandId/jobId/expectedVersion/action(review、reply或experience)/text/confirmed/可选acknowledgeHistorical |
 | POST | workflows/glossary/list | offset/query，本机分页术语 |
 | POST | workflows/glossary/mutate | commandId/action/create-edit-delete/term或id/expectedVersion/confirmed，复用企业记忆 |
 

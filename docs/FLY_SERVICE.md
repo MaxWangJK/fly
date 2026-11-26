@@ -1,5 +1,11 @@
 # Fly Service 本地业务服务
 
+## 当前第五阶段
+
+Service **1.3.0** / API v1 / schema **25**，features增加`ai.business.workflow.v1`，继续原进程/唯一executor。工作流与行动不是新微服务；仅用户明确预览/确认才发送AI，页打开/历史/工作台零模型请求。任务写许可默认关闭，人工确认后走原业务事务和命令幂等；基本管理/后台常驻规则保持。
+
+新版客户端要求匹配的workflow能力，旧1.2后台立即提示不兼容，不循环拉起。保存草稿、停旧后台再重开；须整个Release目录携带helper、SQLite、许可证。最终构建/资源与平台范围见[第五阶段报告](P1_STAGE_05_REPORT.md)。下方是前四阶段历史。
+
 ## 当前第四阶段
 
 Service **1.2.0** / API v1 / schema **25**，features增加 `ai.memory.v1`。记忆API复用原进程及唯一executor、AIjob和认证，不额外启动常驻扫描。入口及使用见[记忆指南](AI_MEMORY_USER_GUIDE.md)、[报告](P0_STAGE_04_REPORT.md)。

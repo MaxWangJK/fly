@@ -10,6 +10,7 @@ import '../../../core/ai/workflows/workflow_types.dart';
 import 'ai_client.dart';
 import 'ai_memory_panel.dart';
 import 'ai_glossary_panel.dart';
+import 'workflow_form_dialog.dart';
 
 Future<void> showBusinessWorkflow(
   BuildContext context,
@@ -160,7 +161,6 @@ class _AiWorkflowPanelState extends State<AiWorkflowPanel> {
   }
 
   Future<void> selectObject() async {
-    final search = TextEditingController();
     final kind = type == 'product_matching' ? 'product' : 'customer';
     try {
       var items =
@@ -182,7 +182,6 @@ class _AiWorkflowPanelState extends State<AiWorkflowPanel> {
               child: Column(
                 children: [
                   TextField(
-                    controller: search,
                     decoration: const InputDecoration(labelText: '查找'),
                     onSubmitted: (text) async {
                       final r = await widget.client.call(
@@ -228,8 +227,6 @@ class _AiWorkflowPanelState extends State<AiWorkflowPanel> {
       }
     } catch (e) {
       if (mounted) setState(() => error = aiError(e));
-    } finally {
-      search.dispose();
     }
   }
 
@@ -412,80 +409,26 @@ class _AiWorkflowPanelState extends State<AiWorkflowPanel> {
     Json? approval;
     if (operation == 'execute') {
       final draft = Map<String, dynamic>.of(action['draft'] as Json);
-      final editors = <String, TextEditingController>{
-        for (final key in [
-          'title',
-          'description',
-          'expectedOutcome',
-          'completionCriteria',
-          'dueDate',
-        ])
-          key: TextEditingController(text: draft[key] as String? ?? ''),
-      };
-      const labels = {
-        'title': '任务标题',
-        'description': '执行说明',
-        'expectedOutcome': '预期成果',
-        'completionCriteria': '完成标准',
-        'dueDate': '截止日期 YYYY-MM-DD（可空）',
-      };
+      final edited = await showWorkflowForm(
+        context,
+        title: '编辑任务草稿',
+        submit: '预览创建',
+        fields: const [
+          WorkflowFormField('title', '任务标题', max: 200),
+          WorkflowFormField('description', '执行说明', lines: 3),
+          WorkflowFormField('expectedOutcome', '预期成果', max: 1200),
+          WorkflowFormField('completionCriteria', '完成标准', max: 1200),
+          WorkflowFormField('dueDate', '截止日期 YYYY-MM-DD（可空）', max: 10),
+        ],
+        initial: draft,
+        choices: const {
+          'priority': {'low': '低', 'medium': '中', 'high': '高'},
+        },
+      );
+      if (edited == null || !mounted) return;
+      draft.addAll(edited);
+      if (draft['dueDate'] == '') draft['dueDate'] = null;
       bool? approved;
-      try {
-        approved = await showDialog<bool>(
-          context: context,
-          builder: (ctx) => AlertDialog(
-            title: const Text('编辑任务草稿'),
-            content: SizedBox(
-              width: 540,
-              child: SingleChildScrollView(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    for (final key in editors.keys)
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 12),
-                        child: TextField(
-                          controller: editors[key],
-                          maxLines: key == 'description' ? 3 : 1,
-                          decoration: InputDecoration(labelText: labels[key]),
-                        ),
-                      ),
-                    DropdownButtonFormField<String>(
-                      initialValue: draft['priority'] as String,
-                      decoration: const InputDecoration(labelText: '优先级'),
-                      items: const [
-                        DropdownMenuItem(value: 'low', child: Text('低')),
-                        DropdownMenuItem(value: 'medium', child: Text('中')),
-                        DropdownMenuItem(value: 'high', child: Text('高')),
-                      ],
-                      onChanged: (v) => draft['priority'] = v,
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(ctx, false),
-                child: const Text('取消'),
-              ),
-              FilledButton(
-                onPressed: () => Navigator.pop(ctx, true),
-                child: const Text('预览创建'),
-              ),
-            ],
-          ),
-        );
-        if (approved != true || !mounted) return;
-        for (final entry in editors.entries) {
-          draft[entry.key] = entry.value.text;
-        }
-        if (draft['dueDate'] == '') draft['dueDate'] = null;
-      } finally {
-        for (final c in editors.values) {
-          c.dispose();
-        }
-      }
       setState(() {
         busy = true;
         error = null;
@@ -604,131 +547,64 @@ class _AiWorkflowPanelState extends State<AiWorkflowPanel> {
 
   Future<void> editPriorityRules() async {
     final rules = board?['rules'] as Json? ?? {};
-    final labels = {
+    const labels = {
       'inactiveDays': '重新激活间隔（天）',
       'dueWeight': '约定跟进到期权重',
       'priorityWeight': '人工高优先级权重',
       'inactiveWeight': '长期未联系权重',
     };
-    final fields = {
-      for (final key in labels.keys)
-        key: TextEditingController(
-          text: '${rules[key] ?? (key == 'inactiveDays' ? 30 : 10)}',
-        ),
-    };
     try {
-      final okay = await showDialog<bool>(
-        context: context,
-        builder: (ctx) => AlertDialog(
-          title: const Text('本地客户优先级规则'),
-          content: SizedBox(
-            width: 440,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                for (final key in fields.keys)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 12),
-                    child: TextField(
-                      controller: fields[key],
-                      keyboardType: TextInputType.number,
-                      decoration: InputDecoration(labelText: labels[key]),
-                    ),
-                  ),
-              ],
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('取消'),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.pop(ctx, true),
-              child: const Text('保存规则'),
-            ),
-          ],
-        ),
+      final edited = await showWorkflowForm(
+        context,
+        title: '本地客户优先级规则',
+        fields: [
+          for (final e in labels.entries)
+            WorkflowFormField(e.key, e.value, number: true, max: 4),
+        ],
+        initial: rules,
+        submit: '保存规则',
       );
-      if (okay != true) return;
+      if (edited == null) return;
       final body = <String, dynamic>{};
-      for (final e in fields.entries) {
-        final n = int.tryParse(e.value.text);
+      for (final key in labels.keys) {
+        final n = int.tryParse(edited[key] as String);
         if (n == null) throw const AiFailure('INVALID_WORKFLOW');
-        body[e.key] = n;
+        body[key] = n;
       }
       await widget.client.call('PUT', 'workflows/configuration', body: body);
       final value = await widget.client.call('GET', 'workflows/dashboard');
       if (mounted) setState(() => board = value);
     } catch (e) {
       if (mounted) setState(() => error = aiError(e));
-    } finally {
-      for (final field in fields.values) {
-        field.dispose();
-      }
     }
   }
 
   Future<void> saveText(String action, String initial, {Json? item}) async {
     if (busy || job == null) return;
-    final controller = TextEditingController(text: initial);
-    var historical = false;
     try {
-      final okay = await showDialog<bool>(
-        context: context,
-        builder: (ctx) => StatefulBuilder(
-          builder: (ctx, update) => AlertDialog(
-            title: Text(
-              action == 'review'
-                  ? '确认人工复盘'
-                  : action == 'feedback'
-                  ? '记录执行反馈'
-                  : '保存待验证经验',
-            ),
-            content: SizedBox(
-              width: 600,
-              child: SingleChildScrollView(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      action == 'feedback'
-                          ? '记录采纳原因、实际做法、客户反馈、业务结果及有效或无效的原因。完成任务不代表成交或策略有效。'
-                          : action == 'review'
-                          ? '保存到本次分析的人工复盘，原基础复盘与卡片保持原样。'
-                          : '这里只保存候选，仍需到长期记忆中审核。建议和任务完成不能自动成为成功经验。',
-                    ),
-                    const SizedBox(height: 12),
-                    TextField(
-                      controller: controller,
-                      minLines: 6,
-                      maxLines: 14,
-                      maxLength: 4000,
-                    ),
-                    if (action == 'review')
-                      CheckboxListTile(
-                        value: historical,
-                        title: const Text('允许作为历史记录保存；来源变化时不称为最新结论'),
-                        onChanged: (v) => update(() => historical = v == true),
-                      ),
-                  ],
-                ),
-              ),
-            ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(ctx, false),
-                child: const Text('取消'),
-              ),
-              FilledButton(
-                onPressed: () => Navigator.pop(ctx, true),
-                child: const Text('确认保存'),
-              ),
-            ],
-          ),
-        ),
+      final edited = await showWorkflowForm(
+        context,
+        title: action == 'reply'
+            ? '编辑对外回复'
+            : action == 'review'
+            ? '确认人工复盘'
+            : action == 'feedback'
+            ? '记录执行反馈'
+            : '保存待验证经验',
+        note: action == 'reply'
+            ? '保存人工回复草稿，保留原模型输出；复制使用此版本，不会自动发送。'
+            : action == 'feedback'
+            ? '记录采纳原因、实际做法、客户反馈、业务结果及有效或无效的原因。完成任务不代表成交或策略有效。'
+            : action == 'review'
+            ? '保存到本次分析的人工复盘，原基础复盘与卡片保持原样。'
+            : '这里只保存候选，仍需到长期记忆中审核。建议和任务完成不能自动成为成功经验。',
+        fields: const [WorkflowFormField('text', '内容', lines: 6)],
+        initial: {'text': initial},
+        toggles: action == 'review' || action == 'reply'
+            ? const {'historical': '允许作为历史草稿保存；来源变化时不称为最新结论'}
+            : const {},
       );
-      if (okay != true || !mounted) return;
+      if (edited == null || !mounted) return;
       setState(() {
         busy = true;
         error = null;
@@ -747,7 +623,7 @@ class _AiWorkflowPanelState extends State<AiWorkflowPanel> {
             'expectedVersion': item['version'],
             'operation': action,
             'confirmed': true,
-            action == 'feedback' ? 'feedback' : 'experience': controller.text,
+            action == 'feedback' ? 'feedback' : 'experience': edited['text'],
           },
         );
       } else {
@@ -759,9 +635,9 @@ class _AiWorkflowPanelState extends State<AiWorkflowPanel> {
             'jobId': job!['id'],
             'expectedVersion': workflow['version'],
             'action': action,
-            'text': controller.text,
+            'text': edited['text'],
             'confirmed': true,
-            'acknowledgeHistorical': historical,
+            'acknowledgeHistorical': edited['historical'] == true,
           },
         );
       }
@@ -769,7 +645,6 @@ class _AiWorkflowPanelState extends State<AiWorkflowPanel> {
     } catch (e) {
       if (mounted) setState(() => error = aiError(e));
     } finally {
-      controller.dispose();
       if (mounted) setState(() => busy = false);
     }
   }
@@ -798,6 +673,9 @@ class _AiWorkflowPanelState extends State<AiWorkflowPanel> {
               as Json?;
     }
     final result = workflow?['result'] as Json?;
+    final replyDraft = workflow?['replyDraft'] as Json?;
+    final reply =
+        replyDraft?['text'] as String? ?? result?['reply'] as String? ?? '';
     return Material(
       child: Column(
         children: [
@@ -1284,7 +1162,7 @@ class _AiWorkflowPanelState extends State<AiWorkflowPanel> {
                             SelectableText(section['content'] as String),
                           ],
                         ),
-                      if (result['reply'] != '')
+                      if (reply.isNotEmpty)
                         Card(
                           child: Padding(
                             padding: const EdgeInsets.all(16),
@@ -1297,9 +1175,21 @@ class _AiWorkflowPanelState extends State<AiWorkflowPanel> {
                                       .textTheme
                                       .titleMedium,
                                 ),
-                                SelectableText(result['reply'] as String),
+                                SelectableText(reply),
+                                Align(
+                                  alignment: Alignment.centerLeft,
+                                  child: TextButton.icon(
+                                    onPressed: busy
+                                        ? null
+                                        : () => saveText('reply', reply),
+                                    icon: const Icon(Icons.edit_outlined),
+                                    label: const Text('编辑并保存对外草稿'),
+                                  ),
+                                ),
                                 for (final check
-                                    in workflow?['checks'] as List? ?? [])
+                                    in replyDraft?['checks'] as List? ??
+                                        workflow?['checks'] as List? ??
+                                        [])
                                   Text(
                                     check['message'] as String,
                                     style: TextStyle(
@@ -1312,9 +1202,7 @@ class _AiWorkflowPanelState extends State<AiWorkflowPanel> {
                                   alignment: Alignment.centerRight,
                                   child: TextButton.icon(
                                     onPressed: () => Clipboard.setData(
-                                      ClipboardData(
-                                        text: result['reply'] as String,
-                                      ),
+                                      ClipboardData(text: reply),
                                     ),
                                     icon: const Icon(Icons.copy),
                                     label: const Text('复制对外草稿'),

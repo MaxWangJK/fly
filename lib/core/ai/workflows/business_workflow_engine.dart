@@ -400,6 +400,13 @@ class BusinessWorkflowEngine {
       text,
       replyOnly: (meta['controls'] as Json)['replyOnly'] == true,
     );
+    if ({
+          'business_reply',
+          'business_translation',
+        }.contains(meta['workflowType']) &&
+        (parsed['reply'] as String).isEmpty) {
+      throw const AiFailure('INVALID_WORKFLOW_OUTPUT');
+    }
     if (p['businessPreview'] != null) {
       await core.business.authorize(
         p['businessPreview'] as String,
@@ -554,7 +561,7 @@ class BusinessWorkflowEngine {
     validateAiId(command);
     validateAiId(id);
     final action = body['action'];
-    if (!{'review', 'experience'}.contains(action)) {
+    if (!{'review', 'reply', 'experience'}.contains(action)) {
       throw const AiFailure('INVALID_WORKFLOW');
     }
     if (body['confirmed'] != true) {
@@ -596,20 +603,42 @@ class BusinessWorkflowEngine {
       }
       final current = await valid(row);
       Json result;
-      if (action == 'review') {
+      if (action == 'review' || action == 'reply') {
         if (!current && body['acknowledgeHistorical'] != true) {
           throw const AiFailure('WORKFLOW_ACTION_STALE');
         }
-        final previous = (meta['reviewRevisions'] as List? ?? []).toList();
-        if (meta['review'] != null) previous.add(meta['review']);
+        final field = action == 'reply' ? 'replyDraft' : 'review';
+        final revisionField = '${field}Revisions';
+        final previous = (meta[revisionField] as List? ?? []).toList();
+        if (meta[field] != null) previous.add(meta[field]);
         if (previous.length > 20) previous.removeAt(0);
-        meta['reviewRevisions'] = previous;
-        meta['review'] = {
+        meta[revisionField] = previous;
+        meta[field] = {
           'text': text,
           'confirmedAt': DateTime.now().toUtc().toIso8601String(),
           'sourceCurrentAtConfirmation': current,
           'userConfirmed': true,
         };
+        if (action == 'reply') {
+          final input = await repo.one(
+            "SELECT content FROM ai_messages WHERE request_id=? AND role='user' ORDER BY created_at,rowid LIMIT 1",
+            [id],
+          );
+          final raw = input?['content'] as String? ?? '';
+          final marker = raw.lastIndexOf('\n用户指定范围 ');
+          final controls = meta['controls'] as Json;
+          final checks = checkBusinessFacts(
+            marker < 0 ? raw : raw.substring(0, marker),
+            text,
+            controls['language'] as String,
+            translation: meta['workflowType'] == 'business_translation',
+          );
+          final context = (opts['business'] as Json?)?['context'] as Json?;
+          if (context != null) {
+            checks.addAll(checkBusinessHistory(context, text));
+          }
+          (meta[field] as Json)['checks'] = checks;
+        }
         result = {'saved': true, 'jobId': id, 'historical': !current};
       } else {
         if (!current) throw const AiFailure('WORKFLOW_ACTION_STALE');

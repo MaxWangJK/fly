@@ -314,6 +314,43 @@ void main() {
     expect(provider.requests, isEmpty);
   });
 
+  test('M4 manual reply edits persist separately with versions and no extra provider call', () async {
+    final row = await finish(await prepare({'workflowType': 'business_reply'}));
+    final original = core.workflows.options(row)['workflow']['result']['reply'];
+    final edit = {
+      'commandId': const Uuid().v4(),
+      'jobId': row['id'],
+      'expectedVersion': 1,
+      'action': 'reply',
+      'text': 'Please confirm your preferred sample colour.',
+      'confirmed': true,
+    };
+    await core.workflows.annotate(edit);
+    await core.workflows.annotate(edit);
+    var saved = (await core.repository.job(row['id'] as String))!;
+    expect(
+      core.workflows.options(saved)['workflow']['replyDraft']['text'],
+      edit['text'],
+    );
+    expect(
+      core.workflows.options(saved)['workflow']['result']['reply'],
+      original,
+    );
+    await core.workflows.annotate({
+      ...edit,
+      'commandId': const Uuid().v4(),
+      'expectedVersion': 2,
+      'text': 'Thank you. Could you confirm the sample colour?',
+    });
+    saved = (await core.repository.job(row['id'] as String))!;
+    expect(
+      core.workflows.options(saved)['workflow']['replyDraftRevisions'],
+      hasLength(1),
+    );
+    expect(saved['content'], row['content']);
+    expect(provider.requests, hasLength(1));
+  });
+
   test('M1 customer workflow persists one structured job, pending actions and reuses a valid result', () async {
     final p = await prepare();
     expect(provider.requests, isEmpty);

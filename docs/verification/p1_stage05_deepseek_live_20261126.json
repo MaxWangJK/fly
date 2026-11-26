@@ -520,13 +520,14 @@
   "semanticReviewComplete": true,
   "businessSemanticsAllPassed": false,
   "liveWorkflowVersion": "fly-workflow-2026-11-26.2",
-  "postLiveRegressionVersion": "fly-workflow-2026-11-26.5",
+  "postLiveRegressionVersion": "fly-workflow-2026-11-26.6",
   "extraPaidCallsForFixes": 0,
   "postLiveGuards": [
     "historical first-order warning",
     "calendar comparisons",
     "source-safe append-only followup reuse",
     "current-time validity checks",
-    "active/completed cross-window deduplication and today-only default plans"
+    "active/completed cross-window deduplication and today-only default plans",
+    "persisted human reply drafts and form controller lifetime"
   ]
 }

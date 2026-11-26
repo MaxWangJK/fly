@@ -128,6 +128,14 @@ void main() {
           'text': '仅合成复盘记录，未证明成交',
           'confirmed': true,
         });
+        await server.ai.workflows.annotate({
+          'commandId': const Uuid().v4(),
+          'jobId': jobId,
+          'expectedVersion': 3,
+          'action': 'reply',
+          'text': 'Please confirm sample details.',
+          'confirmed': true,
+        });
         archive =
             (await client.request('POST', '/internal/backup', body: {}))['path']
                 as String;
@@ -160,6 +168,10 @@ void main() {
       expect(
         server.ai.workflows.options(row)['workflow']['review']['text'],
         contains('合成复盘'),
+      );
+      expect(
+        server.ai.workflows.options(row)['workflow']['replyDraft']['text'],
+        'Please confirm sample details.',
       );
       expect(
         (await server.database.customSelect('PRAGMA user_version').getSingle())

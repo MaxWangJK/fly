@@ -3,6 +3,7 @@ import 'package:uuid/uuid.dart';
 
 import '../../../core/ai/ai_types.dart';
 import 'ai_client.dart';
+import 'workflow_form_dialog.dart';
 
 Future<void> showBusinessGlossary(BuildContext context, AiClient client) =>
     showDialog<void>(
@@ -62,7 +63,7 @@ class _AiGlossaryPanelState extends State<AiGlossaryPanel> {
 
   Future<void> edit(Json? item) async {
     final term = item?['term'] as Json? ?? {};
-    final fields = <String, String>{
+    const fields = {
       'zh': '中文术语',
       'en': '英文表达',
       'other': '其他语言表达',
@@ -71,55 +72,22 @@ class _AiGlossaryPanelState extends State<AiGlossaryPanel> {
       'industry': '行业分类',
       'notes': '备注',
     };
-    final editors = {
-      for (final key in fields.keys)
-        key: TextEditingController(text: term[key] as String? ?? ''),
-    };
-    var mandatory = term['mandatory'] == true;
     try {
-      final okay = await showDialog<bool>(
-        context: context,
-        builder: (ctx) => StatefulBuilder(
-          builder: (ctx, update) => AlertDialog(
-            title: Text(item == null ? '新增商务术语' : '编辑商务术语'),
-            content: SizedBox(
-              width: 540,
-              child: SingleChildScrollView(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    for (final entry in fields.entries)
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 10),
-                        child: TextField(
-                          controller: editors[entry.key],
-                          maxLength: entry.key == 'notes' ? 1000 : 300,
-                          decoration: InputDecoration(labelText: entry.value),
-                        ),
-                      ),
-                    CheckboxListTile(
-                      value: mandatory,
-                      title: const Text('指定表达（仍须在发送前选择并核对）'),
-                      onChanged: (v) => update(() => mandatory = v == true),
-                    ),
-                  ],
-                ),
-              ),
+      final edited = await showWorkflowForm(
+        context,
+        title: item == null ? '新增商务术语' : '编辑商务术语',
+        fields: [
+          for (final e in fields.entries)
+            WorkflowFormField(
+              e.key,
+              e.value,
+              max: e.key == 'notes' ? 1000 : 300,
             ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(ctx, false),
-                child: const Text('取消'),
-              ),
-              FilledButton(
-                onPressed: () => Navigator.pop(ctx, true),
-                child: const Text('确认保存'),
-              ),
-            ],
-          ),
-        ),
+        ],
+        initial: term,
+        toggles: const {'mandatory': '指定表达（仍须在发送前选择并核对）'},
       );
-      if (okay != true) return;
+      if (edited == null) return;
       await widget.client.call(
         'POST',
         'workflows/glossary/mutate',
@@ -131,19 +99,12 @@ class _AiGlossaryPanelState extends State<AiGlossaryPanel> {
             'id': item['id'],
             'expectedVersion': item['version'],
           },
-          'term': {
-            for (final e in editors.entries) e.key: e.value.text,
-            'mandatory': mandatory,
-          },
+          'term': edited,
         },
       );
       if (mounted) await load();
     } catch (e) {
       if (mounted) setState(() => error = aiError(e));
-    } finally {
-      for (final c in editors.values) {
-        c.dispose();
-      }
     }
   }
 
