@@ -117,6 +117,8 @@ String aiError(Object error) {
   final code = error.toString();
   const messages = <String, String>{
     'INVALID_WORKFLOW': '工作流范围、对象、日期或任务草稿无效，请检查后重试。',
+    'WORKFLOW_ALREADY_RUNNING': '同范围请求正在生成，请打开行动与历史查看，或停止原请求后再生成。',
+    'WORKFLOW_NO_PRODUCTS': '本地未找到匹配产品。请调整关键词，不会调用模型或编造产品。',
     'INVALID_WORKFLOW_OUTPUT': '模型返回的业务结构无效或不完整；没有执行任何建议，不会自动重试。',
     'WORKFLOW_CUSTOMER_REQUIRED': '请先选择一个真实客户。',
     'WORKFLOW_PREVIEW_EXPIRED': '工作流预览已过期，请重新查询。',

@@ -98,7 +98,9 @@
       "semanticReview": "reviewed_with_limitations",
       "semanticNotes": [
         "Facts and unknown sample requirements were separated; no invented price or delivery commitment. Raw timestamp interpretation remains weak."
-      ]
+      ],
+      "provider": "deepseek",
+      "model": "deepseek-flash"
     },
     {
       "workflowType": "negotiation_strategy",
@@ -200,7 +202,9 @@
       "semanticNotes": [
         "English reply and analysis were separate; credit was not accepted and no price/delivery was invented.",
         "The reply referred to a first order despite completed historical orders. A local history warning and stronger prompt were added after this live run, covered by regression, not revalidated with another paid call."
-      ]
+      ],
+      "provider": "deepseek",
+      "model": "deepseek-flash"
     },
     {
       "workflowType": "daily_plan",
@@ -287,7 +291,9 @@
       "semanticNotes": [
         "Real today/overdue data and missing records were acknowledged; 120 minutes came from explicit input.",
         "Produced 3 action drafts although the prompt requested 2; the general local schema ceiling of 12 was respected. Exact requested counts and concision are not guaranteed."
-      ]
+      ],
+      "provider": "deepseek",
+      "model": "deepseek-flash"
     },
     {
       "workflowType": "weekly_review",
@@ -368,7 +374,9 @@
       "semanticNotes": [
         "Preparation task completion was not called a sale or payment; hours and profit remained unknown.",
         "This run compared the immediately preceding equal-length range. Final local calendar comparison now uses matching weekdays / previous calendar month; regression verified, no extra paid call."
-      ]
+      ],
+      "provider": "deepseek",
+      "model": "deepseek-flash"
     },
     {
       "workflowType": "product_matching",
@@ -452,7 +460,9 @@
       "semanticNotes": [
         "Only the locally matched product was introduced; unrecorded dimensions, certification, MOQ, price and delivery stayed unknown.",
         "The draft was longer than requested; a concise-output guarantee is not claimed."
-      ]
+      ],
+      "provider": "deepseek",
+      "model": "deepseek-flash"
     },
     {
       "workflowType": "business_translation",
@@ -489,7 +499,9 @@
       "semanticReview": "reviewed",
       "semanticNotes": [
         "Spanish reply-only output; quantity 15 preserved, price/payment/delivery remained unconfirmed, no internal analysis."
-      ]
+      ],
+      "provider": "deepseek",
+      "model": "deepseek-flash"
     }
   ],
   "passed": false,
@@ -508,12 +520,13 @@
   "semanticReviewComplete": true,
   "businessSemanticsAllPassed": false,
   "liveWorkflowVersion": "fly-workflow-2026-11-26.2",
-  "postLiveRegressionVersion": "fly-workflow-2026-11-26.4",
+  "postLiveRegressionVersion": "fly-workflow-2026-11-26.5",
   "extraPaidCallsForFixes": 0,
   "postLiveGuards": [
     "historical first-order warning",
     "calendar comparisons",
     "source-safe append-only followup reuse",
-    "current-time validity checks"
+    "current-time validity checks",
+    "active/completed cross-window deduplication and today-only default plans"
   ]
 }

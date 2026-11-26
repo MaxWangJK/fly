@@ -142,8 +142,18 @@ class _AiWorkflowPanelState extends State<AiWorkflowPanel> {
         board = b;
         if (widget.dashboard && (b?['plans'] as List?)?.isNotEmpty == true) {
           job = (b!['plans'] as List).cast<Json>().first;
+          running = ['queued', 'running'].contains(job!['status']);
         }
       });
+      if (running) {
+        timer?.cancel();
+        timer = Timer.periodic(
+          const Duration(milliseconds: 800),
+          (_) => poll(),
+        );
+      } else if (widget.dashboard && job != null) {
+        await openResult(job!['id'] as String);
+      }
     } catch (e) {
       if (mounted) setState(() => error = aiError(e));
     }
@@ -260,6 +270,15 @@ class _AiWorkflowPanelState extends State<AiWorkflowPanel> {
         setState(() {
           preview = value;
           if (value['cached'] != null) job = value['cached'] as Json;
+          if (value['active'] != null) {
+            job = value['active'] as Json;
+            running = true;
+            timer?.cancel();
+            timer = Timer.periodic(
+              const Duration(milliseconds: 800),
+              (_) => poll(),
+            );
+          }
         });
       }
     } catch (e) {
@@ -321,6 +340,26 @@ class _AiWorkflowPanelState extends State<AiWorkflowPanel> {
         );
       }
     } catch (e) {
+      // These are definitive preflight rejections, before a paid job exists.
+      // Keep the same ID only for uncertain transport/storage outcomes.
+      if (const {
+        'INVALID_API_KEY',
+        'WORKFLOW_PREVIEW_EXPIRED',
+        'BUSINESS_CONTEXT_STALE',
+        'BUSINESS_CONTEXT_EXPIRED',
+        'BUSINESS_TARGET_NOT_AUTHORIZED',
+        'BUSINESS_PERMISSION_DENIED',
+        'MEMORY_CONTEXT_STALE',
+        'MEMORY_DISABLED',
+        'MODEL_NOT_SUPPORTED',
+        'MODEL_NOT_FOUND',
+        'CONCURRENCY_LIMIT',
+        'WORKFLOW_ALREADY_RUNNING',
+        'CONTEXT_TOO_LONG',
+        'OUTPUT_LIMIT',
+      }.any((code) => e.toString().contains(code))) {
+        pendingRequestId = null;
+      }
       if (mounted) setState(() => error = aiError(e));
     } finally {
       if (mounted) setState(() => busy = false);
@@ -1169,7 +1208,9 @@ class _AiWorkflowPanelState extends State<AiWorkflowPanel> {
                           prepare();
                         },
                       ),
-                    if (preview!['noProducts'] == true)
+                    if (preview!['active'] != null)
+                      const Text('同范围的请求正在生成，已连接该请求，不会重复付费提交。')
+                    else if (preview!['noProducts'] == true)
                       const Text('本地没有找到匹配产品，请修改关键词或补充产品资料；不会调用模型或编造产品。')
                     else if (preview!['cached'] != null)
                       const Text('已打开适用的已有分析，没有调用模型；强制重做需重新预览。')

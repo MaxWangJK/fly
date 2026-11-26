@@ -17,6 +17,7 @@ class _Client implements AiClient {
   _Client({this.withActions = false});
   final bool withActions;
   bool writes = false, executed = false;
+  bool failPreflight = false;
   Json get storedJob => {
     'id': 'job',
     'task': 'customer_analysis',
@@ -111,6 +112,7 @@ class _Client implements AiClient {
       };
     }
     if (path == 'workflows/start') {
+      if (failPreflight) throw StateError('INVALID_API_KEY');
       return {
         'id': 'job',
         'status': 'succeeded',
@@ -134,6 +136,49 @@ class _Client implements AiClient {
 }
 
 void main() {
+  testWidgets(
+    'M4 definitive preflight failure keeps text editable and permits a fresh local preview',
+    (tester) async {
+      tester.view.physicalSize = const Size(1400, 1000);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final client = _Client()..failPreflight = true;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: AiWorkflowPanel(
+              client: client,
+              object: const {'type': 'customer', 'id': 'demo'},
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.widgetWithText(TextField, '目标、客户最新消息或待翻译原文（主动输入）'),
+        '保留这条草稿',
+      );
+      await tester.ensureVisible(find.text('查询并预览（不收费）'));
+      await tester.tap(find.text('查询并预览（不收费）'));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('确认并生成草稿'));
+      await tester.tap(find.text('确认并生成草稿'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('同意并生成'));
+      await tester.pumpAndSettle();
+      expect(find.text('查询刚才的请求（避免重复计费）'), findsNothing);
+      expect(find.text('保留这条草稿'), findsOneWidget);
+      await tester.ensureVisible(find.text('查询并预览（不收费）'));
+      await tester.tap(find.text('查询并预览（不收费）'));
+      await tester.pumpAndSettle();
+      expect(
+        client.calls.where((s) => s.endsWith('workflows/preview')),
+        hasLength(2),
+      );
+      expect(tester.takeException(), isNull);
+    },
+  );
   for (final size in [const Size(1400, 1000), const Size(1000, 720)]) {
     testWidgets('M4 workflow desktop render has no overflow at $size', (
       tester,

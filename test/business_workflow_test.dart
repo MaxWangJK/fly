@@ -248,6 +248,57 @@ void main() {
     },
   );
 
+  test('M4 dashboard opens only today plans and concurrent equivalent workflows do not charge twice', () async {
+    final body = {
+      ...target,
+      'workflowType': 'daily_plan',
+      'question': '规划今日工作',
+    };
+    final a = await core.workflows.prepare(body),
+        b = await core.workflows.prepare(body);
+    provider.barrier = Completer<void>();
+    final id = const Uuid().v4();
+    await core.workflows.start({
+      'workflowPreview': a['workflowPreview'],
+      'requestId': id,
+      'confirmed': true,
+      'confirmBudget': true,
+    });
+    await expectLater(
+      core.workflows.start({
+        'workflowPreview': b['workflowPreview'],
+        'requestId': const Uuid().v4(),
+        'confirmed': true,
+        'confirmBudget': true,
+      }),
+      throwsA(
+        isA<AiFailure>().having(
+          (e) => e.code,
+          'code',
+          'WORKFLOW_ALREADY_RUNNING',
+        ),
+      ),
+    );
+    final waiting = await core.workflows.prepare(body);
+    expect(waiting['active']['id'], id);
+    expect(waiting['modelRequests'], 0);
+    provider.barrier!.complete();
+    provider.barrier = null;
+    final row = await finish(a, requestId: id);
+    final reused = await finish(b);
+    expect(reused['id'], id);
+    expect((await core.workflows.dashboard())['plans'], hasLength(1));
+    final old = core.workflows.options(row);
+    old['workflow']['controls']['from'] = '2020-01-01';
+    old['workflow']['controls']['to'] = '2020-01-01';
+    await core.repository.execute(
+      'UPDATE ai_jobs SET options_json=? WHERE id=?',
+      [jsonEncode(old), id],
+    );
+    expect((await core.workflows.dashboard())['plans'], isEmpty);
+    expect(provider.requests, hasLength(1));
+  });
+
   test('M4 customer scope is enforced even when memory is disabled', () async {
     await expectLater(
       prepare({

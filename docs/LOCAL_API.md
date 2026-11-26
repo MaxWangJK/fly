@@ -1,5 +1,28 @@
 # Fly 本机 API v1
 
+## 第五阶段工作流接口
+
+Service1.3.0 / schema25 / ai.business.workflow.v1；configuration返回businessWorkflowVersion。全为原desktop身份，拒绝business token、Origin、未认证请求。默认仅loopback，不提供模型调用写入工具；原返回包裹/错误和请求上限继续适用。
+
+| 方法 | `/v1/ai/`下路径 | 实际用途 |
+| --- | --- | --- |
+| GET | workflows/catalog | 场景/版本/任务/结构与人工确认要求 |
+| GET | workflows/dashboard | 有限本地任务/客户/目标及今日计划，零模型调用 |
+| POST | workflows/preview | workflowType/provider/baseUrl/model/question/object/from/to/language/style/useMemory及排除；返回实际预览、增量说明、cached/active和预计0/1请求 |
+| POST | workflows/start | workflowPreview/requestId/confirmed/confirmBudget；同ID幂等、同范围活动防重，有效已有结果优先复用，force需另预览确认 |
+| POST | workflows/history | offset/可选workflowType/objectId，本地每页20项 |
+| GET | workflows/results/{jobId} | 分析/行动、实际关联任务状态、来源有效性与本机写许可 |
+| GET/PUT | workflows/configuration | taskWritesEnabled默认false及本地候选权重/联系间隔；不是Provider写权限 |
+| POST | workflows/actions/preview | jobId/actionId/expectedVersion/可选编辑draft，返回绑定实际草稿的2分钟令牌 |
+| POST | workflows/actions/mutate | commandId/jobId/actionId/expectedVersion/operation/confirmed/approvalPreview；execute/reject/cancel/feedback/experience，不能任意写表 |
+| POST | workflows/annotate | commandId/jobId/expectedVersion/action(review或experience)/text/confirmed/可选acknowledgeHistorical |
+| POST | workflows/glossary/list | offset/query，本机分页术语 |
+| POST | workflows/glossary/mutate | commandId/action/create-edit-delete/term或id/expectedVersion/confirmed，复用企业记忆 |
+
+任务draft仅title/description/priority(low-medium-high)/dueDate(YYYY-MM-DD或null)/expectedOutcome/completionCriteria。真实关联客户/行动ID及执行状态由服务生成；不能由模型提供。任务仍在原收集箱，客户关联保存在行动/任务说明，非新增客户外键。错误如WORKFLOW_ALREADY_RUNNING、WORKFLOW_ACTION_STALE、WORKFLOW_WRITE_PERMISSION_REQUIRED、WORKFLOW_APPROVAL_EXPIRED、INVALID_WORKFLOW_OUTPUT均不自动重试。
+
+实现/来源与限制详见[工作流](AI_BUSINESS_WORKFLOWS.md)、[行动中心](AI_ACTION_CENTER.md)、[阶段报告](P1_STAGE_05_REPORT.md)。第六阶段需要独立身份与原生桥接，不能直接使用本节desktop凭据或SQL兼容通道。
+
 ## 第四阶段记忆接口
 
 当前Service1.2.0、schema25、feature `ai.memory.v1`、AI configuration的memoryAccessVersion为1。下表全部属于原desktop专属认证范围，不给模型/business token/网页。返回包裹/错误格式仍沿用本文件；不接受URL秘密、任意SQL或任意文件路径。

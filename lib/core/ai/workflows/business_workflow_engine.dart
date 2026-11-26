@@ -228,6 +228,7 @@ class BusinessWorkflowEngine {
       'provider': config.toJson(),
       'cacheKey': cacheKey,
       'inputHash': inputHash,
+      'forceAnalysis': body['force'] == true,
       'incremental': ?incremental,
       'createdAt': now.toUtc().toIso8601String(),
       'expiresAt': now.add(const Duration(days: 7)).toUtc().toIso8601String(),
@@ -255,6 +256,10 @@ class BusinessWorkflowEngine {
           type.id == 'product_matching' && preview?['recordCount'] == 0,
     };
     Json? cache;
+    final activeRow = await core.repository.one(
+      "SELECT * FROM ai_jobs WHERE status IN ('queued','running') AND json_extract(options_json,'\$.workflow.cacheKey')=? ORDER BY created_at DESC LIMIT 1",
+      [cacheKey],
+    );
     if (body['force'] != true) {
       final rows = await core.repository.rows(
         "SELECT * FROM ai_jobs WHERE status='succeeded' AND json_extract(options_json,'\$.workflow.cacheKey')=? ORDER BY created_at DESC LIMIT 5",
@@ -274,13 +279,14 @@ class BusinessWorkflowEngine {
       'businessPreview': preview,
       'preferencesPreview': preference,
       'cached': cache,
+      'active': activeRow == null ? null : core.publicJob(activeRow),
       'calls': calls,
       'permissions':
           preview?['permissions'] ?? preference?['permissions'] ?? [],
       'modelRequests':
           type.id == 'product_matching' && preview?['recordCount'] == 0
           ? 0
-          : cache == null
+          : cache == null && activeRow == null
           ? 1
           : 0,
       'noProducts':
@@ -858,7 +864,12 @@ class BusinessWorkflowEngine {
         'note': '按最近跟进时间的最多50位候选，仅本地规则，不是成交概率',
       },
       'goals': goals,
-      'plans': history['items'],
+      'plans': (history['items'] as List).cast<Json>().where((row) {
+        final controls = (options(row)['workflow'] as Json)['controls'] as Json;
+        return controls['from'] == day(now) &&
+            controls['to'] == day(now) &&
+            {'queued', 'running', 'succeeded'}.contains(row['status']);
+      }).toList(),
       'elapsedMs': watch.elapsedMilliseconds,
       'modelRequests': 0,
       'rules': rules,

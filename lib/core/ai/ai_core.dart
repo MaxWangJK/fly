@@ -855,6 +855,22 @@ class AiCore {
       if (workflowType(workflowMeta['workflowType']).task != task) {
         throw const AiFailure('INVALID_WORKFLOW');
       }
+      if (workflowMeta['forceAnalysis'] != true) {
+        final completed = await repository.rows(
+          "SELECT * FROM ai_jobs WHERE status='succeeded' AND json_extract(options_json,'\$.workflow.cacheKey')=? ORDER BY created_at DESC LIMIT 5",
+          [workflowMeta['cacheKey'] as String],
+        );
+        for (final cached in completed) {
+          if (await workflows.valid(cached)) return publicJob(cached);
+        }
+      }
+      if (await repository.one(
+            "SELECT id FROM ai_jobs WHERE status IN ('queued','running') AND json_extract(options_json,'\$.workflow.cacheKey')=? LIMIT 1",
+            [workflowMeta['cacheKey'] as String],
+          ) !=
+          null) {
+        throw const AiFailure('WORKFLOW_ALREADY_RUNNING');
+      }
       options['workflowSchema'] = workflowVersion;
     }
     final messages = [
