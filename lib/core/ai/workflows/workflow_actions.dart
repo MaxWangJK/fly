@@ -19,19 +19,45 @@ class BusinessActionCenter {
     final r = await engine.core.repository.one(
       "SELECT json FROM ai_settings WHERE id='workflow.v1'",
     );
-    return r == null
-        ? {'taskWritesEnabled': false}
-        : jsonDecode(r['json'] as String) as Json;
+    return {
+      'taskWritesEnabled': false,
+      'inactiveDays': 30,
+      'dueWeight': 100,
+      'priorityWeight': 30,
+      'inactiveWeight': 10,
+      ...?r == null ? null : jsonDecode(r['json'] as String) as Json,
+    };
   }
 
   Future<Json> configure(Json body) async {
-    workflowKeys(body, {'taskWritesEnabled'});
-    if (body['taskWritesEnabled'] is! bool) {
+    workflowKeys(body, {
+      'taskWritesEnabled',
+      'inactiveDays',
+      'dueWeight',
+      'priorityWeight',
+      'inactiveWeight',
+    });
+    if (body.containsKey('taskWritesEnabled') &&
+        body['taskWritesEnabled'] is! bool) {
       throw const AiFailure('INVALID_WORKFLOW');
     }
+    for (final key in [
+      'inactiveDays',
+      'dueWeight',
+      'priorityWeight',
+      'inactiveWeight',
+    ]) {
+      if (body[key] != null &&
+          (body[key] is! int ||
+              (body[key] as int) < (key == 'inactiveDays' ? 1 : 0) ||
+              (body[key] as int) > (key == 'inactiveDays' ? 3660 : 500))) {
+        throw const AiFailure('INVALID_WORKFLOW');
+      }
+    }
+    final next = {...await configuration(), ...body};
     await engine.core.repository.execute(
       "INSERT INTO ai_settings(id,json) VALUES('workflow.v1',?) ON CONFLICT(id) DO UPDATE SET json=excluded.json",
-      [jsonEncode(body)],
+      [jsonEncode(next)],
     );
     _previews.clear();
     return configuration();
@@ -274,7 +300,7 @@ class BusinessActionCenter {
                   .readForAi(
                     call['tool'] as String,
                     call['parameters'] as Json,
-                    DateTime.parse(business['asOf'] as String),
+                    DateTime.now(),
                   )
                   .timeout(const Duration(seconds: 3));
               hashes.add(snapshot['snapshotHash']);

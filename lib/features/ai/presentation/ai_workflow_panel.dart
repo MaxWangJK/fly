@@ -9,6 +9,7 @@ import '../../../core/ai/ai_types.dart';
 import '../../../core/ai/workflows/workflow_types.dart';
 import 'ai_client.dart';
 import 'ai_memory_panel.dart';
+import 'ai_glossary_panel.dart';
 
 Future<void> showBusinessWorkflow(
   BuildContext context,
@@ -16,6 +17,7 @@ Future<void> showBusinessWorkflow(
   Json? object,
   String initial = 'customer_analysis',
   bool dashboard = false,
+  String initialText = '',
 }) => showDialog<void>(
   context: context,
   builder: (_) => Dialog(
@@ -28,6 +30,7 @@ Future<void> showBusinessWorkflow(
         object: object,
         initial: initial,
         dashboard: dashboard,
+        initialText: initialText,
       ),
     ),
   ),
@@ -41,11 +44,13 @@ class AiWorkflowPanel extends StatefulWidget {
     this.object,
     this.initial = 'customer_analysis',
     this.dashboard = false,
+    this.initialText = '',
   });
   final AiClient client;
   final Json? object;
   final String initial;
   final bool dashboard;
+  final String initialText;
   @override
   State<AiWorkflowPanel> createState() => _AiWorkflowPanelState();
 }
@@ -78,6 +83,7 @@ class _AiWorkflowPanelState extends State<AiWorkflowPanel> {
   @override
   void initState() {
     super.initState();
+    question.text = widget.initialText;
     setPeriod(
       type == 'weekly_review'
           ? 'week'
@@ -354,6 +360,7 @@ class _AiWorkflowPanelState extends State<AiWorkflowPanel> {
         job = result['job'] as Json;
         linkedTasks = result['linkedTasks'] as Json? ?? {};
         writesEnabled = result['writes']?['taskWritesEnabled'] == true;
+        error = null;
         if (result['validForUse'] != true) {
           error = '这是历史结果；来源或权限已变化，不能直接执行。请重新查询。';
         }
@@ -556,6 +563,73 @@ class _AiWorkflowPanelState extends State<AiWorkflowPanel> {
     }
   }
 
+  Future<void> editPriorityRules() async {
+    final rules = board?['rules'] as Json? ?? {};
+    final labels = {
+      'inactiveDays': '重新激活间隔（天）',
+      'dueWeight': '约定跟进到期权重',
+      'priorityWeight': '人工高优先级权重',
+      'inactiveWeight': '长期未联系权重',
+    };
+    final fields = {
+      for (final key in labels.keys)
+        key: TextEditingController(
+          text: '${rules[key] ?? (key == 'inactiveDays' ? 30 : 10)}',
+        ),
+    };
+    try {
+      final okay = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: const Text('本地客户优先级规则'),
+          content: SizedBox(
+            width: 440,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                for (final key in fields.keys)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 12),
+                    child: TextField(
+                      controller: fields[key],
+                      keyboardType: TextInputType.number,
+                      decoration: InputDecoration(labelText: labels[key]),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('取消'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: const Text('保存规则'),
+            ),
+          ],
+        ),
+      );
+      if (okay != true) return;
+      final body = <String, dynamic>{};
+      for (final e in fields.entries) {
+        final n = int.tryParse(e.value.text);
+        if (n == null) throw const AiFailure('INVALID_WORKFLOW');
+        body[e.key] = n;
+      }
+      await widget.client.call('PUT', 'workflows/configuration', body: body);
+      final value = await widget.client.call('GET', 'workflows/dashboard');
+      if (mounted) setState(() => board = value);
+    } catch (e) {
+      if (mounted) setState(() => error = aiError(e));
+    } finally {
+      for (final field in fields.values) {
+        field.dispose();
+      }
+    }
+  }
+
   Future<void> saveText(String action, String initial, {Json? item}) async {
     if (busy || job == null) return;
     final controller = TextEditingController(text: initial);
@@ -708,6 +782,10 @@ class _AiWorkflowPanelState extends State<AiWorkflowPanel> {
                       showFlyMemory(context, client: widget.client),
                   child: const Text('长期记忆 / 术语'),
                 ),
+                TextButton(
+                  onPressed: () => showBusinessGlossary(context, widget.client),
+                  child: const Text('商务术语'),
+                ),
                 IconButton(
                   tooltip: '关闭',
                   onPressed: () => Navigator.of(context).pop(),
@@ -777,12 +855,18 @@ class _AiWorkflowPanelState extends State<AiWorkflowPanel> {
                       ),
                       subtitle: const Text('打开不调用 AI。优先级来自本地记录，数据缺失单独提示。'),
                       children: [
+                        TextButton(
+                          onPressed: busy ? null : editPriorityRules,
+                          child: const Text('调整本地优先级规则'),
+                        ),
                         for (final c
                             in (board!['customers'] as List).cast<Json>())
                           ListTile(
                             dense: true,
                             title: Text(c['name'] as String),
-                            subtitle: Text((c['reasons'] as List).join(' · ')),
+                            subtitle: Text(
+                              '${c['classification']} · ${(c['reasons'] as List).join(' · ')}',
+                            ),
                             onTap: () => setState(() {
                               object = {
                                 'type': 'customer',
@@ -1044,6 +1128,10 @@ class _AiWorkflowPanelState extends State<AiWorkflowPanel> {
                     ),
                   ),
                   if (preview != null) ...[
+                    if (preview!['incremental'] != null)
+                      Text(
+                        '增量预览：新增 ${preview!['incremental']['newFollowups']} 条跟进；复用 ${preview!['incremental']['unchangedRecordsReused']} 条未变记录的历史摘要。选择“强制重新生成”可使用完整范围。',
+                      ),
                     ExpansionTile(
                       title: Text(
                         '发送预览 · ${(preview!['businessPreview'] as Json?)?['recordCount'] ?? 0} 条记录',
@@ -1081,7 +1169,9 @@ class _AiWorkflowPanelState extends State<AiWorkflowPanel> {
                           prepare();
                         },
                       ),
-                    if (preview!['cached'] != null)
+                    if (preview!['noProducts'] == true)
+                      const Text('本地没有找到匹配产品，请修改关键词或补充产品资料；不会调用模型或编造产品。')
+                    else if (preview!['cached'] != null)
                       const Text('已打开适用的已有分析，没有调用模型；强制重做需重新预览。')
                     else
                       Align(

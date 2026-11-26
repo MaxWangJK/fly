@@ -1,12 +1,17 @@
 import 'dart:convert';
+import 'dart:io';
+import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fly/core/ai/ai_types.dart';
 import 'package:fly/core/ai/model_registry.dart';
 import 'package:fly/core/local_service/service_client.dart';
 import 'package:fly/features/ai/presentation/ai_client.dart';
 import 'package:fly/features/ai/presentation/ai_workflow_panel.dart';
+import 'package:fly/shared/design_system/app_theme.dart';
 
 class _Client implements AiClient {
   _Client({this.withActions = false});
@@ -76,7 +81,7 @@ class _Client implements AiClient {
       return {
         'job': storedJob,
         'validForUse': true,
-        'linkedTasks': {},
+        'linkedTasks': <String, dynamic>{},
         'writes': {'taskWritesEnabled': writes},
       };
     }
@@ -129,6 +134,78 @@ class _Client implements AiClient {
 }
 
 void main() {
+  for (final size in [const Size(1400, 1000), const Size(1000, 720)]) {
+    testWidgets('M4 workflow desktop render has no overflow at $size', (
+      tester,
+    ) async {
+      tester.view.physicalSize = size;
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      const capture = bool.fromEnvironment('FLY_UPDATE_SCREENSHOTS');
+      if (capture && Platform.isWindows) {
+        await tester.runAsync(() async {
+          for (final (family, path) in [
+            (
+              'Microsoft YaHei UI',
+              '${Platform.environment['WINDIR'] ?? 'C:/Windows'}/Fonts/msyh.ttc',
+            ),
+            (
+              'MaterialIcons',
+              'D:/ProgramData/flutter/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf',
+            ),
+          ]) {
+            final bytes = await File(path).readAsBytes();
+            await (FontLoader(
+              family,
+            )..addFont(Future.value(ByteData.sublistView(bytes)))).load();
+          }
+        });
+      }
+      final key = GlobalKey();
+      final client = _Client(withActions: true);
+      await tester.pumpWidget(
+        RepaintBoundary(
+          key: key,
+          child: MaterialApp(
+            theme: FlyTheme.light(),
+            home: Scaffold(body: AiWorkflowPanel(client: client)),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      if (capture) {
+        await tester.runAsync(() async {
+          final image =
+              await (key.currentContext!.findRenderObject()!
+                      as RenderRepaintBoundary)
+                  .toImage();
+          final data = await image.toByteData(format: ui.ImageByteFormat.png);
+          image.dispose();
+          await File('.buildlog/p1-stage05-workflow-${size.width.toInt()}.png')
+              .writeAsBytes(data!.buffer.asUint8List());
+        });
+      }
+      await tester.tap(find.text('行动与历史'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('customer_analysis · 已完成'));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('编辑并采纳'));
+      if (capture) {
+        await tester.runAsync(() async {
+          final image =
+              await (key.currentContext!.findRenderObject()!
+                      as RenderRepaintBoundary)
+                  .toImage();
+          final data = await image.toByteData(format: ui.ImageByteFormat.png);
+          image.dispose();
+          await File('.buildlog/p1-stage05-actions-${size.width.toInt()}.png')
+              .writeAsBytes(data!.buffer.asUint8List());
+        });
+      }
+      expect(tester.takeException(), isNull);
+    });
+  }
   testWidgets(
     'M2 accepting a draft requires editing preview, write permission and explicit final approval',
     (tester) async {

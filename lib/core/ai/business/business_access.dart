@@ -331,6 +331,30 @@ class BusinessAccess {
   }
 
   /// Service-owned preview lookup, retaining the user's exact record exclusions.
+  Json reframePreparedContext(String id, Json context) {
+    final p = _previews[id];
+    if (p == null || utf8.encode(jsonEncode(context)).length > maxBytes) {
+      throw const AiFailure('BUSINESS_CONTEXT_EXPIRED');
+    }
+    // Only trusted in-process orchestration calls this method, never JSON API
+    // input. The original query hashes/exclusions still govern authorization.
+    _previews[id] = _Preview(
+      id: p.id,
+      config: p.config,
+      question: p.question,
+      calls: p.calls,
+      results: p.results,
+      context: context,
+      state: p.state,
+      permissions: p.permissions,
+      created: p.created,
+      template: p.template,
+      excludedSources: p.excludedSources,
+      elapsed: p.elapsed,
+    );
+    return _previews[id]!.publicJson();
+  }
+
   Json inspectPreview(String id) {
     final p = _previews[id];
     if (p == null ||

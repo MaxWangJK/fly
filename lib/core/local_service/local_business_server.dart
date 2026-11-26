@@ -262,8 +262,12 @@ final class LocalBusinessServer {
           data: {
             'service': 'fly-service',
             'protocol': 1,
-            'version': '1.2.0',
-            'features': ['ai.business.read.v1', 'ai.memory.v1'],
+            'version': '1.3.0',
+            'features': [
+              'ai.business.read.v1',
+              'ai.memory.v1',
+              'ai.business.workflow.v1',
+            ],
             'schema': database.schemaVersion,
             'status': _maintenance ? 'maintenance' : 'ready',
             'pid': pid,

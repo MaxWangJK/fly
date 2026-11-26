@@ -76,7 +76,11 @@ final class ServiceClient {
         final status = await client
             .request('GET', '/v1/status')
             .timeout(const Duration(seconds: 2));
-        if (status['protocol'] != 1 || status['schema'] != 25) {
+        if (status['protocol'] != 1 ||
+            status['schema'] != 25 ||
+            !(status['features'] as List? ?? []).contains(
+              'ai.business.workflow.v1',
+            )) {
           incompatible = true;
           throw StateError('service_version_mismatch');
         }

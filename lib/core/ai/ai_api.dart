@@ -7,6 +7,12 @@ class AiApi {
   final AiCore core;
   Future<Json> handle(String method, List<String> segments, Json body) async {
     final path = segments.join('/');
+    if (path == 'workflows/glossary/list' && method == 'POST') {
+      return core.glossary.list(body);
+    }
+    if (path == 'workflows/glossary/mutate' && method == 'POST') {
+      return core.mutateGlossary(body);
+    }
     if (path == 'workflows/annotate' && method == 'POST') {
       return core.annotateWorkflow(body);
     }

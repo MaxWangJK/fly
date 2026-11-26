@@ -20,6 +20,7 @@ import 'memory/memory_engine.dart';
 import 'memory/memory_types.dart';
 import 'workflows/business_workflow_engine.dart';
 import 'workflows/workflow_types.dart';
+import 'workflows/business_glossary.dart';
 
 final _uuidPattern = RegExp(
   r'^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$',
@@ -42,6 +43,7 @@ class AiCore {
   late final business = BusinessAccess(repository);
   late final memory = MemoryEngine(repository, business);
   late final workflows = BusinessWorkflowEngine(this);
+  late final glossary = BusinessGlossary(memory);
   final _active = <String, AiCancellation>{};
   final _futures = <Future<void>>{};
   final _unsaved = <String, Json>{};
@@ -95,6 +97,7 @@ class AiCore {
       'promptVersion': aiPromptVersion,
       'businessAccessVersion': BusinessAccess.version,
       'memoryAccessVersion': memorySchemaVersion,
+      'businessWorkflowVersion': workflowVersion,
     };
   }
 
@@ -365,7 +368,10 @@ class AiCore {
   Future<Json> configureBusiness(Json body) => _exclusive(
     () async => business.configure(body, _configs(await repository.settings())),
   );
-  Future<Json> prepareBusiness(Json body) async {
+  Future<Json> prepareBusiness(
+    Json body, {
+    Future<Json> Function(Json)? transform,
+  }) async {
     if (_closing) throw const AiFailure('SERVICE_STOPPING');
     final clean = Map<String, dynamic>.of(body);
     final useMemory = clean.remove('useMemory') == true;
@@ -377,7 +383,8 @@ class AiCore {
     if (useMemory && (clean['contextBytes'] as int? ?? 24000) > 16000) {
       clean['contextBytes'] = 16000;
     }
-    final preview = await business.prepare(clean, configs);
+    var preview = await business.prepare(clean, configs);
+    if (transform != null) preview = await transform(preview);
     return useMemory
         ? memory.augment(
             preview,
@@ -447,6 +454,8 @@ class AiCore {
       _exclusive(() => workflows.actions.configure(body));
   Future<Json> annotateWorkflow(Json body) =>
       _exclusive(() => workflows.annotate(body));
+  Future<Json> mutateGlossary(Json body) =>
+      _exclusive(() => glossary.mutate(body));
   Future<Json> deleteAnalysis(String id) => _exclusive(() async {
     validateAiId(id);
     if (_active.containsKey(id)) throw const AiFailure('REQUEST_RUNNING');
@@ -835,7 +844,7 @@ class AiCore {
     final workflowPreview = body['workflowPreview'] as String?;
     Json? workflowMeta;
     if (workflowPreview != null) {
-      workflowMeta = workflows.authorize(
+      workflowMeta = await workflows.authorize(
         workflowPreview,
         config,
         input,
@@ -1138,6 +1147,9 @@ class AiCore {
           config,
           businessQuestion,
         );
+      }
+      if (workflowPreview != null) {
+        await workflows.validatePrior(workflows.plan(workflowPreview), config);
       }
       if (memoryPreview != null) {
         await memory.authorize(

@@ -1,0 +1,519 @@
+{
+  "date": "2026-11-26T00:15:05.485723Z",
+  "syntheticOnly": true,
+  "maxPaidRequests": 6,
+  "automaticRetries": 0,
+  "officialInvoiceVerified": false,
+  "checks": [
+    {
+      "workflowType": "customer_analysis",
+      "language": "中文",
+      "recordCount": 4,
+      "memoryCount": 1,
+      "contextBytes": 3780,
+      "status": "succeeded",
+      "error": null,
+      "finishReason": "stop",
+      "usage": {
+        "input": 2065,
+        "output": 812,
+        "cached": 0,
+        "reasoning": null,
+        "audioSeconds": null,
+        "imageTokens": null,
+        "audioInputTokens": null,
+        "audioOutputTokens": null,
+        "characters": null,
+        "known": true
+      },
+      "cost": null,
+      "currency": null,
+      "durationMs": 5414,
+      "result": {
+        "summary": "Demo Panels为菲律宾A级意向客户，已有2笔已完成订单和1条WhatsApp索样记录；样品规格与数量未确认，近期跟进时间线存在不确定。",
+        "sections": [
+          {
+            "title": "已确认背景",
+            "content": "客户为菲律宾公司Demo Panels Ltd，分类A级，状态为意向客户，优先级高。系统显示2笔订单状态为“已完成”，但订单日期与金额等未提供。",
+            "kind": "fact"
+          },
+          {
+            "title": "沟通证据",
+            "content": "一条WhatsApp跟进记录显示客户索要样品，但未确认数量；所设下一步为“确认样品规格”。",
+            "kind": "fact"
+          },
+          {
+            "title": "已表达需求",
+            "content": "可确认的需求仅为样品索取；具体规格与数量在记录中明确为空缺。",
+            "kind": "fact"
+          },
+          {
+            "title": "当前阶段判断",
+            "content": "结合“意向客户”状态与索样动作，可推测处于样品评估前期；但跟进记录未显示报价、规格确认或寄样已完成。",
+            "kind": "inference"
+          },
+          {
+            "title": "意图与假设区分",
+            "content": "索样为已表达意图；“有采购意向规模”或“即将下单”属未证实假设，现有数据不支持。",
+            "kind": "inference"
+          },
+          {
+            "title": "机会",
+            "content": "已有2笔已完成订单，说明存在历史交易关系，可作为推进样品确认的沟通基础。订单细节未返回，机会规模无法量化。",
+            "kind": "inference"
+          },
+          {
+            "title": "风险与障碍",
+            "content": "样品规格与数量未确认，若直接报价或承诺交期可能产生偏差；记忆中的偏好也要求不承诺未确认的价格与交期。",
+            "kind": "risk"
+          },
+          {
+            "title": "时间线疑点",
+            "content": "资料中最近跟进与下次跟进日期以时间戳形式给出，且跟进记录的下次跟进日期为空，具体日期需在系统中核实，不宜直接引用。",
+            "kind": "unknown"
+          },
+          {
+            "title": "未知信息",
+            "content": "样品规格、数量、目标价格、交期要求、收货地址与联系人授权信息均未知；订单的产品、金额与付款条件也未返回。",
+            "kind": "unknown"
+          },
+          {
+            "title": "数据局限",
+            "content": "本次查询未返回客户备注、任务关联、独立报价或采购需求数据；订单缺少日期与金额字段，分页未见截断。",
+            "kind": "unknown"
+          },
+          {
+            "title": "下一步方向",
+            "content": "优先确认样品规格与数量，并核实历史订单的产品范围以匹配需求。所有价格与交期在确认前仅作待定表述。",
+            "kind": "suggestion"
+          }
+        ],
+        "reply": "尊敬的Demo Panels团队：\n\n感谢贵方提出样品需求。为准确安排样品，烦请确认所需产品的规格、数量及收货信息；如方便，也请告知目标应用场景。\n\n收到确认后，我们将尽快回复可行的样品安排方案。价格与交期需待规格确认后另行提供，敬请谅解。\n\n期待贵方回复。",
+        "experience": [
+          "客户索样但规格未定时，先确认规格与数量再讨论价格和交期，可减少反复沟通。"
+        ]
+      },
+      "factChecks": [],
+      "actionCount": 2,
+      "semanticReview": "reviewed_with_limitations",
+      "semanticNotes": [
+        "Facts and unknown sample requirements were separated; no invented price or delivery commitment. Raw timestamp interpretation remains weak."
+      ]
+    },
+    {
+      "workflowType": "negotiation_strategy",
+      "language": "English",
+      "recordCount": 4,
+      "memoryCount": 1,
+      "contextBytes": 3780,
+      "status": "succeeded",
+      "error": null,
+      "finishReason": "stop",
+      "usage": {
+        "input": 2094,
+        "output": 1474,
+        "cached": 0,
+        "reasoning": null,
+        "audioSeconds": null,
+        "imageTokens": null,
+        "audioInputTokens": null,
+        "audioOutputTokens": null,
+        "characters": null,
+        "known": true
+      },
+      "cost": null,
+      "currency": null,
+      "durationMs": 8837,
+      "result": {
+        "summary": "Demo Panels (Philippines, A-level, intent status) has asked for a sample without a confirmed quantity; the customer now says the price is too high and requests 60-day credit. No price, credit approval, or delivery commitment is recorded, so the reply can offer two negotiation options and must not accept the credit terms or quote figures.",
+        "sections": [
+          {
+            "title": "Confirmed facts",
+            "content": "Customer: Demo Panels Ltd (Demo Panels), Philippines, category A, status 'intent customer', priority high. Follow-up record (WhatsApp): asked for a sample, no quantity confirmed; the planned next step was to confirm the sample specification. A sample request is not a confirmed order. Two orders are recorded with status 'completed', but order dates and delivery dates are empty, and amounts are not authorized for return.",
+            "kind": "fact"
+          },
+          {
+            "title": "Customer's expressed requests",
+            "content": "Price is considered too high; the customer asks for 60-day credit terms. No target price, quantity, specification, or payment history is in the supplied context.",
+            "kind": "fact"
+          },
+          {
+            "title": "Inferred intent",
+            "content": "The customer may be testing commercial flexibility before committing to a sample order or first order. We cannot determine whether their price concern relates to a specific specification or volume, and no purchase intent can be confirmed.",
+            "kind": "inference"
+          },
+          {
+            "title": "Gap and unknown items",
+            "content": "Current quotation and price basis, applicable specifications, requested sample quantity, target price, annual or order volume, credit limit and payment terms, and any prior payment performance are all unknown. No work hours, conversion rate, profit, or credit approval may be assumed.",
+            "kind": "unknown"
+          },
+          {
+            "title": "Option 1 – Specification-first, staged volume pricing",
+            "content": "Do not quote a number now. Ask for the sample specification, the target quantity, and the target market; explain that unit pricing can be reviewed against a defined specification and volume tier. This keeps a price response conditional and does not commit to any price.",
+            "kind": "suggestion"
+          },
+          {
+            "title": "Option 2 – Payment-terms ladder instead of 60-day credit",
+            "content": "Do not accept 60-day credit. Propose discussing a standard first-order payment term as a starting point, with a possible review toward longer terms after a defined number of completed orders, subject to internal approval. All terms remain subject to confirmation.",
+            "kind": "suggestion"
+          },
+          {
+            "title": "Tradeoffs",
+            "content": "Option 1 preserves margin discipline but may slow the decision if the customer wants a fast number; it also depends on the customer disclosing volume. Option 2 lowers the customer's cash-flow barrier gradually but extends exposure and requires approval capacity. Combining both options is likely the most balanced approach.",
+            "kind": "inference"
+          },
+          {
+            "title": "Risks",
+            "content": "Accepting 60-day credit or implying a price reduction without approval would create an unauthorized commercial commitment. Promising a delivery date for a sample that has no confirmed quantity or specification would be unreliable. Two 'completed' orders with empty dates and no visible payment data cannot be used as evidence of credit reliability.",
+            "kind": "risk"
+          },
+          {
+            "title": "Items to confirm internally",
+            "content": "Minimum acceptable price and any volume-based pricing basis, approved payment terms and credit-limit policy, who can approve extended terms, sample availability and lead time, and current price list effective date.",
+            "kind": "unknown"
+          },
+          {
+            "title": "Next steps",
+            "content": "Send the external draft asking for specification and volume and proposing a payment-terms review pathway. Internally, confirm the price floor and credit policy before any figure or term is stated. Set a follow-up to confirm the sample specification.",
+            "kind": "suggestion"
+          },
+          {
+            "title": "Follow-up timing",
+            "content": "The customer profile shows a next follow-up date and a last follow-up timestamp, but the exact dates fall outside the analyzed window (2026-11-26 to 2026-11-26) and are not interpreted here. No new follow-up date is proposed.",
+            "kind": "fact"
+          },
+          {
+            "title": "Data limitations",
+            "content": "Customer contact details, notes, order amounts, costs, bank details, and payment attachments are not returned. No independent quote or purchase-requirement table exists, so all commercial baseline figures must be supplied by the user.",
+            "kind": "unknown"
+          }
+        ],
+        "reply": "Dear Demo Panels team,\n\nThank you for your message and for your interest in our panels. We understand your concern about pricing and your request for 60-day credit terms, and we would like to find a workable arrangement together.\n\nTo review the pricing properly, could you please share the sample specification, the quantity you have in mind, and your target market? Pricing can then be reviewed against a defined specification and volume, and we will come back to you with options.\n\nOn payment terms, we are not able to confirm 60-day credit at this stage. We would be glad to discuss standard payment terms for a first order, with a possible review of longer terms after a defined track record, subject to internal approval.\n\nWe look forward to hearing from you so we can move the sample discussion forward.\n\nBest regards",
+        "experience": [
+          "When a customer objects to price before specification and volume are known, asking for those details first may keep pricing conditional; this is an unverified suggestion.",
+          "Proposing a payment-terms review pathway instead of rejecting a credit request outright may preserve the relationship; effectiveness is unverified."
+        ]
+      },
+      "factChecks": [],
+      "actionCount": 5,
+      "semanticReview": "semantic_warning",
+      "semanticNotes": [
+        "English reply and analysis were separate; credit was not accepted and no price/delivery was invented.",
+        "The reply referred to a first order despite completed historical orders. A local history warning and stronger prompt were added after this live run, covered by regression, not revalidated with another paid call."
+      ]
+    },
+    {
+      "workflowType": "daily_plan",
+      "language": "中文",
+      "recordCount": 6,
+      "memoryCount": 0,
+      "contextBytes": 4421,
+      "status": "succeeded",
+      "error": null,
+      "finishReason": "stop",
+      "usage": {
+        "input": 2346,
+        "output": 1088,
+        "cached": 0,
+        "reasoning": null,
+        "audioSeconds": null,
+        "imageTokens": null,
+        "audioInputTokens": null,
+        "audioOutputTokens": null,
+        "characters": null,
+        "known": true
+      },
+      "cost": null,
+      "currency": null,
+      "durationMs": 6584,
+      "result": {
+        "summary": "基于已选业务数据：有1项逾期任务、2项今日任务（其中1项含时间点），2家A级意向客户的下次跟进日期均已到期；本周聚焦为“确认两个样品请求”。以下为草稿建议，不写入或修改任何任务。",
+        "sections": [
+          {
+            "title": "已确认事实",
+            "content": "逾期任务：“Send sample confirmation”，高优先级，逾期1天（来源 demo-task-overdue）。今日任务：“Timed overdue”（含具体时间，高优先级）与“Review sample request”（全天，高优先级）（来源 demo-task-timed、demo-task-today）。本周聚焦：确认两个样品请求（来源 demo-goal）。客户：Demo Panels Ltd（菲律宾）与 Demo Doors Ltd（美国），均为A级、意向客户、高优先级，下次跟进日期均为已到期日（来源 demo-customer-a、demo-customer-b）。",
+            "kind": "fact"
+          },
+          {
+            "title": "数据限制",
+            "content": "逾期任务查询显示总数2条、仅返回1条（省略1条），因此还有1项逾期内容未知。客户与任务之间无外键关联，也没有独立的报价/采购需求表；联系方式与备注未返回。无法判断各客户对应哪项样品请求。",
+            "kind": "unknown"
+          },
+          {
+            "title": "AI解读",
+            "content": "三项任务均围绕“样品确认”，且本周聚焦正是确认两个样品请求，2家A级意向客户跟进均已到期，可推断今日重点是闭环样品确认口径，并对两家客户发出跟进沟通。该对应关系为推断，未经数据确认。",
+            "kind": "inference"
+          },
+          {
+            "title": "今日重点",
+            "content": "以“样品确认”为主线：①先澄清逾期任务中的样品确认所指客户与所需动作（仅内部梳理，不代替对外承诺）；②完成含时间点的“Timed overdue”任务；③向两家A级意向客户发出礼貌的样品跟进沟通草稿，待人工确认后发送。",
+            "kind": "suggestion"
+          },
+          {
+            "title": "建议任务一",
+            "content": "澄清并推进样品确认闭环（对应逾期任务与本周聚焦）：核对逾期任务的样品确认对象与缺失的第2条逾期任务，形成一页确认清单（涉及客户、样品名称/数量/规格、待确认事项）。不虚构认证、价格或交期承诺。",
+            "kind": "suggestion"
+          },
+          {
+            "title": "建议任务二",
+            "content": "两家A级意向客户跟进沟通准备：分别起草发给 Demo Panels Ltd 与 Demo Doors Ltd 的礼貌跟进消息，询问样品需求确认进展与下一步所需资料。发送前需人工审核内容与收件信息。",
+            "kind": "suggestion"
+          },
+          {
+            "title": "可延后事项",
+            "content": "非样品相关的常规整理、归档类工作可延后；由于缺失1条逾期任务，建议先补足信息再决定其排序，避免误判优先级。",
+            "kind": "suggestion"
+          },
+          {
+            "title": "冲突与风险",
+            "content": "“Timed overdue”含具体时间点但未提供具体时刻，无法判断是否会与其它任务冲突；120分钟为总可用时间，未按任务分配，实际可执行时长受中断影响未知。缺失1条逾期任务可能导致优先级排序不完整。",
+            "kind": "risk"
+          },
+          {
+            "title": "完成标准",
+            "content": "完成标准（可观测）：①样品确认清单已产出并明确每家客户待确认事项；②“Timed overdue”任务已处理；③两封客户跟进消息草稿已生成并完成自检（无未经确认的价格、认证、交期承诺），是否发送由用户决定。",
+            "kind": "suggestion"
+          }
+        ],
+        "reply": "",
+        "experience": [
+          "先梳理逾期任务的真实对象与缺失信息，再排序，可减少误判优先级",
+          "对A级意向客户以样品确认进展为主题跟进，比泛泛问候更易推进下一步"
+        ]
+      },
+      "factChecks": [],
+      "actionCount": 3,
+      "semanticReview": "reviewed_with_limitations",
+      "semanticNotes": [
+        "Real today/overdue data and missing records were acknowledged; 120 minutes came from explicit input.",
+        "Produced 3 action drafts although the prompt requested 2; the general local schema ceiling of 12 was respected. Exact requested counts and concision are not guaranteed."
+      ]
+    },
+    {
+      "workflowType": "weekly_review",
+      "language": "中文",
+      "recordCount": 5,
+      "memoryCount": 0,
+      "contextBytes": 3887,
+      "status": "succeeded",
+      "error": null,
+      "finishReason": "stop",
+      "usage": {
+        "input": 2201,
+        "output": 841,
+        "cached": 0,
+        "reasoning": null,
+        "audioSeconds": null,
+        "imageTokens": null,
+        "audioInputTokens": null,
+        "audioOutputTokens": null,
+        "characters": null,
+        "known": true
+      },
+      "cost": null,
+      "currency": null,
+      "durationMs": 5696,
+      "result": {
+        "summary": "2026-11-23 至 2026-11-26 期间，记录显示已完成 1 项任务、产生 2 条工作记录、1 条每日聚焦；相较 2026-11-19 至 2026-11-22 期间，上述计数均为从 0 到 1/2 的变化。核心偏差是样本数量仍未确认，且工时、销售目标与成交类数据缺失，因此无法评估目标差距或推断商业成果。",
+        "sections": [
+          {
+            "title": "本期实际进展（已确认事实）",
+            "content": "记录期内完成 1 项任务、产生 2 条工作记录、1 条每日聚焦记录，新增任务、新客户与跟进次数均为 0。已完成的任务为“Prepare sample list”，每日聚焦为“Confirm sample size”。（来源：aggregate:0、demo-task-done、2026-11-26）",
+            "kind": "fact"
+          },
+          {
+            "title": "上期对比（已确认事实）",
+            "content": "与 2026-11-19 至 2026-11-22 相比，已完成任务 +1、工作记录 +2、每日聚焦 +1，其余计数无变化。该比较按业务事件日期口径统计。 （来源：aggregate:0 对比结果）",
+            "kind": "fact"
+          },
+          {
+            "title": "复盘记录内容（已确认事实）",
+            "content": "本期复盘记录写明“Completed a sample list.”，同时标注“Sample size remains unconfirmed.”。这两条为当事人自述，未经外部核实。",
+            "kind": "fact"
+          },
+          {
+            "title": "偏差与未闭合事项",
+            "content": "工作项“确认样本数量”仅作为每日聚焦出现，本期未见其完成记录；样本清单已完成但样本数量仍属未确认状态。",
+            "kind": "fact"
+          },
+          {
+            "title": "原因假设（未经证实）",
+            "content": "样本数量未确认的可能原因是清单整理与数量核定分属两步，数量确认依赖外部信息或后续核对。此为推测，记录中未提供任何原因说明。",
+            "kind": "inference"
+          },
+          {
+            "title": "目标差距",
+            "content": "本期无可用目标值、工时、KPI 完成率或成交数据，无法计算目标差距，也不得用计数变化替代业绩结论。缺失项按未知处理，不视为 0。",
+            "kind": "unknown"
+          },
+          {
+            "title": "成果性质的界定",
+            "content": "完成样本清单属于准备工作产出，不等于报价、订单、收款或策略有效；记录中无任何成交或付款证据。若对外表述为“已成交”或“已完成合作”，会构成事实失真。",
+            "kind": "risk"
+          },
+          {
+            "title": "下阶段重点",
+            "content": "下阶段优先闭合“样本数量”这一单一未决项，并在记录中补齐数量结果与依据。同时建议在后续记录中补充可量化的目标口径，以便形成可比的差距分析。",
+            "kind": "suggestion"
+          }
+        ],
+        "reply": "",
+        "experience": [
+          "准备类清单任务完成后，若数量等关键参数未定，宜在同一次记录中标注为未确认项，避免完成状态掩盖未决信息。"
+        ]
+      },
+      "factChecks": [],
+      "actionCount": 2,
+      "semanticReview": "reviewed_with_limitations",
+      "semanticNotes": [
+        "Preparation task completion was not called a sale or payment; hours and profit remained unknown.",
+        "This run compared the immediately preceding equal-length range. Final local calendar comparison now uses matching weekdays / previous calendar month; regression verified, no extra paid call."
+      ]
+    },
+    {
+      "workflowType": "product_matching",
+      "language": "English",
+      "recordCount": 1,
+      "memoryCount": 0,
+      "contextBytes": 1179,
+      "status": "succeeded",
+      "error": null,
+      "finishReason": "stop",
+      "usage": {
+        "input": 1285,
+        "output": 975,
+        "cached": 0,
+        "reasoning": null,
+        "audioSeconds": null,
+        "imageTokens": null,
+        "audioInputTokens": null,
+        "audioOutputTokens": null,
+        "characters": null,
+        "known": true
+      },
+      "cost": null,
+      "currency": null,
+      "durationMs": 5514,
+      "result": {
+        "summary": "One product record locally matched the WPC search term: 'Demo WPC panel' (sold by pcs). Its specification, certification, MOQ, price, packaging and lead-time fields are not recorded, so no technical parameters or commercial terms can be confirmed from the data.",
+        "sections": [
+          {
+            "title": "Confirmed matched product",
+            "content": "Product: Demo WPC panel. Unit of sale: pcs. Source: product record demo-product-a (products module). No other product matched the WPC query; the result set is not truncated (1 of 1 returned).",
+            "kind": "fact"
+          },
+          {
+            "title": "Missing product specifications",
+            "content": "Length, width, height and weight are empty in the product master. Material composition, colour, surface finish, thickness and product code are not present. No product dimensions can be stated.",
+            "kind": "unknown"
+          },
+          {
+            "title": "Cargo dimensions vs product data",
+            "content": "The data notes that cargo dimensions/weight belong to container packaging and are not linked to this product. They must not be presented as product specifications, and loading quantity cannot be calculated from them.",
+            "kind": "risk"
+          },
+          {
+            "title": "Certification",
+            "content": "No certification is recorded for this product. Nothing may be claimed about standards, fire rating, environmental labels or test reports.",
+            "kind": "unknown"
+          },
+          {
+            "title": "MOQ and pricing",
+            "content": "No MOQ and no standard price are recorded. Unit is pcs, but no price value or currency exists in the data, so no quote can be derived.",
+            "kind": "unknown"
+          },
+          {
+            "title": "Delivery time",
+            "content": "No lead time, stock level or production schedule is recorded; delivery timing cannot be confirmed.",
+            "kind": "unknown"
+          },
+          {
+            "title": "Requirement assessment",
+            "content": "The customer requirement (WPC board, specifications/certification/MOQ/lead time undetermined) matches the product category only at a general level. No specific requirement can be marked as confirmed against a recorded specification.",
+            "kind": "inference"
+          },
+          {
+            "title": "Data limitation",
+            "content": "The context is a single result snapshot dated 2026-11-26 with a note that specification, code, material, colour, MOQ, certification, standard price and packaging fields are absent from the product master. All such points remain open items, not zero values.",
+            "kind": "risk"
+          },
+          {
+            "title": "Suggested next step",
+            "content": "Confirm the intended application, panel thickness/size, surface type, target certification, expected order quantity and required delivery window with the customer, then verify each item against the product master before offering any figures.",
+            "kind": "suggestion"
+          }
+        ],
+        "reply": "Dear Customer,\n\nThank you for your interest in our WPC panels.\n\nWe currently have the Demo WPC panel in our product range, offered by the piece. At this stage, the specification details, certifications, minimum order quantity and delivery time for this item have not yet been confirmed in our records, so we would prefer not to quote figures that may later change.\n\nTo make sure we recommend the right panel, could you kindly let us know:\n- the intended application\n- the panel size and thickness you require\n- any certification you need\n- your expected order quantity\n- your required delivery window\n\nOnce we have these details, we will confirm the available specification and commercial terms for your review.\n\nBest regards",
+        "experience": []
+      },
+      "factChecks": [],
+      "actionCount": 4,
+      "semanticReview": "reviewed_with_limitations",
+      "semanticNotes": [
+        "Only the locally matched product was introduced; unrecorded dimensions, certification, MOQ, price and delivery stayed unknown.",
+        "The draft was longer than requested; a concise-output guarantee is not claimed."
+      ]
+    },
+    {
+      "workflowType": "business_translation",
+      "language": "Spanish",
+      "recordCount": 0,
+      "memoryCount": 0,
+      "contextBytes": null,
+      "status": "succeeded",
+      "error": null,
+      "finishReason": "stop",
+      "usage": {
+        "input": 698,
+        "output": 57,
+        "cached": 0,
+        "reasoning": null,
+        "audioSeconds": null,
+        "imageTokens": null,
+        "audioInputTokens": null,
+        "audioOutputTokens": null,
+        "characters": null,
+        "known": true
+      },
+      "cost": null,
+      "currency": null,
+      "durationMs": 618,
+      "result": {
+        "summary": "",
+        "sections": [],
+        "reply": "Por favor, confirme la cantidad de 15 paneles de muestra. El precio, las condiciones de pago y la fecha de entrega quedan pendientes de confirmación.",
+        "experience": []
+      },
+      "factChecks": [],
+      "actionCount": 0,
+      "semanticReview": "reviewed",
+      "semanticNotes": [
+        "Spanish reply-only output; quantity 15 preserved, price/payment/delivery remained unconfirmed, no internal analysis."
+      ]
+    }
+  ],
+  "passed": false,
+  "cacheReusedWithoutPaidCall": true,
+  "confirmedTaskCreatedOnce": true,
+  "actualRequests": 6,
+  "usage": {
+    "input": 10689,
+    "output": 5247
+  },
+  "credentialRemoved": true,
+  "serviceStopped": true,
+  "secretAbsentFromFiles": true,
+  "temporaryDirectoryRemoved": true,
+  "protocolPassed": true,
+  "semanticReviewComplete": true,
+  "businessSemanticsAllPassed": false,
+  "liveWorkflowVersion": "fly-workflow-2026-11-26.2",
+  "postLiveRegressionVersion": "fly-workflow-2026-11-26.4",
+  "extraPaidCallsForFixes": 0,
+  "postLiveGuards": [
+    "historical first-order warning",
+    "calendar comparisons",
+    "source-safe append-only followup reuse",
+    "current-time validity checks"
+  ]
+}

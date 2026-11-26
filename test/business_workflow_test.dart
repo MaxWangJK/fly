@@ -81,6 +81,46 @@ class TestWorkflowProvider implements AiProvider {
 }
 
 void main() {
+  test('M4 real-call regression: historical orders cannot silently become a first order; comparisons follow calendar cycles', () {
+    expect(
+      checkBusinessHistory({
+        'results': [
+          {
+            'tool': 'search_orders',
+            'items': [
+              {'status': '已完成'},
+            ],
+          },
+        ],
+      }, 'We can discuss standard terms for a first order.').single['code'],
+      'RELATIONSHIP_HISTORY',
+    );
+    expect(
+      checkBusinessHistory({
+        'results': [
+          {
+            'tool': 'search_orders',
+            'items': [
+              {'status': '已取消'},
+            ],
+          },
+        ],
+      }, 'a first order'),
+      isEmpty,
+    );
+    expect(
+      workflowComparisonPeriod('weekly_review', '2026-11-23', '2026-11-26'),
+      {'from': '2026-11-16', 'to': '2026-11-19'},
+    );
+    expect(
+      workflowComparisonPeriod('monthly_review', '2026-03-01', '2026-03-31'),
+      {'from': '2026-02-01', 'to': '2026-02-28'},
+    );
+    expect(
+      workflowComparisonPeriod('monthly_review', '2026-03-01', '2026-03-15'),
+      {'from': '2026-02-01', 'to': '2026-02-15'},
+    );
+  });
   late Directory root;
   late AppDatabase db;
   late AiCore core;
@@ -144,6 +184,84 @@ void main() {
     }
     throw StateError('job did not finish');
   }
+
+  test('M4 append-only customer analysis reuses unchanged history, saves bytes and invalidates deleted prior analysis', () async {
+    final oldText = List.filled(150, '既有规格沟通未定。').join();
+    await db.customStatement(
+      "UPDATE customer_follow_ups SET content=? WHERE id='demo-followup'",
+      [oldText],
+    );
+    final previous = await finish(await prepare());
+    final now = DateTime.now().millisecondsSinceEpoch ~/ 1000;
+    await db.customStatement(
+      "INSERT INTO customer_follow_ups(id,customer_id,followed_up_at,content,next_action,created_at,updated_at) VALUES('new-followup','demo-customer-a',?,'New sample colour is requested.','Confirm colour',?,?)",
+      [now, now, now],
+    );
+    final p = await prepare();
+    expect(p['incremental']['newFollowups'], 1);
+    expect(
+      p['incremental']['afterBytes'],
+      lessThan(p['incremental']['beforeBytes'] as int),
+    );
+    expect(
+      jsonEncode(p['businessPreview']['preview']),
+      isNot(contains(oldText)),
+    );
+    expect(
+      jsonEncode(p['businessPreview']['preview']),
+      contains('New sample colour'),
+    );
+    final next = await finish(p);
+    expect(next['status'], 'succeeded');
+    expect((await prepare())['cached']['id'], next['id']);
+    await core.deleteAnalysis(previous['id'] as String);
+    expect(await core.workflows.valid(next), false);
+    await db.customStatement(
+      "UPDATE customer_follow_ups SET content='Edited original source',version=version+1 WHERE id='demo-followup'",
+    );
+    expect((await prepare())['incremental'], isNull);
+    expect(provider.requests, hasLength(2));
+  });
+
+  test(
+    'M4 time-dependent plans recheck current time even without row edits',
+    () async {
+      final now = DateTime.now();
+      await db.customStatement(
+        "UPDATE tasks SET due_date=? WHERE id='demo-task-timed'",
+        [now.add(const Duration(minutes: 30)).millisecondsSinceEpoch ~/ 1000],
+      );
+      final p = await core.workflows.prepare({
+        ...target,
+        'workflowType': 'daily_plan',
+        'question': '规划今日工作',
+      });
+      final row = await finish(p);
+      expect(await core.workflows.valid(row, asOf: now), true);
+      expect(
+        await core.workflows.valid(
+          row,
+          asOf: now.add(const Duration(minutes: 31)),
+        ),
+        false,
+      );
+    },
+  );
+
+  test('M4 customer scope is enforced even when memory is disabled', () async {
+    await expectLater(
+      prepare({
+        'calls': [
+          {
+            'tool': 'get_customer_profile',
+            'parameters': {'id': 'demo-customer-b'},
+          },
+        ],
+      }),
+      throwsA(isA<AiFailure>()),
+    );
+    expect(provider.requests, isEmpty);
+  });
 
   test('M1 customer workflow persists one structured job, pending actions and reuses a valid result', () async {
     final p = await prepare();
@@ -540,6 +658,146 @@ void main() {
       'proposed',
     );
     expect(provider.requests, hasLength(1));
+  });
+
+  test('M4 glossary CRUD reuses enterprise memory, is idempotent and only selected terms leave the device', () async {
+    final body = {
+      'commandId': const Uuid().v4(),
+      'action': 'create',
+      'confirmed': true,
+      'term': {
+        'zh': '样品',
+        'en': 'Sample',
+        'other': 'Muestra',
+        'language': 'Spanish',
+        'product': '人工产品说明',
+        'industry': 'Panels',
+        'notes': '只作人工术语',
+        'mandatory': true,
+      },
+    };
+    final added = await core.glossary.mutate(body);
+    expect((await core.glossary.mutate(body))['id'], added['id']);
+    expect((await core.glossary.list({}))['items'], hasLength(1));
+    final without = await core.workflows.prepare({
+      ...target,
+      'workflowType': 'business_translation',
+      'question': '请确认样品',
+      'language': 'English',
+    });
+    expect(without['preferencesPreview'], isNull);
+    await core.configureBusiness({
+      ...target,
+      'permissions': ['memory'],
+    });
+    final withTerm = await core.workflows.prepare({
+      ...target,
+      'workflowType': 'business_translation',
+      'question': '请确认样品',
+      'language': 'English',
+      'useMemory': true,
+    });
+    expect(
+      withTerm['preferencesPreview']['memories'].single['id'],
+      added['id'],
+    );
+    provider.output = jsonEncode({
+      'summary': '',
+      'sections': [],
+      'reply': 'Please confirm the Sample.',
+      'actions': [],
+      'experience': [],
+    });
+    final job = await finish(withTerm);
+    expect(job['status'], 'succeeded');
+    expect(jsonEncode(provider.requests.single.messages), contains('Sample'));
+    expect(
+      jsonEncode(provider.requests.single.messages),
+      isNot(contains('Demo Doors')),
+    );
+    await core.glossary.mutate({
+      'commandId': const Uuid().v4(),
+      'action': 'edit',
+      'id': added['id'],
+      'expectedVersion': 1,
+      'confirmed': true,
+      'term': {...body['term'] as Json, 'en': 'Sample Panel'},
+    });
+    expect(await core.workflows.valid(job), false);
+    await core.glossary.mutate({
+      'commandId': const Uuid().v4(),
+      'action': 'delete',
+      'id': added['id'],
+      'expectedVersion': 2,
+      'confirmed': true,
+    });
+    expect((await core.glossary.list({}))['items'], isEmpty);
+    expect(
+      checkGlossaryTerms('样品', 'product', 'English', [
+        {
+          'content': jsonEncode({
+            ...body['term'] as Json,
+            'format': 'fly.term.v1',
+          }),
+        },
+      ]).single['code'],
+      'GLOSSARY_TERM',
+    );
+  });
+
+  test('M4 no matching product blocks paid generation and reports no fabricated result', () async {
+    final p = await core.workflows.prepare({
+      ...target,
+      'workflowType': 'product_matching',
+      'question': '匹配采购需求',
+      'productQuery': 'does-not-exist',
+    });
+    expect(p['noProducts'], true);
+    expect(p['modelRequests'], 0);
+    await expectLater(finish(p), throwsA(isA<AiFailure>()));
+    expect(provider.requests, isEmpty);
+  });
+
+  test('M4 reply-only forbids internal analysis and Spanish output remains separate from commercial warnings', () async {
+    expect(
+      () => validateWorkflowOutput(
+        jsonEncode(sampleWorkflowOutput()),
+        replyOnly: true,
+      ),
+      throwsA(isA<AiFailure>()),
+    );
+    provider.output = jsonEncode({
+      'summary': '',
+      'sections': [],
+      'reply': 'Hola, ¿podría confirmar las especificaciones de la muestra?',
+      'actions': [],
+      'experience': [],
+    });
+    final p = await core.workflows.prepare({
+      ...target,
+      'workflowType': 'business_translation',
+      'question': '您好，可以确认样品规格吗？',
+      'language': 'Spanish',
+      'replyOnly': true,
+    });
+    final row = await finish(p);
+    expect(row['status'], 'succeeded');
+    expect(core.workflows.options(row)['workflow']['checks'], isEmpty);
+    expect(provider.requests.single.systemPrompt, contains('Reply-only mode'));
+    expect(
+      provider.requests.single.messages.last['content'],
+      contains('Spanish'),
+    );
+    await core.configureProvider({
+      'id': 'deepseek',
+      'baseUrl': target['baseUrl'],
+      'enabled': false,
+    });
+    expect(
+      (await core.business.service.query('customers'))['items'],
+      isNotEmpty,
+    );
+    expect((await core.business.service.query('tasks'))['items'], hasLength(4));
   });
 
   test('M2 accepting plan tasks rebases only its own changes', () async {

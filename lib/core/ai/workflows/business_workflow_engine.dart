@@ -10,6 +10,7 @@ import '../memory/memory_types.dart';
 import 'business_fact_check.dart';
 import 'workflow_types.dart';
 import 'workflow_actions.dart';
+import 'workflow_incremental.dart';
 
 /// Orchestration only: the existing core owns providers, jobs, permissions and
 /// the sole database executor. Plans are immutable, short-lived and bounded.
@@ -119,7 +120,33 @@ class BusinessWorkflowEngine {
           to,
           productQuery: body['productQuery'] as String?,
         );
-    Json? preview, preference;
+    final inputHash = BusinessReadRepository.fingerprint([
+      type.id,
+      text,
+      controls,
+      object,
+    ]);
+    if (type.customer) {
+      await core.memory.subject('customer', object!['id'] as String);
+      if (calls is! List ||
+          calls.any(
+            (call) =>
+                call is! Map ||
+                call['parameters'] is! Map ||
+                !({
+                          'get_customer_profile',
+                          'get_customer_contacts',
+                          'get_customer_notes',
+                          'get_customer_activity',
+                        }.contains(call['tool']) &&
+                        call['parameters']['id'] == object!['id'] ||
+                    call['tool'] == 'search_orders' &&
+                        call['parameters']['customerId'] == object!['id']),
+          )) {
+        throw const AiFailure('MEMORY_SUBJECT_INVALID');
+      }
+    }
+    Json? preview, preference, incremental;
     if (type.id == 'business_translation') {
       if (object != null || body['calls'] != null) {
         throw const AiFailure('INVALID_WORKFLOW');
@@ -133,17 +160,36 @@ class BusinessWorkflowEngine {
         }, providers);
       }
     } else {
-      preview = await core.prepareBusiness({
-        'provider': config.id,
-        'baseUrl': config.baseUrl,
-        'question': question,
-        'template': type.template,
-        'calls': calls,
-        'object': ?object,
-        'useMemory': body['useMemory'] == true,
-        'excludedSources': body['excludedSources'] ?? <Json>[],
-        'excludedMemories': body['excludedMemories'] ?? <String>[],
-      });
+      preview = await core.prepareBusiness(
+        {
+          'provider': config.id,
+          'baseUrl': config.baseUrl,
+          'question': question,
+          'template': type.template,
+          'calls': calls,
+          'object': ?object,
+          'useMemory': body['useMemory'] == true,
+          'excludedSources': body['excludedSources'] ?? <Json>[],
+          'excludedMemories': body['excludedMemories'] ?? <String>[],
+        },
+        transform: type.customer && body['force'] != true
+            ? (base) async {
+                final result = await incrementalCustomerPreview(
+                  core,
+                  base,
+                  config,
+                  model,
+                  inputHash,
+                  object!,
+                  useMemory: body['useMemory'] == true,
+                  excludedMemories: (body['excludedMemories'] as List? ?? [])
+                      .cast<String>(),
+                );
+                incremental = result['incremental'] as Json?;
+                return result['preview'] as Json;
+              }
+            : null,
+      );
       if (preview['previewId'] == null) {
         throw const AiFailure('INVALID_WORKFLOW');
       }
@@ -166,7 +212,7 @@ class BusinessWorkflowEngine {
       day(now),
       preview?['queryHashes'],
       preview?['excludedSources'],
-      preview?['snapshotHash'],
+      preview?['calls'],
       preview?['memories'],
       preference?['memories'],
       await core.business.settings(),
@@ -181,6 +227,8 @@ class BusinessWorkflowEngine {
       'model': model,
       'provider': config.toJson(),
       'cacheKey': cacheKey,
+      'inputHash': inputHash,
+      'incremental': ?incremental,
       'createdAt': now.toUtc().toIso8601String(),
       'expiresAt': now.add(const Duration(days: 7)).toUtc().toIso8601String(),
       'version': 1,
@@ -202,6 +250,9 @@ class BusinessWorkflowEngine {
       'createdAt': now.toIso8601String(),
       'businessPreview': preview?['previewId'],
       'memoryContext': preference?['memoryContext'],
+      'selectedTerms': preference?['memories'] ?? <Json>[],
+      'noProducts':
+          type.id == 'product_matching' && preview?['recordCount'] == 0,
     };
     Json? cache;
     if (body['force'] != true) {
@@ -226,7 +277,14 @@ class BusinessWorkflowEngine {
       'calls': calls,
       'permissions':
           preview?['permissions'] ?? preference?['permissions'] ?? [],
-      'modelRequests': cache == null ? 1 : 0,
+      'modelRequests':
+          type.id == 'product_matching' && preview?['recordCount'] == 0
+          ? 0
+          : cache == null
+          ? 1
+          : 0,
+      'noProducts':
+          type.id == 'product_matching' && preview?['recordCount'] == 0,
       'note': '预览只做本地查询；生成需确认。历史结果不产生模型调用。',
     };
   }
@@ -241,14 +299,14 @@ class BusinessWorkflowEngine {
     return jsonDecode(jsonEncode(value)) as Json;
   }
 
-  Json authorize(
+  Future<Json> authorize(
     String id,
     AiProviderConfig config,
     String question,
     String model,
     String? businessPreview,
     String? memoryContext,
-  ) {
+  ) async {
     final value = plan(id), meta = value['metadata'] as Json;
     if (jsonEncode(meta['provider']) != jsonEncode(config.toJson()) ||
         meta['model'] != model ||
@@ -257,8 +315,16 @@ class BusinessWorkflowEngine {
         value['memoryContext'] != memoryContext) {
       throw const AiFailure('BUSINESS_CONTEXT_STALE');
     }
+    await validatePrior(value, config);
     return meta;
   }
+
+  Future<void> validatePrior(Json value, AiProviderConfig config) =>
+      validatePriorAnalysis(
+        core,
+        (value['metadata'] as Json)['incremental'] as Json?,
+        config,
+      );
 
   Future<Json> start(Json body) async {
     workflowKeys(body, {
@@ -282,7 +348,18 @@ class BusinessWorkflowEngine {
       throw const AiFailure('WORKFLOW_CONFIRMATION_REQUIRED');
     }
     final p = plan(workflowText(body['workflowPreview'], max: 40));
+    if (p['noProducts'] == true) throw const AiFailure('WORKFLOW_NO_PRODUCTS');
     final meta = p['metadata'] as Json, config = meta['provider'] as Json;
+    final configuration = await core.configuration();
+    final definition = (configuration['models'] as List)
+        .cast<Json>()
+        .where((m) => m['id'] == meta['model'] && m['provider'] == config['id'])
+        .firstOrNull;
+    final cap = [
+      4096,
+      ((configuration['limits'] as Json?)?['maxOutput'] as int? ?? 8192),
+      definition?['maxOutput'] as int? ?? 4096,
+    ].reduce((a, b) => a < b ? a : b);
     return core.start({
       'requestId': id,
       'task': workflowType(meta['workflowType']).task,
@@ -293,7 +370,7 @@ class BusinessWorkflowEngine {
       if (p['businessPreview'] != null) 'businessPreview': p['businessPreview'],
       if (p['memoryContext'] != null) 'memoryContext': p['memoryContext'],
       'stream': false,
-      'options': {'thinking': false, 'maxOutput': 4096},
+      'options': {'thinking': false, 'maxOutput': cap},
       'confirmBudget': body['confirmBudget'] == true,
       'consent': {
         'provider': config['id'],
@@ -312,6 +389,7 @@ class BusinessWorkflowEngine {
   ) async {
     if (finish == 'length') throw const AiFailure('INVALID_WORKFLOW_OUTPUT');
     final p = plan(previewId), meta = p['metadata'] as Json;
+    await validatePrior(p, config);
     final parsed = validateWorkflowOutput(
       text,
       replyOnly: (meta['controls'] as Json)['replyOnly'] == true,
@@ -361,13 +439,32 @@ class BusinessWorkflowEngine {
       (meta['controls'] as Json)['language'] as String,
       translation: meta['workflowType'] == 'business_translation',
     );
+    (data['checks'] as List).addAll(
+      checkGlossaryTerms(
+        p['originalInput'] as String,
+        parsed['reply'] as String,
+        (meta['controls'] as Json)['language'] as String,
+        (p['selectedTerms'] as List).cast<Json>(),
+      ),
+    );
+    if (p['businessPreview'] != null) {
+      (data['checks'] as List).addAll(
+        checkBusinessHistory(
+          core.business.inspectPreview(
+                p['businessPreview'] as String,
+              )['preview']
+              as Json,
+          parsed['reply'] as String,
+        ),
+      );
+    }
     await core.repository.execute(
       'UPDATE ai_jobs SET options_json=? WHERE id=?',
       [jsonEncode(opts), jobId],
     );
   }
 
-  Future<bool> valid(Json row, {bool forAction = false}) async {
+  Future<bool> valid(Json row, {bool forAction = false, DateTime? asOf}) async {
     final opts = options(row), meta = opts['workflow'] as Json?;
     if (meta == null ||
         meta['workflowVersion'] != workflowVersion ||
@@ -383,10 +480,16 @@ class BusinessWorkflowEngine {
         .where((c) => jsonEncode(c.toJson()) == jsonEncode(meta['provider']))
         .firstOrNull;
     if (c == null) return false;
+    try {
+      await validatePriorAnalysis(core, meta['incremental'] as Json?, c);
+    } on AiFailure {
+      return false;
+    }
     final businessMeta = opts['business'] as Json?;
     if (businessMeta != null &&
         !await core.business.reusable({
           ...businessMeta,
+          'asOf': (asOf ?? DateTime.now()).toIso8601String(),
           if (forAction && meta['localExecutionBaseline'] != null)
             'queryHashes': meta['localExecutionBaseline'],
         }, c)) {
@@ -657,16 +760,15 @@ class BusinessWorkflowEngine {
             }),
         ];
       default:
-        final start = DateTime.parse(from), end = DateTime.parse(to);
-        final length = end.difference(start).inDays + 1;
+        final compare = workflowComparisonPeriod(type.id, from, to);
         return [
           call('get_work_statistics', period),
           call('get_work_records', {...period, 'limit': 20}),
           call('get_work_reviews', {...period, 'limit': 10}),
           call('compare_work_periods', {
             ...period,
-            'otherFrom': day(start.subtract(Duration(days: length))),
-            'otherTo': day(start.subtract(const Duration(days: 1))),
+            'otherFrom': compare['from'],
+            'otherTo': compare['to'],
           }),
         ];
     }
@@ -674,6 +776,7 @@ class BusinessWorkflowEngine {
 
   Future<Json> dashboard() async {
     final now = DateTime.now();
+    final rules = await actions.configuration();
     final watch = Stopwatch()..start();
     final today = await core.business.service.readForAi('get_today_tasks', {
       'limit': 20,
@@ -705,11 +808,11 @@ class BusinessWorkflowEngine {
                     now.day + 1,
                   ).millisecondsSinceEpoch ~/
                   1000) {
-        score += 100;
+        score += rules['dueWeight'] as int;
         reasons.add('约定跟进已到期');
       }
       if (c['priority'] == 'high') {
-        score += 30;
+        score += rules['priorityWeight'] as int;
         reasons.add('用户设为高优先级');
       }
       if (last == null) {
@@ -717,12 +820,30 @@ class BusinessWorkflowEngine {
       } else if (now
               .difference(DateTime.fromMillisecondsSinceEpoch(last * 1000))
               .inDays >=
-          30) {
-        score += 10;
-        reasons.add('至少30天未联系');
+          (rules['inactiveDays'] as int)) {
+        score += rules['inactiveWeight'] as int;
+        reasons.add('至少${rules['inactiveDays']}天未联系');
       }
       if (reasons.isEmpty) reasons.add('日常维护；依据有限');
-      ranked.add({...c, 'score': score, 'reasons': reasons});
+      ranked.add({
+        ...c,
+        'score': score,
+        'reasons': reasons,
+        'classification': last == null
+            ? '信息不足，需要了解'
+            : reasons.contains('约定跟进已到期')
+            ? '今日优先处理'
+            : RegExp(
+                '等待|待回复|waiting|awaiting',
+                caseSensitive: false,
+              ).hasMatch(c['status']?.toString() ?? '')
+            ? '等待客户反馈'
+            : reasons.any((r) => r.endsWith('天未联系'))
+            ? '适合重新激活'
+            : c['priority'] == 'high'
+            ? '正在推进'
+            : '低频维护',
+      });
     }
     ranked.sort((a, b) => (b['score'] as int).compareTo(a['score'] as int));
     final history = await this.history({'workflowType': 'daily_plan'});
@@ -740,6 +861,7 @@ class BusinessWorkflowEngine {
       'plans': history['items'],
       'elapsedMs': watch.elapsedMilliseconds,
       'modelRequests': 0,
+      'rules': rules,
     };
   }
 }

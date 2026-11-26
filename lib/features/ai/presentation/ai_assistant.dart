@@ -656,6 +656,7 @@ class _AiAssistantState extends ConsumerState<AiAssistant> {
         'requests/${job!['id']}/correction',
         body: {'content': edit.text},
       );
+      if (mounted) input.text = edit.text;
       if (conversation != null) await openConversation(conversation!);
     } catch (e) {
       if (mounted) setState(() => error = aiError(e));
@@ -1161,6 +1162,28 @@ class _AiAssistantState extends ConsumerState<AiAssistant> {
                               TextButton(
                                 onPressed: _correctTranscript,
                                 child: const Text('修正识别结果（保留原文）'),
+                              ),
+                            if (job?['task'] == 'speech_recognition' &&
+                                job?['status'] == 'succeeded')
+                              TextButton(
+                                onPressed: () => showBusinessWorkflow(
+                                  context,
+                                  client,
+                                  initial: 'business_translation',
+                                  initialText:
+                                      messages
+                                          .where(
+                                            (m) =>
+                                                m['request_id'] == job!['id'] &&
+                                                (m['content'] as String)
+                                                    .startsWith('修正后的识别文本：\n'),
+                                          )
+                                          .lastOrNull?['content']
+                                          ?.toString()
+                                          .replaceFirst('修正后的识别文本：\n', '') ??
+                                      job!['content'] as String,
+                                ),
+                                child: const Text('用识别文字生成商务表达（先编辑再预览）'),
                               ),
                           ],
                         ),

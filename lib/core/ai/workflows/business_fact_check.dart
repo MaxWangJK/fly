@@ -1,4 +1,79 @@
+import 'dart:convert';
+
 import '../ai_types.dart';
+
+List<Json> checkBusinessHistory(Json context, String reply) {
+  final business = context['business'] as Json? ?? context;
+  final results = business['results'] as List? ?? [];
+  final history = results
+      .where((r) => r['tool'] == 'search_orders')
+      .expand((r) => r['items'] as List)
+      .any(
+        (r) => RegExp(
+          r'^(已完成|已发货|completed|shipped)$',
+          caseSensitive: false,
+        ).hasMatch(r['status']?.toString() ?? ''),
+      );
+  if (history &&
+      RegExp(
+        r'\b(first|initial) order\b|首次订单|首次合作|第一次合作',
+        caseSensitive: false,
+      ).hasMatch(reply)) {
+    return [
+      {
+        'code': 'RELATIONSHIP_HISTORY',
+        'message': '已有完成/发货订单，但草稿出现“首单/首次合作”表述，请核对交易历史并修改。',
+      },
+    ];
+  }
+  return [];
+}
+
+List<Json> checkGlossaryTerms(
+  String input,
+  String output,
+  String language,
+  List<Json> memories,
+) {
+  final issues = <Json>[];
+  for (final memory in memories) {
+    Json? term;
+    try {
+      final value = jsonDecode(memory['content'] as String);
+      if (value is Json) term = value;
+    } on FormatException {
+      continue;
+    }
+    if (term?['format'] != 'fly.term.v1' || term?['mandatory'] != true) {
+      continue;
+    }
+    final t = term!;
+    final expected =
+        ['english', 'en', '英文', '英语'].contains(language.toLowerCase())
+        ? t['en']
+        : ['zh', '中文', 'chinese'].contains(language.toLowerCase())
+        ? t['zh']
+        : t['language']?.toString().toLowerCase() == language.toLowerCase()
+        ? t['other']
+        : null;
+    final occurs = ['zh', 'en', 'other'].any(
+      (k) =>
+          t[k] is String &&
+          (t[k] as String).isNotEmpty &&
+          input.toLowerCase().contains((t[k] as String).toLowerCase()),
+    );
+    if (occurs &&
+        expected is String &&
+        expected.isNotEmpty &&
+        !output.toLowerCase().contains(expected.toLowerCase())) {
+      issues.add({
+        'code': 'GLOSSARY_TERM',
+        'message': '指定术语“$expected”未出现在草稿中，请人工核对。',
+      });
+    }
+  }
+  return issues;
+}
 
 /// A review aid, never proof of semantic accuracy or a substitute for approval.
 List<Json> checkBusinessFacts(
