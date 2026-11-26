@@ -78,7 +78,21 @@ class _AiWorkflowPanelState extends State<AiWorkflowPanel> {
   @override
   void initState() {
     super.initState();
+    setPeriod(
+      type == 'weekly_review'
+          ? 'week'
+          : type == 'monthly_review'
+          ? 'month'
+          : 'today',
+    );
     load();
+  }
+
+  void setPeriod(String preset) {
+    final period = workflowPeriod(preset, DateTime.now());
+    from.text = period['from'] as String;
+    to.text = period['to'] as String;
+    preview = null;
   }
 
   @override
@@ -542,6 +556,111 @@ class _AiWorkflowPanelState extends State<AiWorkflowPanel> {
     }
   }
 
+  Future<void> saveText(String action, String initial, {Json? item}) async {
+    if (busy || job == null) return;
+    final controller = TextEditingController(text: initial);
+    var historical = false;
+    try {
+      final okay = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => StatefulBuilder(
+          builder: (ctx, update) => AlertDialog(
+            title: Text(
+              action == 'review'
+                  ? '确认人工复盘'
+                  : action == 'feedback'
+                  ? '记录执行反馈'
+                  : '保存待验证经验',
+            ),
+            content: SizedBox(
+              width: 600,
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      action == 'feedback'
+                          ? '记录采纳原因、实际做法、客户反馈、业务结果及有效或无效的原因。完成任务不代表成交或策略有效。'
+                          : action == 'review'
+                          ? '保存到本次分析的人工复盘，原基础复盘与卡片保持原样。'
+                          : '这里只保存候选，仍需到长期记忆中审核。建议和任务完成不能自动成为成功经验。',
+                    ),
+                    const SizedBox(height: 12),
+                    TextField(
+                      controller: controller,
+                      minLines: 6,
+                      maxLines: 14,
+                      maxLength: 4000,
+                    ),
+                    if (action == 'review')
+                      CheckboxListTile(
+                        value: historical,
+                        title: const Text('允许作为历史记录保存；来源变化时不称为最新结论'),
+                        onChanged: (v) => update(() => historical = v == true),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(ctx, false),
+                child: const Text('取消'),
+              ),
+              FilledButton(
+                onPressed: () => Navigator.pop(ctx, true),
+                child: const Text('确认保存'),
+              ),
+            ],
+          ),
+        ),
+      );
+      if (okay != true || !mounted) return;
+      setState(() {
+        busy = true;
+        error = null;
+      });
+      final workflow =
+          (jsonDecode(job!['options_json'] as String) as Json)['workflow']
+              as Json;
+      if (item != null) {
+        await widget.client.call(
+          'POST',
+          'workflows/actions/mutate',
+          body: {
+            'commandId': const Uuid().v4(),
+            'jobId': job!['id'],
+            'actionId': item['id'],
+            'expectedVersion': item['version'],
+            'operation': action,
+            'confirmed': true,
+            action == 'feedback' ? 'feedback' : 'experience': controller.text,
+          },
+        );
+      } else {
+        await widget.client.call(
+          'POST',
+          'workflows/annotate',
+          body: {
+            'commandId': const Uuid().v4(),
+            'jobId': job!['id'],
+            'expectedVersion': workflow['version'],
+            'action': action,
+            'text': controller.text,
+            'confirmed': true,
+            'acknowledgeHistorical': historical,
+          },
+        );
+      }
+      await openResult(job!['id'] as String);
+    } catch (e) {
+      if (mounted) setState(() => error = aiError(e));
+    } finally {
+      controller.dispose();
+      if (mounted) setState(() => busy = false);
+    }
+  }
+
   Widget field(
     String title,
     TextEditingController controller, {
@@ -743,6 +862,13 @@ class _AiWorkflowPanelState extends State<AiWorkflowPanel> {
                               ? null
                               : (v) => setState(() {
                                   type = v!;
+                                  setPeriod(
+                                    type == 'weekly_review'
+                                        ? 'week'
+                                        : type == 'monthly_review'
+                                        ? 'month'
+                                        : 'today',
+                                  );
                                   preview = null;
                                   excludedMemories.clear();
                                 }),
@@ -861,6 +987,20 @@ class _AiWorkflowPanelState extends State<AiWorkflowPanel> {
                   Wrap(
                     spacing: 8,
                     children: [
+                      for (final preset in const {
+                        'today': '今天',
+                        'week': '本周',
+                        'lastWeek': '上周',
+                        'month': '本月',
+                        'lastMonth': '上月',
+                        '30days': '最近30天',
+                      }.entries)
+                        ActionChip(
+                          label: Text(preset.value),
+                          onPressed: running
+                              ? null
+                              : () => setState(() => setPeriod(preset.key)),
+                        ),
                       FilterChip(
                         label: const Text('主动使用相关记忆'),
                         selected: useMemory,
@@ -972,6 +1112,36 @@ class _AiWorkflowPanelState extends State<AiWorkflowPanel> {
                     if (result != null) ...[
                       if (result['summary'] != '')
                         SelectableText(result['summary'] as String),
+                      if (workflow?['review'] != null)
+                        Card(
+                          child: Padding(
+                            padding: const EdgeInsets.all(12),
+                            child: SelectableText(
+                              '已确认人工复盘 · ${workflow!['review']['confirmedAt']}\n${workflow['review']['text']}',
+                            ),
+                          ),
+                        ),
+                      if ([
+                        'daily_review',
+                        'weekly_review',
+                        'monthly_review',
+                        'sales_goal_review',
+                        'sales_coach',
+                      ].contains(workflow?['workflowType']))
+                        Align(
+                          alignment: Alignment.centerLeft,
+                          child: TextButton.icon(
+                            onPressed: busy
+                                ? null
+                                : () => saveText(
+                                    'review',
+                                    workflow?['review']?['text'] as String? ??
+                                        '${result['summary']}\n${(result['sections'] as List).map((s) => '${s['title']}：${s['content']}').join('\n')}',
+                                  ),
+                            icon: const Icon(Icons.edit_note),
+                            label: const Text('编辑并确认复盘'),
+                          ),
+                        ),
                       for (final section
                           in (result['sections'] as List).cast<Json>())
                         ExpansionTile(
@@ -1024,6 +1194,17 @@ class _AiWorkflowPanelState extends State<AiWorkflowPanel> {
                           ),
                         ),
                       buildActions(workflow!),
+                      for (final text in result['experience'] as List? ?? [])
+                        ListTile(
+                          title: Text('经验建议：$text'),
+                          subtitle: const Text('尚未证明有效，不自动确认'),
+                          trailing: TextButton(
+                            onPressed: busy
+                                ? null
+                                : () => saveText('experience', text as String),
+                            child: const Text('审核后存为候选'),
+                          ),
+                        ),
                     ],
                   ],
                 ],
@@ -1083,6 +1264,28 @@ class _AiWorkflowPanelState extends State<AiWorkflowPanel> {
                 if (action['taskId'] != null)
                   Text(
                     '任务：${(linkedTasks[action['id']] as Json?)?['status'] ?? action['taskId']}',
+                  ),
+                if (action['taskId'] != null)
+                  TextButton(
+                    onPressed: busy
+                        ? null
+                        : () => saveText(
+                            'feedback',
+                            action['feedback'] as String? ?? '',
+                            item: action,
+                          ),
+                    child: const Text('执行反馈'),
+                  ),
+                if (action['feedback'] != null)
+                  TextButton(
+                    onPressed: busy || action['memoryId'] != null
+                        ? null
+                        : () => saveText(
+                            'experience',
+                            '${action['draft']['title']}\n实际反馈：${action['feedback']}\n尚需验证：',
+                            item: action,
+                          ),
+                    child: const Text('经验候选'),
                   ),
               ],
             ),

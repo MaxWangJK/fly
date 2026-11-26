@@ -5,6 +5,27 @@ import '../business/business_tools.dart';
 
 const workflowVersion = 'fly-workflow-2026-11-26.1';
 
+Json workflowPeriod(String preset, DateTime now) {
+  final today = DateTime(now.year, now.month, now.day);
+  final monday = DateTime(now.year, now.month, now.day - now.weekday + 1);
+  final start = switch (preset) {
+    'week' => monday,
+    'lastWeek' => DateTime(monday.year, monday.month, monday.day - 7),
+    'month' => DateTime(now.year, now.month),
+    'lastMonth' => DateTime(now.year, now.month - 1),
+    '30days' => DateTime(now.year, now.month, now.day - 29),
+    _ => today,
+  };
+  final end = preset == 'lastWeek'
+      ? DateTime(monday.year, monday.month, monday.day - 1)
+      : preset == 'lastMonth'
+      ? DateTime(now.year, now.month, 0)
+      : today;
+  String key(DateTime d) =>
+      '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+  return {'from': key(start), 'to': key(end)};
+}
+
 class BusinessWorkflow {
   const BusinessWorkflow(
     this.id,

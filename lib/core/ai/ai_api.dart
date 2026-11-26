@@ -7,6 +7,9 @@ class AiApi {
   final AiCore core;
   Future<Json> handle(String method, List<String> segments, Json body) async {
     final path = segments.join('/');
+    if (path == 'workflows/annotate' && method == 'POST') {
+      return core.annotateWorkflow(body);
+    }
     if (path == 'workflows/catalog' && method == 'GET') {
       return {'items': core.workflows.catalog};
     }

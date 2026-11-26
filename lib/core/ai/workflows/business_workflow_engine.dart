@@ -6,6 +6,7 @@ import '../../local_service/business_read_repository.dart';
 import '../ai_core.dart';
 import '../ai_prompts.dart';
 import '../ai_types.dart';
+import '../memory/memory_types.dart';
 import 'business_fact_check.dart';
 import 'workflow_types.dart';
 import 'workflow_actions.dart';
@@ -429,14 +430,172 @@ class BusinessWorkflowEngine {
     };
   }
 
+  Future<Json> annotate(Json body) async {
+    workflowKeys(body, {
+      'commandId',
+      'jobId',
+      'expectedVersion',
+      'action',
+      'text',
+      'confirmed',
+      'acknowledgeHistorical',
+    });
+    final command = workflowText(body['commandId'], max: 40),
+        id = workflowText(body['jobId'], max: 40);
+    validateAiId(command);
+    validateAiId(id);
+    final action = body['action'];
+    if (!{'review', 'experience'}.contains(action)) {
+      throw const AiFailure('INVALID_WORKFLOW');
+    }
+    if (body['confirmed'] != true) {
+      throw const AiFailure('WORKFLOW_CONFIRMATION_REQUIRED');
+    }
+    final text = memoryText(body['text']);
+    final hash = BusinessReadRepository.fingerprint([
+      id,
+      action,
+      text,
+      body['expectedVersion'],
+      body['acknowledgeHistorical'],
+    ]);
+    final repo = core.repository;
+    return repo.database.transaction(() async {
+      final receipt = await repo.one(
+        'SELECT request_hash,result_json FROM service_commands WHERE command_id=?',
+        [command],
+      );
+      if (receipt != null) {
+        if (receipt['request_hash'] != hash) {
+          throw const AiFailure('REQUEST_ID_REUSED');
+        }
+        return jsonDecode(receipt['result_json'] as String) as Json;
+      }
+      final row = await repo.job(id);
+      if (row == null || row['status'] != 'succeeded') {
+        throw const AiFailure('NOT_FOUND');
+      }
+      final opts = options(row), meta = opts['workflow'] as Json?;
+      final who = await core.memory.identity();
+      if (meta == null ||
+          meta['workspaceId'] != who['workspace'] ||
+          meta['localUserId'] != who['user']) {
+        throw const AiFailure('NOT_FOUND');
+      }
+      if (meta['version'] != body['expectedVersion']) {
+        throw const AiFailure('WORKFLOW_ACTION_VERSION_CONFLICT');
+      }
+      final current = await valid(row);
+      Json result;
+      if (action == 'review') {
+        if (!current && body['acknowledgeHistorical'] != true) {
+          throw const AiFailure('WORKFLOW_ACTION_STALE');
+        }
+        final previous = (meta['reviewRevisions'] as List? ?? []).toList();
+        if (meta['review'] != null) previous.add(meta['review']);
+        if (previous.length > 20) previous.removeAt(0);
+        meta['reviewRevisions'] = previous;
+        meta['review'] = {
+          'text': text,
+          'confirmedAt': DateTime.now().toUtc().toIso8601String(),
+          'sourceCurrentAtConfirmation': current,
+          'userConfirmed': true,
+        };
+        result = {'saved': true, 'jobId': id, 'historical': !current};
+      } else {
+        if (!current) throw const AiFailure('WORKFLOW_ACTION_STALE');
+        await core.memory.requireEnabled();
+        final business = opts['business'] as Json?;
+        if (business == null) throw const AiFailure('MEMORY_NO_EVIDENCE');
+        final refs = <Json>[];
+        final known = (business['sources'] as List).cast<Json>();
+        for (final call in (business['calls'] as List).cast<Json>()) {
+          final evidence = await core.business.service.readForAi(
+            call['tool'] as String,
+            call['parameters'] as Json,
+            DateTime.parse(business['asOf'] as String),
+          );
+          for (final source in (evidence['sources'] as List).cast<Json>()) {
+            if (known.any(
+              (s) =>
+                  s['module'] == source['module'] &&
+                  s['id'] == source['id'] &&
+                  s['fingerprint'] == source['fingerprint'],
+            )) {
+              refs.add({
+                'call': call,
+                'source': source,
+                'permissions': business['permissions'],
+              });
+            }
+          }
+        }
+        if (refs.isEmpty) throw const AiFailure('MEMORY_NO_EVIDENCE');
+        final semanticKey =
+            'workflow.$id.${BusinessReadRepository.fingerprint(text).substring(0, 12)}';
+        final existing = await repo.one(
+          'SELECT id FROM memory_items WHERE workspace_id=? AND user_id=? AND semantic_key=? LIMIT 1',
+          [who['workspace'] as String, who['user'] as String, semanticKey],
+        );
+        final memory = existing != null
+            ? await core.memory.item(existing['id'] as String)
+            : await core.memory.insert(
+                memoryDraft({
+                  'type': 'experience',
+                  'subjectType': 'user',
+                  'subjectId': who['user'],
+                  'semanticKey': semanticKey,
+                  'title': '复盘经验（待验证）',
+                  'content': text,
+                  'knowledgeType': 'suggestion',
+                  'validUntil': null,
+                  'permissions': ['memory', ...business['permissions'] as List],
+                }),
+                confirmation: 'proposed',
+                refs: refs,
+                origin: {
+                  'manual': false,
+                  'userSubmitted': true,
+                  'workflowJob': id,
+                  'notVerifiedOutcome': true,
+                  'memoryRefs':
+                      (opts['memory'] as Json?)?['usedMemoryIds'] ?? [],
+                },
+              );
+        result = {
+          'memoryId': memory['id'],
+          'jobId': id,
+          'confirmation': 'proposed',
+        };
+      }
+      meta['version'] = (meta['version'] as int) + 1;
+      await repo.execute('UPDATE ai_jobs SET options_json=? WHERE id=?', [
+        jsonEncode(opts),
+        id,
+      ]);
+      await repo.execute(
+        'INSERT INTO service_commands(command_id,request_hash,operation,result_json,created_at) VALUES(?,?,?,?,?)',
+        [
+          command,
+          hash,
+          'workflow.$action',
+          jsonEncode(result),
+          DateTime.now().millisecondsSinceEpoch,
+        ],
+      );
+      return result;
+    });
+  }
+
   static Json defaultPeriod(String type, DateTime now) {
-    final today = DateTime(now.year, now.month, now.day);
-    final start = type == 'weekly_review'
-        ? today.subtract(Duration(days: today.weekday - 1))
-        : type == 'monthly_review'
-        ? DateTime(today.year, today.month)
-        : today;
-    return {'from': day(start), 'to': day(today)};
+    return workflowPeriod(
+      type == 'weekly_review'
+          ? 'week'
+          : type == 'monthly_review'
+          ? 'month'
+          : 'today',
+      now,
+    );
   }
 
   static List<Json> callsFor(

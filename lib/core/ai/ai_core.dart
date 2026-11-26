@@ -445,6 +445,8 @@ class AiCore {
       _exclusive(() => workflows.actions.mutate(body));
   Future<Json> configureWorkflows(Json body) =>
       _exclusive(() => workflows.actions.configure(body));
+  Future<Json> annotateWorkflow(Json body) =>
+      _exclusive(() => workflows.annotate(body));
   Future<Json> deleteAnalysis(String id) => _exclusive(() async {
     validateAiId(id);
     if (_active.containsKey(id)) throw const AiFailure('REQUEST_RUNNING');

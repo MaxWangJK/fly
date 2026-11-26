@@ -429,6 +429,119 @@ void main() {
     );
   });
 
+  test(
+    'M3 review periods use calendar boundaries and explicit inclusive dates',
+    () {
+      expect(workflowPeriod('lastMonth', DateTime(2026, 3, 1)), {
+        'from': '2026-02-01',
+        'to': '2026-02-28',
+      });
+      expect(workflowPeriod('lastMonth', DateTime(2024, 3, 1)), {
+        'from': '2024-02-01',
+        'to': '2024-02-29',
+      });
+      expect(workflowPeriod('lastWeek', DateTime(2026, 11, 2)), {
+        'from': '2026-10-26',
+        'to': '2026-11-01',
+      });
+      expect(workflowPeriod('30days', DateTime(2026, 11, 26)), {
+        'from': '2026-10-28',
+        'to': '2026-11-26',
+      });
+    },
+  );
+
+  test('M3 real task execution feedback becomes proposed source-bound experience, never automatic success', () async {
+    final row = await finish(await prepare());
+    final action =
+        (core.workflows.options(row)['workflow']['actions'] as List).single
+            as Json;
+    await core.workflows.actions.configure({'taskWritesEnabled': true});
+    final base = {'jobId': row['id'], 'actionId': action['id']};
+    final p = await core.workflows.actions.preview({
+      ...base,
+      'expectedVersion': 1,
+    });
+    final task = await core.workflows.actions.mutate({
+      ...base,
+      'expectedVersion': 1,
+      'commandId': const Uuid().v4(),
+      'operation': 'execute',
+      'approvalPreview': p['approvalPreview'],
+      'confirmed': true,
+    });
+    await core.business.service.tasks.setCompleted(
+      task['taskId'] as String,
+      completed: true,
+    );
+    await core.workflows.actions.mutate({
+      ...base,
+      'expectedVersion': 2,
+      'commandId': const Uuid().v4(),
+      'operation': 'feedback',
+      'feedback': '已发出问题，客户还未回复；效果未验证',
+      'confirmed': true,
+    });
+    final candidate = await core.workflows.actions.mutate({
+      ...base,
+      'expectedVersion': 3,
+      'commandId': const Uuid().v4(),
+      'operation': 'experience',
+      'experience': '先核实规格可能减少往返；仍需更多实际客户反馈验证',
+      'confirmed': true,
+    });
+    final memory = await core.memory.item(candidate['memoryId'] as String);
+    expect(memory['confirmation'], 'proposed');
+    expect(memory['knowledge_type'], 'suggestion');
+    expect(memory['origin']['notVerifiedOutcome'], true);
+    expect(await core.memory.sources(memory['id'] as String), hasLength(2));
+    expect(
+      await core.memory.safeGlobalSources(memory, expressionOnly: false),
+      false,
+    );
+    expect(provider.requests, hasLength(1));
+  });
+
+  test('M3 AI review annotations preserve original review cards and proposal experience requires valid sources', () async {
+    final before = await core.repository.rows(
+      'SELECT * FROM daily_reviews ORDER BY day_key',
+    );
+    final row = await finish(
+      await prepare({'workflowType': 'weekly_review', 'object': null}),
+    );
+    final command = {
+      'commandId': const Uuid().v4(),
+      'jobId': row['id'],
+      'expectedVersion': 1,
+      'action': 'review',
+      'text': '本周已完成样品资料整理，销售结果仍未知',
+      'confirmed': true,
+    };
+    await core.workflows.annotate(command);
+    expect((await core.workflows.annotate(command))['saved'], true);
+    expect(
+      await core.repository.rows(
+        'SELECT * FROM daily_reviews ORDER BY day_key',
+      ),
+      before,
+    );
+    final experience = await core.workflows.annotate({
+      'commandId': const Uuid().v4(),
+      'jobId': row['id'],
+      'expectedVersion': 2,
+      'action': 'experience',
+      'text': '本周的改进建议仍待后续验证',
+      'confirmed': true,
+    });
+    expect(
+      (await core.memory.item(
+        experience['memoryId'] as String,
+      ))['confirmation'],
+      'proposed',
+    );
+    expect(provider.requests, hasLength(1));
+  });
+
   test('M2 accepting plan tasks rebases only its own changes', () async {
     final output = sampleWorkflowOutput();
     final first = (output['actions'] as List).single as Json;

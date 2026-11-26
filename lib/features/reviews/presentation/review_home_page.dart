@@ -9,6 +9,8 @@ import 'daily_review_page.dart';
 import 'guided_review_page.dart';
 import 'guided_review_providers.dart';
 import 'review_providers.dart';
+import '../../ai/presentation/ai_client.dart';
+import '../../ai/presentation/ai_workflow_panel.dart';
 
 /// Onboarding lives outside the existing basic editor and its history cards.
 class ReviewHomePage extends ConsumerStatefulWidget {
@@ -89,43 +91,74 @@ class _ReviewHomePageState extends ConsumerState<ReviewHomePage> {
           });
         }
       },
-      child: preview
-          ? GuidedReviewPage(
-              preview: true,
-              onChooseProgram: () => setState(() => preview = false),
-              onStart: busy ? null : () => _choose(ReviewProgram.guided),
-            )
-          : current != null && !choosing
-          ? switch (current) {
-              ReviewProgram.classic => DailyReviewPage(
-                onChooseProgram: _programs,
-              ),
-              ReviewProgram.guided => GuidedReviewPage(
-                onChooseProgram: _programs,
-              ),
-            }
-          : preference.isLoading && selected == null
-          ? const Center(child: CircularProgressIndicator.adaptive())
-          : preference.hasError && selected == null
-          ? Center(
+      child: Column(
+        children: [
+          if (!isPhoneLayout(context) && ref.watch(aiClientProvider) != null)
+            Align(
+              alignment: Alignment.centerRight,
               child: TextButton.icon(
-                onPressed: () =>
-                    ref.invalidate(reviewProgramPreferenceProvider),
-                icon: const Icon(Icons.refresh),
-                label: Text(
-                  context.l10n.isZh ? '重新载入复盘方案' : 'Retry loading programs',
-                ),
+                onPressed: busy
+                    ? null
+                    : () async {
+                        try {
+                          await _flush();
+                          if (!context.mounted) return;
+                          await showBusinessWorkflow(
+                            context,
+                            ref.read(aiClientProvider)!,
+                            initial: 'daily_review',
+                          );
+                        } catch (_) {
+                          if (mounted) _error();
+                        }
+                      },
+                icon: const Icon(Icons.auto_awesome_outlined),
+                label: const Text('AI 日 / 周 / 月复盘（选择范围）'),
               ),
-            )
-          : _ProgramChooser(
-              busy: busy,
-              onClassic: () => _choose(ReviewProgram.classic),
-              onGuided: () => _choose(ReviewProgram.guided),
-              onPreview: () => setState(() => preview = true),
-              onBack: current == null
-                  ? null
-                  : () => setState(() => choosing = false),
             ),
+          Expanded(
+            child: preview
+                ? GuidedReviewPage(
+                    preview: true,
+                    onChooseProgram: () => setState(() => preview = false),
+                    onStart: busy ? null : () => _choose(ReviewProgram.guided),
+                  )
+                : current != null && !choosing
+                ? switch (current) {
+                    ReviewProgram.classic => DailyReviewPage(
+                      onChooseProgram: _programs,
+                    ),
+                    ReviewProgram.guided => GuidedReviewPage(
+                      onChooseProgram: _programs,
+                    ),
+                  }
+                : preference.isLoading && selected == null
+                ? const Center(child: CircularProgressIndicator.adaptive())
+                : preference.hasError && selected == null
+                ? Center(
+                    child: TextButton.icon(
+                      onPressed: () =>
+                          ref.invalidate(reviewProgramPreferenceProvider),
+                      icon: const Icon(Icons.refresh),
+                      label: Text(
+                        context.l10n.isZh
+                            ? '重新载入复盘方案'
+                            : 'Retry loading programs',
+                      ),
+                    ),
+                  )
+                : _ProgramChooser(
+                    busy: busy,
+                    onClassic: () => _choose(ReviewProgram.classic),
+                    onGuided: () => _choose(ReviewProgram.guided),
+                    onPreview: () => setState(() => preview = true),
+                    onBack: current == null
+                        ? null
+                        : () => setState(() => choosing = false),
+                  ),
+          ),
+        ],
+      ),
     );
   }
 }
