@@ -173,8 +173,8 @@ class _AiMemoryPanelState extends State<AiMemoryPanel> {
       await showDialog<bool>(
         context: context,
         builder: (ctx) => AlertDialog(
-          title: Text(title),
-          content: Text(content),
+          title: Text(context.systemCopy(title)),
+          content: Text(context.systemCopy(content)),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(ctx, false),
@@ -292,9 +292,11 @@ class _AiMemoryPanelState extends State<AiMemoryPanel> {
                     '${context.systemCopy('当前依据：')}${context.systemCopy((_statusLabels[detail['freshness']] ?? detail['freshness']).toString())}',
                   ),
                   Text(
-                    (detail['origin'] as Json)['manual'] == true
-                        ? '来源：用户主动填写或重述'
-                        : '来源：AI候选；人工确认不等于统计验证',
+                    context.systemCopy(
+                      (detail['origin'] as Json)['manual'] == true
+                          ? '来源：用户主动填写或重述'
+                          : '来源：AI候选；人工确认不等于统计验证',
+                    ),
                   ),
                   ExpansionTile(
                     title: Text(context.systemCopy('业务来源')),
@@ -308,7 +310,17 @@ class _AiMemoryPanelState extends State<AiMemoryPanel> {
                             '${(ref['source'] as Json)['module']} · ${(ref['source'] as Json)['id']}',
                           ),
                           subtitle: Text(
-                            '记录版本：${(ref['source'] as Json)['version'] ?? '内容指纹核验'}${ref['analysisId'] == null ? '' : '\n提取分析：${ref['analysisId']}'}',
+                            context.l10n.systemFormat(
+                              '记录版本：{version}{analysis}',
+                              {
+                                'version':
+                                    (ref['source'] as Json)['version'] ??
+                                    context.systemCopy('内容指纹核验'),
+                                'analysis': ref['analysisId'] == null
+                                    ? ''
+                                    : '\n${context.l10n.systemFormat('提取分析：{id}', {'id': ref['analysisId']})}',
+                              },
+                            ),
                           ),
                         ),
                       if ((detail['sources'] as List).isEmpty)
@@ -331,10 +343,15 @@ class _AiMemoryPanelState extends State<AiMemoryPanel> {
                       in (detail['revisions'] as List).cast<Json>())
                     ExpansionTile(
                       title: Text(
-                        '版本 ${revision['version']} · ${revision['created_at']}',
+                        context.l10n.systemFormat('版本 {version} · {date}', {
+                          'version': revision['version'],
+                          'date': revision['created_at'],
+                        }),
                       ),
                       subtitle: Text(
-                        revision['actor'] == 'user' ? '人工操作' : '模型候选',
+                        context.systemCopy(
+                          revision['actor'] == 'user' ? '人工操作' : '模型候选',
+                        ),
                       ),
                       children: [
                         SelectableText(
@@ -392,7 +409,10 @@ class _AiMemoryPanelState extends State<AiMemoryPanel> {
     }
     if (!await confirm(
       '清空这一类记忆？',
-      '将永久清理当前对象的“${memoryTypeLabels[type]}”、来源及记忆版本。客户资料和AI分析历史保留。历史备份仍可能含有这些内容。',
+      context.l10n.systemFormat(
+        '将永久清理当前对象的“{type}”、来源及记忆版本。客户资料和AI分析历史保留。历史备份仍可能含有这些内容。',
+        {'type': context.systemCopy(memoryTypeLabels[type]!)},
+      ),
     )) {
       return;
     }
@@ -462,7 +482,19 @@ class _AiMemoryPanelState extends State<AiMemoryPanel> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                '本机检索 ${(metrics['local'] as Json)['localReads'] ?? 0} 次 · 缓存命中 ${(metrics['local'] as Json)['cacheHits'] ?? 0} 次',
+                                context.l10n.systemFormat(
+                                  '本机检索 {reads} 次 · 缓存命中 {hits} 次',
+                                  {
+                                    'reads':
+                                        (metrics['local']
+                                            as Json)['localReads'] ??
+                                        0,
+                                    'hits':
+                                        (metrics['local']
+                                            as Json)['cacheHits'] ??
+                                        0,
+                                  },
+                                ),
                               ),
                               for (final j
                                   in (metrics['jobs'] as List).cast<Json>())
@@ -471,7 +503,18 @@ class _AiMemoryPanelState extends State<AiMemoryPanel> {
                                     '${aiTaskLabel(j['task'] as String, localize: context.systemCopy)} · ${aiStatusLabel(j['status'], localize: context.systemCopy)}',
                                   ),
                                   subtitle: Text(
-                                    '${j['requests']} 次 · 输入 ${j['inputTokens'] ?? '未知'} Token · 输出 ${j['outputTokens'] ?? '未知'} Token',
+                                    context.l10n.systemFormat(
+                                      '{requests} 次 · 输入 {input} Token · 输出 {output} Token',
+                                      {
+                                        'requests': j['requests'],
+                                        'input':
+                                            j['inputTokens'] ??
+                                            context.systemCopy('未知'),
+                                        'output':
+                                            j['outputTokens'] ??
+                                            context.systemCopy('未知'),
+                                      },
+                                    ),
                                   ),
                                 ),
                               Text(
@@ -712,10 +755,46 @@ class _AiMemoryPanelState extends State<AiMemoryPanel> {
                                   ListTile(
                                     dense: true,
                                     title: Text(
-                                      '最近成功：${state['lastSuccessfulAt'] ?? '尚无'}',
+                                      context.l10n.systemFormat('最近成功：{date}', {
+                                        'date':
+                                            state['lastSuccessfulAt'] ??
+                                            context.systemCopy('尚无'),
+                                      }),
                                     ),
                                     subtitle: Text(
-                                      '待处理新增/修改 ${state['pendingNewOrChanged'] ?? '未核实'} · 缺失或移出分页 ${state['missingOrOutsidePage'] ?? '未核实'}\n${state['checkError'] == null ? '' : '本地核验超时，请缩小范围后重试。'}${state['truncated'] == true ? '历史尚未完整处理；可在范围中继续分页。' : ''}${state['lastError'] == null ? '' : '最近错误：${aiError(state['lastError']!)}'}',
+                                      context.l10n.systemFormat(
+                                        '待处理新增/修改 {pending} · 缺失或移出分页 {missing}\n{check}{history}{error}',
+                                        {
+                                          'pending':
+                                              state['pendingNewOrChanged'] ??
+                                              context.systemCopy('未核实'),
+                                          'missing':
+                                              state['missingOrOutsidePage'] ??
+                                              context.systemCopy('未核实'),
+                                          'check': state['checkError'] == null
+                                              ? ''
+                                              : context.systemCopy(
+                                                  '本地核验超时，请缩小范围后重试。',
+                                                ),
+                                          'history': state['truncated'] == true
+                                              ? context.systemCopy(
+                                                  '历史尚未完整处理；可在范围中继续分页。',
+                                                )
+                                              : '',
+                                          'error': state['lastError'] == null
+                                              ? ''
+                                              : context.l10n.systemFormat(
+                                                  '最近错误：{error}',
+                                                  {
+                                                    'error': context.systemCopy(
+                                                      aiError(
+                                                        state['lastError']!,
+                                                      ),
+                                                    ),
+                                                  },
+                                                ),
+                                        },
+                                      ),
                                     ),
                                   ),
                                 for (final saved
@@ -809,7 +888,16 @@ class _AiMemoryPanelState extends State<AiMemoryPanel> {
                                   'product',
                                 }.contains(row['subject_type']))
                                   Text(
-                                    '${row['subject_type'] == 'customer' ? '客户' : '产品'}：${row['subjectName'] ?? row['subject_id']}',
+                                    context.l10n.systemFormat('{type}：{name}', {
+                                      'type': context.systemCopy(
+                                        row['subject_type'] == 'customer'
+                                            ? '客户'
+                                            : '产品',
+                                      ),
+                                      'name':
+                                          row['subjectName'] ??
+                                          row['subject_id'],
+                                    }),
                                     style: Theme.of(context)
                                         .textTheme
                                         .bodySmall,
@@ -972,7 +1060,13 @@ class _AiMemoryPanelState extends State<AiMemoryPanel> {
                                                         MainAxisSize.min,
                                                     children: [
                                                       Text(
-                                                        '采用：${row['content']}',
+                                                        context.l10n.systemFormat(
+                                                          '采用：{content}',
+                                                          {
+                                                            'content':
+                                                                row['content'],
+                                                          },
+                                                        ),
                                                       ),
                                                       for (final other
                                                           in others)
@@ -982,7 +1076,7 @@ class _AiMemoryPanelState extends State<AiMemoryPanel> {
                                                                 as String,
                                                           ),
                                                           subtitle: Text(
-                                                            '${other['locked'] == 1 ? '已锁定 · ' : ''}${other['updated_at']}',
+                                                            '${other['locked'] == 1 ? context.systemCopy('已锁定 · ') : ''}${other['updated_at']}',
                                                           ),
                                                         ),
                                                     ],
@@ -1104,7 +1198,9 @@ Future<Json?> _pickSubject(
           }
 
           return AlertDialog(
-            title: Text(kind == 'customer' ? '选择客户' : '选择产品'),
+            title: Text(
+              context.systemCopy(kind == 'customer' ? '选择客户' : '选择产品'),
+            ),
             content: SizedBox(
               width: 450,
               height: 380,
@@ -1202,7 +1298,7 @@ class _MemoryEditorState extends State<_MemoryEditor> {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
-    title: Text(widget.row == null ? '新增人工记忆' : '编辑记忆'),
+    title: Text(context.systemCopy(widget.row == null ? '新增人工记忆' : '编辑记忆')),
     content: SizedBox(
       width: 600,
       child: SingleChildScrollView(
@@ -1218,7 +1314,11 @@ class _MemoryEditorState extends State<_MemoryEditor> {
               ListTile(
                 title: Text(
                   subjectName ??
-                      '选择关联${widget.type == 'customer' ? '客户' : '产品'}',
+                      context.l10n.systemFormat('选择关联{type}', {
+                        'type': context.systemCopy(
+                          widget.type == 'customer' ? '客户' : '产品',
+                        ),
+                      }),
                 ),
                 trailing: const Icon(Icons.chevron_right),
                 onTap: () async {
@@ -1437,14 +1537,24 @@ class _MemoryAnalysisState extends State<_MemoryAnalysis> {
         context: context,
         builder: (ctx) => AlertDialog(
           title: Text(
-            budgetWarning
-                ? '确认覆盖本次预算提醒'
-                : widget.force
-                ? '确认强制重新分析'
-                : '确认本次记忆分析',
+            context.systemCopy(
+              budgetWarning
+                  ? '确认覆盖本次预算提醒'
+                  : widget.force
+                  ? '确认强制重新分析'
+                  : '确认本次记忆分析',
+            ),
           ),
           content: Text(
-            '将向 ${target['baseUrl']} 发送预览中的 ${plan!['recordCount']} 条业务记录和 ${plan!['memoryCount']} 条记忆，共 ${plan!['bytes']} 字节。可能产生 API 费用，价格未知时不显示为零。不会自动重试。',
+            context.l10n.systemFormat(
+              '将向 {url} 发送预览中的 {records} 条业务记录和 {memories} 条记忆，共 {bytes} 字节。可能产生 API 费用，价格未知时不显示为零。不会自动重试。',
+              {
+                'url': target['baseUrl'],
+                'records': plan!['recordCount'],
+                'memories': plan!['memoryCount'],
+                'bytes': plan!['bytes'],
+              },
+            ),
           ),
           actions: [
             TextButton(
@@ -1495,7 +1605,14 @@ class _MemoryAnalysisState extends State<_MemoryAnalysis> {
         }
         return;
       }
-      if (mounted) setState(() => error = '${aiError(e)} 请先查询上次任务状态，避免重复计费。');
+      if (mounted) {
+        setState(
+          () => error = context.l10n.systemFormat(
+            '{error} 请先查询上次任务状态，避免重复计费。',
+            {'error': context.systemCopy(aiError(e))},
+          ),
+        );
+      }
     } finally {
       if (mounted) setState(() => busy = false);
     }
@@ -1537,7 +1654,7 @@ class _MemoryAnalysisState extends State<_MemoryAnalysis> {
             (jsonDecode(job!['content'] as String) as Json)['summary']
                 as String?;
       } catch (_) {
-        summary = '分析已保存，请返回查看候选记忆。';
+        summary = context.systemCopy('分析已保存，请返回查看候选记忆。');
       }
     }
     return AlertDialog(
@@ -1616,8 +1733,18 @@ class _MemoryAnalysisState extends State<_MemoryAnalysis> {
                 const SizedBox(height: 12),
                 Text(
                   plan!['noChanges'] == true
-                      ? '数据无变化，本次不调用AI。'
-                      : '本次 ${plan!['recordCount']} 条记录 · ${plan!['memoryCount']} 条记忆 · ${plan!['bytes']} 字节${plan!['truncated'] == true ? ' · 范围未完整，未发送的记录不会记为已处理' : ''}',
+                      ? context.systemCopy('数据无变化，本次不调用AI。')
+                      : context.l10n.systemFormat(
+                          '本次 {records} 条记录 · {memories} 条记忆 · {bytes} 字节{remaining}',
+                          {
+                            'records': plan!['recordCount'],
+                            'memories': plan!['memoryCount'],
+                            'bytes': plan!['bytes'],
+                            'remaining': plan!['truncated'] == true
+                                ? context.systemCopy(' · 范围未完整，未发送的记录不会记为已处理')
+                                : '',
+                          },
+                        ),
                 ),
                 if (plan!['jobId'] != null)
                   TextButton(
@@ -1648,7 +1775,7 @@ class _MemoryAnalysisState extends State<_MemoryAnalysis> {
               if (job != null) ...[
                 const SizedBox(height: 12),
                 Text(
-                  '${context.systemCopy('任务：')}${aiStatusLabel(job!['status'], localize: context.systemCopy)} · ${aiUsageLabel(job!['usage_json'], localize: context.systemCopy)} · ${context.systemCopy('费用')} ${job!['cost'] ?? '未知'}',
+                  '${context.systemCopy('任务：')}${aiStatusLabel(job!['status'], localize: context.systemCopy)} · ${aiUsageLabel(job!['usage_json'], localize: context.systemCopy)} · ${context.systemCopy('费用')} ${job!['cost'] ?? context.systemCopy('未知')}',
                 ),
                 if (job!['error'] != null)
                   Text(context.systemCopy(aiError(job!['error']!))),

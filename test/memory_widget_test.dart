@@ -93,7 +93,11 @@ void main() {
     });
   }
 
-  Future<void> boot(WidgetTester tester, _Client client) async {
+  Future<void> boot(
+    WidgetTester tester,
+    _Client client, {
+    Locale locale = const Locale('zh'),
+  }) async {
     tester.view.physicalSize = const Size(1400, 1000);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
@@ -118,7 +122,7 @@ void main() {
       RepaintBoundary(
         key: captureKey,
         child: MaterialApp(
-          locale: const Locale('zh'),
+          locale: locale,
           supportedLocales: FlyLocalizations.supportedLocales,
           localizationsDelegates: const [
             FlyLocalizationsDelegate(),
@@ -211,4 +215,44 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+  testWidgets('English memory labels preserve verbatim business text', (
+    tester,
+  ) async {
+    final client = _Client();
+    client.rows.add({
+      'id': 'memory-a',
+      'type': 'user',
+      'subject_type': 'user',
+      'subject_id': 'user-a',
+      'semantic_key': 'work.preference',
+      'title': '客户记忆',
+      'content': '偏好 {date}',
+      'knowledge_type': 'preference',
+      'confirmation': 'confirmed',
+      'freshness': 'current',
+      'lifecycle': 'active',
+      'version': 1,
+      'locked': 0,
+      'pinned': 0,
+      'permissions': ['memory'],
+    });
+    await boot(tester, client, locale: const Locale('en'));
+    expect(find.text('Customer memory'), findsOneWidget);
+    expect(
+      find.text('Preference · Confirmed · Source current'),
+      findsOneWidget,
+    );
+    expect(find.text('客户记忆'), findsOneWidget);
+    expect(find.text('偏好 {date}'), findsOneWidget);
+    await tester.tap(find.text('Manual memory'));
+    await tester.pumpAndSettle();
+    expect(find.text('Add manual memory'), findsAtLeastNWidgets(1));
+    expect(find.text('新增人工记忆'), findsNothing);
+    expect(
+      client.calls.where((call) => call.endsWith('memory/mutate')),
+      isEmpty,
+    );
+    expect(client.rows.single['content'], '偏好 {date}');
+    expect(tester.takeException(), isNull);
+  });
 }

@@ -1,5 +1,12 @@
-param([string]$AndroidSdk = 'D:/soft/sdk')
+param([string]$AndroidSdk = 'D:/soft/sdk', [string]$JavaHome = $env:JAVA_HOME)
 $ErrorActionPreference = 'Stop'
+if ($JavaHome) {
+  if (-not (Test-Path -LiteralPath (Join-Path $JavaHome 'bin/java.exe'))) { throw 'JavaHome must identify an existing JDK.' }
+  $env:JAVA_HOME = $JavaHome
+  $env:PATH = (Join-Path $JavaHome 'bin') + ';' + $env:PATH
+} elseif (-not (Get-Command java.exe -ErrorAction SilentlyContinue)) {
+  throw 'APK verification requires the existing Android JDK. Pass -JavaHome; this script does not install or replace Java.'
+}
 $projectRoot = Split-Path -Parent $PSScriptRoot
 $versionLine = Select-String -LiteralPath (Join-Path $projectRoot 'pubspec.yaml') -Pattern '^version:\s*(\d+\.\d+\.\d+)\+(\d+)\s*$' | Select-Object -First 1
 if (-not $versionLine) { throw 'Application version is missing.' }

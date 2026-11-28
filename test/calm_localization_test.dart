@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:fly/l10n/fly_localizations.dart';
 import 'package:fly/l10n/system_copy.dart';
 import 'package:fly/features/ai/presentation/ai_client.dart';
+import 'package:fly/features/ai/presentation/ai_memory_panel.dart';
 
 void main() {
   test(
@@ -10,6 +11,22 @@ void main() {
     () {
       const zh = FlyLocalizations(Locale('zh'));
       const en = FlyLocalizations(Locale('en'));
+      for (final label in memoryTypeLabels.values) {
+        expect(
+          RegExp(r'[\u4e00-\u9fff]').hasMatch(en.systemCopy(label)),
+          isFalse,
+        );
+      }
+      for (final label in ['偏好', '已确认', '来源有效', '选择客户', '新增人工记忆']) {
+        expect(en.systemCopy(label), isNot(label));
+      }
+      expect(
+        en.systemFormat('{type}：{name}', {
+          'type': en.systemCopy('客户'),
+          'name': '客户自己的公司名称 {date}',
+        }),
+        'Customers: 客户自己的公司名称 {date}',
+      );
       expect(aiStatusLabel('succeeded', localize: en.systemCopy), 'Completed');
       expect(
         aiTaskLabel('customer_analysis', localize: en.systemCopy),
