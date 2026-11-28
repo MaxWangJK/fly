@@ -1,3 +1,6 @@
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:fly/l10n/fly_localizations.dart';
+
 import 'dart:io';
 import 'dart:ui' as ui;
 
@@ -154,6 +157,14 @@ void main() {
           key: captureKey,
           child: MaterialApp(
             theme: FlyTheme.light(),
+            locale: const Locale('zh'),
+            supportedLocales: FlyLocalizations.supportedLocales,
+            localizationsDelegates: const [
+              FlyLocalizationsDelegate(),
+              GlobalMaterialLocalizations.delegate,
+              GlobalWidgetsLocalizations.delegate,
+              GlobalCupertinoLocalizations.delegate,
+            ],
             home: const Scaffold(body: AiAssistant()),
           ),
         ),
@@ -309,6 +320,15 @@ void main() {
       addTearDown(tester.view.resetDevicePixelRatio);
       await tester.pumpWidget(
         MaterialApp(
+          theme: FlyTheme.light(),
+          locale: const Locale('zh'),
+          supportedLocales: FlyLocalizations.supportedLocales,
+          localizationsDelegates: const [
+            FlyLocalizationsDelegate(),
+            GlobalMaterialLocalizations.delegate,
+            GlobalWidgetsLocalizations.delegate,
+            GlobalCupertinoLocalizations.delegate,
+          ],
           home: Scaffold(
             body: ListView(
               children: [

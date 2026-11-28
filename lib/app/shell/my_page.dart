@@ -77,7 +77,7 @@ class MyPage extends ConsumerWidget {
             title: Text(context.l10n.t('navHome')),
             onTap: () => context.go('/dashboard'),
           ),
-        if (!isPhoneLayout(context))
+        if (!isPhoneLayout(context) && navigation.knowledgeVisible)
           ListTile(
             leading: const Icon(Icons.menu_book_outlined),
             title: Text(context.l10n.t('navNotes')),

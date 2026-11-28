@@ -1,3 +1,6 @@
+import '../../../l10n/fly_localizations.dart';
+import '../../../shared/design_system/workspace_components.dart';
+
 import 'dart:async';
 import 'dart:convert';
 
@@ -665,8 +668,91 @@ class _AiAssistantState extends ConsumerState<AiAssistant> {
     }
   }
 
+  Widget _conversationHistory() => ListView(
+    children: [
+      for (final c in conversations)
+        ListTile(
+          selected: conversation == c['id'],
+          title: Text(
+            c['title'] as String,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+          ),
+          onTap: running ? null : () => openConversation(c['id'] as String),
+          trailing: IconButton(
+            tooltip: '删除本地历史',
+            icon: const Icon(Icons.delete_outline, size: 18),
+            onPressed: running
+                ? null
+                : () async {
+                    if (!await confirm(
+                      '删除对话',
+                      '删除本地对话及独占附件；保留不含正文的用量凭证供预算核对。不会删除服务商已处理的数据。',
+                    )) {
+                      return;
+                    }
+                    try {
+                      await client.call('DELETE', 'conversations/${c['id']}');
+                      if (conversation == c['id']) {
+                        conversation = null;
+                        messages = [];
+                        job = null;
+                      }
+                      await load();
+                    } catch (e) {
+                      if (mounted) {
+                        setState(() => error = aiError(e));
+                      }
+                    }
+                  },
+          ),
+        ),
+    ],
+  );
+
   @override
   Widget build(BuildContext context) {
+    if (ref.watch(aiClientProvider) == null || config == null) {
+      return Padding(
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            FlyPageHeader(
+              title: 'Fly AI',
+              actions: [
+                IconButton(
+                  tooltip: context.l10n.t('close'),
+                  onPressed: Navigator.of(context).canPop()
+                      ? () => Navigator.pop(context)
+                      : null,
+                  icon: const Icon(Icons.close),
+                ),
+              ],
+            ),
+            Expanded(
+              child: Center(
+                child: ref.read(aiClientProvider) == null
+                    ? Text(
+                        context.l10n.t('aiServiceUnavailable'),
+                        textAlign: TextAlign.center,
+                      )
+                    : error != null
+                    ? FlyErrorState(message: error!, onRetry: load)
+                    : Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const CircularProgressIndicator.adaptive(),
+                          const SizedBox(height: 16),
+                          Text(context.l10n.t('aiConfigurationLoading')),
+                        ],
+                      ),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
     final enabled = (config?['providers'] as List? ?? [])
         .cast<Json>()
         .where((p) => p['enabled'] == true && p['hasKey'] == true)
@@ -675,13 +761,37 @@ class _AiAssistantState extends ConsumerState<AiAssistant> {
       children: [
         Padding(
           padding: const EdgeInsets.all(16),
-          child: Row(
+          child: Wrap(
+            spacing: 8,
+            runSpacing: 4,
+            crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               const Text(
                 'Fly AI',
                 style: TextStyle(fontSize: 22, fontWeight: FontWeight.w600),
               ),
-              const Spacer(),
+              if (MediaQuery.sizeOf(context).width < 1100)
+                TextButton.icon(
+                  onPressed: () => showDialog<void>(
+                    context: context,
+                    builder: (dialog) => AlertDialog(
+                      title: Text(context.l10n.t('aiHistory')),
+                      content: SizedBox(
+                        width: 380,
+                        height: 420,
+                        child: _conversationHistory(),
+                      ),
+                      actions: [
+                        TextButton(
+                          onPressed: () => Navigator.pop(dialog),
+                          child: Text(context.l10n.t('close')),
+                        ),
+                      ],
+                    ),
+                  ),
+                  icon: const Icon(Icons.chat_bubble_outline),
+                  label: Text(context.l10n.t('aiHistory')),
+                ),
               if (businessMode == 'ordinary' &&
                   {
                     'general_chat',
@@ -772,56 +882,12 @@ class _AiAssistantState extends ConsumerState<AiAssistant> {
         Expanded(
           child: Row(
             children: [
-              SizedBox(
-                width: 210,
-                child: ListView(
-                  children: [
-                    for (final c in conversations)
-                      ListTile(
-                        selected: conversation == c['id'],
-                        title: Text(
-                          c['title'] as String,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                        onTap: running
-                            ? null
-                            : () => openConversation(c['id'] as String),
-                        trailing: IconButton(
-                          tooltip: '删除本地历史',
-                          icon: const Icon(Icons.delete_outline, size: 18),
-                          onPressed: running
-                              ? null
-                              : () async {
-                                  if (!await confirm(
-                                    '删除对话',
-                                    '删除本地对话及独占附件；保留不含正文的用量凭证供预算核对。不会删除服务商已处理的数据。',
-                                  )) {
-                                    return;
-                                  }
-                                  try {
-                                    await client.call(
-                                      'DELETE',
-                                      'conversations/${c['id']}',
-                                    );
-                                    if (conversation == c['id']) {
-                                      conversation = null;
-                                      messages = [];
-                                      job = null;
-                                    }
-                                    await load();
-                                  } catch (e) {
-                                    if (mounted) {
-                                      setState(() => error = aiError(e));
-                                    }
-                                  }
-                                },
-                        ),
-                      ),
-                  ],
-                ),
+              Offstage(
+                offstage: MediaQuery.sizeOf(context).width < 1100,
+                child: SizedBox(width: 210, child: _conversationHistory()),
               ),
-              const VerticalDivider(width: 1),
+              if (MediaQuery.sizeOf(context).width >= 1100)
+                const VerticalDivider(width: 1),
               Expanded(
                 child: Padding(
                   padding: const EdgeInsets.all(16),

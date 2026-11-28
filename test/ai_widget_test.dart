@@ -1,3 +1,6 @@
+import 'package:fly/shared/design_system/app_theme.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:fly/l10n/fly_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -108,7 +111,18 @@ void main() {
       await tester.pumpWidget(
         ProviderScope(
           overrides: [aiClientProvider.overrideWithValue(client)],
-          child: const MaterialApp(home: Scaffold(body: AiAssistant())),
+          child: MaterialApp(
+            theme: FlyTheme.light(),
+            locale: const Locale('zh'),
+            supportedLocales: FlyLocalizations.supportedLocales,
+            localizationsDelegates: const [
+              FlyLocalizationsDelegate(),
+              GlobalMaterialLocalizations.delegate,
+              GlobalWidgetsLocalizations.delegate,
+              GlobalCupertinoLocalizations.delegate,
+            ],
+            home: Scaffold(body: AiAssistant()),
+          ),
         ),
       );
       await tester.pumpAndSettle();
@@ -162,7 +176,16 @@ void main() {
       await tester.pumpWidget(
         ProviderScope(
           overrides: [aiClientProvider.overrideWithValue(client)],
-          child: const MaterialApp(
+          child: MaterialApp(
+            theme: FlyTheme.light(),
+            locale: const Locale('zh'),
+            supportedLocales: FlyLocalizations.supportedLocales,
+            localizationsDelegates: const [
+              FlyLocalizationsDelegate(),
+              GlobalMaterialLocalizations.delegate,
+              GlobalWidgetsLocalizations.delegate,
+              GlobalCupertinoLocalizations.delegate,
+            ],
             home: Scaffold(
               body: SingleChildScrollView(
                 child: Padding(
@@ -206,7 +229,18 @@ void main() {
       await tester.pumpWidget(
         ProviderScope(
           overrides: [aiClientProvider.overrideWithValue(client)],
-          child: const MaterialApp(home: Scaffold(body: AiAssistant())),
+          child: MaterialApp(
+            theme: FlyTheme.light(),
+            locale: const Locale('zh'),
+            supportedLocales: FlyLocalizations.supportedLocales,
+            localizationsDelegates: const [
+              FlyLocalizationsDelegate(),
+              GlobalMaterialLocalizations.delegate,
+              GlobalWidgetsLocalizations.delegate,
+              GlobalCupertinoLocalizations.delegate,
+            ],
+            home: Scaffold(body: AiAssistant()),
+          ),
         ),
       );
       await tester.pumpAndSettle();

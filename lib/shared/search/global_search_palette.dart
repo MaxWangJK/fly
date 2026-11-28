@@ -102,6 +102,11 @@ class _GlobalSearchPaletteState extends ConsumerState<GlobalSearchPalette> {
           (root) => executeQuickCapture(root, CaptureKind.customer),
         ),
         _WorkspaceCommand(
+          context.l10n.t('capture_followUp'),
+          Icons.forum_outlined,
+          (root) => executeQuickCapture(root, CaptureKind.followUp),
+        ),
+        _WorkspaceCommand(
           context.l10n.t('capture_order'),
           Icons.receipt_long_outlined,
           (root) => executeQuickCapture(root, CaptureKind.order),
@@ -111,6 +116,11 @@ class _GlobalSearchPaletteState extends ConsumerState<GlobalSearchPalette> {
         context.l10n.t('capture_task'),
         Icons.add_task,
         (root) => executeQuickCapture(root, CaptureKind.task),
+      ),
+      _WorkspaceCommand(
+        context.l10n.t('capture_importFiles'),
+        Icons.file_upload_outlined,
+        (root) => executeQuickCapture(root, CaptureKind.importFiles),
       ),
       for (final page in [
         if (nav.dashboardVisible)

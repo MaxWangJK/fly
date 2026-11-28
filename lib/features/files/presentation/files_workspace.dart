@@ -1,3 +1,4 @@
+import 'file_workspace_status.dart';
 import '../../../shared/design_system/workspace_intents.dart';
 import '../../../l10n/service_error_copy.dart';
 
@@ -58,6 +59,110 @@ class FilesWorkspace extends ConsumerStatefulWidget {
 
 class _FilesWorkspaceState extends ConsumerState<FilesWorkspace> {
   final _workspaceSearchFocus = FocusNode();
+  final _fileCanvasFocus = FocusNode();
+  FileKindFilter _kindFilter = FileKindFilter.all;
+  List<FileBrowserEntry> _displayedEntries = const [];
+  bool _openingFile = false;
+  bool _importCommandScheduled = false;
+  void _setKind(FileKindFilter kind) => setState(() {
+    _kindFilter = kind;
+    _selectedFiles.clear();
+    _selecting = false;
+  });
+
+  Future<void> _activateFile(
+    FileBrowserEntry entry, {
+    bool preview = false,
+  }) async {
+    if (_openingFile || _fileActionBusy || entry.file.deletedAt != null) return;
+    _openingFile = true;
+    try {
+      await attempt(() => preview ? _quickLook(entry) : open(entry));
+    } finally {
+      _openingFile = false;
+    }
+  }
+
+  Future<void> _quickLook(FileBrowserEntry entry) async {
+    if (entry.file.mimeType.startsWith('image/') ||
+        entry.file.mimeType.startsWith('video/')) {
+      await open(entry);
+      return;
+    }
+    await showDialog<void>(
+      context: context,
+      builder: (dialog) => AlertDialog(
+        title: Text(entry.name),
+        content: SizedBox(
+          width: 380,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                '${entry.file.mimeType} · ${fileSizeLabel(entry.file.fileSize)}',
+              ),
+              const SizedBox(height: 12),
+              FileAvailabilityIndicator(
+                key: ValueKey(
+                  'quick-look-${entry.file.id}-${entry.file.updatedAt}',
+                ),
+                check: () => File(
+                  ref
+                      .read(managedFileStorageProvider)
+                      .absolute(entry.file.relativePath),
+                ).exists(),
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialog),
+            child: Text(context.l10n.t('close')),
+          ),
+          FilledButton(
+            onPressed: () {
+              Navigator.pop(dialog);
+              attempt(() => open(entry));
+            },
+            child: Text(context.l10n.t('filesOpenWithSystem')),
+          ),
+        ],
+      ),
+    );
+  }
+
+  KeyEventResult _fileKeys(FocusNode _, KeyEvent event) {
+    if (event is! KeyDownEvent ||
+        _workspaceSearchFocus.hasFocus ||
+        _selecting ||
+        !(ModalRoute.isCurrentOf(context) ?? true)) {
+      return KeyEventResult.ignored;
+    }
+    var editing = false;
+    FocusManager.instance.primaryFocus?.context?.visitAncestorElements((
+      element,
+    ) {
+      if (element.widget is EditableText || element.widget is TextField) {
+        editing = true;
+        return false;
+      }
+      return true;
+    });
+    if (editing) return KeyEventResult.ignored;
+    if (event.logicalKey != LogicalKeyboardKey.space &&
+        event.logicalKey != LogicalKeyboardKey.enter) {
+      return KeyEventResult.ignored;
+    }
+    final entry = _displayedEntries
+        .where((e) => e.file.id == selectedId)
+        .firstOrNull;
+    if (entry == null) return KeyEventResult.ignored;
+    _activateFile(entry, preview: event.logicalKey == LogicalKeyboardKey.space);
+    return KeyEventResult.handled;
+  }
+
   FileCollection collection = FileCollection.recent;
   FileSort sort = FileSort.modified;
   String? folderId, selectedId, cutId;
@@ -817,6 +922,7 @@ class _FilesWorkspaceState extends ConsumerState<FilesWorkspace> {
     cancellation?.cancel();
     _desktopSearchController.dispose();
     _workspaceSearchFocus.dispose();
+    _fileCanvasFocus.dispose();
     super.dispose();
   }
 
@@ -1200,6 +1306,10 @@ class _FilesWorkspaceState extends ConsumerState<FilesWorkspace> {
     final action = isPhoneLayout(context)
         ? await showModalBottomSheet<String>(
             context: context,
+            isScrollControlled: true,
+            constraints: BoxConstraints(
+              maxHeight: MediaQuery.sizeOf(context).height * .9,
+            ),
             useRootNavigator: true,
             useSafeArea: true,
             showDragHandle: true,
@@ -1217,17 +1327,21 @@ class _FilesWorkspaceState extends ConsumerState<FilesWorkspace> {
                   for (final action
                       in f.deletedAt != null
                           ? [
-                              if (f.ownerType == 'library') ("restore", "恢复"),
-                              ("purge", "永久删除"),
+                              if (f.ownerType == 'library')
+                                ('restore', context.l10n.t('restore')),
+                              (
+                                'purge',
+                                context.l10n.t('filesDeletePermanently'),
+                              ),
                             ]
                           : [
-                              ("info", "详情"),
-                              ("rename", "重命名"),
+                              ('info', _phoneText('详情', 'Details')),
+                              ('rename', context.l10n.t('rename')),
                               if (f.ownerType == 'library')
                                 ('move', context.l10n.t('filesMove')),
-                              ("share", "分享"),
-                              ("select", "选择"),
-                              ("delete", "删除"),
+                              ('share', context.l10n.t('share')),
+                              ('select', _phoneText('选择', 'Select')),
+                              ('delete', context.l10n.t('delete')),
                             ])
                     ListTile(
                       title: Text(action.$2),
@@ -1444,8 +1558,23 @@ class _FilesWorkspaceState extends ConsumerState<FilesWorkspace> {
       workspaceSearchRequestProvider,
       (_, _) => _workspaceSearchFocus.requestFocus(),
     );
+    ref.watch(workspaceImportRequestProvider);
     if (!_preferencesLoaded) {
       return const Center(child: CircularProgressIndicator());
+    }
+    if (ref.watch(workspaceImportRequestProvider) && !_importCommandScheduled) {
+      _importCommandScheduled = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) async {
+        _importCommandScheduled = false;
+        if (!mounted || !ref.read(workspaceImportRequestProvider)) return;
+        ref.read(workspaceImportRequestProvider.notifier).state = false;
+        if (!GoRouter.of(context).routeInformationProvider.value.uri.path
+            .startsWith('/files')) {
+          return;
+        }
+        if (!_writableLocation) select(FileCollection.folder);
+        await attempt(() async => importPicked(await openFiles()));
+      });
     }
     final clarityStyle = ref.watch(flyPaletteProvider) == FlyPaletteId.clarity;
     final crm = ref.watch(navigationSettingsProvider).value.crmVisible;
@@ -1697,7 +1826,31 @@ class _FilesWorkspaceState extends ConsumerState<FilesWorkspace> {
                       folders.valueOrNull ?? [],
                     );
                     if (entries.isEmpty && directories.isEmpty) {
-                      return Center(child: Text(context.l10n.t('filesEmpty')));
+                      return Center(
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              context.l10n.t(
+                                search.isNotEmpty ||
+                                        tags.isNotEmpty ||
+                                        customerTags.isNotEmpty
+                                    ? 'filesNoMatches'
+                                    : 'filesEmpty',
+                              ),
+                            ),
+                            if (search.isNotEmpty)
+                              TextButton(
+                                onPressed: () {
+                                  _desktopSearchController.clear();
+                                  search = '';
+                                  reload();
+                                },
+                                child: Text(context.l10n.t('clearSearch')),
+                              ),
+                          ],
+                        ),
+                      );
                     }
                     return fileResults(entries);
                   },
@@ -1742,6 +1895,8 @@ class _FilesWorkspaceState extends ConsumerState<FilesWorkspace> {
             attempt(copySelected),
       },
       child: Focus(
+        focusNode: _fileCanvasFocus,
+        onKeyEvent: _fileKeys,
         autofocus: true,
         child: LayoutBuilder(
           builder: (context, c) => useCompactLayout(context) || c.maxWidth < 650
@@ -1933,7 +2088,9 @@ class _FilesWorkspaceState extends ConsumerState<FilesWorkspace> {
     enabled: !_batchBusy,
     icon: const Icon(Icons.more_horiz),
     onSelected: (action) {
-      if (action.startsWith('view:')) {
+      if (action.startsWith('kind:')) {
+        _setKind(FileKindFilter.values.byName(action.substring(5)));
+      } else if (action.startsWith('view:')) {
         setState(
           () => viewMode = FileViewMode.values.byName(action.substring(5)),
         );
@@ -1952,6 +2109,13 @@ class _FilesWorkspaceState extends ConsumerState<FilesWorkspace> {
       _savePreferences();
     },
     itemBuilder: (_) => [
+      for (final kind in FileKindFilter.values)
+        CheckedPopupMenuItem(
+          value: 'kind:${kind.name}',
+          checked: _kindFilter == kind,
+          child: Text(context.l10n.t('fileKind_${kind.name}')),
+        ),
+      const PopupMenuDivider(),
       for (final mode in [FileViewMode.small, FileViewMode.list])
         CheckedPopupMenuItem(
           value: 'view:${mode.name}',
@@ -2253,9 +2417,12 @@ class _FilesWorkspaceState extends ConsumerState<FilesWorkspace> {
     } else if (value is FileSort) {
       sort = value;
       reload();
+    } else if (value is FileKindFilter) {
+      _setKind(value);
     } else if (value == 'tags') {
       await attempt(filters);
     } else if (value == 'clear') {
+      _kindFilter = FileKindFilter.all;
       tags.clear();
       customerTags.clear();
       _selectedFiles.clear();
@@ -2270,6 +2437,17 @@ class _FilesWorkspaceState extends ConsumerState<FilesWorkspace> {
     icon: const Icon(Icons.more_vert),
     onSelected: _applyDesktopOption,
     itemBuilder: (_) => [
+      PopupMenuItem<Object>(
+        enabled: false,
+        child: Text(context.l10n.t('fileKindFilter')),
+      ),
+      for (final kind in FileKindFilter.values)
+        CheckedPopupMenuItem<FileKindFilter>(
+          value: kind,
+          checked: _kindFilter == kind,
+          child: Text(context.l10n.t('fileKind_${kind.name}')),
+        ),
+      const PopupMenuDivider(),
       PopupMenuItem<Object>(
         enabled: false,
         child: Text(context.l10n.t('fileViewMode')),
@@ -2483,12 +2661,6 @@ class _FilesWorkspaceState extends ConsumerState<FilesWorkspace> {
       crossAxisSpacing: 8,
       mainAxisSpacing: 8,
     );
-    final folderGrid = SliverGridDelegateWithMaxCrossAxisExtent(
-      maxCrossAxisExtent: small ? 112 : 152,
-      mainAxisExtent: (small ? 100 : 130) + extraTextHeight,
-      crossAxisSpacing: 8,
-      mainAxisSpacing: 4,
-    );
     final directories = _desktopDirectories(
       ref.watch(fileFoldersProvider).valueOrNull ?? [],
     );
@@ -2556,10 +2728,21 @@ class _FilesWorkspaceState extends ConsumerState<FilesWorkspace> {
                   itemCount: directories.length,
                   itemBuilder: (_, i) => directory(directories[i]),
                 )
-              : SliverGrid.builder(
-                  gridDelegate: folderGrid,
-                  itemCount: directories.length,
-                  itemBuilder: (_, i) => directory(directories[i]),
+              : SliverLayoutBuilder(
+                  builder: (context, constraints) => SliverGrid.builder(
+                    gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                      crossAxisCount:
+                          ((constraints.crossAxisExtent + 8) /
+                                  (small ? 120 : 160))
+                              .ceil()
+                              .clamp(1, 100),
+                      mainAxisExtent: (small ? 100 : 130) + extraTextHeight,
+                      crossAxisSpacing: 8,
+                      mainAxisSpacing: 4,
+                    ),
+                    itemCount: directories.length,
+                    itemBuilder: (_, i) => directory(directories[i]),
+                  ),
                 ),
         ),
         if (viewMode == FileViewMode.list)
@@ -2592,6 +2775,10 @@ class _FilesWorkspaceState extends ConsumerState<FilesWorkspace> {
     List<FileBrowserEntry> entries, {
     List<Widget> precedingSlivers = const [],
   }) {
+    entries = entries
+        .where((entry) => _kindFilter.matches(entry.file))
+        .toList();
+    _displayedEntries = entries;
     if (isPhoneLayout(context)) {
       entries = [
         ...entries.where(
@@ -2610,6 +2797,44 @@ class _FilesWorkspaceState extends ConsumerState<FilesWorkspace> {
         .toList();
     return Column(
       children: [
+        if (!isPhoneLayout(context) || !_mobileHome || search.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(12, 4, 12, 8),
+            child: Wrap(
+              spacing: 12,
+              runSpacing: 4,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                Text(
+                  '${entries.length} ${context.l10n.t('fileCountSuffix')}',
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+                if (_kindFilter != FileKindFilter.all)
+                  InputChip(
+                    key: const ValueKey('files-kind-chip'),
+                    deleteIcon: const Icon(Icons.close, size: 18),
+                    deleteButtonTooltipMessage: context.l10n.t('resetFilter'),
+                    label: Text(context.l10n.t('fileKind_${_kindFilter.name}')),
+                    onDeleted: () => _setKind(FileKindFilter.all),
+                  ),
+                if (entries.where((e) => e.file.id == selectedId).firstOrNull
+                    case final selected?)
+                  SizedBox(
+                    width: 320,
+                    child: FileAvailabilityIndicator(
+                      key: ValueKey(
+                        'selected-file-${selected.file.id}-${selected.file.updatedAt}',
+                      ),
+                      check: () => File(
+                        ref
+                            .read(managedFileStorageProvider)
+                            .absolute(selected.file.relativePath),
+                      ).exists(),
+                    ),
+                  ),
+              ],
+            ),
+          ),
         if (_batchBusy)
           LinearProgressIndicator(
             key: const ValueKey('files-batch-progress'),
@@ -2627,7 +2852,9 @@ class _FilesWorkspaceState extends ConsumerState<FilesWorkspace> {
                 crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
                   Text(
-                    '已选 ${selected.length} 项',
+                    context.l10n.isZh
+                        ? '已选 ${selected.length} 项'
+                        : '${selected.length} selected',
                     key: const ValueKey('files-selection-count'),
                   ),
                   TextButton(
@@ -2644,7 +2871,9 @@ class _FilesWorkspaceState extends ConsumerState<FilesWorkspace> {
                             }
                           }),
                     child: Text(
-                      selected.length == entries.length ? '取消全选' : '全选',
+                      selected.length == entries.length
+                          ? context.l10n.t('filesDeselectAll')
+                          : context.l10n.t('filesSelectAll'),
                     ),
                   ),
                   if (collection != FileCollection.deleted)
@@ -2683,7 +2912,7 @@ class _FilesWorkspaceState extends ConsumerState<FilesWorkspace> {
                               ),
                             ),
                       icon: const Icon(Icons.share_outlined, size: 18),
-                      label: const Text('分享'),
+                      label: Text(context.l10n.t('share')),
                     ),
                   TextButton.icon(
                     key: const ValueKey('files-batch-delete'),
@@ -2692,7 +2921,9 @@ class _FilesWorkspaceState extends ConsumerState<FilesWorkspace> {
                         : () => attempt(() => _deleteFiles(selected)),
                     icon: const Icon(Icons.delete_outline, size: 18),
                     label: Text(
-                      collection == FileCollection.deleted ? '永久删除' : '删除',
+                      collection == FileCollection.deleted
+                          ? context.l10n.t('filesDeletePermanently')
+                          : context.l10n.t('delete'),
                     ),
                   ),
                   TextButton(
@@ -2750,16 +2981,10 @@ class _FilesWorkspaceState extends ConsumerState<FilesWorkspace> {
       );
     }
     if (f.deletedAt == null && f.mimeType.startsWith('image/')) {
-      visual = FutureBuilder<File?>(
-        future: ref.read(thumbnailCacheProvider).get(f),
-        builder: (context, snapshot) => snapshot.data == null
-            ? icon
-            : Image.file(
-                snapshot.data!,
-                cacheWidth: 240,
-                fit: BoxFit.contain,
-                errorBuilder: (_, _, _) => icon,
-              ),
+      visual = FileCachedThumbnail(
+        key: ValueKey('thumbnail-${f.id}-${f.updatedAt}-${f.relativePath}'),
+        load: () => ref.read(thumbnailCacheProvider).get(f),
+        fallback: icon,
       );
     }
     final content = isPhoneLayout(context) && viewMode != FileViewMode.list
@@ -2831,13 +3056,25 @@ class _FilesWorkspaceState extends ConsumerState<FilesWorkspace> {
       ),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
+        onTapDown: !isPhoneLayout(context) && !_selecting
+            ? (_) {
+                setState(() => selectedId = f.id);
+                _fileCanvasFocus.requestFocus();
+              }
+            : null,
+        onDoubleTap:
+            !isPhoneLayout(context) && !_selecting && f.deletedAt == null
+            ? () => _activateFile(entry)
+            : null,
         onTap: () {
           if (_selecting) {
             if (!_batchBusy) _toggleSelection(f.id);
             return;
           }
           setState(() => selectedId = f.id);
-          if (f.deletedAt == null) attempt(() => open(entry));
+          if (isPhoneLayout(context) && f.deletedAt == null) {
+            _activateFile(entry);
+          }
         },
         onSecondaryTapUp: _selecting || _batchBusy
             ? null

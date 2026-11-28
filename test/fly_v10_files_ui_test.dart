@@ -1,3 +1,5 @@
+import 'support/ui_actions.dart';
+
 import 'package:flutter/gestures.dart';
 
 import 'dart:io';
@@ -214,6 +216,19 @@ void main() {
       );
       await capture(tester, 'small');
       await tester.tap(find.byTooltip('产品价格表.pdf'));
+      await settle(tester);
+      expect(opener.paths, isEmpty, reason: 'Single click selects only');
+      await tester.sendKeyEvent(LogicalKeyboardKey.space);
+      await settle(tester);
+      expect(find.text('使用系统程序打开'), findsOneWidget);
+      expect(
+        opener.paths,
+        isEmpty,
+        reason: 'Space previews metadata without launching another app',
+      );
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await settle(tester);
+      await openDesktopFile(tester, find.byTooltip('产品价格表.pdf'));
       await settle(tester);
       expect(find.byKey(const ValueKey('file-preview-price')), findsNothing);
       expect(opener.paths.single, endsWith('price.pdf'));

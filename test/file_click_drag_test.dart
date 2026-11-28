@@ -1,3 +1,5 @@
+import 'support/ui_actions.dart';
+
 import 'dart:convert';
 import 'dart:io';
 
@@ -169,36 +171,43 @@ void main() {
   });
 
   for (final id in _Fixture.names.keys) {
-    testWidgets('single mouse click with small movement opens $id once', (
-      tester,
-    ) async {
-      await _withWorkspace(tester, (fixture) async {
-        final point = tester.getCenter(find.byKey(ValueKey('file-item-$id')));
-        final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
-        await mouse.down(point);
-        await mouse.moveBy(const Offset(3, 1));
-        await mouse.up();
-        await ui.settle(tester);
-        expect(
-          fixture.calls,
-          isEmpty,
-          reason: 'A click is not an OS file drag',
-        );
-        expect(find.byType(AlertDialog), findsNothing);
-        if (id == 'photo') {
-          expect(find.byType(ImageFileViewer), findsOneWidget);
+    testWidgets(
+      'small mouse movement selects $id and double-click opens it once',
+      (tester) async {
+        await _withWorkspace(tester, (fixture) async {
+          final point = tester.getCenter(find.byKey(ValueKey('file-item-$id')));
+          final mouse = await tester.createGesture(
+            kind: PointerDeviceKind.mouse,
+          );
+          await mouse.down(point);
+          await mouse.moveBy(const Offset(3, 1));
+          await mouse.up();
+          await ui.settle(tester);
+          expect(
+            fixture.calls,
+            isEmpty,
+            reason: 'A click is not an OS file drag',
+          );
+          expect(find.byType(AlertDialog), findsNothing);
           expect(fixture.opener.paths, isEmpty);
-        } else {
-          expect(fixture.opener.paths, [fixture.owned(id)]);
-        }
-        expect(
-          (await tester.runAsync(
-            () => fixture.db.select(fixture.db.attachments).get(),
-          ))!.length,
-          3,
-        );
-      });
-    });
+          expect(find.byType(ImageFileViewer), findsNothing);
+          await openDesktopFile(tester, find.byKey(ValueKey('file-item-$id')));
+          await ui.settle(tester);
+          if (id == 'photo') {
+            expect(find.byType(ImageFileViewer), findsOneWidget);
+            expect(fixture.opener.paths, isEmpty);
+          } else {
+            expect(fixture.opener.paths, [fixture.owned(id)]);
+          }
+          expect(
+            (await tester.runAsync(
+              () => fixture.db.select(fixture.db.attachments).get(),
+            ))!.length,
+            3,
+          );
+        });
+      },
+    );
   }
 
   testWidgets('deliberate drag still transfers once without opening the file', (
@@ -328,7 +337,10 @@ void main() {
     tester,
   ) async {
     await _withWorkspace(tester, (fixture) async {
-      await tester.tap(find.byKey(const ValueKey('file-item-photo')));
+      await openDesktopFile(
+        tester,
+        find.byKey(const ValueKey('file-item-photo')),
+      );
       await ui.settle(tester);
       expect(find.byType(ImageFileViewer), findsOneWidget);
       final external = File('${fixture.root.path}/external/其他.pdf');

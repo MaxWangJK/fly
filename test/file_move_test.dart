@@ -1,3 +1,5 @@
+import 'support/ui_actions.dart';
+
 import 'dart:convert';
 import 'dart:io';
 import 'dart:ui' as ui;
@@ -253,7 +255,14 @@ void main() {
             imageBytes,
           );
 
-          await tester.tap(find.byKey(const ValueKey('file-item-photo')));
+          if (phone) {
+            await tester.tap(find.byKey(const ValueKey('file-item-photo')));
+          } else {
+            await openDesktopFile(
+              tester,
+              find.byKey(const ValueKey('file-item-photo')),
+            );
+          }
           await settle();
           expect(
             find.byKey(const ValueKey('image-file-viewer')),

@@ -1,3 +1,8 @@
+import '../../app/shell/mobile_details.dart';
+import '../../app/settings/navigation_settings.dart';
+import '../../features/customers/presentation/customer_extension_panel.dart';
+import '../design_system/workspace_intents.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -12,15 +17,27 @@ import '../../features/tasks/presentation/task_providers.dart';
 import '../../l10n/fly_localizations.dart';
 import '../../l10n/service_error_copy.dart';
 
-enum CaptureKind { customer, order, task }
+enum CaptureKind { customer, order, task, followUp, importFiles }
 
 Future<void> showQuickCapture(BuildContext context) async {
+  final crm = ProviderScope.containerOf(
+    context,
+    listen: false,
+  ).read(navigationSettingsProvider).value.crmVisible;
   final kind = await showDialog<CaptureKind>(
     context: context,
     builder: (context) => SimpleDialog(
       title: Text(context.l10n.t('quickCapture')),
       children: [
-        for (final kind in CaptureKind.values)
+        for (final kind in CaptureKind.values.where(
+          (kind) =>
+              crm ||
+              !{
+                CaptureKind.customer,
+                CaptureKind.order,
+                CaptureKind.followUp,
+              }.contains(kind),
+        ))
           SimpleDialogOption(
             onPressed: () => Navigator.pop(context, kind),
             child: Padding(
@@ -66,6 +83,25 @@ Future<void> executeQuickCapture(BuildContext context, CaptureKind kind) async {
       if (!context.mounted || order == null) return;
       container.read(selectedOrderIdProvider.notifier).state = order.id;
       context.go('/orders/all');
+    case CaptureKind.importFiles:
+      container.read(workspaceImportRequestProvider.notifier).state = true;
+      context.go('/files');
+    case CaptureKind.followUp:
+      final customer = await showDialog<Customer>(
+        context: context,
+        builder: (_) => const _CustomerChoice(),
+      );
+      if (!context.mounted || customer == null) return;
+      await showWorkspaceSheet(
+        context,
+        Builder(
+          builder: (sheet) => CustomerExtensionPanel(
+            customerId: customer.id,
+            type: DetailExtensionType.followUps,
+            onClose: () => Navigator.pop(sheet),
+          ),
+        ),
+      );
     case CaptureKind.task:
       final listId = path.startsWith('/tasks/list/')
           ? path.split('/').last

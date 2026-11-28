@@ -45,6 +45,7 @@ void main() {
         addTearDown(tester.view.resetDevicePixelRatio);
         await tester.runAsync(() async {
           for (final entry in {
+            'Roboto': r'D:\ProgramData\flutter\bin\cache\artifacts\material_fonts\roboto-regular.ttf',
             'Segoe UI': r'C:\Windows\Fonts\segoeui.ttf',
             'Microsoft YaHei UI': r'C:\Windows\Fonts\msyh.ttc',
             'MaterialIcons': r'D:\ProgramData\flutter\bin\cache\artifacts\material_fonts\MaterialIcons-Regular.otf',

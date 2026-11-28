@@ -1,3 +1,5 @@
+import 'support/ui_actions.dart';
+
 import 'dart:io';
 import 'dart:ui' as drawing;
 
@@ -311,10 +313,10 @@ void main() {
             dark ? 'file-grid-dark' : 'file-grid-light',
           );
           // PDF keeps direct system opening; image opens Fly's full image viewer.
-          await tester.tap(find.byTooltip('PI-COAST-0015.pdf'));
+          await openDesktopFile(tester, find.byTooltip('PI-COAST-0015.pdf'));
           await ui.settle(tester);
           expect(opener.paths.single, endsWith('PI-COAST-0015.pdf'));
-          await tester.tap(find.text('木门.png'));
+          await openDesktopFile(tester, find.text('木门.png'));
           await ui.settle(tester);
           expect(find.byType(ImageFileViewer), findsOneWidget);
           await tester.tap(find.byTooltip('关闭').last);

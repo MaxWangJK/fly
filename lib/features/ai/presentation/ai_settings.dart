@@ -1,3 +1,6 @@
+import '../../../l10n/fly_localizations.dart';
+import '../../../shared/design_system/workspace_components.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -57,15 +60,20 @@ class _AiSettingsState extends ConsumerState<AiSettings> {
   });
   @override
   Widget build(BuildContext context) {
-    if (client == null) return const Text('AI 仅在连接本地后台服务的桌面端提供。');
+    if (client == null) return Text(context.l10n.t('aiServiceUnavailable'));
     if (config == null) {
-      return Column(
-        children: [
-          if (error != null) Text(error!),
-          const LinearProgressIndicator(),
-          TextButton(onPressed: load, child: const Text('重新连接')),
-        ],
-      );
+      return error != null
+          ? FlyErrorState(message: error!, onRetry: load)
+          : Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                children: [
+                  const LinearProgressIndicator(),
+                  const SizedBox(height: 12),
+                  Text(context.l10n.t('aiConfigurationLoading')),
+                ],
+              ),
+            );
     }
     final models = (config!['models'] as List).cast<Json>();
     return Column(

@@ -1,3 +1,5 @@
+import '../../l10n/fly_localizations.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -28,7 +30,7 @@ class FlyExtensionHeader extends StatelessWidget {
         ),
         IconButton(
           key: closeKey,
-          tooltip: '关闭',
+          tooltip: context.l10n.t('close'),
           onPressed: onClose,
           icon: const Icon(Icons.close, size: 19),
         ),
