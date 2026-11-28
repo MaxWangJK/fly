@@ -1,3 +1,5 @@
+import '../../l10n/fly_localizations.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -19,7 +21,7 @@ class _ServiceSettingsPanelState extends ConsumerState<ServiceSettingsPanel> {
   Widget build(BuildContext context) {
     final controller = ref.watch(desktopServiceProvider);
     final root = ref.watch(dataRootPathProvider);
-    if (controller == null) return const Text('后台服务尚未接入当前运行环境。');
+    if (controller == null) return Text(context.systemCopy('后台服务尚未接入当前运行环境。'));
     _usage ??= root == null ? Future.value({}) : DataPaths(root).usage();
     Future<void> run(Future<void> Function() action) async {
       try {
@@ -46,7 +48,7 @@ class _ServiceSettingsPanelState extends ConsumerState<ServiceSettingsPanel> {
                   : Theme.of(context).colorScheme.error,
             ),
             title: Text(controller.connected ? '后台服务运行中' : '后台服务已断开'),
-            subtitle: const Text('只允许经过认证的本机访问，不向局域网开放业务接口。'),
+            subtitle: Text(context.systemCopy('只允许经过认证的本机访问，不向局域网开放业务接口。')),
           ),
           if (controller.error != null) Text(controller.error!),
           if (controller.startupError != null) Text(controller.startupError!),
@@ -62,13 +64,13 @@ class _ServiceSettingsPanelState extends ConsumerState<ServiceSettingsPanel> {
                 onPressed: controller.busy
                     ? null
                     : () => run(controller.refresh),
-                child: const Text('检查状态'),
+                child: Text(context.systemCopy('检查状态')),
               ),
               FilledButton(
                 onPressed: controller.busy
                     ? null
                     : () => run(controller.reconnect),
-                child: const Text('重新连接 / 启动'),
+                child: Text(context.systemCopy('重新连接 / 启动')),
               ),
               TextButton(
                 onPressed: controller.busy || !controller.connected
@@ -77,40 +79,42 @@ class _ServiceSettingsPanelState extends ConsumerState<ServiceSettingsPanel> {
                         final confirmed = await showDialog<bool>(
                           context: context,
                           builder: (context) => AlertDialog(
-                            title: const Text('停止后台服务？'),
-                            content: const Text(
-                              '停止后业务操作将暂停，重新连接即可继续。请先保存当前编辑。',
+                            title: Text(context.systemCopy('停止后台服务？')),
+                            content: Text(
+                              context.systemCopy(
+                                '停止后业务操作将暂停，重新连接即可继续。请先保存当前编辑。',
+                              ),
                             ),
                             actions: [
                               TextButton(
                                 onPressed: () => Navigator.pop(context, false),
-                                child: const Text('取消'),
+                                child: Text(context.systemCopy('取消')),
                               ),
                               FilledButton(
                                 onPressed: () => Navigator.pop(context, true),
-                                child: const Text('停止'),
+                                child: Text(context.systemCopy('停止')),
                               ),
                             ],
                           ),
                         );
                         if (confirmed == true) await controller.stop();
                       }),
-                child: const Text('停止服务'),
+                child: Text(context.systemCopy('停止服务')),
               ),
             ],
           ),
           SwitchListTile(
             contentPadding: EdgeInsets.zero,
-            title: const Text('关闭窗口后继续运行'),
-            subtitle: const Text('关闭后保留本机后台服务；下次打开复用同一服务。'),
+            title: Text(context.systemCopy('关闭窗口后继续运行')),
+            subtitle: Text(context.systemCopy('关闭后保留本机后台服务；下次打开复用同一服务。')),
             value: controller.preferences.keepRunning,
             onChanged: (value) =>
                 run(() => controller.setPreferences(keepRunning: value)),
           ),
           SwitchListTile(
             contentPadding: EdgeInsets.zero,
-            title: const Text('登录系统后启动后台服务'),
-            subtitle: const Text('默认开启，仅当前用户登录后启动；可随时关闭。'),
+            title: Text(context.systemCopy('登录系统后启动后台服务')),
+            subtitle: Text(context.systemCopy('默认开启，仅当前用户登录后启动；可随时关闭。')),
             value: controller.preferences.loginStartup,
             onChanged: (value) =>
                 run(() => controller.setPreferences(loginStartup: value)),
@@ -135,22 +139,29 @@ class _ServiceSettingsPanelState extends ConsumerState<ServiceSettingsPanel> {
                       );
                     }
                   }),
-            child: const Text('检查数据库完整性'),
+            child: Text(context.systemCopy('检查数据库完整性')),
           ),
           const Divider(),
-          const Text('当前业务数据位置', style: TextStyle(fontWeight: FontWeight.w600)),
+          Text(
+            context.systemCopy('当前业务数据位置'),
+            style: TextStyle(fontWeight: FontWeight.w600),
+          ),
           SelectableText(root ?? '未配置'),
           TextButton(
             onPressed: () => run(() async {
               await ref.read(dataRootActionsProvider)?.open();
             }),
-            child: const Text('打开数据目录'),
+            child: Text(context.systemCopy('打开数据目录')),
           ),
           FutureBuilder<Map<String, int>>(
             future: _usage,
             builder: (context, snapshot) {
-              if (snapshot.hasError) return const Text('无法统计占用空间，请检查目录权限。');
-              if (!snapshot.hasData) return const Text('正在统计数据占用…');
+              if (snapshot.hasError) {
+                return Text(context.systemCopy('无法统计占用空间，请检查目录权限。'));
+              }
+              if (!snapshot.hasData) {
+                return Text(context.systemCopy('正在统计数据占用…'));
+              }
               return Wrap(
                 spacing: 18,
                 runSpacing: 8,
@@ -164,12 +175,16 @@ class _ServiceSettingsPanelState extends ConsumerState<ServiceSettingsPanel> {
             },
           ),
           const SizedBox(height: 12),
-          const Text('目录迁移请使用“文件与存储”；完整备份和恢复请使用“数据与备份”。数据库备份不包含图片和附件实体。'),
+          Text(
+            context.systemCopy(
+              '目录迁移请使用“文件与存储”；完整备份和恢复请使用“数据与备份”。数据库备份不包含图片和附件实体。',
+            ),
+          ),
           TextButton(
             onPressed: () => run(() async {
               await controller.backup(true);
             }),
-            child: const Text('仅备份数据库'),
+            child: Text(context.systemCopy('仅备份数据库')),
           ),
         ],
       ),

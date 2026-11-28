@@ -195,24 +195,42 @@ void main() {
         );
         expect(tester.takeException(), isNull);
       } finally {
-        await tester.pumpWidget(const SizedBox());
-        await settle(5);
-        await tester.runAsync(() async {
-          try {
-            independent ??= await ServiceClient.connect(root, launch: false);
-            await independent!.stop();
-          } catch (_) {
-            /* Dedicated test root only. */
-          }
-          independent?.dispose();
-          await Future<void>.delayed(const Duration(milliseconds: 400));
-          CredentialVault.system().delete(ServiceIdentity.key(canonical));
-          await temp.delete(recursive: true);
-        });
-        HttpOverrides.global = previousHttp;
-        debugDefaultTargetPlatformOverride = null;
-        tester.view.resetPhysicalSize();
-        tester.view.resetDevicePixelRatio();
+        try {
+          await tester.pumpWidget(const SizedBox());
+          await settle(5);
+          await tester.runAsync(() async {
+            try {
+              independent ??= await ServiceClient.connect(root, launch: false);
+              await independent!.stop();
+            } catch (_) {
+              /* Dedicated test root only. */
+            }
+            independent?.dispose();
+            CredentialVault.system().delete(ServiceIdentity.key(canonical));
+            // Stop acknowledges shutdown before Windows necessarily releases all
+            // handles. This freshly created synthetic root must still be deleted;
+            // retry only sharing violations, bounded to eight seconds.
+            for (var attempt = 0; ; attempt++) {
+              try {
+                if (await temp.exists()) {
+                  await temp.delete(recursive: true);
+                }
+                break;
+              } on FileSystemException catch (error) {
+                if (error.osError?.errorCode != 32 || attempt >= 39) {
+                  rethrow;
+                }
+                await Future<void>.delayed(const Duration(milliseconds: 200));
+              }
+            }
+            expect(await temp.exists(), isFalse);
+          });
+        } finally {
+          HttpOverrides.global = previousHttp;
+          debugDefaultTargetPlatformOverride = null;
+          tester.view.resetPhysicalSize();
+          tester.view.resetDevicePixelRatio();
+        }
       }
     },
     skip: !Platform.isWindows || !File(binary).existsSync(),

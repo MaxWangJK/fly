@@ -38,9 +38,9 @@ class WorkspaceListColumns extends StatelessWidget {
                   const SizedBox(height: 3),
                   Row(
                     children: [
-                      Flexible(flex: 3, child: secondary),
+                      Expanded(flex: 3, child: secondary),
                       const SizedBox(width: 8),
-                      Flexible(flex: 4, child: status),
+                      Expanded(flex: 4, child: status),
                     ],
                   ),
                 ],
@@ -53,7 +53,7 @@ class WorkspaceListColumns extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
-                  date,
+                  SizedBox(width: double.infinity, child: date),
                   if (trailing != null) ...[
                     const SizedBox(height: 3),
                     trailing!,

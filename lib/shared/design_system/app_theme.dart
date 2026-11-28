@@ -232,7 +232,11 @@ abstract final class FlyTheme {
       iconTheme: IconThemeData(color: muted, size: FlyMetrics.iconMd),
       iconButtonTheme: IconButtonThemeData(
         style: IconButton.styleFrom(
-          minimumSize: const Size(40, 40),
+          minimumSize:
+              defaultTargetPlatform == TargetPlatform.android ||
+                  defaultTargetPlatform == TargetPlatform.iOS
+              ? const Size(48, 48)
+              : const Size(40, 40),
           padding: const EdgeInsets.all(6),
           foregroundColor: muted,
           shape: RoundedRectangleBorder(

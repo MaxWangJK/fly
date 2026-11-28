@@ -874,8 +874,8 @@ class _DateChip extends StatelessWidget {
       borderRadius: BorderRadius.circular(FlyRadius.sm),
       child: AnimatedContainer(
         duration: FlyMotion.duration(context, FlyMotion.fast),
-        width: 49,
-        height: 52,
+        width: 76 * MediaQuery.textScalerOf(context).scale(1),
+        height: 52 * MediaQuery.textScalerOf(context).scale(1),
         decoration: BoxDecoration(
           color: selected
               ? context.flyColors.primary

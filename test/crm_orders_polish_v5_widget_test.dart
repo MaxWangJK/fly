@@ -304,7 +304,10 @@ void main() {
     );
     expect(saved?.customsInfo, contains('Address: Shanghai'));
     expect(find.text('Consignee: Fly Trading'), findsOneWidget);
-    // V10 makes basic information expanded by default.
+    // Calm keeps secondary fields collapsed until the user opens them.
+    expect(find.text('客户来源'), findsNothing);
+    await tester.tap(find.text('基本信息'));
+    await _pumpUi(tester);
     expect(find.text('客户来源'), findsOneWidget);
     await tester.tap(find.text('基本信息'));
     await _pumpUi(tester);

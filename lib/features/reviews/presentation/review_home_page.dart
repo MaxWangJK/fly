@@ -113,7 +113,7 @@ class _ReviewHomePageState extends ConsumerState<ReviewHomePage> {
                         }
                       },
                 icon: const Icon(Icons.auto_awesome_outlined),
-                label: const Text('AI 日 / 周 / 月复盘（选择范围）'),
+                label: Text(context.systemCopy('AI 日 / 周 / 月复盘（选择范围）')),
               ),
             ),
           Expanded(

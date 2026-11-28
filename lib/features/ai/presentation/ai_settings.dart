@@ -63,7 +63,7 @@ class _AiSettingsState extends ConsumerState<AiSettings> {
     if (client == null) return Text(context.l10n.t('aiServiceUnavailable'));
     if (config == null) {
       return error != null
-          ? FlyErrorState(message: error!, onRetry: load)
+          ? FlyErrorState(message: context.systemCopy(error!), onRetry: load)
           : Padding(
               padding: const EdgeInsets.all(16),
               child: Column(
@@ -79,24 +79,26 @@ class _AiSettingsState extends ConsumerState<AiSettings> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const Text(
-          '你的模型，你的密钥',
+        Text(
+          context.systemCopy('你的模型，你的密钥'),
           style: TextStyle(fontSize: 20, fontWeight: FontWeight.w600),
         ),
         const SizedBox(height: 8),
-        const Text(
-          '配置任意一家即可使用。请求由本地服务直接发送给你选择的服务商；API 费用由你承担。Fly 不接收密钥、输入或结果。未配置 AI 不影响基础业务。',
+        Text(
+          context.systemCopy(
+            '配置任意一家即可使用。请求由本地服务直接发送给你选择的服务商；API 费用由你承担。Fly 不接收密钥、输入或结果。未配置 AI 不影响基础业务。',
+          ),
         ),
         const SizedBox(height: 12),
         FilledButton.icon(
           onPressed: () => showAiAssistant(context),
           icon: const Icon(Icons.auto_awesome),
-          label: const Text('打开 Fly AI 助手'),
+          label: Text(context.systemCopy('打开 Fly AI 助手')),
         ),
         if (busy) const LinearProgressIndicator(),
         if (error != null)
           Text(
-            error!,
+            context.systemCopy(error!),
             style: TextStyle(color: Theme.of(context).colorScheme.error),
           ),
         for (final c in (config!['providers'] as List).cast<Json>())
@@ -118,7 +120,7 @@ class _AiSettingsState extends ConsumerState<AiSettings> {
               await showDialog<void>(
                 context: context,
                 builder: (ctx) => AlertDialog(
-                  title: const Text('接口与密钥检查'),
+                  title: Text(context.systemCopy('接口与密钥检查')),
                   content: SizedBox(
                     width: 500,
                     child: SingleChildScrollView(
@@ -130,7 +132,7 @@ class _AiSettingsState extends ConsumerState<AiSettings> {
                   actions: [
                     TextButton(
                       onPressed: () => Navigator.pop(ctx),
-                      child: const Text('关闭'),
+                      child: Text(context.systemCopy('关闭')),
                     ),
                   ],
                 ),
@@ -138,8 +140,8 @@ class _AiSettingsState extends ConsumerState<AiSettings> {
             }),
           ),
         ExpansionTile(
-          title: const Text('任务模型分配'),
-          subtitle: const Text('仅配置一家时使用其兼容模型；不会自动切换服务商'),
+          title: Text(context.systemCopy('任务模型分配')),
+          subtitle: Text(context.systemCopy('仅配置一家时使用其兼容模型；不会自动切换服务商')),
           children: [
             for (final task
                 in (config!['tasks'] as List? ?? aiTasks).cast<String>())
@@ -152,13 +154,17 @@ class _AiSettingsState extends ConsumerState<AiSettings> {
             providers: (config!['providers'] as List).cast<Json>(),
           ),
         if (config!['businessAccessVersion'] == null)
-          const ListTile(
-            title: Text('业务助手需要新版后台服务'),
-            subtitle: Text('请先结束AI请求，在后台服务设置中停止旧服务，然后关闭并重新打开Fly。普通AI仍可使用。'),
+          ListTile(
+            title: Text(context.systemCopy('业务助手需要新版后台服务')),
+            subtitle: Text(
+              context.systemCopy(
+                '请先结束AI请求，在后台服务设置中停止旧服务，然后关闭并重新打开Fly。普通AI仍可使用。',
+              ),
+            ),
           ),
         ExpansionTile(
-          title: const Text('提示词模板'),
-          subtitle: const Text('用户输入不能覆盖固定商务安全规则'),
+          title: Text(context.systemCopy('提示词模板')),
+          subtitle: Text(context.systemCopy('用户输入不能覆盖固定商务安全规则')),
           children: [
             for (final entry in (config!['promptDefaults'] as Json).entries)
               ListTile(
@@ -178,19 +184,19 @@ class _AiSettingsState extends ConsumerState<AiSettings> {
           ],
         ),
         ExpansionTile(
-          title: const Text('手动添加模型'),
-          subtitle: const Text('能力需按官方文档填写，列表查询不能证明模型能力'),
+          title: Text(context.systemCopy('手动添加模型')),
+          subtitle: Text(context.systemCopy('能力需按官方文档填写，列表查询不能证明模型能力')),
           children: [
             TextButton.icon(
               onPressed: _addModel,
               icon: const Icon(Icons.add),
-              label: const Text('添加模型 ID 和能力'),
+              label: Text(context.systemCopy('添加模型 ID 和能力')),
             ),
           ],
         ),
         ExpansionTile(
-          title: const Text('价格与预算'),
-          subtitle: const Text('本地预估，以服务商账单为准；未知用量不会计为零'),
+          title: Text(context.systemCopy('价格与预算')),
+          subtitle: Text(context.systemCopy('本地预估，以服务商账单为准；未知用量不会计为零')),
           children: [
             for (final m in models)
               ListTile(
@@ -207,22 +213,24 @@ class _AiSettingsState extends ConsumerState<AiSettings> {
                 ),
               ),
             ListTile(
-              title: const Text('请求限制和预算提醒'),
+              title: Text(context.systemCopy('请求限制和预算提醒')),
               trailing: const Icon(Icons.tune),
               onTap: _editLimits,
             ),
           ],
         ),
         ListTile(
-          title: const Text('本地用量统计'),
-          subtitle: const Text('今日、本周、本月与服务商 / 模型 / 任务'),
+          title: Text(context.systemCopy('本地用量统计')),
+          subtitle: Text(context.systemCopy('今日、本周、本月与服务商 / 模型 / 任务')),
           trailing: const Icon(Icons.bar_chart),
           onTap: _usage,
         ),
-        const Padding(
+        Padding(
           padding: EdgeInsets.symmetric(vertical: 12),
           child: Text(
-            '隐私提示：删除本地对话不能撤回已发给第三方的数据。OpenAI 的非存储请求不等于零保留；服务商可能保留安全日志。服务地区与额度由各服务商决定，ChatGPT 会员不等于 API 额度。',
+            context.systemCopy(
+              '隐私提示：删除本地对话不能撤回已发给第三方的数据。OpenAI 的非存储请求不等于零保留；服务商可能保留安全日志。服务地区与额度由各服务商决定，ChatGPT 会员不等于 API 额度。',
+            ),
           ),
         ),
       ],
@@ -238,9 +246,9 @@ class _AiSettingsState extends ConsumerState<AiSettings> {
         ? null
         : '${route['provider']}|${route['model']}';
     return ListTile(
-      title: Text(aiTaskLabel(task)),
+      title: Text(aiTaskLabel(task, localize: context.systemCopy)),
       trailing: DropdownButton<String>(
-        hint: const Text('发送时选择'),
+        hint: Text(context.systemCopy('发送时选择')),
         value: items.any((m) => '${m['provider']}|${m['id']}' == current)
             ? current
             : null,
@@ -291,15 +299,15 @@ class _AiSettingsState extends ConsumerState<AiSettings> {
               onPressed: () {
                 edit.text = defaultValue;
               },
-              child: const Text('恢复默认'),
+              child: Text(context.systemCopy('恢复默认')),
             ),
             TextButton(
               onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('取消'),
+              child: Text(context.systemCopy('取消')),
             ),
             FilledButton(
               onPressed: () => Navigator.pop(ctx, true),
-              child: const Text('保存'),
+              child: Text(context.systemCopy('保存')),
             ),
           ],
         ),
@@ -328,7 +336,7 @@ class _AiSettingsState extends ConsumerState<AiSettings> {
         context: context,
         builder: (ctx) => StatefulBuilder(
           builder: (ctx, update) => AlertDialog(
-            title: const Text('添加模型'),
+            title: Text(context.systemCopy('添加模型')),
             content: SizedBox(
               width: 500,
               child: SingleChildScrollView(
@@ -350,7 +358,9 @@ class _AiSettingsState extends ConsumerState<AiSettings> {
                     ),
                     TextField(
                       controller: id,
-                      decoration: const InputDecoration(labelText: '模型 ID'),
+                      decoration: InputDecoration(
+                        labelText: context.systemCopy('模型 ID'),
+                      ),
                     ),
                     DropdownButton<AiProtocol>(
                       value: protocol,
@@ -398,12 +408,16 @@ class _AiSettingsState extends ConsumerState<AiSettings> {
                       ),
                     TextField(
                       controller: contextLimit,
-                      decoration: const InputDecoration(labelText: '上下文上限'),
+                      decoration: InputDecoration(
+                        labelText: context.systemCopy('上下文上限'),
+                      ),
                       keyboardType: TextInputType.number,
                     ),
                     TextField(
                       controller: output,
-                      decoration: const InputDecoration(labelText: '输出上限'),
+                      decoration: InputDecoration(
+                        labelText: context.systemCopy('输出上限'),
+                      ),
                       keyboardType: TextInputType.number,
                     ),
                   ],
@@ -413,11 +427,11 @@ class _AiSettingsState extends ConsumerState<AiSettings> {
             actions: [
               TextButton(
                 onPressed: () => Navigator.pop(ctx, false),
-                child: const Text('取消'),
+                child: Text(context.systemCopy('取消')),
               ),
               FilledButton(
                 onPressed: () => Navigator.pop(ctx, true),
-                child: const Text('添加'),
+                child: Text(context.systemCopy('添加')),
               ),
             ],
           ),
@@ -485,8 +499,10 @@ class _AiSettingsState extends ConsumerState<AiSettings> {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Text(
-                      '输入官方价格并确认币种。文本和图片 Token、音频 Token、音频时长不能混用；未提供的费率留空。',
+                    Text(
+                      context.systemCopy(
+                        '输入官方价格并确认币种。文本和图片 Token、音频 Token、音频时长不能混用；未提供的费率留空。',
+                      ),
                     ),
                     DropdownButton<String>(
                       value: mode,
@@ -549,8 +565,8 @@ class _AiSettingsState extends ConsumerState<AiSettings> {
                       ),
                     TextField(
                       controller: date,
-                      decoration: const InputDecoration(
-                        labelText: '生效日期 YYYY-MM-DD',
+                      decoration: InputDecoration(
+                        labelText: context.systemCopy('生效日期 YYYY-MM-DD'),
                       ),
                     ),
                   ],
@@ -560,11 +576,11 @@ class _AiSettingsState extends ConsumerState<AiSettings> {
             actions: [
               TextButton(
                 onPressed: () => Navigator.pop(ctx, false),
-                child: const Text('取消'),
+                child: Text(context.systemCopy('取消')),
               ),
               FilledButton(
                 onPressed: () => Navigator.pop(ctx, true),
-                child: const Text('保存价格版本'),
+                child: Text(context.systemCopy('保存价格版本')),
               ),
             ],
           ),
@@ -616,15 +632,17 @@ class _AiSettingsState extends ConsumerState<AiSettings> {
         context: context,
         builder: (ctx) => StatefulBuilder(
           builder: (ctx, update) => AlertDialog(
-            title: const Text('本地预算与请求限制'),
+            title: Text(context.systemCopy('本地预算与请求限制')),
             content: SizedBox(
               width: 500,
               child: SingleChildScrollView(
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Text(
-                      '提醒不能控制其他软件的 API 消耗。单次限制依据估算，无法保证供应商账户绝对不超支；取消或失败仍可能产生费用。',
+                    Text(
+                      context.systemCopy(
+                        '提醒不能控制其他软件的 API 消耗。单次限制依据估算，无法保证供应商账户绝对不超支；取消或失败仍可能产生费用。',
+                      ),
                     ),
                     DropdownButton<String>(
                       value: currency,
@@ -649,11 +667,11 @@ class _AiSettingsState extends ConsumerState<AiSettings> {
             actions: [
               TextButton(
                 onPressed: () => Navigator.pop(ctx, false),
-                child: const Text('取消'),
+                child: Text(context.systemCopy('取消')),
               ),
               FilledButton(
                 onPressed: () => Navigator.pop(ctx, true),
-                child: const Text('保存'),
+                child: Text(context.systemCopy('保存')),
               ),
             ],
           ),
@@ -716,34 +734,36 @@ class _AiSettingsState extends ConsumerState<AiSettings> {
     await showDialog<void>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('本地 AI 用量'),
+        title: Text(context.systemCopy('本地 AI 用量')),
         content: SizedBox(
           width: 700,
           height: 550,
           child: ListView(
             children: [
               Text(
-                '今日：${summary(rows.where((r) => time(r).year == now.year && time(r).month == now.month && time(r).day == now.day))}',
+                '${context.systemCopy('今日：')}${summary(rows.where((r) => time(r).year == now.year && time(r).month == now.month && time(r).day == now.day))}',
               ),
-              Text('本周：${summary(rows.where((r) => !time(r).isBefore(week)))}'),
               Text(
-                '本月：${summary(rows.where((r) => time(r).year == now.year && time(r).month == now.month))}',
+                '${context.systemCopy('本周：')}${summary(rows.where((r) => !time(r).isBefore(week)))}',
+              ),
+              Text(
+                '${context.systemCopy('本月：')}${summary(rows.where((r) => time(r).year == now.year && time(r).month == now.month))}',
               ),
               for (final field in ['provider', 'model', 'task']) ...[
                 const Divider(),
                 for (final value in rows.map((r) => r[field]).toSet())
                   Text(
-                    '${field == 'task' ? aiTaskLabel('$value') : value}：${summary(rows.where((r) => r[field] == value))}',
+                    '${field == 'task' ? aiTaskLabel('$value', localize: context.systemCopy) : value}：${summary(rows.where((r) => r[field] == value))}',
                   ),
               ],
               const Divider(),
               for (final row in rows.take(100))
                 ListTile(
                   title: Text(
-                    '${row['provider']} · ${row['model']} · ${aiStatusLabel(row['status'])}',
+                    '${row['provider']} · ${row['model']} · ${aiStatusLabel(row['status'], localize: context.systemCopy)}',
                   ),
                   subtitle: Text(
-                    '${row['created_at']}\n${aiUsageLabel(row['usage_json'])}\n价格快照：${aiPriceLabel(row['price_json'])}',
+                    '${row['created_at']}\n${aiUsageLabel(row['usage_json'], localize: context.systemCopy)}\n${context.systemCopy('价格快照：')}${aiPriceLabel(row['price_json'], localize: context.systemCopy)}',
                   ),
                 ),
             ],
@@ -752,7 +772,7 @@ class _AiSettingsState extends ConsumerState<AiSettings> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: const Text('关闭'),
+            child: Text(context.systemCopy('关闭')),
           ),
         ],
       ),
@@ -834,18 +854,18 @@ class _ProviderCardState extends State<_ProviderCard> {
       final confirmed = await showDialog<bool>(
         context: context,
         builder: (ctx) => AlertDialog(
-          title: const Text('确认新接口地址'),
+          title: Text(context.systemCopy('确认新接口地址')),
           content: Text(
             '密钥与请求将发送至 ${base.text.trim()}。原地址的密钥不会自动复用，请为新地址单独设置密钥。',
           ),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('取消'),
+              child: Text(context.systemCopy('取消')),
             ),
             FilledButton(
               onPressed: () => Navigator.pop(ctx, true),
-              child: const Text('确认新地址'),
+              child: Text(context.systemCopy('确认新地址')),
             ),
           ],
         ),
@@ -900,7 +920,7 @@ class _ProviderCardState extends State<_ProviderCard> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 SwitchListTile(
-                  title: const Text('启用此服务商'),
+                  title: Text(context.systemCopy('启用此服务商')),
                   value: widget.config['enabled'] == true,
                   onChanged: widget.busy ? null : (v) => save(enabled: v),
                 ),
@@ -909,9 +929,9 @@ class _ProviderCardState extends State<_ProviderCard> {
                   obscureText: true,
                   enableSuggestions: false,
                   autocorrect: false,
-                  decoration: const InputDecoration(
+                  decoration: InputDecoration(
                     labelText: 'API Key',
-                    hintText: '留空保留当前地址的密钥',
+                    hintText: context.systemCopy('留空保留当前地址的密钥'),
                     border: OutlineInputBorder(),
                   ),
                 ),
@@ -927,15 +947,17 @@ class _ProviderCardState extends State<_ProviderCard> {
                   alignment: Alignment.centerRight,
                   child: TextButton(
                     onPressed: () => base.text = officialAiBases[id]!,
-                    child: const Text('恢复官方默认接口'),
+                    child: Text(context.systemCopy('恢复官方默认接口')),
                   ),
                 ),
                 if (id == 'qwen') ...[
-                  const Text(
-                    '地区与工作空间密钥必须匹配。可使用专属域名 https://工作空间ID.地区.maas.aliyuncs.com/compatible-mode/v1；短音频使用同域名的原生协议。',
+                  Text(
+                    context.systemCopy(
+                      '地区与工作空间密钥必须匹配。可使用专属域名 https://工作空间ID.地区.maas.aliyuncs.com/compatible-mode/v1；短音频使用同域名的原生协议。',
+                    ),
                   ),
                   DropdownButton<String>(
-                    hint: const Text('选择地区共享接口'),
+                    hint: Text(context.systemCopy('选择地区共享接口')),
                     items: const [
                       DropdownMenuItem(
                         value: 'dashscope-intl.aliyuncs.com',
@@ -959,8 +981,8 @@ class _ProviderCardState extends State<_ProviderCard> {
                   ),
                   TextField(
                     controller: workspace,
-                    decoration: const InputDecoration(
-                      labelText: '工作空间（备注，专属接口请填写完整域名）',
+                    decoration: InputDecoration(
+                      labelText: context.systemCopy('工作空间（备注，专属接口请填写完整域名）'),
                     ),
                   ),
                 ],
@@ -975,7 +997,7 @@ class _ProviderCardState extends State<_ProviderCard> {
                       )
                       ? model
                       : null,
-                  hint: const Text('默认文本模型'),
+                  hint: Text(context.systemCopy('默认文本模型')),
                   isExpanded: true,
                   items: [
                     for (final m in widget.models.where(
@@ -996,26 +1018,26 @@ class _ProviderCardState extends State<_ProviderCard> {
                     style: Theme.of(context).textTheme.bodySmall,
                   ),
                 ExpansionTile(
-                  title: const Text('高级设置'),
+                  title: Text(context.systemCopy('高级设置')),
                   children: [
                     TextField(
                       controller: max,
-                      decoration: const InputDecoration(
-                        labelText: '最大输出 Token',
+                      decoration: InputDecoration(
+                        labelText: context.systemCopy('最大输出 Token'),
                       ),
                       keyboardType: TextInputType.number,
                     ),
                     TextField(
                       controller: timeout,
-                      decoration: const InputDecoration(
-                        labelText: '超时秒数（1–600）',
+                      decoration: InputDecoration(
+                        labelText: context.systemCopy('超时秒数（1–600）'),
                       ),
                       keyboardType: TextInputType.number,
                     ),
                     TextField(
                       controller: contextLimit,
-                      decoration: const InputDecoration(
-                        labelText: '上下文预算（保守 Token 上界，可留空）',
+                      decoration: InputDecoration(
+                        labelText: context.systemCopy('上下文预算（保守 Token 上界，可留空）'),
                       ),
                       keyboardType: TextInputType.number,
                     ),
@@ -1023,8 +1045,10 @@ class _ProviderCardState extends State<_ProviderCard> {
                         !(id == 'deepseek' && thinking))
                       TextField(
                         controller: temperature,
-                        decoration: const InputDecoration(
-                          labelText: 'Temperature（留空使用服务商默认）',
+                        decoration: InputDecoration(
+                          labelText: context.systemCopy(
+                            'Temperature（留空使用服务商默认）',
+                          ),
                         ),
                         keyboardType: const TextInputType.numberWithOptions(
                           decimal: true,
@@ -1035,12 +1059,12 @@ class _ProviderCardState extends State<_ProviderCard> {
                     )) ...[
                       if (id == 'deepseek')
                         SwitchListTile(
-                          title: const Text('思考模式'),
+                          title: Text(context.systemCopy('思考模式')),
                           value: thinking,
                           onChanged: (v) => setState(() => thinking = v),
                         ),
                       DropdownButton<String>(
-                        hint: const Text('默认推理强度'),
+                        hint: Text(context.systemCopy('默认推理强度')),
                         value:
                             (selected?['efforts'] as List? ?? []).contains(
                               effort,
@@ -1060,7 +1084,9 @@ class _ProviderCardState extends State<_ProviderCard> {
                       controller: prompt,
                       minLines: 2,
                       maxLines: 6,
-                      decoration: const InputDecoration(labelText: '附加系统提示词'),
+                      decoration: InputDecoration(
+                        labelText: context.systemCopy('附加系统提示词'),
+                      ),
                     ),
                   ],
                 ),
@@ -1069,19 +1095,19 @@ class _ProviderCardState extends State<_ProviderCard> {
                   children: [
                     FilledButton(
                       onPressed: widget.busy ? null : save,
-                      child: const Text('保存'),
+                      child: Text(context.systemCopy('保存')),
                     ),
                     TextButton(
                       onPressed: widget.busy ? null : () => save(delete: true),
-                      child: const Text('删除当前地址密钥'),
+                      child: Text(context.systemCopy('删除当前地址密钥')),
                     ),
                     TextButton(
                       onPressed: widget.busy ? null : widget.list,
-                      child: const Text('检查接口和密钥'),
+                      child: Text(context.systemCopy('检查接口和密钥')),
                     ),
                     TextButton(
                       onPressed: () => showAiAssistant(context),
-                      child: const Text('模型测试（可能计费）'),
+                      child: Text(context.systemCopy('模型测试（可能计费）')),
                     ),
                     TextButton(
                       onPressed: () => launchUrl(
@@ -1094,7 +1120,7 @@ class _ProviderCardState extends State<_ProviderCard> {
                         ),
                         mode: LaunchMode.externalApplication,
                       ),
-                      child: const Text('官方配置与购买'),
+                      child: Text(context.systemCopy('官方配置与购买')),
                     ),
                   ],
                 ),

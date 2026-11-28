@@ -1,3 +1,5 @@
+import '../../l10n/fly_localizations.dart';
+
 import 'package:flutter/material.dart';
 
 import 'design_tokens.dart';
@@ -45,7 +47,7 @@ Future<bool> confirmFlyDestructiveAction(
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogContext, false),
-            child: const Text('取消'),
+            child: Text(context.systemCopy('取消')),
           ),
           TextButton(
             key: const ValueKey('confirm-destructive-action'),

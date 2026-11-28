@@ -242,6 +242,17 @@ class _TodayWorkspace extends ConsumerWidget {
             ],
           );
         }
+        if (box.maxHeight < 340) {
+          // A phone in landscape still needs room for the queue's heading,
+          // filters and rows. Let the workspace scroll instead of overflowing.
+          return ListView(
+            children: [
+              SizedBox(height: 150, child: overview),
+              const SizedBox(height: 12),
+              SizedBox(height: 400, child: queue),
+            ],
+          );
+        }
         return Column(
           children: [
             SizedBox(height: box.maxHeight < 420 ? 100 : 150, child: overview),

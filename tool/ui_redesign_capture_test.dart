@@ -23,11 +23,69 @@ import 'package:fly/features/orders/presentation/order_providers.dart';
 import 'package:fly/features/tasks/data/drift_task_repository.dart';
 import 'package:fly/features/tasks/presentation/task_providers.dart';
 import 'package:fly/features/ai/presentation/ai_assistant.dart';
+import 'package:fly/core/ai/ai_types.dart';
+import 'package:fly/features/ai/presentation/ai_client.dart';
+import 'package:fly/features/ai/presentation/ai_memory_panel.dart';
+import 'package:fly/shared/search/quick_capture.dart';
 import 'package:fly/shared/design_system/fly_color_scheme.dart';
 import 'package:fly/shared/dev/first_run_demo_seeder.dart';
 
+// Presentation-only source fixture. It cannot start requests or mutate memory.
+class _MemoryCaptureClient implements AiClient {
+  @override
+  Never get service => throw UnsupportedError('capture source only');
+  @override
+  Future<Json> call(String method, String path, {Json? body}) async {
+    if (!((method == 'GET' &&
+            {'configuration', 'memory/configuration'}.contains(path)) ||
+        (method == 'POST' && path == 'memory/list'))) {
+      throw StateError('capture_must_not_write');
+    }
+    return switch (path) {
+      'configuration' => {'providers': <Json>[], 'models': <Json>[]},
+      'memory/configuration' => {
+        'identity': {
+          'user': 'synthetic-user',
+          'workspace': 'synthetic-workspace',
+        },
+        'enabled': true,
+      },
+      'memory/list' => {
+        'total': 1,
+        'items': <Json>[
+          {
+            'id': 'synthetic-memory',
+            'type': 'user',
+            'subject_type': 'user',
+            'subject_id': 'synthetic-user',
+            'semantic_key': 'communication.style',
+            'title': '沟通偏好 · 合成示例',
+            'content': '先确认产品规格，再整理清晰、简短的商务回复。',
+            'knowledge_type': 'preference',
+            'confirmation': 'confirmed',
+            'freshness': 'current',
+            'lifecycle': 'active',
+            'version': 1,
+            'locked': 0,
+            'pinned': 0,
+            'permissions': ['memory'],
+          },
+        ],
+      },
+      _ => throw StateError('unexpected_capture_read'),
+    };
+  }
+}
+
 void main() {
   const phase = String.fromEnvironment('FLY_UI_PHASE', defaultValue: 'after');
+  const language = String.fromEnvironment(
+    'FLY_UI_LANGUAGE',
+    defaultValue: 'zh',
+  );
+  final textScale = double.parse(
+    const String.fromEnvironment('FLY_UI_TEXT_SCALE', defaultValue: '1'),
+  );
   for (final phone in [false, true]) {
     for (final dark in [false, true]) {
       testWidgets('actual app captures $phase phone=$phone dark=$dark', (
@@ -43,8 +101,13 @@ void main() {
             : const Size(1440, 900);
         addTearDown(tester.view.resetPhysicalSize);
         addTearDown(tester.view.resetDevicePixelRatio);
+        tester.platformDispatcher.textScaleFactorTestValue = textScale;
+        addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
         await tester.runAsync(() async {
           for (final entry in {
+            'Ahem': r'C:\Windows\Fonts\msyh.ttc',
+            'Noto Sans SC': r'C:\Windows\Fonts\msyh.ttc',
+            'SF Pro Text': r'C:\Windows\Fonts\msyh.ttc',
             'Roboto': r'D:\ProgramData\flutter\bin\cache\artifacts\material_fonts\roboto-regular.ttf',
             'Segoe UI': r'C:\Windows\Fonts\segoeui.ttf',
             'Microsoft YaHei UI': r'C:\Windows\Fonts\msyh.ttc',
@@ -84,6 +147,7 @@ void main() {
           ProviderScope(
             overrides: [
               databaseProvider.overrideWithValue(db),
+              localeProvider.overrideWith((ref) => const Locale(language)),
               flyPaletteProvider.overrideWith((ref) => FlyPaletteId.flyDefault),
               themeModeProvider.overrideWith(
                 (ref) => dark ? ThemeMode.dark : ThemeMode.light,
@@ -206,6 +270,21 @@ void main() {
         );
         await capture('settings');
         // Close the real settings route before opening the existing assistant.
+        router.routerDelegate.navigatorKey.currentState!.pop();
+        await settle();
+        unawaited(showQuickCapture(tester.element(find.byType(AppShell))));
+        await capture('quick-capture');
+        router.routerDelegate.navigatorKey.currentState!.pop();
+        await settle();
+        unawaited(
+          showFlyMemory(
+            tester.element(find.byType(AppShell)),
+            client: _MemoryCaptureClient(),
+          ),
+        );
+        await settle();
+        expect(find.text('沟通偏好 · 合成示例'), findsOneWidget);
+        await capture('memory-management-synthetic-source');
         router.routerDelegate.navigatorKey.currentState!.pop();
         await settle();
         unawaited(showAiAssistant(tester.element(find.byType(AppShell))));

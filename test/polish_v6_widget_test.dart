@@ -69,6 +69,8 @@ void main() {
       )..where((row) => row.key.equals('colorPalette'))).getSingle()).value,
       FlyPaletteId.sageMist.name,
     );
+    await tester.ensureVisible(find.text('海洋'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('海洋'));
     await tester.pumpAndSettle();
     expect(

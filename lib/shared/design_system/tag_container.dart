@@ -1,3 +1,5 @@
+import '../../l10n/fly_localizations.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -177,9 +179,9 @@ class _TagSelectorPopoverState extends State<_TagSelectorPopover> {
             children: [
               Row(
                 children: [
-                  const Expanded(
+                  Expanded(
                     child: Text(
-                      '选择标签',
+                      context.systemCopy('选择标签'),
                       style: TextStyle(
                         fontSize: 15,
                         fontWeight: FontWeight.w700,
@@ -187,7 +189,7 @@ class _TagSelectorPopoverState extends State<_TagSelectorPopover> {
                     ),
                   ),
                   IconButton(
-                    tooltip: '关闭',
+                    tooltip: context.systemCopy('关闭'),
                     onPressed: () => Navigator.pop(context),
                     icon: const Icon(Icons.close, size: 18),
                   ),
@@ -207,10 +209,10 @@ class _TagSelectorPopoverState extends State<_TagSelectorPopover> {
                   controller: _controller,
                   focusNode: _focus,
                   onChanged: (value) => setState(() => _search = value.trim()),
-                  decoration: const InputDecoration(
+                  decoration: InputDecoration(
                     isDense: true,
                     prefixIcon: Icon(Icons.search, size: 17),
-                    hintText: '搜索；Enter 创建',
+                    hintText: context.systemCopy('搜索；Enter 创建'),
                   ),
                 ),
               ),

@@ -1,3 +1,5 @@
+import '../../../l10n/fly_localizations.dart';
+
 import 'dart:async';
 import 'dart:convert';
 
@@ -176,11 +178,11 @@ class _AiMemoryPanelState extends State<AiMemoryPanel> {
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('取消'),
+              child: Text(context.systemCopy('取消')),
             ),
             FilledButton(
               onPressed: () => Navigator.pop(ctx, true),
-              child: const Text('确认'),
+              child: Text(context.systemCopy('确认')),
             ),
           ],
         ),
@@ -287,7 +289,7 @@ class _AiMemoryPanelState extends State<AiMemoryPanel> {
                   SelectableText(detail['content'] as String),
                   const SizedBox(height: 12),
                   Text(
-                    '当前依据：${_statusLabels[detail['freshness']] ?? detail['freshness']}',
+                    '${context.systemCopy('当前依据：')}${context.systemCopy((_statusLabels[detail['freshness']] ?? detail['freshness']).toString())}',
                   ),
                   Text(
                     (detail['origin'] as Json)['manual'] == true
@@ -295,7 +297,7 @@ class _AiMemoryPanelState extends State<AiMemoryPanel> {
                         : '来源：AI候选；人工确认不等于统计验证',
                   ),
                   ExpansionTile(
-                    title: const Text('业务来源'),
+                    title: Text(context.systemCopy('业务来源')),
                     children: [
                       for (final ref
                           in (detail['sources'] as List).cast<Json>())
@@ -310,12 +312,12 @@ class _AiMemoryPanelState extends State<AiMemoryPanel> {
                           ),
                         ),
                       if ((detail['sources'] as List).isEmpty)
-                        const ListTile(
+                        ListTile(
                           dense: true,
-                          title: Text('无业务记录来源；由用户主动填写'),
+                          title: Text(context.systemCopy('无业务记录来源；由用户主动填写')),
                         ),
                       ExpansionTile(
-                        title: const Text('核验信息'),
+                        title: Text(context.systemCopy('核验信息')),
                         children: [
                           SelectableText(
                             const JsonEncoder.withIndent('  ')
@@ -349,7 +351,7 @@ class _AiMemoryPanelState extends State<AiMemoryPanel> {
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(ctx),
-              child: const Text('关闭'),
+              child: Text(context.systemCopy('关闭')),
             ),
           ],
         ),
@@ -422,11 +424,16 @@ class _AiMemoryPanelState extends State<AiMemoryPanel> {
   Widget build(BuildContext context) => AlertDialog(
     title: Row(
       children: [
-        Text(widget.subject == null ? 'Fly Memory' : '客户与业务长期记忆'),
-        const Spacer(),
+        Expanded(
+          child: Text(
+            context.systemCopy(
+              widget.subject == null ? 'Fly Memory' : '客户与业务长期记忆',
+            ),
+          ),
+        ),
         if (preferences != null)
           PopupMenuButton<String>(
-            tooltip: '记忆设置',
+            tooltip: context.systemCopy('记忆设置'),
             onSelected: (value) async {
               if (value == 'update') {
                 await widget.client.call(
@@ -446,7 +453,7 @@ class _AiMemoryPanelState extends State<AiMemoryPanel> {
                   await showDialog<void>(
                     context: context,
                     builder: (ctx) => AlertDialog(
-                      title: const Text('记忆用量'),
+                      title: Text(context.systemCopy('记忆用量')),
                       content: SizedBox(
                         width: 580,
                         child: SingleChildScrollView(
@@ -461,13 +468,17 @@ class _AiMemoryPanelState extends State<AiMemoryPanel> {
                                   in (metrics['jobs'] as List).cast<Json>())
                                 ListTile(
                                   title: Text(
-                                    '${aiTaskLabel(j['task'] as String)} · ${aiStatusLabel(j['status'])}',
+                                    '${aiTaskLabel(j['task'] as String, localize: context.systemCopy)} · ${aiStatusLabel(j['status'], localize: context.systemCopy)}',
                                   ),
                                   subtitle: Text(
                                     '${j['requests']} 次 · 输入 ${j['inputTokens'] ?? '未知'} Token · 输出 ${j['outputTokens'] ?? '未知'} Token',
                                   ),
                                 ),
-                              const Text('费用以AI用量账本的价格快照为准，缺少价格时保持未知。'),
+                              Text(
+                                context.systemCopy(
+                                  '费用以AI用量账本的价格快照为准，缺少价格时保持未知。',
+                                ),
+                              ),
                             ],
                           ),
                         ),
@@ -475,7 +486,7 @@ class _AiMemoryPanelState extends State<AiMemoryPanel> {
                       actions: [
                         TextButton(
                           onPressed: () => Navigator.pop(ctx),
-                          child: const Text('关闭'),
+                          child: Text(context.systemCopy('关闭')),
                         ),
                       ],
                     ),
@@ -489,9 +500,12 @@ class _AiMemoryPanelState extends State<AiMemoryPanel> {
               CheckedPopupMenuItem(
                 value: 'update',
                 checked: preferences!['updateOnUse'] == true,
-                child: const Text('使用时检查变化（仍需确认AI费用）'),
+                child: Text(context.systemCopy('使用时检查变化（仍需确认AI费用）')),
               ),
-              const PopupMenuItem(value: 'usage', child: Text('记忆用量')),
+              PopupMenuItem(
+                value: 'usage',
+                child: Text(context.systemCopy('记忆用量')),
+              ),
             ],
           ),
         if (preferences != null)
@@ -517,471 +531,545 @@ class _AiMemoryPanelState extends State<AiMemoryPanel> {
     content: SizedBox(
       width: 980,
       height: 610,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          const Text('本机保存 · 手动更新 · 打开页面不调用AI。事实、推断和建议分别保留；过时或冲突记忆不会自动发给模型。'),
-          if (preferences?['enabled'] == false)
-            const Text('长期记忆已停用，既有记录仍可查看、编辑和导出。'),
-          const SizedBox(height: 12),
-          Wrap(
-            spacing: 6,
-            runSpacing: 6,
-            children: [
-              for (final e in memoryTypeLabels.entries)
-                if (widget.subject == null ||
-                    e.key == widget.subject!['type'] ||
-                    e.key == 'experience')
-                  ChoiceChip(
-                    label: Text(e.value),
-                    selected: type == e.key,
-                    onSelected: busy
-                        ? null
-                        : (_) {
-                            setState(() {
-                              type = e.key;
-                              offset = 0;
-                            });
-                            load();
-                          },
-                  ),
-            ],
-          ),
-          const SizedBox(height: 10),
-          Row(
-            children: [
-              Expanded(
-                child: TextField(
-                  controller: search,
-                  decoration: const InputDecoration(
-                    prefixIcon: Icon(Icons.search),
-                    hintText: '搜索记忆内容',
-                  ),
-                  onSubmitted: (_) {
-                    offset = 0;
-                    load();
-                  },
-                ),
-              ),
-              const SizedBox(width: 10),
-              DropdownButton<String>(
-                value: filter,
-                items: [
-                  for (final f in [
-                    'all',
-                    'proposed',
-                    'confirmed',
-                    'disputed',
-                    'stale',
-                    'archived',
-                    'rejected',
-                    'deleted',
-                  ])
-                    DropdownMenuItem(
-                      value: f,
-                      child: Text(f == 'all' ? '全部状态' : _statusLabels[f]!),
+      child: LayoutBuilder(
+        builder: (context, bounds) => Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            ConstrainedBox(
+              constraints: BoxConstraints(maxHeight: bounds.maxHeight * .60),
+              child: SingleChildScrollView(
+                primary: false,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text(
+                      context.systemCopy(
+                        '本机保存 · 手动更新 · 打开页面不调用AI。事实、推断和建议分别保留；过时或冲突记忆不会自动发给模型。',
+                      ),
                     ),
-                ],
-                onChanged: busy
-                    ? null
-                    : (v) {
-                        setState(() {
-                          filter = v!;
-                          offset = 0;
-                        });
-                        load();
-                      },
-              ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          Wrap(
-            spacing: 8,
-            runSpacing: 6,
-            children: [
-              FilledButton.icon(
-                onPressed: busy || preferences?['enabled'] != true
-                    ? null
-                    : () => edit(),
-                icon: const Icon(Icons.add),
-                label: const Text('人工记忆'),
-              ),
-              OutlinedButton(
-                onPressed: busy || preferences?['enabled'] != true
-                    ? null
-                    : () => analyse(),
-                child: const Text('智能更新 / 提取'),
-              ),
-              OutlinedButton(
-                onPressed: busy || preferences?['enabled'] != true
-                    ? null
-                    : () => analyse(force: true),
-                child: const Text('强制重新分析'),
-              ),
-              if (widget.subject?['type'] == 'customer')
-                OutlinedButton(
-                  onPressed: busy ? null : () => analyse(summary: true),
-                  child: const Text('整理长期摘要'),
-                ),
-              TextButton(
-                onPressed: busy ? null : clear,
-                child: const Text('清空此类'),
-              ),
-              TextButton(
-                onPressed: busy
-                    ? null
-                    : () async {
-                        await Clipboard.setData(
-                          ClipboardData(
-                            text: const JsonEncoder.withIndent(
-                              '  ',
-                            ).convert({'format': 'Fly Memory', 'items': rows}),
-                          ),
-                        );
-                        if (context.mounted) {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(
-                              content: Text('当前页已复制，可继续翻页导出；完整迁移请使用业务备份。'),
+                    if (preferences?['enabled'] == false)
+                      Text(context.systemCopy('长期记忆已停用，既有记录仍可查看、编辑和导出。')),
+                    const SizedBox(height: 12),
+                    Wrap(
+                      spacing: 6,
+                      runSpacing: 6,
+                      children: [
+                        for (final e in memoryTypeLabels.entries)
+                          if (widget.subject == null ||
+                              e.key == widget.subject!['type'] ||
+                              e.key == 'experience')
+                            ChoiceChip(
+                              label: Text(context.systemCopy(e.value)),
+                              selected: type == e.key,
+                              onSelected: busy
+                                  ? null
+                                  : (_) {
+                                      setState(() {
+                                        type = e.key;
+                                        offset = 0;
+                                      });
+                                      load();
+                                    },
                             ),
-                          );
-                        }
-                      },
-                child: const Text('复制当前页'),
-              ),
-            ],
-          ),
-          if (error != null)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 8),
-              child: Text(
-                error!,
-                style: TextStyle(color: Theme.of(context).colorScheme.error),
-              ),
-            ),
-          if (status != null)
-            ExpansionTile(
-              title: const Text('分析更新状态与最近任务'),
-              children: [
-                SizedBox(
-                  height: 160,
-                  child: ListView(
-                    children: [
-                      for (final state
-                          in (status!['states'] as List).cast<Json>())
-                        ListTile(
-                          dense: true,
-                          title: Text(
-                            '最近成功：${state['lastSuccessfulAt'] ?? '尚无'}',
-                          ),
-                          subtitle: Text(
-                            '待处理新增/修改 ${state['pendingNewOrChanged'] ?? '未核实'} · 缺失或移出分页 ${state['missingOrOutsidePage'] ?? '未核实'}\n${state['checkError'] == null ? '' : '本地核验超时，请缩小范围后重试。'}${state['truncated'] == true ? '历史尚未完整处理；可在范围中继续分页。' : ''}${state['lastError'] == null ? '' : '最近错误：${aiError(state['lastError']!)}'}',
+                      ],
+                    ),
+                    const SizedBox(height: 10),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: TextField(
+                            controller: search,
+                            decoration: InputDecoration(
+                              prefixIcon: Icon(Icons.search),
+                              hintText: context.systemCopy('搜索记忆内容'),
+                            ),
+                            onSubmitted: (_) {
+                              offset = 0;
+                              load();
+                            },
                           ),
                         ),
-                      for (final saved
-                          in (status!['jobs'] as List).cast<Json>())
-                        ListTile(
-                          dense: true,
-                          title: Text(
-                            '读取已有分析 · ${aiStatusLabel(saved['status'])}',
+                        const SizedBox(width: 10),
+                        DropdownButton<String>(
+                          value: filter,
+                          items: [
+                            for (final f in [
+                              'all',
+                              'proposed',
+                              'confirmed',
+                              'disputed',
+                              'stale',
+                              'archived',
+                              'rejected',
+                              'deleted',
+                            ])
+                              DropdownMenuItem(
+                                value: f,
+                                child: Text(
+                                  context.systemCopy(
+                                    f == 'all' ? '全部状态' : _statusLabels[f]!,
+                                  ),
+                                ),
+                              ),
+                          ],
+                          onChanged: busy
+                              ? null
+                              : (v) {
+                                  setState(() {
+                                    filter = v!;
+                                    offset = 0;
+                                  });
+                                  load();
+                                },
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 6,
+                      children: [
+                        FilledButton.icon(
+                          onPressed: busy || preferences?['enabled'] != true
+                              ? null
+                              : () => edit(),
+                          icon: const Icon(Icons.add),
+                          label: Text(context.systemCopy('人工记忆')),
+                        ),
+                        OutlinedButton(
+                          onPressed: busy || preferences?['enabled'] != true
+                              ? null
+                              : () => analyse(),
+                          child: Text(context.systemCopy('智能更新 / 提取')),
+                        ),
+                        OutlinedButton(
+                          onPressed: busy || preferences?['enabled'] != true
+                              ? null
+                              : () => analyse(force: true),
+                          child: Text(context.systemCopy('强制重新分析')),
+                        ),
+                        if (widget.subject?['type'] == 'customer')
+                          OutlinedButton(
+                            onPressed: busy
+                                ? null
+                                : () => analyse(summary: true),
+                            child: Text(context.systemCopy('整理长期摘要')),
                           ),
-                          subtitle: Text(saved['created_at'] as String),
-                          onTap: () async {
-                            try {
-                              final result = await widget.client.call(
-                                'GET',
-                                'requests/${saved['id']}',
-                              );
-                              if (!context.mounted) return;
-                              String content =
-                                  result['content'] as String? ?? '';
-                              try {
-                                content =
-                                    (jsonDecode(content) as Json)['summary']
-                                        as String? ??
-                                    content;
-                              } catch (_) {}
-                              await showDialog<void>(
-                                context: context,
-                                builder: (ctx) => AlertDialog(
-                                  title: const Text('已有分析（不调用AI）'),
-                                  content: SizedBox(
-                                    width: 650,
-                                    child: SingleChildScrollView(
-                                      child: SelectableText(content),
+                        TextButton(
+                          onPressed: busy ? null : clear,
+                          child: Text(context.systemCopy('清空此类')),
+                        ),
+                        TextButton(
+                          onPressed: busy
+                              ? null
+                              : () async {
+                                  await Clipboard.setData(
+                                    ClipboardData(
+                                      text: const JsonEncoder.withIndent('  ')
+                                          .convert({
+                                            'format': 'Fly Memory',
+                                            'items': rows,
+                                          }),
+                                    ),
+                                  );
+                                  if (context.mounted) {
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                      SnackBar(
+                                        content: Text(
+                                          context.systemCopy(
+                                            '当前页已复制，可继续翻页导出；完整迁移请使用业务备份。',
+                                          ),
+                                        ),
+                                      ),
+                                    );
+                                  }
+                                },
+                          child: Text(context.systemCopy('复制当前页')),
+                        ),
+                      ],
+                    ),
+                    if (error != null)
+                      Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 8),
+                        child: Text(
+                          context.systemCopy(error!),
+                          style: TextStyle(
+                            color: Theme.of(context).colorScheme.error,
+                          ),
+                        ),
+                      ),
+                    if (status != null)
+                      ExpansionTile(
+                        title: Text(context.systemCopy('分析更新状态与最近任务')),
+                        children: [
+                          SizedBox(
+                            height: 160,
+                            child: ListView(
+                              children: [
+                                for (final state
+                                    in (status!['states'] as List).cast<Json>())
+                                  ListTile(
+                                    dense: true,
+                                    title: Text(
+                                      '最近成功：${state['lastSuccessfulAt'] ?? '尚无'}',
+                                    ),
+                                    subtitle: Text(
+                                      '待处理新增/修改 ${state['pendingNewOrChanged'] ?? '未核实'} · 缺失或移出分页 ${state['missingOrOutsidePage'] ?? '未核实'}\n${state['checkError'] == null ? '' : '本地核验超时，请缩小范围后重试。'}${state['truncated'] == true ? '历史尚未完整处理；可在范围中继续分页。' : ''}${state['lastError'] == null ? '' : '最近错误：${aiError(state['lastError']!)}'}',
                                     ),
                                   ),
-                                  actions: [
-                                    TextButton(
-                                      onPressed: () => Navigator.pop(ctx),
-                                      child: const Text('关闭'),
+                                for (final saved
+                                    in (status!['jobs'] as List).cast<Json>())
+                                  ListTile(
+                                    dense: true,
+                                    title: Text(
+                                      '${context.systemCopy('读取已有分析')} · ${aiStatusLabel(saved['status'], localize: context.systemCopy)}',
+                                    ),
+                                    subtitle: Text(
+                                      saved['created_at'] as String,
+                                    ),
+                                    onTap: () async {
+                                      try {
+                                        final result = await widget.client.call(
+                                          'GET',
+                                          'requests/${saved['id']}',
+                                        );
+                                        if (!context.mounted) return;
+                                        String content =
+                                            result['content'] as String? ?? '';
+                                        try {
+                                          content =
+                                              (jsonDecode(content)
+                                                      as Json)['summary']
+                                                  as String? ??
+                                              content;
+                                        } catch (_) {}
+                                        await showDialog<void>(
+                                          context: context,
+                                          builder: (ctx) => AlertDialog(
+                                            title: Text(
+                                              context.systemCopy('已有分析（不调用AI）'),
+                                            ),
+                                            content: SizedBox(
+                                              width: 650,
+                                              child: SingleChildScrollView(
+                                                child: SelectableText(content),
+                                              ),
+                                            ),
+                                            actions: [
+                                              TextButton(
+                                                onPressed: () =>
+                                                    Navigator.pop(ctx),
+                                                child: Text(
+                                                  context.systemCopy('关闭'),
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                        );
+                                      } catch (e) {
+                                        if (mounted) {
+                                          setState(() => error = aiError(e));
+                                        }
+                                      }
+                                    },
+                                  ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 8),
+            if (busy) const LinearProgressIndicator(),
+            Expanded(
+              child: rows.isEmpty
+                  ? Center(
+                      child: Text(
+                        context.systemCopy(
+                          busy ? '正在读取本机记忆…' : '还没有这类记忆。可以先记下一条业务原则，或主动选择资料提取。',
+                        ),
+                      ),
+                    )
+                  : ListView.builder(
+                      itemCount: rows.length,
+                      itemBuilder: (context, index) {
+                        final row = rows[index];
+                        return Card(
+                          child: Padding(
+                            padding: const EdgeInsets.all(12),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                if ({
+                                  'customer',
+                                  'product',
+                                }.contains(row['subject_type']))
+                                  Text(
+                                    '${row['subject_type'] == 'customer' ? '客户' : '产品'}：${row['subjectName'] ?? row['subject_id']}',
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .bodySmall,
+                                  ),
+                                Row(
+                                  children: [
+                                    if (row['locked'] == 1)
+                                      const Icon(Icons.lock_outline, size: 16),
+                                    Expanded(
+                                      child: Text(
+                                        row['title'] as String,
+                                        style: Theme.of(context)
+                                            .textTheme
+                                            .titleMedium,
+                                      ),
+                                    ),
+                                    PopupMenuButton<String>(
+                                      tooltip: context.systemCopy('记忆操作'),
+                                      onSelected: (v) {
+                                        if (v == 'edit') {
+                                          edit(row: row);
+                                        } else if (v == 'detail') {
+                                          details(row);
+                                        } else if (v == 'permanent') {
+                                          action(
+                                            row,
+                                            'delete',
+                                            permanent: true,
+                                          );
+                                        } else {
+                                          action(row, v);
+                                        }
+                                      },
+                                      itemBuilder: (_) => [
+                                        PopupMenuItem(
+                                          value: 'edit',
+                                          child: Text(context.systemCopy('编辑')),
+                                        ),
+                                        PopupMenuItem(
+                                          value: 'detail',
+                                          child: Text(
+                                            context.systemCopy('来源与历史版本'),
+                                          ),
+                                        ),
+                                        PopupMenuItem(
+                                          value: row['locked'] == 1
+                                              ? 'unlock'
+                                              : 'lock',
+                                          child: Text(
+                                            row['locked'] == 1 ? '取消锁定' : '锁定',
+                                          ),
+                                        ),
+                                        PopupMenuItem(
+                                          value: row['pinned'] == 1
+                                              ? 'unpin'
+                                              : 'pin',
+                                          child: Text(
+                                            row['pinned'] == 1 ? '取消置顶' : '置顶',
+                                          ),
+                                        ),
+                                        PopupMenuItem(
+                                          value: 'stale',
+                                          child: Text(
+                                            context.systemCopy('标记过时'),
+                                          ),
+                                        ),
+                                        PopupMenuItem(
+                                          value: 'archive',
+                                          child: Text(context.systemCopy('归档')),
+                                        ),
+                                        PopupMenuItem(
+                                          value: 'restore',
+                                          child: Text(
+                                            context.systemCopy('恢复为有效（仍校验来源）'),
+                                          ),
+                                        ),
+                                        PopupMenuItem(
+                                          value: 'delete',
+                                          child: Text(context.systemCopy('删除')),
+                                        ),
+                                        PopupMenuItem(
+                                          value: 'permanent',
+                                          child: Text(
+                                            context.systemCopy('永久删除'),
+                                          ),
+                                        ),
+                                      ],
                                     ),
                                   ],
                                 ),
-                              );
-                            } catch (e) {
-                              if (mounted) setState(() => error = aiError(e));
-                            }
-                          },
-                        ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          if (busy) const LinearProgressIndicator(),
-          Expanded(
-            child: rows.isEmpty
-                ? Center(
-                    child: Text(
-                      busy ? '正在读取本机记忆…' : '还没有这类记忆。可以先记下一条业务原则，或主动选择资料提取。',
-                    ),
-                  )
-                : ListView.builder(
-                    itemCount: rows.length,
-                    itemBuilder: (context, index) {
-                      final row = rows[index];
-                      return Card(
-                        child: Padding(
-                          padding: const EdgeInsets.all(12),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              if ({
-                                'customer',
-                                'product',
-                              }.contains(row['subject_type']))
                                 Text(
-                                  '${row['subject_type'] == 'customer' ? '客户' : '产品'}：${row['subjectName'] ?? row['subject_id']}',
+                                  '${context.systemCopy((_knowledgeLabels[row['knowledge_type']] ?? row['knowledge_type']).toString())} · ${context.systemCopy((_statusLabels[row['confirmation']] ?? row['confirmation']).toString())} · ${context.systemCopy((_statusLabels[row['freshness']] ?? row['freshness']).toString())}',
                                   style: Theme.of(context).textTheme.bodySmall,
                                 ),
-                              Row(
-                                children: [
-                                  if (row['locked'] == 1)
-                                    const Icon(Icons.lock_outline, size: 16),
-                                  Expanded(
-                                    child: Text(
-                                      row['title'] as String,
-                                      style: Theme.of(context)
-                                          .textTheme
-                                          .titleMedium,
-                                    ),
-                                  ),
-                                  PopupMenuButton<String>(
-                                    tooltip: '记忆操作',
-                                    onSelected: (v) {
-                                      if (v == 'edit') {
-                                        edit(row: row);
-                                      } else if (v == 'detail') {
-                                        details(row);
-                                      } else if (v == 'permanent') {
-                                        action(row, 'delete', permanent: true);
-                                      } else {
-                                        action(row, v);
-                                      }
-                                    },
-                                    itemBuilder: (_) => [
-                                      const PopupMenuItem(
-                                        value: 'edit',
-                                        child: Text('编辑'),
+                                const SizedBox(height: 6),
+                                SelectableText(row['content'] as String),
+                                if (row['confirmation'] == 'proposed')
+                                  Wrap(
+                                    spacing: 8,
+                                    children: [
+                                      TextButton(
+                                        onPressed: busy
+                                            ? null
+                                            : () => action(row, 'confirm'),
+                                        child: Text(context.systemCopy('确认')),
                                       ),
-                                      const PopupMenuItem(
-                                        value: 'detail',
-                                        child: Text('来源与历史版本'),
-                                      ),
-                                      PopupMenuItem(
-                                        value: row['locked'] == 1
-                                            ? 'unlock'
-                                            : 'lock',
-                                        child: Text(
-                                          row['locked'] == 1 ? '取消锁定' : '锁定',
-                                        ),
-                                      ),
-                                      PopupMenuItem(
-                                        value: row['pinned'] == 1
-                                            ? 'unpin'
-                                            : 'pin',
-                                        child: Text(
-                                          row['pinned'] == 1 ? '取消置顶' : '置顶',
-                                        ),
-                                      ),
-                                      const PopupMenuItem(
-                                        value: 'stale',
-                                        child: Text('标记过时'),
-                                      ),
-                                      const PopupMenuItem(
-                                        value: 'archive',
-                                        child: Text('归档'),
-                                      ),
-                                      const PopupMenuItem(
-                                        value: 'restore',
-                                        child: Text('恢复为有效（仍校验来源）'),
-                                      ),
-                                      const PopupMenuItem(
-                                        value: 'delete',
-                                        child: Text('删除'),
-                                      ),
-                                      const PopupMenuItem(
-                                        value: 'permanent',
-                                        child: Text('永久删除'),
+                                      TextButton(
+                                        onPressed: busy
+                                            ? null
+                                            : () => action(row, 'reject'),
+                                        child: Text(context.systemCopy('拒绝')),
                                       ),
                                     ],
                                   ),
-                                ],
-                              ),
-                              Text(
-                                '${_knowledgeLabels[row['knowledge_type']] ?? row['knowledge_type']} · ${_statusLabels[row['confirmation']] ?? row['confirmation']} · ${_statusLabels[row['freshness']] ?? row['freshness']}',
-                                style: Theme.of(context).textTheme.bodySmall,
-                              ),
-                              const SizedBox(height: 6),
-                              SelectableText(row['content'] as String),
-                              if (row['confirmation'] == 'proposed')
-                                Wrap(
-                                  spacing: 8,
-                                  children: [
-                                    TextButton(
-                                      onPressed: busy
-                                          ? null
-                                          : () => action(row, 'confirm'),
-                                      child: const Text('确认'),
-                                    ),
-                                    TextButton(
-                                      onPressed: busy
-                                          ? null
-                                          : () => action(row, 'reject'),
-                                      child: const Text('拒绝'),
-                                    ),
-                                  ],
-                                ),
-                              if (row['confirmation'] == 'disputed')
-                                TextButton(
-                                  onPressed: busy
-                                      ? null
-                                      : () async {
-                                          final scoped = await widget.client
-                                              .call(
-                                                'POST',
-                                                'memory/list',
-                                                body: {
-                                                  'type': row['type'],
-                                                  'subjectType':
-                                                      row['subject_type'],
-                                                  'subjectId':
-                                                      row['subject_id'],
-                                                  'limit': 50,
-                                                },
-                                              );
-                                          final others = (scoped['items'] as List)
-                                              .cast<Json>()
-                                              .where(
-                                                (r) =>
-                                                    r['id'] != row['id'] &&
-                                                    r['semantic_key'] ==
-                                                        row['semantic_key'] &&
-                                                    r['lifecycle'] ==
-                                                        'active' &&
-                                                    !{
-                                                      'rejected',
-                                                      'superseded',
-                                                    }.contains(
-                                                      r['confirmation'],
-                                                    ),
-                                              )
-                                              .toList();
-                                          if (!context.mounted) return;
-                                          await showDialog<void>(
-                                            context: context,
-                                            builder: (ctx) => AlertDialog(
-                                              title: const Text('核对冲突内容'),
-                                              content: SingleChildScrollView(
-                                                child: Column(
-                                                  mainAxisSize:
-                                                      MainAxisSize.min,
-                                                  children: [
-                                                    Text(
-                                                      '采用：${row['content']}',
-                                                    ),
-                                                    for (final other in others)
-                                                      ListTile(
-                                                        title: Text(
-                                                          other['content']
-                                                              as String,
-                                                        ),
-                                                        subtitle: Text(
-                                                          '${other['locked'] == 1 ? '已锁定 · ' : ''}${other['updated_at']}',
-                                                        ),
-                                                      ),
-                                                  ],
-                                                ),
-                                              ),
-                                              actions: [
-                                                TextButton(
-                                                  onPressed: () =>
-                                                      Navigator.pop(ctx),
-                                                  child: const Text('取消'),
-                                                ),
-                                                FilledButton(
-                                                  onPressed: () {
-                                                    Navigator.pop(ctx);
-                                                    action(
-                                                      row,
-                                                      'resolve',
-                                                      replaces: [
-                                                        for (final other
-                                                            in others)
-                                                          {
-                                                            'id': other['id'],
-                                                            'version':
-                                                                other['version'],
-                                                          },
-                                                      ],
-                                                    );
+                                if (row['confirmation'] == 'disputed')
+                                  TextButton(
+                                    onPressed: busy
+                                        ? null
+                                        : () async {
+                                            final scoped = await widget.client
+                                                .call(
+                                                  'POST',
+                                                  'memory/list',
+                                                  body: {
+                                                    'type': row['type'],
+                                                    'subjectType':
+                                                        row['subject_type'],
+                                                    'subjectId':
+                                                        row['subject_id'],
+                                                    'limit': 50,
                                                   },
-                                                  child: const Text('采用并归档其他项'),
+                                                );
+                                            final others = (scoped['items'] as List)
+                                                .cast<Json>()
+                                                .where(
+                                                  (r) =>
+                                                      r['id'] != row['id'] &&
+                                                      r['semantic_key'] ==
+                                                          row['semantic_key'] &&
+                                                      r['lifecycle'] ==
+                                                          'active' &&
+                                                      !{
+                                                        'rejected',
+                                                        'superseded',
+                                                      }.contains(
+                                                        r['confirmation'],
+                                                      ),
+                                                )
+                                                .toList();
+                                            if (!context.mounted) return;
+                                            await showDialog<void>(
+                                              context: context,
+                                              builder: (ctx) => AlertDialog(
+                                                title: Text(
+                                                  context.systemCopy('核对冲突内容'),
                                                 ),
-                                              ],
-                                            ),
-                                          );
-                                        },
-                                  child: const Text('核对并处理冲突'),
-                                ),
-                            ],
+                                                content: SingleChildScrollView(
+                                                  child: Column(
+                                                    mainAxisSize:
+                                                        MainAxisSize.min,
+                                                    children: [
+                                                      Text(
+                                                        '采用：${row['content']}',
+                                                      ),
+                                                      for (final other
+                                                          in others)
+                                                        ListTile(
+                                                          title: Text(
+                                                            other['content']
+                                                                as String,
+                                                          ),
+                                                          subtitle: Text(
+                                                            '${other['locked'] == 1 ? '已锁定 · ' : ''}${other['updated_at']}',
+                                                          ),
+                                                        ),
+                                                    ],
+                                                  ),
+                                                ),
+                                                actions: [
+                                                  TextButton(
+                                                    onPressed: () =>
+                                                        Navigator.pop(ctx),
+                                                    child: Text(
+                                                      context.systemCopy('取消'),
+                                                    ),
+                                                  ),
+                                                  FilledButton(
+                                                    onPressed: () {
+                                                      Navigator.pop(ctx);
+                                                      action(
+                                                        row,
+                                                        'resolve',
+                                                        replaces: [
+                                                          for (final other
+                                                              in others)
+                                                            {
+                                                              'id': other['id'],
+                                                              'version':
+                                                                  other['version'],
+                                                            },
+                                                        ],
+                                                      );
+                                                    },
+                                                    child: Text(
+                                                      context.systemCopy(
+                                                        '采用并归档其他项',
+                                                      ),
+                                                    ),
+                                                  ),
+                                                ],
+                                              ),
+                                            );
+                                          },
+                                    child: Text(context.systemCopy('核对并处理冲突')),
+                                  ),
+                              ],
+                            ),
                           ),
-                        ),
-                      );
-                    },
-                  ),
-          ),
-          Row(
-            children: [
-              Text('$total 条 · 当前 ${offset + 1}–${offset + rows.length}'),
-              const Spacer(),
-              IconButton(
-                onPressed: busy || offset == 0
-                    ? null
-                    : () {
-                        offset = (offset - 20).clamp(0, total);
-                        load();
+                        );
                       },
-                icon: const Icon(Icons.chevron_left),
-              ),
-              IconButton(
-                onPressed: busy || offset + 20 >= total
-                    ? null
-                    : () {
-                        offset += 20;
-                        load();
-                      },
-                icon: const Icon(Icons.chevron_right),
-              ),
-            ],
-          ),
-        ],
+                    ),
+            ),
+            Row(
+              children: [
+                Text(
+                  context.l10n.systemFormat('{count} 条 · 当前 {start}–{end}', {
+                    'count': total,
+                    'start': offset + 1,
+                    'end': offset + rows.length,
+                  }),
+                ),
+                const Spacer(),
+                IconButton(
+                  onPressed: busy || offset == 0
+                      ? null
+                      : () {
+                          offset = (offset - 20).clamp(0, total);
+                          load();
+                        },
+                  icon: const Icon(Icons.chevron_left),
+                ),
+                IconButton(
+                  onPressed: busy || offset + 20 >= total
+                      ? null
+                      : () {
+                          offset += 20;
+                          load();
+                        },
+                  icon: const Icon(Icons.chevron_right),
+                ),
+              ],
+            ),
+          ],
+        ),
       ),
     ),
     actions: [
       TextButton(
         onPressed: () => Navigator.pop(context),
-        child: const Text('关闭'),
+        child: Text(context.systemCopy('关闭')),
       ),
     ],
   );
@@ -1024,11 +1112,16 @@ Future<Json?> _pickSubject(
                 children: [
                   TextField(
                     controller: controller,
-                    decoration: const InputDecoration(labelText: '输入名称并搜索'),
+                    decoration: InputDecoration(
+                      labelText: context.systemCopy('输入名称并搜索'),
+                    ),
                     onSubmitted: (_) => load(),
                   ),
-                  TextButton(onPressed: load, child: const Text('搜索 / 显示最近')),
-                  if (error != null) Text(error!),
+                  TextButton(
+                    onPressed: load,
+                    child: Text(context.systemCopy('搜索 / 显示最近')),
+                  ),
+                  if (error != null) Text(context.systemCopy(error!)),
                   Expanded(
                     child: ListView(
                       children: [
@@ -1046,7 +1139,7 @@ Future<Json?> _pickSubject(
             actions: [
               TextButton(
                 onPressed: () => Navigator.pop(ctx),
-                child: const Text('取消'),
+                child: Text(context.systemCopy('取消')),
               ),
             ],
           );
@@ -1116,7 +1209,9 @@ class _MemoryEditorState extends State<_MemoryEditor> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Text('这是你主动陈述的业务信息，不会修改客户或订单。人工修改将保留原有的敏感类别限制。'),
+            Text(
+              context.systemCopy('这是你主动陈述的业务信息，不会修改客户或订单。人工修改将保留原有的敏感类别限制。'),
+            ),
             const SizedBox(height: 12),
             if ({'customer', 'product'}.contains(widget.type) &&
                 widget.row == null)
@@ -1142,7 +1237,9 @@ class _MemoryEditorState extends State<_MemoryEditor> {
               ),
             TextField(
               controller: title,
-              decoration: const InputDecoration(labelText: '标题 *'),
+              decoration: InputDecoration(
+                labelText: context.systemCopy('标题 *'),
+              ),
             ),
             const SizedBox(height: 12),
             TextField(
@@ -1150,38 +1247,47 @@ class _MemoryEditorState extends State<_MemoryEditor> {
               minLines: 3,
               maxLines: 7,
               maxLength: 4000,
-              decoration: const InputDecoration(labelText: '业务内容 *'),
+              decoration: InputDecoration(
+                labelText: context.systemCopy('业务内容 *'),
+              ),
             ),
             DropdownButtonFormField<String>(
               initialValue: knowledge,
-              decoration: const InputDecoration(labelText: '信息性质'),
+              decoration: InputDecoration(
+                labelText: context.systemCopy('信息性质'),
+              ),
               items: [
                 for (final e in _knowledgeLabels.entries)
-                  DropdownMenuItem(value: e.key, child: Text(e.value)),
+                  DropdownMenuItem(
+                    value: e.key,
+                    child: Text(context.systemCopy(e.value)),
+                  ),
               ],
               onChanged: (v) => knowledge = v!,
             ),
             const SizedBox(height: 12),
             TextField(
               controller: until,
-              decoration: const InputDecoration(
-                labelText: '有效期至（可选，YYYY-MM-DD）',
+              decoration: InputDecoration(
+                labelText: context.systemCopy('有效期至（可选，YYYY-MM-DD）'),
               ),
             ),
             ExpansionTile(
-              title: const Text('同类事项标识（用于比较冲突）'),
+              title: Text(context.systemCopy('同类事项标识（用于比较冲突）')),
               children: [
                 TextField(
                   controller: key,
-                  decoration: const InputDecoration(
-                    hintText: '例如 payment.credit_days 或 reply.style',
+                  decoration: InputDecoration(
+                    hintText: context.systemCopy(
+                      '例如 payment.credit_days 或 reply.style',
+                    ),
                   ),
                 ),
               ],
             ),
             if (error != null)
               Text(
-                error!,
+                context.systemCopy(error!),
                 style: TextStyle(color: Theme.of(context).colorScheme.error),
               ),
           ],
@@ -1191,7 +1297,7 @@ class _MemoryEditorState extends State<_MemoryEditor> {
     actions: [
       TextButton(
         onPressed: () => Navigator.pop(context),
-        child: const Text('取消'),
+        child: Text(context.systemCopy('取消')),
       ),
       FilledButton(
         onPressed: () {
@@ -1219,7 +1325,7 @@ class _MemoryEditorState extends State<_MemoryEditor> {
             'permissions': widget.row?['permissions'] ?? <String>[],
           });
         },
-        child: const Text('确认保存'),
+        child: Text(context.systemCopy('确认保存')),
       ),
     ],
   );
@@ -1343,11 +1449,11 @@ class _MemoryAnalysisState extends State<_MemoryAnalysis> {
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('取消'),
+              child: Text(context.systemCopy('取消')),
             ),
             FilledButton(
               onPressed: () => Navigator.pop(ctx, true),
-              child: const Text('发送'),
+              child: Text(context.systemCopy('发送')),
             ),
           ],
         ),
@@ -1449,10 +1555,16 @@ class _MemoryAnalysisState extends State<_MemoryAnalysis> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const Text('先选择并预览资料，再确认发送。没有变化时不调用AI；提取结果进入待确认区，人工确认前不作为已确认事实。'),
+              Text(
+                context.systemCopy(
+                  '先选择并预览资料，再确认发送。没有变化时不调用AI；提取结果进入待确认区，人工确认前不作为已确认事实。',
+                ),
+              ),
               DropdownButtonFormField<String>(
                 initialValue: provider,
-                decoration: const InputDecoration(labelText: '服务商'),
+                decoration: InputDecoration(
+                  labelText: context.systemCopy('服务商'),
+                ),
                 items: [
                   for (final p in providers)
                     DropdownMenuItem(
@@ -1471,7 +1583,9 @@ class _MemoryAnalysisState extends State<_MemoryAnalysis> {
               DropdownButtonFormField<String>(
                 key: ValueKey(provider),
                 initialValue: model,
-                decoration: const InputDecoration(labelText: '模型'),
+                decoration: InputDecoration(
+                  labelText: context.systemCopy('模型'),
+                ),
                 items: [
                   for (final m in models)
                     DropdownMenuItem(
@@ -1491,10 +1605,13 @@ class _MemoryAnalysisState extends State<_MemoryAnalysis> {
                 minLines: 2,
                 maxLines: 4,
                 readOnly: pendingRequest != null,
-                decoration: const InputDecoration(labelText: '分析问题'),
+                decoration: InputDecoration(
+                  labelText: context.systemCopy('分析问题'),
+                ),
                 onChanged: (_) => setState(() => plan = null),
               ),
-              if (providers.isEmpty) const Text('尚未配置可用的AI接口；人工记忆管理仍可使用。'),
+              if (providers.isEmpty)
+                Text(context.systemCopy('尚未配置可用的AI接口；人工记忆管理仍可使用。')),
               if (plan != null) ...[
                 const SizedBox(height: 12),
                 Text(
@@ -1515,11 +1632,11 @@ class _MemoryAnalysisState extends State<_MemoryAnalysis> {
                         if (mounted) setState(() => error = aiError(e));
                       }
                     },
-                    child: const Text('读取已有分析（不调用AI）'),
+                    child: Text(context.systemCopy('读取已有分析（不调用AI）')),
                   ),
                 if (plan!['preview'] != null)
                   ExpansionTile(
-                    title: const Text('核对实际发送内容及来源'),
+                    title: Text(context.systemCopy('核对实际发送内容及来源')),
                     children: [
                       SelectableText(
                         const JsonEncoder.withIndent('  ')
@@ -1531,14 +1648,15 @@ class _MemoryAnalysisState extends State<_MemoryAnalysis> {
               if (job != null) ...[
                 const SizedBox(height: 12),
                 Text(
-                  '任务：${aiStatusLabel(job!['status'])} · ${aiUsageLabel(job!['usage_json'])} · 费用 ${job!['cost'] ?? '未知'}',
+                  '${context.systemCopy('任务：')}${aiStatusLabel(job!['status'], localize: context.systemCopy)} · ${aiUsageLabel(job!['usage_json'], localize: context.systemCopy)} · ${context.systemCopy('费用')} ${job!['cost'] ?? '未知'}',
                 ),
-                if (job!['error'] != null) Text(aiError(job!['error']!)),
+                if (job!['error'] != null)
+                  Text(context.systemCopy(aiError(job!['error']!))),
                 if (summary != null) SelectableText(summary),
               ],
               if (error != null)
                 Text(
-                  error!,
+                  context.systemCopy(error!),
                   style: TextStyle(color: Theme.of(context).colorScheme.error),
                 ),
               if (busy) const LinearProgressIndicator(),
@@ -1549,19 +1667,19 @@ class _MemoryAnalysisState extends State<_MemoryAnalysis> {
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context),
-          child: const Text('关闭'),
+          child: Text(context.systemCopy('关闭')),
         ),
         if (pendingRequest == null)
           TextButton(
             onPressed: busy || provider == null || model == null
                 ? null
                 : preview,
-            child: const Text('选择范围并预览'),
+            child: Text(context.systemCopy('选择范围并预览')),
           ),
         if (pendingRequest != null)
           TextButton(
             onPressed: busy ? null : () => send(recover: true),
-            child: const Text('查询上次任务'),
+            child: Text(context.systemCopy('查询上次任务')),
           ),
         if (['queued', 'running'].contains(job?['status']))
           TextButton(
@@ -1572,7 +1690,7 @@ class _MemoryAnalysisState extends State<_MemoryAnalysis> {
               );
               await check();
             },
-            child: const Text('停止'),
+            child: Text(context.systemCopy('停止')),
           ),
         FilledButton(
           onPressed:
@@ -1582,7 +1700,7 @@ class _MemoryAnalysisState extends State<_MemoryAnalysis> {
                   pendingRequest != null
               ? null
               : () => send(),
-          child: const Text('确认提取'),
+          child: Text(context.systemCopy('确认提取')),
         ),
       ],
     );

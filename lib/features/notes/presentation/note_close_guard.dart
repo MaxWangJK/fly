@@ -1,3 +1,5 @@
+import '../../../l10n/fly_localizations.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -75,7 +77,11 @@ class _NoteCloseGuardState extends ConsumerState<NoteCloseGuard> {
           if (!session.draftProtected) {
             if (mounted) {
               ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text('草稿写入失败，已取消关闭。请保留窗口并检查磁盘空间。')),
+                SnackBar(
+                  content: Text(
+                    context.systemCopy('草稿写入失败，已取消关闭。请保留窗口并检查磁盘空间。'),
+                  ),
+                ),
               );
             }
             return false;

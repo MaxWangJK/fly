@@ -1821,7 +1821,7 @@ class _OrderFilesSectionState extends ConsumerState<_OrderFilesSection> {
             }
           },
           child: AnimatedContainer(
-            duration: FlyMotion.standard,
+            duration: FlyMotion.duration(context),
             width: double.infinity,
             padding: const EdgeInsets.symmetric(vertical: 12),
             decoration: BoxDecoration(

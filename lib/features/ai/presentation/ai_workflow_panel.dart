@@ -1,3 +1,5 @@
+import '../../../l10n/fly_localizations.dart';
+
 import 'dart:async';
 import 'dart:convert';
 
@@ -182,7 +184,9 @@ class _AiWorkflowPanelState extends State<AiWorkflowPanel> {
               child: Column(
                 children: [
                   TextField(
-                    decoration: const InputDecoration(labelText: '查找'),
+                    decoration: InputDecoration(
+                      labelText: context.systemCopy('查找'),
+                    ),
                     onSubmitted: (text) async {
                       final r = await widget.client.call(
                         'POST',
@@ -213,7 +217,7 @@ class _AiWorkflowPanelState extends State<AiWorkflowPanel> {
             actions: [
               TextButton(
                 onPressed: () => Navigator.pop(ctx),
-                child: const Text('取消'),
+                child: Text(context.systemCopy('取消')),
               ),
             ],
           ),
@@ -290,18 +294,18 @@ class _AiWorkflowPanelState extends State<AiWorkflowPanel> {
     final okay = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('确认生成业务草稿'),
+        title: Text(context.systemCopy('确认生成业务草稿')),
         content: Text(
           '发送当前已预览资料至 ${provider?['id']} / $model，一次模型请求。价格未配置时费用未知；停止或断网仍可能计费。不会自动执行建议。',
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('取消'),
+            child: Text(context.systemCopy('取消')),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('同意并生成'),
+            child: Text(context.systemCopy('同意并生成')),
           ),
         ],
       ),
@@ -456,7 +460,7 @@ class _AiWorkflowPanelState extends State<AiWorkflowPanel> {
         context: context,
         builder: (ctx) => StatefulBuilder(
           builder: (ctx, update) => AlertDialog(
-            title: const Text('确认创建真实任务'),
+            title: Text(context.systemCopy('确认创建真实任务')),
             content: SizedBox(
               width: 540,
               child: SingleChildScrollView(
@@ -469,8 +473,8 @@ class _AiWorkflowPanelState extends State<AiWorkflowPanel> {
                     ),
                     CheckboxListTile(
                       value: allow,
-                      title: const Text('允许本机在我逐项确认后创建任务'),
-                      subtitle: const Text('可在此关闭；AI 本身仍没有写入权限。'),
+                      title: Text(context.systemCopy('允许本机在我逐项确认后创建任务')),
+                      subtitle: Text(context.systemCopy('可在此关闭；AI 本身仍没有写入权限。')),
                       onChanged: (v) => update(() => allow = v == true),
                     ),
                   ],
@@ -480,11 +484,11 @@ class _AiWorkflowPanelState extends State<AiWorkflowPanel> {
             actions: [
               TextButton(
                 onPressed: () => Navigator.pop(ctx, false),
-                child: const Text('取消'),
+                child: Text(context.systemCopy('取消')),
               ),
               FilledButton(
                 onPressed: allow ? () => Navigator.pop(ctx, true) : null,
-                child: const Text('确认创建任务'),
+                child: Text(context.systemCopy('确认创建任务')),
               ),
             ],
           ),
@@ -692,19 +696,19 @@ class _AiWorkflowPanelState extends State<AiWorkflowPanel> {
                 TextButton.icon(
                   onPressed: () => setState(() => showHistory = !showHistory),
                   icon: const Icon(Icons.history),
-                  label: const Text('行动与历史'),
+                  label: Text(context.systemCopy('行动与历史')),
                 ),
                 TextButton(
                   onPressed: () =>
                       showFlyMemory(context, client: widget.client),
-                  child: const Text('长期记忆 / 术语'),
+                  child: Text(context.systemCopy('长期记忆 / 术语')),
                 ),
                 TextButton(
                   onPressed: () => showBusinessGlossary(context, widget.client),
-                  child: const Text('商务术语'),
+                  child: Text(context.systemCopy('商务术语')),
                 ),
                 IconButton(
-                  tooltip: '关闭',
+                  tooltip: context.systemCopy('关闭'),
                   onPressed: () => Navigator.of(context).pop(),
                   icon: const Icon(Icons.close),
                 ),
@@ -722,7 +726,7 @@ class _AiWorkflowPanelState extends State<AiWorkflowPanel> {
                     Padding(
                       padding: const EdgeInsets.only(bottom: 12),
                       child: SelectableText(
-                        error!,
+                        context.systemCopy(error!),
                         style: TextStyle(
                           color: Theme.of(context).colorScheme.error,
                         ),
@@ -762,7 +766,7 @@ class _AiWorkflowPanelState extends State<AiWorkflowPanel> {
                                 }
                               }
                             },
-                      child: const Text('查询刚才的请求（避免重复计费）'),
+                      child: Text(context.systemCopy('查询刚才的请求（避免重复计费）')),
                     ),
                   if (board != null)
                     ExpansionTile(
@@ -770,11 +774,13 @@ class _AiWorkflowPanelState extends State<AiWorkflowPanel> {
                       title: Text(
                         '今日任务 ${board!['today']['total']} · 逾期 ${board!['overdue']['total']} · 本地查询 ${board!['elapsedMs']}ms',
                       ),
-                      subtitle: const Text('打开不调用 AI。优先级来自本地记录，数据缺失单独提示。'),
+                      subtitle: Text(
+                        context.systemCopy('打开不调用 AI。优先级来自本地记录，数据缺失单独提示。'),
+                      ),
                       children: [
                         TextButton(
                           onPressed: busy ? null : editPriorityRules,
-                          child: const Text('调整本地优先级规则'),
+                          child: Text(context.systemCopy('调整本地优先级规则')),
                         ),
                         for (final c
                             in (board!['customers'] as List).cast<Json>())
@@ -801,7 +807,7 @@ class _AiWorkflowPanelState extends State<AiWorkflowPanel> {
                     for (final item in history)
                       ListTile(
                         title: Text(
-                          '${item['task']} · ${aiStatusLabel(item['status'])}',
+                          '${item['task']} · ${aiStatusLabel(item['status'], localize: context.systemCopy)}',
                         ),
                         subtitle: Text(
                           '${item['created_at']} · ${item['model']}',
@@ -835,7 +841,7 @@ class _AiWorkflowPanelState extends State<AiWorkflowPanel> {
                           );
                         }
                       },
-                      child: const Text('下一页历史'),
+                      child: Text(context.systemCopy('下一页历史')),
                     ),
                     const Divider(),
                   ],
@@ -850,7 +856,9 @@ class _AiWorkflowPanelState extends State<AiWorkflowPanel> {
                           isExpanded: true,
                           initialValue: type,
                           key: ValueKey(type),
-                          decoration: const InputDecoration(labelText: '业务场景'),
+                          decoration: InputDecoration(
+                            labelText: context.systemCopy('业务场景'),
+                          ),
                           items: businessWorkflows
                               .map(
                                 (w) => DropdownMenuItem(
@@ -881,7 +889,9 @@ class _AiWorkflowPanelState extends State<AiWorkflowPanel> {
                           isExpanded: true,
                           initialValue: provider?['id'] as String?,
                           key: ValueKey('provider-${provider?['id']}'),
-                          decoration: const InputDecoration(labelText: '服务商'),
+                          decoration: InputDecoration(
+                            labelText: context.systemCopy('服务商'),
+                          ),
                           items: providers
                               .map(
                                 (p) => DropdownMenuItem(
@@ -915,13 +925,15 @@ class _AiWorkflowPanelState extends State<AiWorkflowPanel> {
                             object = null;
                             preview = null;
                           }),
-                          child: const Text('清除对象'),
+                          child: Text(context.systemCopy('清除对象')),
                         ),
                     ],
                   ),
                   const SizedBox(height: 12),
                   if (providers.isEmpty)
-                    const Text('请先在设置 → AI 中配置服务商。历史草稿和基础业务仍可使用。'),
+                    Text(
+                      context.systemCopy('请先在设置 → AI 中配置服务商。历史草稿和基础业务仍可使用。'),
+                    ),
                   Wrap(
                     spacing: 12,
                     runSpacing: 12,
@@ -939,7 +951,9 @@ class _AiWorkflowPanelState extends State<AiWorkflowPanel> {
                               ? model
                               : null,
                           key: ValueKey('model-$model-${provider?['id']}'),
-                          decoration: const InputDecoration(labelText: '模型'),
+                          decoration: InputDecoration(
+                            labelText: context.systemCopy('模型'),
+                          ),
                           items: models
                               .where(
                                 (m) =>
@@ -1003,7 +1017,7 @@ class _AiWorkflowPanelState extends State<AiWorkflowPanel> {
                               : () => setState(() => setPeriod(preset.key)),
                         ),
                       FilterChip(
-                        label: const Text('主动使用相关记忆'),
+                        label: Text(context.systemCopy('主动使用相关记忆')),
                         selected: useMemory,
                         onSelected: running
                             ? null
@@ -1013,7 +1027,7 @@ class _AiWorkflowPanelState extends State<AiWorkflowPanel> {
                               }),
                       ),
                       FilterChip(
-                        label: const Text('仅客户回复 / 译文'),
+                        label: Text(context.systemCopy('仅客户回复 / 译文')),
                         selected: replyOnly,
                         onSelected: running
                             ? null
@@ -1023,7 +1037,7 @@ class _AiWorkflowPanelState extends State<AiWorkflowPanel> {
                               }),
                       ),
                       FilterChip(
-                        label: const Text('强制重新生成'),
+                        label: Text(context.systemCopy('强制重新生成')),
                         selected: force,
                         onSelected: running
                             ? null
@@ -1041,20 +1055,35 @@ class _AiWorkflowPanelState extends State<AiWorkflowPanel> {
                           ? null
                           : prepare,
                       icon: const Icon(Icons.preview_outlined),
-                      label: const Text('查询并预览（不收费）'),
+                      label: Text(context.systemCopy('查询并预览（不收费）')),
                     ),
                   ),
                   if (preview != null) ...[
                     if (preview!['incremental'] != null)
                       Text(
-                        '增量预览：新增 ${preview!['incremental']['newFollowups']} 条跟进；复用 ${preview!['incremental']['unchangedRecordsReused']} 条未变记录的历史摘要。选择“强制重新生成”可使用完整范围。',
+                        context.l10n.systemFormat(
+                          '增量预览：新增 {new} 条跟进；复用 {reused} 条未变记录的历史摘要。选择“强制重新生成”可使用完整范围。',
+                          {
+                            'new': preview!['incremental']['newFollowups'],
+                            'reused':
+                                preview!['incremental']['unchangedRecordsReused'],
+                          },
+                        ),
                       ),
                     ExpansionTile(
                       title: Text(
-                        '发送预览 · ${(preview!['businessPreview'] as Json?)?['recordCount'] ?? 0} 条记录',
+                        context.l10n.systemFormat('发送预览 · {count} 条记录', {
+                          'count':
+                              (preview!['businessPreview']
+                                  as Json?)?['recordCount'] ??
+                              0,
+                        }),
                       ),
                       subtitle: Text(
-                        '接收方 ${provider?['id']} / $model · 最多一次模型请求',
+                        context.l10n.systemFormat(
+                          '接收方 {provider} / {model} · 最多一次模型请求',
+                          {'provider': provider?['id'], 'model': model},
+                        ),
                       ),
                       children: [
                         SelectableText(
@@ -1087,36 +1116,41 @@ class _AiWorkflowPanelState extends State<AiWorkflowPanel> {
                         },
                       ),
                     if (preview!['active'] != null)
-                      const Text('同范围的请求正在生成，已连接该请求，不会重复付费提交。')
+                      Text(context.systemCopy('同范围的请求正在生成，已连接该请求，不会重复付费提交。'))
                     else if (preview!['noProducts'] == true)
-                      const Text('本地没有找到匹配产品，请修改关键词或补充产品资料；不会调用模型或编造产品。')
+                      Text(
+                        context.systemCopy(
+                          '本地没有找到匹配产品，请修改关键词或补充产品资料；不会调用模型或编造产品。',
+                        ),
+                      )
                     else if (preview!['cached'] != null)
-                      const Text('已打开适用的已有分析，没有调用模型；强制重做需重新预览。')
+                      Text(context.systemCopy('已打开适用的已有分析，没有调用模型；强制重做需重新预览。'))
                     else
                       Align(
                         alignment: Alignment.centerLeft,
                         child: FilledButton(
                           onPressed: busy || running ? null : generate,
-                          child: const Text('确认并生成草稿'),
+                          child: Text(context.systemCopy('确认并生成草稿')),
                         ),
                       ),
                   ],
                   if (job != null) ...[
                     const Divider(height: 32),
                     Text(
-                      '${aiStatusLabel(job!['status'])} · ${job!['provider']} / ${job!['model']}',
+                      '${aiStatusLabel(job!['status'], localize: context.systemCopy)} · ${job!['provider']} / ${job!['model']}',
                     ),
                     Text(
-                      '${aiUsageLabel(job!['usage_json'])} · 费用 ${job!['cost'] ?? '未知'} ${job!['currency'] ?? ''}',
+                      '${aiUsageLabel(job!['usage_json'], localize: context.systemCopy)} · ${context.systemCopy('费用')} ${job!['cost'] ?? '未知'} ${job!['currency'] ?? ''}',
                     ),
-                    if (job!['error'] != null) Text(aiError(job!['error']!)),
+                    if (job!['error'] != null)
+                      Text(context.systemCopy(aiError(job!['error']!))),
                     if (running)
                       TextButton(
                         onPressed: () => widget.client.call(
                           'POST',
                           'requests/${job!['id']}/cancel',
                         ),
-                        child: const Text('停止生成'),
+                        child: Text(context.systemCopy('停止生成')),
                       ),
                     if (result != null) ...[
                       if (result['summary'] != '')
@@ -1126,7 +1160,13 @@ class _AiWorkflowPanelState extends State<AiWorkflowPanel> {
                           child: Padding(
                             padding: const EdgeInsets.all(12),
                             child: SelectableText(
-                              '已确认人工复盘 · ${workflow!['review']['confirmedAt']}\n${workflow['review']['text']}',
+                              context.l10n.systemFormat(
+                                '已确认人工复盘 · {date}\n{text}',
+                                {
+                                  'date': workflow!['review']['confirmedAt'],
+                                  'text': workflow['review']['text'],
+                                },
+                              ),
                             ),
                           ),
                         ),
@@ -1148,7 +1188,7 @@ class _AiWorkflowPanelState extends State<AiWorkflowPanel> {
                                         '${result['summary']}\n${(result['sections'] as List).map((s) => '${s['title']}：${s['content']}').join('\n')}',
                                   ),
                             icon: const Icon(Icons.edit_note),
-                            label: const Text('编辑并确认复盘'),
+                            label: Text(context.systemCopy('编辑并确认复盘')),
                           ),
                         ),
                       for (final section
@@ -1170,7 +1210,7 @@ class _AiWorkflowPanelState extends State<AiWorkflowPanel> {
                               crossAxisAlignment: CrossAxisAlignment.stretch,
                               children: [
                                 Text(
-                                  '对外回复草稿',
+                                  context.systemCopy('对外回复草稿'),
                                   style: Theme.of(context)
                                       .textTheme
                                       .titleMedium,
@@ -1183,7 +1223,9 @@ class _AiWorkflowPanelState extends State<AiWorkflowPanel> {
                                         ? null
                                         : () => saveText('reply', reply),
                                     icon: const Icon(Icons.edit_outlined),
-                                    label: const Text('编辑并保存对外草稿'),
+                                    label: Text(
+                                      context.systemCopy('编辑并保存对外草稿'),
+                                    ),
                                   ),
                                 ),
                                 for (final check
@@ -1205,7 +1247,7 @@ class _AiWorkflowPanelState extends State<AiWorkflowPanel> {
                                       ClipboardData(text: reply),
                                     ),
                                     icon: const Icon(Icons.copy),
-                                    label: const Text('复制对外草稿'),
+                                    label: Text(context.systemCopy('复制对外草稿')),
                                   ),
                                 ),
                               ],
@@ -1215,13 +1257,13 @@ class _AiWorkflowPanelState extends State<AiWorkflowPanel> {
                       buildActions(workflow!),
                       for (final text in result['experience'] as List? ?? [])
                         ListTile(
-                          title: Text('经验建议：$text'),
-                          subtitle: const Text('尚未证明有效，不自动确认'),
+                          title: Text('${context.systemCopy('经验建议：')}$text'),
+                          subtitle: Text(context.systemCopy('尚未证明有效，不自动确认')),
                           trailing: TextButton(
                             onPressed: busy
                                 ? null
                                 : () => saveText('experience', text as String),
-                            child: const Text('审核后存为候选'),
+                            child: Text(context.systemCopy('审核后存为候选')),
                           ),
                         ),
                     ],
@@ -1240,8 +1282,8 @@ class _AiWorkflowPanelState extends State<AiWorkflowPanel> {
     children: [
       SwitchListTile(
         value: writesEnabled,
-        title: const Text('允许本机在逐项确认后创建任务'),
-        subtitle: const Text('关闭后仍可查看草稿、拒绝建议和使用原任务管理。'),
+        title: Text(context.systemCopy('允许本机在逐项确认后创建任务')),
+        subtitle: Text(context.systemCopy('关闭后仍可查看草稿、拒绝建议和使用原任务管理。')),
         onChanged: busy
             ? null
             : (v) async {
@@ -1271,18 +1313,18 @@ class _AiWorkflowPanelState extends State<AiWorkflowPanel> {
                     onPressed: busy || running
                         ? null
                         : () => act(action, 'reject'),
-                    child: const Text('拒绝'),
+                    child: Text(context.systemCopy('拒绝')),
                   ),
                   FilledButton(
                     onPressed: busy || running
                         ? null
                         : () => act(action, 'execute'),
-                    child: const Text('编辑并采纳'),
+                    child: Text(context.systemCopy('编辑并采纳')),
                   ),
                 ],
                 if (action['taskId'] != null)
                   Text(
-                    '任务：${(linkedTasks[action['id']] as Json?)?['status'] ?? action['taskId']}',
+                    '${context.systemCopy('任务：')}${(linkedTasks[action['id']] as Json?)?['status'] ?? action['taskId']}',
                   ),
                 if (action['taskId'] != null)
                   TextButton(
@@ -1293,7 +1335,7 @@ class _AiWorkflowPanelState extends State<AiWorkflowPanel> {
                             action['feedback'] as String? ?? '',
                             item: action,
                           ),
-                    child: const Text('执行反馈'),
+                    child: Text(context.systemCopy('执行反馈')),
                   ),
                 if (action['feedback'] != null)
                   TextButton(
@@ -1304,7 +1346,7 @@ class _AiWorkflowPanelState extends State<AiWorkflowPanel> {
                             '${action['draft']['title']}\n实际反馈：${action['feedback']}\n尚需验证：',
                             item: action,
                           ),
-                    child: const Text('经验候选'),
+                    child: Text(context.systemCopy('经验候选')),
                   ),
               ],
             ),

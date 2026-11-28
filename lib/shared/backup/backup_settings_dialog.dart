@@ -111,16 +111,16 @@ class _BackupSettingsDialogState extends ConsumerState<BackupSettingsDialog> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('永久删除这份备份？'),
+        title: Text(context.systemCopy('永久删除这份备份？')),
         content: Text(p.basename(file.path)),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: const Text('取消'),
+            child: Text(context.systemCopy('取消')),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(context, true),
-            child: const Text('删除备份'),
+            child: Text(context.systemCopy('删除备份')),
           ),
         ],
       ),
@@ -241,7 +241,7 @@ class _BackupSettingsDialogState extends ConsumerState<BackupSettingsDialog> {
                   const SizedBox(height: FlySpacing.md),
                   Row(
                     children: [
-                      const Expanded(child: Text('最多保留份数')),
+                      Expanded(child: Text(context.systemCopy('最多保留份数'))),
                       DropdownButton<int>(
                         value: settings.maximumCount,
                         items:
@@ -250,7 +250,11 @@ class _BackupSettingsDialogState extends ConsumerState<BackupSettingsDialog> {
                                 .map(
                                   (n) => DropdownMenuItem(
                                     value: n,
-                                    child: Text('$n 份'),
+                                    child: Text(
+                                      context.l10n.systemFormat('{count} 份', {
+                                        'count': n,
+                                      }),
+                                    ),
                                   ),
                                 )
                                 .toList(),
@@ -262,7 +266,7 @@ class _BackupSettingsDialogState extends ConsumerState<BackupSettingsDialog> {
                   ),
                   Row(
                     children: [
-                      const Expanded(child: Text('备份空间上限')),
+                      Expanded(child: Text(context.systemCopy('备份空间上限'))),
                       DropdownButton<int>(
                         value: settings.maximumBytes,
                         items:
@@ -287,8 +291,10 @@ class _BackupSettingsDialogState extends ConsumerState<BackupSettingsDialog> {
                       ),
                     ],
                   ),
-                  const Text(
-                    '空间统计包含共享媒体对象；最新备份和升级/恢复前的安全备份不会为了限额而被自动删除。',
+                  Text(
+                    context.systemCopy(
+                      '空间统计包含共享媒体对象；最新备份和升级/恢复前的安全备份不会为了限额而被自动删除。',
+                    ),
                     style: TextStyle(fontSize: 12),
                   ),
                   const SizedBox(height: FlySpacing.md),
@@ -332,9 +338,13 @@ class _BackupSettingsDialogState extends ConsumerState<BackupSettingsDialog> {
                   ],
                   ExpansionTile(
                     tilePadding: EdgeInsets.zero,
-                    title: Text('备份文件（${_files.length}）'),
+                    title: Text(
+                      context.l10n.systemFormat('备份文件（{count}）', {
+                        'count': _files.length,
+                      }),
+                    ),
                     children: [
-                      if (_files.isEmpty) const Text('暂无备份。'),
+                      if (_files.isEmpty) Text(context.systemCopy('暂无备份。')),
                       for (final file in _files)
                         ListTile(
                           dense: true,
@@ -351,14 +361,14 @@ class _BackupSettingsDialogState extends ConsumerState<BackupSettingsDialog> {
                             mainAxisSize: MainAxisSize.min,
                             children: [
                               IconButton(
-                                tooltip: '恢复此备份',
+                                tooltip: context.systemCopy('恢复此备份'),
                                 onPressed: _busy
                                     ? null
                                     : () => _restorePath(file.path),
                                 icon: const Icon(Icons.restore, size: 20),
                               ),
                               IconButton(
-                                tooltip: '删除此备份',
+                                tooltip: context.systemCopy('删除此备份'),
                                 onPressed: _busy
                                     ? null
                                     : () => _deleteBackup(file),

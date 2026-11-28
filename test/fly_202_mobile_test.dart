@@ -1,3 +1,5 @@
+import 'support/ui_actions.dart';
+
 import 'dart:io';
 import 'dart:ui' as ui;
 
@@ -390,8 +392,8 @@ void main() {
           'report',
         );
         await settle();
-        expect(find.text('report.pdf'), findsOneWidget);
-        expect(find.text('photo.png'), findsNothing);
+        expect(fileNameLabel('report.pdf'), findsOneWidget);
+        expect(fileNameLabel('photo.png'), findsNothing);
         await tester.testTextInput.receiveAction(TextInputAction.search);
         await tester.tap(find.byKey(const ValueKey('files-search-clear')));
         await settle();
@@ -403,8 +405,8 @@ void main() {
         ).pop();
         await settle();
         expect(
-          tester.getTopLeft(find.text('photo.png')).dy,
-          lessThanOrEqualTo(tester.getTopLeft(find.text('report.pdf')).dy),
+          tester.getTopLeft(fileNameLabel('photo.png')).dy,
+          lessThanOrEqualTo(tester.getTopLeft(fileNameLabel('report.pdf')).dy),
         );
         await capture('gallery');
         await fileOption('多选');
@@ -454,12 +456,12 @@ void main() {
         );
         await fileOption('文件在前');
         expect(
-          tester.getTopLeft(find.text('report.pdf')).dx,
-          lessThan(tester.getTopLeft(find.text('photo.png')).dx),
+          tester.getTopLeft(fileNameLabel('report.pdf')).dx,
+          lessThan(tester.getTopLeft(fileNameLabel('photo.png')).dx),
         );
         await capture('gallery-files-first');
-        await tester.ensureVisible(find.text('photo.png'));
-        await tester.longPress(find.text('photo.png'));
+        await revealMobileFile(tester, fileNameLabel('photo.png'));
+        await tester.longPress(fileNameLabel('photo.png'));
         await settle();
         for (final action in ['详情', '重命名', '分享', '删除']) {
           expect(find.text(action), findsOneWidget);
@@ -490,15 +492,20 @@ void main() {
           FileViewMode.list,
         );
         await capture('files');
-        await tester.ensureVisible(find.text('report.pdf'));
+        try {
+          await revealMobileFile(tester, fileNameLabel('report.pdf'));
+        } catch (_) {
+          await capture('reveal-failure');
+          rethrow;
+        }
         await settle();
-        await tester.tap(find.text('report.pdf'));
+        await tester.tap(fileNameLabel('report.pdf'));
         await settle();
         expect(opener.paths.single, endsWith('report.pdf'));
         expect(find.byKey(const ValueKey('file-preview-pdf')), findsNothing);
-        await tester.ensureVisible(find.text('photo.png'));
+        await revealMobileFile(tester, fileNameLabel('photo.png'));
         await settle();
-        await tester.tap(find.text('photo.png'));
+        await tester.tap(fileNameLabel('photo.png'));
         await tester.runAsync(
           () async => Future<void>.delayed(const Duration(milliseconds: 100)),
         );
@@ -726,8 +733,8 @@ void main() {
           FileViewMode.list,
         );
         expect(
-          tester.getTopLeft(find.text('report.pdf')).dy,
-          lessThan(tester.getTopLeft(find.text('photo.png')).dy),
+          tester.getTopLeft(fileNameLabel('report.pdf')).dy,
+          lessThan(tester.getTopLeft(fileNameLabel('photo.png')).dy),
         );
         await fileOption('多选');
         await settle();
@@ -740,8 +747,8 @@ void main() {
           find.byKey(const ValueKey('files-confirm-batch-delete')),
         );
         await waitFileBatch();
-        expect(find.text('photo.png'), findsNothing);
-        expect(find.text('report.pdf'), findsNothing);
+        expect(fileNameLabel('photo.png'), findsNothing);
+        expect(fileNameLabel('report.pdf'), findsNothing);
         expect(find.text('已删除 2 项'), findsOneWidget);
         await tester.tap(find.byKey(const ValueKey('mobile-sync-details')));
         await settle();

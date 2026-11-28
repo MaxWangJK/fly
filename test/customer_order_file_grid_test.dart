@@ -1,3 +1,5 @@
+import 'package:fly/features/customers/presentation/customer_detail_panel.dart';
+
 import 'support/ui_actions.dart';
 
 import 'dart:io';
@@ -135,7 +137,21 @@ void main() {
           await ui.settle(tester);
         }
         final button = find.byKey(const ValueKey('create-order-for-customer'));
-        await ui.reveal(tester, button);
+        if (button.evaluate().isEmpty) {
+          await tester.scrollUntilVisible(
+            button,
+            260,
+            scrollable: find
+                .descendant(
+                  of: find.byType(CustomerDetailPanel),
+                  matching: find.byType(Scrollable),
+                )
+                .first,
+          );
+        } else {
+          await tester.ensureVisible(button);
+        }
+        await ui.settle(tester);
         await tester.tap(button);
         await ui.settle(tester);
         expect(find.byType(AlertDialog), findsOneWidget);

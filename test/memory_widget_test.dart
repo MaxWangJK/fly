@@ -1,3 +1,6 @@
+import 'package:fly/l10n/fly_localizations.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+
 import 'dart:io';
 import 'dart:ui' as ui;
 
@@ -115,6 +118,14 @@ void main() {
       RepaintBoundary(
         key: captureKey,
         child: MaterialApp(
+          locale: const Locale('zh'),
+          supportedLocales: FlyLocalizations.supportedLocales,
+          localizationsDelegates: const [
+            FlyLocalizationsDelegate(),
+            GlobalMaterialLocalizations.delegate,
+            GlobalWidgetsLocalizations.delegate,
+            GlobalCupertinoLocalizations.delegate,
+          ],
           theme: FlyTheme.light(),
           home: Scaffold(body: AiMemoryPanel(client: client)),
         ),

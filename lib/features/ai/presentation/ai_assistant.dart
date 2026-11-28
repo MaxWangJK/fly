@@ -144,11 +144,11 @@ class _AiAssistantState extends ConsumerState<AiAssistant> {
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('取消'),
+              child: Text(context.systemCopy('取消')),
             ),
             FilledButton(
               onPressed: () => Navigator.pop(ctx, true),
-              child: const Text('确认'),
+              child: Text(context.systemCopy('确认')),
             ),
           ],
         ),
@@ -245,7 +245,7 @@ class _AiAssistantState extends ConsumerState<AiAssistant> {
         context: context,
         builder: (ctx) => StatefulBuilder(
           builder: (ctx, set) => AlertDialog(
-            title: const Text('本次表达偏好与术语'),
+            title: Text(context.systemCopy('本次表达偏好与术语')),
             content: SizedBox(
               width: 600,
               child: SingleChildScrollView(
@@ -253,7 +253,11 @@ class _AiAssistantState extends ConsumerState<AiAssistant> {
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text('仅主动使用已确认的用户/企业表达偏好与术语，不读取其他客户记忆。实际发送仍需确认接收方。'),
+                    Text(
+                      context.systemCopy(
+                        '仅主动使用已确认的用户/企业表达偏好与术语，不读取其他客户记忆。实际发送仍需确认接收方。',
+                      ),
+                    ),
                     for (final m in (preview['memories'] as List).cast<Json>())
                       CheckboxListTile(
                         title: Text(m['title'] as String),
@@ -268,7 +272,7 @@ class _AiAssistantState extends ConsumerState<AiAssistant> {
                         }),
                       ),
                     if ((preview['memories'] as List).isEmpty)
-                      const Text('暂无已确认且获此接收方授权的相关偏好。'),
+                      Text(context.systemCopy('暂无已确认且获此接收方授权的相关偏好。')),
                   ],
                 ),
               ),
@@ -277,16 +281,16 @@ class _AiAssistantState extends ConsumerState<AiAssistant> {
               TextButton(
                 onPressed: () =>
                     Navigator.pop(ctx, <String, dynamic>{'clear': true}),
-                child: const Text('不使用'),
+                child: Text(context.systemCopy('不使用')),
               ),
               TextButton(
                 onPressed: () => Navigator.pop(ctx),
-                child: const Text('取消'),
+                child: Text(context.systemCopy('取消')),
               ),
               FilledButton(
                 onPressed: () =>
                     Navigator.pop(ctx, {'excluded': excluded.toList()}),
-                child: const Text('使用所选偏好'),
+                child: Text(context.systemCopy('使用所选偏好')),
               ),
             ],
           ),
@@ -597,16 +601,21 @@ class _AiAssistantState extends ConsumerState<AiAssistant> {
                     bytes,
                     fit: BoxFit.contain,
                     cacheWidth: 1600,
-                    errorBuilder: (_, _, _) => const Text('图片无法解码。'),
+                    errorBuilder: (_, _, _) =>
+                        Text(context.systemCopy('图片无法解码。')),
                   )
-                : const Center(
-                    child: Text('音频保存在本机，可导出后使用系统播放器播放。AI 合成声音不是真人录音。'),
+                : Center(
+                    child: Text(
+                      context.systemCopy(
+                        '音频保存在本机，可导出后使用系统播放器播放。AI 合成声音不是真人录音。',
+                      ),
+                    ),
                   ),
           ),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(ctx),
-              child: const Text('关闭'),
+              child: Text(context.systemCopy('关闭')),
             ),
             FilledButton(
               onPressed: () async {
@@ -620,7 +629,7 @@ class _AiAssistantState extends ConsumerState<AiAssistant> {
                   name: file['name'] as String,
                 ).saveTo(target.path);
               },
-              child: const Text('导出文件'),
+              child: Text(context.systemCopy('导出文件')),
             ),
           ],
         ),
@@ -636,7 +645,7 @@ class _AiAssistantState extends ConsumerState<AiAssistant> {
       final changed = await showDialog<bool>(
         context: context,
         builder: (ctx) => AlertDialog(
-          title: const Text('修正语音识别结果'),
+          title: Text(context.systemCopy('修正语音识别结果')),
           content: SizedBox(
             width: 550,
             child: TextField(controller: edit, minLines: 5, maxLines: 14),
@@ -644,11 +653,11 @@ class _AiAssistantState extends ConsumerState<AiAssistant> {
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('取消'),
+              child: Text(context.systemCopy('取消')),
             ),
             FilledButton(
               onPressed: () => Navigator.pop(ctx, true),
-              child: const Text('保留修正版'),
+              child: Text(context.systemCopy('保留修正版')),
             ),
           ],
         ),
@@ -680,7 +689,7 @@ class _AiAssistantState extends ConsumerState<AiAssistant> {
           ),
           onTap: running ? null : () => openConversation(c['id'] as String),
           trailing: IconButton(
-            tooltip: '删除本地历史',
+            tooltip: context.systemCopy('删除本地历史'),
             icon: const Icon(Icons.delete_outline, size: 18),
             onPressed: running
                 ? null
@@ -738,7 +747,10 @@ class _AiAssistantState extends ConsumerState<AiAssistant> {
                         textAlign: TextAlign.center,
                       )
                     : error != null
-                    ? FlyErrorState(message: error!, onRetry: load)
+                    ? FlyErrorState(
+                        message: context.systemCopy(error!),
+                        onRetry: load,
+                      )
                     : Column(
                         mainAxisSize: MainAxisSize.min,
                         children: [
@@ -832,7 +844,7 @@ class _AiAssistantState extends ConsumerState<AiAssistant> {
                             : 'daily_plan',
                       ),
                 icon: const Icon(Icons.auto_awesome_outlined),
-                label: const Text('业务工作流'),
+                label: Text(context.systemCopy('业务工作流')),
               ),
               TextButton.icon(
                 onPressed: () => showFlyMemory(
@@ -841,7 +853,7 @@ class _AiAssistantState extends ConsumerState<AiAssistant> {
                   subject: selectedObject,
                 ),
                 icon: const Icon(Icons.psychology_outlined),
-                label: const Text('长期记忆'),
+                label: Text(context.systemCopy('长期记忆')),
               ),
               TextButton.icon(
                 onPressed: running
@@ -852,7 +864,7 @@ class _AiAssistantState extends ConsumerState<AiAssistant> {
                         onOpenSource: openBusinessSource,
                       ),
                 icon: const Icon(Icons.history),
-                label: const Text('业务分析历史'),
+                label: Text(context.systemCopy('业务分析历史')),
               ),
               TextButton.icon(
                 onPressed: running
@@ -869,7 +881,7 @@ class _AiAssistantState extends ConsumerState<AiAssistant> {
                         });
                       },
                 icon: const Icon(Icons.add),
-                label: const Text('新建对话'),
+                label: Text(context.systemCopy('新建对话')),
               ),
               IconButton(
                 onPressed: () => Navigator.pop(context),
@@ -897,10 +909,12 @@ class _AiAssistantState extends ConsumerState<AiAssistant> {
                       if (config != null &&
                           enabled.isEmpty &&
                           businessMode == 'ordinary')
-                        const Padding(
+                        Padding(
                           padding: EdgeInsets.all(12),
                           child: Text(
-                            '请先在设置 → AI 配置任意一家服务商和 API Key。基础业务不受影响。',
+                            context.systemCopy(
+                              '请先在设置 → AI 配置任意一家服务商和 API Key。基础业务不受影响。',
+                            ),
                           ),
                         ),
                       Wrap(
@@ -911,23 +925,23 @@ class _AiAssistantState extends ConsumerState<AiAssistant> {
                           DropdownButton<String>(
                             value: businessMode,
                             items: [
-                              const DropdownMenuItem(
+                              DropdownMenuItem(
                                 value: 'ordinary',
-                                child: Text('普通 AI'),
+                                child: Text(context.systemCopy('普通 AI')),
                               ),
                               DropdownMenuItem(
                                 enabled:
                                     config?['businessAccessVersion'] ==
                                     BusinessAccess.version,
                                 value: 'business',
-                                child: Text('Fly 业务助手'),
+                                child: Text(context.systemCopy('Fly 业务助手')),
                               ),
                               DropdownMenuItem(
                                 enabled:
                                     config?['businessAccessVersion'] ==
                                     BusinessAccess.version,
                                 value: 'object',
-                                child: Text('指定业务对象'),
+                                child: Text(context.systemCopy('指定业务对象')),
                               ),
                             ],
                             onChanged: running
@@ -969,10 +983,10 @@ class _AiAssistantState extends ConsumerState<AiAssistant> {
                             TextButton.icon(
                               onPressed: running ? null : prepareScope,
                               icon: const Icon(Icons.preview_outlined),
-                              label: const Text('查询并预览业务范围'),
+                              label: Text(context.systemCopy('查询并预览业务范围')),
                             ),
                           DropdownButton<String>(
-                            hint: const Text('服务商'),
+                            hint: Text(context.systemCopy('服务商')),
                             value:
                                 enabled.any((p) => p['id'] == provider) ||
                                     businessMode != 'ordinary' &&
@@ -981,9 +995,9 @@ class _AiAssistantState extends ConsumerState<AiAssistant> {
                                 : null,
                             items: [
                               if (businessMode != 'ordinary')
-                                const DropdownMenuItem(
+                                DropdownMenuItem(
                                   value: 'local',
-                                  child: Text('仅本地查询'),
+                                  child: Text(context.systemCopy('仅本地查询')),
                                 ),
                               for (final c in enabled)
                                 DropdownMenuItem(
@@ -1001,7 +1015,7 @@ class _AiAssistantState extends ConsumerState<AiAssistant> {
                                   }),
                           ),
                           DropdownButton<String>(
-                            hint: const Text('模型'),
+                            hint: Text(context.systemCopy('模型')),
                             value: models.any((m) => m.id == model)
                                 ? model
                                 : null,
@@ -1067,14 +1081,14 @@ class _AiAssistantState extends ConsumerState<AiAssistant> {
                           if (task == 'speech_recognition')
                             DropdownButton<String>(
                               value: asrLanguage,
-                              items: const [
+                              items: [
                                 DropdownMenuItem(
                                   value: 'auto',
-                                  child: Text('自动识别语言'),
+                                  child: Text(context.systemCopy('自动识别语言')),
                                 ),
                                 DropdownMenuItem(
                                   value: 'zh',
-                                  child: Text('中文语音'),
+                                  child: Text(context.systemCopy('中文语音')),
                                 ),
                                 DropdownMenuItem(
                                   value: 'en',
@@ -1120,10 +1134,12 @@ class _AiAssistantState extends ConsumerState<AiAssistant> {
                         child: ListView(
                           children: [
                             if (messages.isEmpty && job == null)
-                              const Padding(
+                              Padding(
                                 padding: EdgeInsets.all(24),
                                 child: Text(
-                                  '粘贴文字，或主动选择图片、短音频。不会自动检索客户或其他业务资料。',
+                                  context.systemCopy(
+                                    '粘贴文字，或主动选择图片、短音频。不会自动检索客户或其他业务资料。',
+                                  ),
                                 ),
                               ),
                             for (final m in messages)
@@ -1156,7 +1172,7 @@ class _AiAssistantState extends ConsumerState<AiAssistant> {
                                         const Spacer(),
                                         if (m['role'] == 'assistant')
                                           IconButton(
-                                            tooltip: '复制',
+                                            tooltip: context.systemCopy('复制'),
                                             icon: const Icon(
                                               Icons.copy,
                                               size: 17,
@@ -1181,7 +1197,9 @@ class _AiAssistantState extends ConsumerState<AiAssistant> {
                                               Icons.attach_file,
                                               size: 16,
                                             ),
-                                            label: const Text('查看附件'),
+                                            label: Text(
+                                              context.systemCopy('查看附件'),
+                                            ),
                                             onPressed: () =>
                                                 _viewAttachment(id as String),
                                           ),
@@ -1200,13 +1218,15 @@ class _AiAssistantState extends ConsumerState<AiAssistant> {
                               AiMarkdown(job!['content'] as String? ?? ''),
                             if (job != null)
                               Text(
-                                '${job!['provider']} · ${job!['model']} · ${aiStatusLabel(job!['status'])}\n用量：${aiUsageLabel(job!['usage_json'])}\n预估费用：${job!['cost'] ?? '未知'} ${job!['currency'] ?? ''}',
+                                '${job!['provider']} · ${job!['model']} · ${aiStatusLabel(job!['status'], localize: context.systemCopy)}\n${context.systemCopy('用量：')}${aiUsageLabel(job!['usage_json'], localize: context.systemCopy)}\n${context.systemCopy('预估费用：')}${job!['cost'] ?? '未知'} ${job!['currency'] ?? ''}',
                                 style: Theme.of(context).textTheme.bodySmall,
                               ),
                             if (analysisMetadata != null && job != null)
                               TextButton.icon(
                                 icon: const Icon(Icons.source_outlined),
-                                label: const Text('查看业务分析、来源与人工备注'),
+                                label: Text(
+                                  context.systemCopy('查看业务分析、来源与人工备注'),
+                                ),
                                 onPressed: running
                                     ? null
                                     : () => showBusinessAnalysis(
@@ -1217,17 +1237,19 @@ class _AiAssistantState extends ConsumerState<AiAssistant> {
                                       ),
                               ),
                             if (job?['finish_reason'] == 'length')
-                              const Padding(
+                              Padding(
                                 padding: EdgeInsets.symmetric(vertical: 8),
                                 child: Text(
-                                  '已达到输出上限，内容可能不完整。可调整输出长度后重新生成，可能产生额外费用。',
+                                  context.systemCopy(
+                                    '已达到输出上限，内容可能不完整。可调整输出长度后重新生成，可能产生额外费用。',
+                                  ),
                                 ),
                               ),
                             if (job?['task'] == 'speech_recognition' &&
                                 job?['status'] == 'succeeded')
                               TextButton(
                                 onPressed: _correctTranscript,
-                                child: const Text('修正识别结果（保留原文）'),
+                                child: Text(context.systemCopy('修正识别结果（保留原文）')),
                               ),
                             if (job?['task'] == 'speech_recognition' &&
                                 job?['status'] == 'succeeded')
@@ -1249,7 +1271,9 @@ class _AiAssistantState extends ConsumerState<AiAssistant> {
                                           .replaceFirst('修正后的识别文本：\n', '') ??
                                       job!['content'] as String,
                                 ),
-                                child: const Text('用识别文字生成商务表达（先编辑再预览）'),
+                                child: Text(
+                                  context.systemCopy('用识别文字生成商务表达（先编辑再预览）'),
+                                ),
                               ),
                           ],
                         ),
@@ -1258,7 +1282,7 @@ class _AiAssistantState extends ConsumerState<AiAssistant> {
                         Padding(
                           padding: const EdgeInsets.all(8),
                           child: Text(
-                            error!,
+                            context.systemCopy(error!),
                             style: TextStyle(
                               color: Theme.of(context).colorScheme.error,
                             ),
@@ -1278,7 +1302,9 @@ class _AiAssistantState extends ConsumerState<AiAssistant> {
                                 onPressed: () => showDialog<void>(
                                   context: context,
                                   builder: (ctx) => AlertDialog(
-                                    title: const Text('本地查询结果（不调用 AI）'),
+                                    title: Text(
+                                      context.systemCopy('本地查询结果（不调用 AI）'),
+                                    ),
                                     content: SizedBox(
                                       width: 700,
                                       height: 500,
@@ -1294,15 +1320,15 @@ class _AiAssistantState extends ConsumerState<AiAssistant> {
                                     actions: [
                                       TextButton(
                                         onPressed: () => Navigator.pop(ctx),
-                                        child: const Text('关闭'),
+                                        child: Text(context.systemCopy('关闭')),
                                       ),
                                     ],
                                   ),
                                 ),
-                                child: const Text('查看结果'),
+                                child: Text(context.systemCopy('查看结果')),
                               ),
                               IconButton(
-                                tooltip: '移除本次业务上下文',
+                                tooltip: context.systemCopy('移除本次业务上下文'),
                                 onPressed: running
                                     ? null
                                     : () => setState(
@@ -1316,7 +1342,7 @@ class _AiAssistantState extends ConsumerState<AiAssistant> {
                       if (uncertainRequest != null)
                         TextButton(
                           onPressed: _recoverRequest,
-                          child: const Text('查询上次请求状态，避免重复计费'),
+                          child: Text(context.systemCopy('查询上次请求状态，避免重复计费')),
                         ),
                       if (image != null)
                         SizedBox(
@@ -1350,8 +1376,8 @@ class _AiAssistantState extends ConsumerState<AiAssistant> {
                         controller: input,
                         minLines: 2,
                         maxLines: 5,
-                        decoration: const InputDecoration(
-                          hintText: '输入内容；识别结果可复制到这里修正。',
+                        decoration: InputDecoration(
+                          hintText: context.systemCopy('输入内容；识别结果可复制到这里修正。'),
                           border: OutlineInputBorder(),
                         ),
                       ),
@@ -1360,24 +1386,24 @@ class _AiAssistantState extends ConsumerState<AiAssistant> {
                         crossAxisAlignment: WrapCrossAlignment.center,
                         children: [
                           IconButton(
-                            tooltip: '选择图片',
+                            tooltip: context.systemCopy('选择图片'),
                             onPressed: running ? null : () => attach(false),
                             icon: const Icon(Icons.image_outlined),
                           ),
                           IconButton(
-                            tooltip: '选择短音频',
+                            tooltip: context.systemCopy('选择短音频'),
                             onPressed: running ? null : () => attach(true),
                             icon: const Icon(Icons.audio_file_outlined),
                           ),
                           FilterChip(
-                            label: const Text('发送当前对话历史'),
+                            label: Text(context.systemCopy('发送当前对话历史')),
                             selected: includeHistory,
                             onSelected: running
                                 ? null
                                 : (v) => setState(() => includeHistory = v),
                           ),
                           FilterChip(
-                            label: const Text('流式输出'),
+                            label: Text(context.systemCopy('流式输出')),
                             selected: stream,
                             onSelected: running
                                 ? null
@@ -1399,14 +1425,14 @@ class _AiAssistantState extends ConsumerState<AiAssistant> {
                                   }
                                 }
                               },
-                              child: const Text('停止生成'),
+                              child: Text(context.systemCopy('停止生成')),
                             )
                           else ...[
                             TextButton(
                               onPressed: sending || messages.isEmpty
                                   ? null
                                   : () => send(regenerate: true),
-                              child: const Text('重新生成'),
+                              child: Text(context.systemCopy('重新生成')),
                             ),
                             FilledButton(
                               onPressed: sending || model == null ? null : send,

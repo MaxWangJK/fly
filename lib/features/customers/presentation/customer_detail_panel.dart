@@ -159,7 +159,9 @@ class _CustomerDetailPanelState extends ConsumerState<CustomerDetailPanel> {
           child: SafeArea(
             child: LayoutBuilder(
               builder: (context, constraints) {
-                final twoColumns = constraints.maxWidth >= 420;
+                final twoColumns =
+                    constraints.maxWidth >=
+                    520 * MediaQuery.textScalerOf(context).scale(1);
                 return ListView(
                   padding: const EdgeInsets.fromLTRB(22, 16, 22, 32),
                   children: [
@@ -580,7 +582,7 @@ class _CustomerHeader extends ConsumerWidget {
       ),
       if (ref.watch(aiClientProvider) != null)
         IconButton(
-          tooltip: '客户长期记忆',
+          tooltip: context.systemCopy('客户长期记忆'),
           icon: const Icon(Icons.psychology_outlined),
           onPressed: () => showFlyMemory(
             context,
@@ -590,7 +592,7 @@ class _CustomerHeader extends ConsumerWidget {
         ),
       if (ref.watch(aiClientProvider) != null)
         IconButton(
-          tooltip: 'AI 分析此客户',
+          tooltip: context.systemCopy('AI 分析此客户'),
           icon: const Icon(Icons.auto_awesome_outlined),
           onPressed: () => showBusinessWorkflow(
             context,
@@ -832,7 +834,9 @@ class _FieldSurface extends StatelessWidget {
           children: [
             Icon(icon, size: 15),
             const SizedBox(width: 5),
-            Text(label, style: Theme.of(context).textTheme.labelSmall),
+            Expanded(
+              child: Text(label, style: Theme.of(context).textTheme.labelSmall),
+            ),
           ],
         ),
         const SizedBox(height: 4),

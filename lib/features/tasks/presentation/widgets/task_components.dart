@@ -21,9 +21,9 @@ class FlyTaskCheckbox extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => SizedBox.square(
-    dimension: isPhoneLayout(context) ? 44 : (compact ? 28 : 32),
+    dimension: isPhoneLayout(context) ? 48 : (compact ? 28 : 32),
     child: Transform.scale(
-      scale: compact ? 0.78 : 0.88,
+      scale: isPhoneLayout(context) ? 1 : (compact ? 0.78 : 0.88),
       child: Checkbox(
         value: value,
         onChanged: onChanged == null

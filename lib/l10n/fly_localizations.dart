@@ -1,8 +1,22 @@
+import 'system_copy.dart';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 class FlyLocalizations {
   const FlyLocalizations(this.locale);
+
+  String systemCopy(String source) =>
+      isZh ? source : (flySystemEnglish[source] ?? source);
+
+  /// Only the fixed template is translated; business values stay verbatim.
+  String systemFormat(String source, Map<String, Object?> values) =>
+      systemCopy(source).replaceAllMapped(
+        RegExp(r'\{([A-Za-z]+)\}'),
+        (match) => values.containsKey(match[1])
+            ? '${values[match[1]] ?? ''}'
+            : match[0]!,
+      );
 
   final Locale locale;
   bool get isZh => locale.languageCode == 'zh';
@@ -1105,4 +1119,5 @@ class FlyLocalizationsDelegate extends LocalizationsDelegate<FlyLocalizations> {
 
 extension FlyLocalizationsContext on BuildContext {
   FlyLocalizations get l10n => FlyLocalizations.of(this);
+  String systemCopy(String source) => l10n.systemCopy(source);
 }

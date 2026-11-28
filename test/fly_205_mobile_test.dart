@@ -1,3 +1,5 @@
+import 'support/ui_actions.dart';
+
 import 'dart:convert';
 import 'dart:io';
 import 'dart:ui' as ui;
@@ -295,7 +297,7 @@ void main() {
         expect(find.byKey(const ValueKey('file-search-button')), findsNothing);
         expect(find.text('我的文件'), findsNothing);
         expect(find.textContaining('标签筛选'), findsNothing);
-        expect(find.text('lamp.pdf'), findsNothing);
+        expect(fileNameLabel('lamp.pdf'), findsNothing);
         await capture('folders');
         await tester.tap(
           find.byKey(const ValueKey('mobile-file-folder-customers')),
@@ -351,8 +353,9 @@ void main() {
             await settle();
           }
           expect(find.byType(LinearProgressIndicator), findsNothing);
+          await revealMobileFile(tester, fileNameLabel('test.pdf'));
           expect(
-            find.text('test.pdf'),
+            fileNameLabel('test.pdf'),
             findsOneWidget,
             reason: find
                 .byType(Text)
@@ -419,7 +422,8 @@ void main() {
           find.byKey(const ValueKey('mobile-file-folder-light')),
         );
         await settle();
-        expect(find.text('lamp.pdf'), findsOneWidget);
+        await revealMobileFile(tester, fileNameLabel('lamp.pdf'));
+        expect(fileNameLabel('lamp.pdf'), findsOneWidget);
         expect(
           find.byKey(const ValueKey('mobile-files-title')),
           findsOneWidget,
@@ -487,7 +491,8 @@ void main() {
           'lamp',
         );
         await settle();
-        expect(find.text('lamp.pdf'), findsOneWidget);
+        await revealMobileFile(tester, fileNameLabel('lamp.pdf'));
+        expect(fileNameLabel('lamp.pdf'), findsOneWidget);
         container.read(appRouterProvider).go('/calendar');
         await settle();
         expect(
@@ -505,10 +510,7 @@ void main() {
         expect(find.byKey(const ValueKey('sync-mode-cloud')), findsNothing);
         expect(find.byKey(const ValueKey('sync-mode-lan')), findsNothing);
         expect(find.text('云同步'), findsNothing);
-        expect(
-          find.byKey(const ValueKey('sync-mode-selector')),
-          findsNothing,
-        );
+        expect(find.byKey(const ValueKey('sync-mode-selector')), findsNothing);
         await capture('sync-settings');
         expect(tester.takeException(), isNull);
       } finally {

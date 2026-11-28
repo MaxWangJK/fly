@@ -1,3 +1,5 @@
+import '../../../l10n/fly_localizations.dart';
+
 import 'dart:io';
 
 import 'package:file_selector/file_selector.dart';
@@ -198,7 +200,9 @@ class _FamilyFinancePageState extends ConsumerState<FamilyFinancePage> {
   @override
   Widget build(BuildContext context) {
     // Desktop-only even if the widget is reached outside the router.
-    if (isMobilePlatform) return const Center(child: Text('家庭财务仅在电脑端提供'));
+    if (isMobilePlatform) {
+      return Center(child: Text(context.systemCopy('家庭财务仅在电脑端提供')));
+    }
     final data = ref.watch(familyFinanceBookProvider);
     return Material(
       key: const ValueKey('family-finance-page'),
@@ -212,10 +216,12 @@ class _FamilyFinancePageState extends ConsumerState<FamilyFinancePage> {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text('账本读取失败：${context.flyError(error)}'),
+                Text(
+                  '${context.systemCopy('账本读取失败：')}${context.flyError(error)}',
+                ),
                 TextButton(
                   onPressed: () => ref.invalidate(familyFinanceBookProvider),
-                  child: const Text('重试'),
+                  child: Text(context.systemCopy('重试')),
                 ),
               ],
             ),
@@ -253,7 +259,7 @@ class _FamilyFinancePageState extends ConsumerState<FamilyFinancePage> {
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         IconButton(
-                          tooltip: '上个月',
+                          tooltip: context.systemCopy('上个月'),
                           onPressed: () => _stepMonth(-1),
                           icon: const Icon(Icons.chevron_left),
                         ),
@@ -263,7 +269,7 @@ class _FamilyFinancePageState extends ConsumerState<FamilyFinancePage> {
                           child: Text(_month),
                         ),
                         IconButton(
-                          tooltip: '下个月',
+                          tooltip: context.systemCopy('下个月'),
                           onPressed: () => _stepMonth(1),
                           icon: const Icon(Icons.chevron_right),
                         ),
@@ -272,7 +278,7 @@ class _FamilyFinancePageState extends ConsumerState<FamilyFinancePage> {
                             onPressed: () => setState(
                               () => _month = familyMonth(DateTime.now()),
                             ),
-                            child: const Text('本月'),
+                            child: Text(context.systemCopy('本月')),
                           ),
                       ],
                     ),
@@ -280,22 +286,22 @@ class _FamilyFinancePageState extends ConsumerState<FamilyFinancePage> {
                       key: const ValueKey('family-add-entry'),
                       onPressed: () => _edit(book, FamilyEditorKind.entry),
                       icon: const Icon(Icons.add, size: 18),
-                      label: const Text('记一笔'),
+                      label: Text(context.systemCopy('记一笔')),
                     ),
                     PopupMenuButton<String>(
-                      tooltip: '账本设置',
+                      tooltip: context.systemCopy('账本设置'),
                       onSelected: (v) {
                         if (v == 'categories') _manageCategories();
                         if (v == 'export') _act(() => _export(book));
                       },
-                      itemBuilder: (_) => const [
+                      itemBuilder: (_) => [
                         PopupMenuItem(
                           value: 'categories',
-                          child: Text('收支分类管理'),
+                          child: Text(context.systemCopy('收支分类管理')),
                         ),
                         PopupMenuItem(
                           value: 'export',
-                          child: Text('导出本月账单 CSV'),
+                          child: Text(context.systemCopy('导出本月账单 CSV')),
                         ),
                       ],
                     ),
@@ -390,7 +396,7 @@ class _FamilyFinancePageState extends ConsumerState<FamilyFinancePage> {
           '本月的钱，准备花在哪里',
           action: TextButton(
             onPressed: () => setState(() => _tab = 1),
-            child: const Text('管理计划'),
+            child: Text(context.systemCopy('管理计划')),
           ),
         ),
         if (monthly.isEmpty)
@@ -418,7 +424,7 @@ class _FamilyFinancePageState extends ConsumerState<FamilyFinancePage> {
           Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text('本月固定待付'),
+              Text(context.systemCopy('本月固定待付')),
               const SizedBox(height: 8),
               Text(
                 money(pending),
@@ -428,10 +434,10 @@ class _FamilyFinancePageState extends ConsumerState<FamilyFinancePage> {
                 ),
               ),
               const SizedBox(height: 8),
-              const Text('待付事项不是已支出，确认支付后才入账。'),
+              Text(context.systemCopy('待付事项不是已支出，确认支付后才入账。')),
               TextButton(
                 onPressed: () => setState(() => _tab = 1),
-                child: const Text('查看固定账单'),
+                child: Text(context.systemCopy('查看固定账单')),
               ),
             ],
           ),
@@ -441,7 +447,7 @@ class _FamilyFinancePageState extends ConsumerState<FamilyFinancePage> {
           Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text('当前家庭净资产'),
+              Text(context.systemCopy('当前家庭净资产')),
               const SizedBox(height: 8),
               Text(
                 money(book.netAssets),
@@ -451,10 +457,12 @@ class _FamilyFinancePageState extends ConsumerState<FamilyFinancePage> {
                 ),
               ),
               const SizedBox(height: 8),
-              Text('应收 ${money(book.receivable)}\n应付 ${money(book.payable)}'),
+              Text(
+                '${context.systemCopy('应收')} ${money(book.receivable)}\n${context.systemCopy('应付')} ${money(book.payable)}',
+              ),
               TextButton(
                 onPressed: () => setState(() => _tab = 3),
-                child: const Text('资产与借还款'),
+                child: Text(context.systemCopy('资产与借还款')),
               ),
             ],
           ),
@@ -473,14 +481,14 @@ class _FamilyFinancePageState extends ConsumerState<FamilyFinancePage> {
                   Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text('月度总预算尚未设置'),
+                      Text(context.systemCopy('月度总预算尚未设置')),
                       TextButton(
                         onPressed: () => _edit(
                           book,
                           FamilyEditorKind.plan,
                           planKind: FamilyPlanKind.total,
                         ),
-                        child: const Text('设置预算上限'),
+                        child: Text(context.systemCopy('设置预算上限')),
                       ),
                     ],
                   ),
@@ -506,7 +514,7 @@ class _FamilyFinancePageState extends ConsumerState<FamilyFinancePage> {
           Padding(
             padding: const EdgeInsets.only(top: 8),
             child: Text(
-              '有账户余额为负，请核对期初余额、漏记的收入或转账。',
+              context.systemCopy('有账户余额为负，请核对期初余额、漏记的收入或转账。'),
               style: TextStyle(color: Theme.of(context).colorScheme.error),
             ),
           ),
@@ -530,7 +538,7 @@ class _FamilyFinancePageState extends ConsumerState<FamilyFinancePage> {
           '本月最近账单',
           action: TextButton(
             onPressed: () => setState(() => _tab = 2),
-            child: const Text('全部账单'),
+            child: Text(context.systemCopy('全部账单')),
           ),
         ),
         if (book.inMonth(_month).isEmpty)
@@ -551,7 +559,7 @@ class _FamilyFinancePageState extends ConsumerState<FamilyFinancePage> {
       (sum, row) => sum + (row.$2 > 0 ? row.$2 : 0),
     );
     return values.every((v) => v.$2 == 0)
-        ? const Text('记一笔后，按分类查看本月实际消费。')
+        ? Text(context.systemCopy('记一笔后，按分类查看本月实际消费。'))
         : Column(
             children: [
               for (final (category, value) in values.where((v) => v.$2 != 0))
@@ -651,22 +659,29 @@ class _FamilyFinancePageState extends ConsumerState<FamilyFinancePage> {
                       .copyPreviousMonth(_month);
                   if (mounted) {
                     ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(content: Text('已沿用 $count 项上月计划，已有计划未覆盖')),
+                      SnackBar(
+                        content: Text(
+                          context.l10n.systemFormat(
+                            '已沿用 {count} 项上月计划，已有计划未覆盖',
+                            {'count': count},
+                          ),
+                        ),
+                      ),
                     );
                   }
                 }),
-                child: const Text('沿用上月'),
+                child: Text(context.systemCopy('沿用上月')),
               ),
               FilledButton.tonalIcon(
                 key: const ValueKey('family-add-plan'),
                 onPressed: () => _edit(book, FamilyEditorKind.plan),
                 icon: const Icon(Icons.add, size: 17),
-                label: const Text('添加计划'),
+                label: Text(context.systemCopy('添加计划')),
               ),
             ],
           ),
         ),
-        const Text('点击某项展开明细，直接在该计划下记一笔。分类预算和总预算分别核对，专项计划可跨月。'),
+        Text(context.systemCopy('点击某项展开明细，直接在该计划下记一笔。分类预算和总预算分别核对，专项计划可跨月。')),
         const SizedBox(height: 12),
         if (monthly.isEmpty)
           _empty('本月尚未安排预算')
@@ -681,13 +696,13 @@ class _FamilyFinancePageState extends ConsumerState<FamilyFinancePage> {
               planKind: FamilyPlanKind.project,
             ),
             icon: const Icon(Icons.add, size: 17),
-            label: const Text('旅游 / 聚餐等计划'),
+            label: Text(context.systemCopy('旅游 / 聚餐等计划')),
           ),
         ),
         Align(
           alignment: Alignment.centerLeft,
           child: FilterChip(
-            label: const Text('显示已结束计划'),
+            label: Text(context.systemCopy('显示已结束计划')),
             selected: _showClosed,
             onSelected: (v) => setState(() => _showClosed = v),
           ),
@@ -702,7 +717,7 @@ class _FamilyFinancePageState extends ConsumerState<FamilyFinancePage> {
           action: TextButton.icon(
             onPressed: () => _edit(book, FamilyEditorKind.schedule),
             icon: const Icon(Icons.add, size: 17),
-            label: const Text('添加固定事项'),
+            label: Text(context.systemCopy('添加固定事项')),
           ),
         ),
         if (book.schedules.isEmpty)
@@ -753,7 +768,7 @@ class _FamilyFinancePageState extends ConsumerState<FamilyFinancePage> {
                       ),
                     ),
                     IconButton(
-                      tooltip: '编辑固定事项',
+                      tooltip: context.systemCopy('编辑固定事项'),
                       onPressed: () =>
                           _edit(book, FamilyEditorKind.schedule, schedule: s),
                       icon: const Icon(Icons.more_horiz),
@@ -817,7 +832,7 @@ class _FamilyFinancePageState extends ConsumerState<FamilyFinancePage> {
                       ),
                     ),
                     PopupMenuButton<String>(
-                      tooltip: '计划操作',
+                      tooltip: context.systemCopy('计划操作'),
                       onSelected: (v) {
                         if (v == 'edit') {
                           _edit(book, FamilyEditorKind.plan, plan: plan);
@@ -831,9 +846,15 @@ class _FamilyFinancePageState extends ConsumerState<FamilyFinancePage> {
                           );
                         }
                       },
-                      itemBuilder: (_) => const [
-                        PopupMenuItem(value: 'edit', child: Text('编辑计划')),
-                        PopupMenuItem(value: 'delete', child: Text('删除计划')),
+                      itemBuilder: (_) => [
+                        PopupMenuItem(
+                          value: 'edit',
+                          child: Text(context.systemCopy('编辑计划')),
+                        ),
+                        PopupMenuItem(
+                          value: 'delete',
+                          child: Text(context.systemCopy('删除计划')),
+                        ),
                       ],
                     ),
                   ],
@@ -844,8 +865,8 @@ class _FamilyFinancePageState extends ConsumerState<FamilyFinancePage> {
               spacing: 16,
               runSpacing: 6,
               children: [
-                Text('计划 ${money(plan.limitMinor)}'),
-                Text('已花 ${money(spent)}'),
+                Text('${context.systemCopy('计划')} ${money(plan.limitMinor)}'),
+                Text('${context.systemCopy('已花')} ${money(spent)}'),
                 Text(
                   left < 0 ? '超出 ${money(-left)}' : '剩余 ${money(left)}',
                   style: TextStyle(
@@ -879,13 +900,13 @@ class _FamilyFinancePageState extends ConsumerState<FamilyFinancePage> {
                         : null,
                   ),
                   icon: const Icon(Icons.add, size: 16),
-                  label: const Text('在这里记一笔'),
+                  label: Text(context.systemCopy('在这里记一笔')),
                 ),
               ),
               if (rows.isEmpty)
-                const Padding(
+                Padding(
                   padding: EdgeInsets.all(12),
-                  child: Text('还没有实际账单'),
+                  child: Text(context.systemCopy('还没有实际账单')),
                 )
               else
                 ...rows.take(8).map((e) => _entryRow(book, e)),
@@ -903,7 +924,11 @@ class _FamilyFinancePageState extends ConsumerState<FamilyFinancePage> {
                                     e.categoryId == plan.categoryId,
                               ),
                   ),
-                  child: Text('查看全部 ${rows.length} 笔'),
+                  child: Text(
+                    context.l10n.systemFormat('查看全部 {count} 笔', {
+                      'count': rows.length,
+                    }),
+                  ),
                 ),
             ],
           ],
@@ -931,13 +956,16 @@ class _FamilyFinancePageState extends ConsumerState<FamilyFinancePage> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _heading('月度账单 · $_month', action: Text('${rows.length} 笔')),
+        _heading(
+          '${context.systemCopy('月度账单')} · $_month',
+          action: Text('${rows.length} ${context.systemCopy('笔')}'),
+        ),
         TextField(
           key: const ValueKey('family-ledger-search'),
           controller: _search,
           onChanged: (_) => setState(() {}),
-          decoration: const InputDecoration(
-            hintText: '搜索备注、账户或分类',
+          decoration: InputDecoration(
+            hintText: context.systemCopy('搜索备注、账户或分类'),
             prefixIcon: Icon(Icons.search),
           ),
         ),
@@ -951,11 +979,13 @@ class _FamilyFinancePageState extends ConsumerState<FamilyFinancePage> {
               child: DropdownButtonFormField<String>(
                 initialValue: _categoryFilter,
                 isExpanded: true,
-                decoration: const InputDecoration(labelText: '分类'),
+                decoration: InputDecoration(
+                  labelText: context.systemCopy('分类'),
+                ),
                 items: [
-                  const DropdownMenuItem<String>(
+                  DropdownMenuItem<String>(
                     value: null,
-                    child: Text('全部分类'),
+                    child: Text(context.systemCopy('全部分类')),
                   ),
                   ...book.categories.map(
                     (c) => DropdownMenuItem(value: c.id, child: Text(c.name)),
@@ -969,11 +999,13 @@ class _FamilyFinancePageState extends ConsumerState<FamilyFinancePage> {
               child: DropdownButtonFormField<String>(
                 initialValue: _accountFilter,
                 isExpanded: true,
-                decoration: const InputDecoration(labelText: '账户'),
+                decoration: InputDecoration(
+                  labelText: context.systemCopy('账户'),
+                ),
                 items: [
-                  const DropdownMenuItem<String>(
+                  DropdownMenuItem<String>(
                     value: null,
-                    child: Text('全部账户'),
+                    child: Text(context.systemCopy('全部账户')),
                   ),
                   ...book.accounts.map(
                     (a) => DropdownMenuItem(value: a.id, child: Text(a.name)),
@@ -984,7 +1016,7 @@ class _FamilyFinancePageState extends ConsumerState<FamilyFinancePage> {
             ),
             TextButton(
               onPressed: () => _act(() => _export(book)),
-              child: const Text('导出本月账单'),
+              child: Text(context.systemCopy('导出本月账单')),
             ),
           ],
         ),
@@ -1045,7 +1077,7 @@ class _FamilyFinancePageState extends ConsumerState<FamilyFinancePage> {
             style: const TextStyle(fontWeight: FontWeight.w600),
           ),
           PopupMenuButton<String>(
-            tooltip: '账单操作',
+            tooltip: context.systemCopy('账单操作'),
             onSelected: (v) {
               if (v == 'edit') {
                 _edit(book, FamilyEditorKind.entry, entry: entry);
@@ -1062,7 +1094,7 @@ class _FamilyFinancePageState extends ConsumerState<FamilyFinancePage> {
                     ScaffoldMessenger.of(context).showSnackBar(
                       SnackBar(
                         duration: const Duration(seconds: 4),
-                        content: const Text('已删除账单'),
+                        content: Text(context.systemCopy('已删除账单')),
                         action: SnackBarAction(
                           label: '撤销',
                           onPressed: () => _act(
@@ -1078,10 +1110,19 @@ class _FamilyFinancePageState extends ConsumerState<FamilyFinancePage> {
               }
             },
             itemBuilder: (_) => [
-              const PopupMenuItem(value: 'edit', child: Text('编辑')),
+              PopupMenuItem(
+                value: 'edit',
+                child: Text(context.systemCopy('编辑')),
+              ),
               if (entry.kind == FamilyEntryKind.expense)
-                const PopupMenuItem(value: 'refund', child: Text('记录退款')),
-              const PopupMenuItem(value: 'delete', child: Text('删除')),
+                PopupMenuItem(
+                  value: 'refund',
+                  child: Text(context.systemCopy('记录退款')),
+                ),
+              PopupMenuItem(
+                value: 'delete',
+                child: Text(context.systemCopy('删除')),
+              ),
             ],
           ),
         ],
@@ -1116,10 +1157,12 @@ class _FamilyFinancePageState extends ConsumerState<FamilyFinancePage> {
           key: const ValueKey('family-add-account'),
           onPressed: () => _edit(book, FamilyEditorKind.account),
           icon: const Icon(Icons.add, size: 17),
-          label: const Text('添加账户'),
+          label: Text(context.systemCopy('添加账户')),
         ),
       ),
-      const Text('信用卡欠款记在信用账户中，还款用账户转账；房产和投资按手动估值记录，估值变化用“校准余额”。'),
+      Text(
+        context.systemCopy('信用卡欠款记在信用账户中，还款用账户转账；房产和投资按手动估值记录，估值变化用“校准余额”。'),
+      ),
       const SizedBox(height: 12),
       if (book.accounts.isEmpty)
         _empty('添加现金、银行卡、储蓄、信用账户、房产或其他资产。')
@@ -1155,7 +1198,7 @@ class _FamilyFinancePageState extends ConsumerState<FamilyFinancePage> {
                     ),
                   ),
                   PopupMenuButton<String>(
-                    tooltip: '账户操作',
+                    tooltip: context.systemCopy('账户操作'),
                     onSelected: (v) {
                       if (v == 'edit') {
                         _edit(book, FamilyEditorKind.account, account: a);
@@ -1174,10 +1217,19 @@ class _FamilyFinancePageState extends ConsumerState<FamilyFinancePage> {
                         );
                       }
                     },
-                    itemBuilder: (_) => const [
-                      PopupMenuItem(value: 'history', child: Text('账户流水')),
-                      PopupMenuItem(value: 'adjust', child: Text('校准余额')),
-                      PopupMenuItem(value: 'edit', child: Text('编辑 / 停用账户')),
+                    itemBuilder: (_) => [
+                      PopupMenuItem(
+                        value: 'history',
+                        child: Text(context.systemCopy('账户流水')),
+                      ),
+                      PopupMenuItem(
+                        value: 'adjust',
+                        child: Text(context.systemCopy('校准余额')),
+                      ),
+                      PopupMenuItem(
+                        value: 'edit',
+                        child: Text(context.systemCopy('编辑 / 停用账户')),
+                      ),
                     ],
                   ),
                 ],
@@ -1191,10 +1243,10 @@ class _FamilyFinancePageState extends ConsumerState<FamilyFinancePage> {
           key: const ValueKey('family-add-debt'),
           onPressed: () => _edit(book, FamilyEditorKind.debt),
           icon: const Icon(Icons.add, size: 17),
-          label: const Text('记录借入 / 借出'),
+          label: Text(context.systemCopy('记录借入 / 借出')),
         ),
       ),
-      const Text('借还本金改变余额和债权债务，不计入收入或消费；送礼、人情支出请在“人情往来”分类记账。'),
+      Text(context.systemCopy('借还本金改变余额和债权债务，不计入收入或消费；送礼、人情支出请在“人情往来”分类记账。')),
       const SizedBox(height: 12),
       if (book.debts.isEmpty)
         _empty('暂无借款往来')
@@ -1240,7 +1292,7 @@ class _FamilyFinancePageState extends ConsumerState<FamilyFinancePage> {
                         ),
                       ),
                       PopupMenuButton<String>(
-                        tooltip: '借款操作',
+                        tooltip: context.systemCopy('借款操作'),
                         onSelected: (v) {
                           if (v == 'edit') {
                             _edit(book, FamilyEditorKind.debt, debt: d);
@@ -1254,9 +1306,15 @@ class _FamilyFinancePageState extends ConsumerState<FamilyFinancePage> {
                             );
                           }
                         },
-                        itemBuilder: (_) => const [
-                          PopupMenuItem(value: 'edit', child: Text('编辑往来信息')),
-                          PopupMenuItem(value: 'delete', child: Text('删除记录')),
+                        itemBuilder: (_) => [
+                          PopupMenuItem(
+                            value: 'edit',
+                            child: Text(context.systemCopy('编辑往来信息')),
+                          ),
+                          PopupMenuItem(
+                            value: 'delete',
+                            child: Text(context.systemCopy('删除记录')),
+                          ),
                         ],
                       ),
                     ],
@@ -1269,7 +1327,7 @@ class _FamilyFinancePageState extends ConsumerState<FamilyFinancePage> {
                           d.name,
                           (b) => b.entries.where((e) => e.debtId == d.id),
                         ),
-                        child: const Text('往来明细'),
+                        child: Text(context.systemCopy('往来明细')),
                       ),
                       TextButton(
                         onPressed: () => _edit(
@@ -1309,16 +1367,16 @@ class _FamilyFinancePageState extends ConsumerState<FamilyFinancePage> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('确认操作'),
+        title: Text(context.systemCopy('确认操作')),
         content: Text(message),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('取消'),
+            child: Text(context.systemCopy('取消')),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('确认'),
+            child: Text(context.systemCopy('确认')),
           ),
         ],
       ),
@@ -1352,7 +1410,7 @@ class _FamilyFinancePageState extends ConsumerState<FamilyFinancePage> {
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(ctx),
-              child: const Text('关闭'),
+              child: Text(context.systemCopy('关闭')),
             ),
           ],
         );
@@ -1367,7 +1425,7 @@ class _FamilyFinancePageState extends ConsumerState<FamilyFinancePage> {
             ref.watch(familyFinanceBookProvider).valueOrNull ??
             const FamilyBook();
         return AlertDialog(
-          title: const Text('收支分类'),
+          title: Text(context.systemCopy('收支分类')),
           content: SizedBox(
             width: 480,
             height: 450,
@@ -1389,11 +1447,11 @@ class _FamilyFinancePageState extends ConsumerState<FamilyFinancePage> {
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(ctx),
-              child: const Text('关闭'),
+              child: Text(context.systemCopy('关闭')),
             ),
             FilledButton(
               onPressed: () => _edit(book, FamilyEditorKind.category),
-              child: const Text('新增分类'),
+              child: Text(context.systemCopy('新增分类')),
             ),
           ],
         );
@@ -1431,7 +1489,7 @@ class _FamilyFinancePageState extends ConsumerState<FamilyFinancePage> {
     );
     if (mounted) {
       ScaffoldMessenger.of(context)
-          .showSnackBar(const SnackBar(content: Text('已导出本月账单')));
+          .showSnackBar(SnackBar(content: Text(context.systemCopy('已导出本月账单'))));
     }
   }
 }

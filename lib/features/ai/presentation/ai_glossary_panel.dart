@@ -1,3 +1,5 @@
+import '../../../l10n/fly_localizations.dart';
+
 import 'package:flutter/material.dart';
 import 'package:uuid/uuid.dart';
 
@@ -112,16 +114,16 @@ class _AiGlossaryPanelState extends State<AiGlossaryPanel> {
     final okay = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('删除此术语？'),
+        title: Text(context.systemCopy('删除此术语？')),
         content: Text(item['title'] as String),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('取消'),
+            child: Text(context.systemCopy('取消')),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('删除'),
+            child: Text(context.systemCopy('删除')),
           ),
         ],
       ),
@@ -155,34 +157,38 @@ class _AiGlossaryPanelState extends State<AiGlossaryPanel> {
             children: [
               Expanded(
                 child: Text(
-                  '商务术语库',
+                  context.systemCopy('商务术语库'),
                   style: Theme.of(context).textTheme.titleLarge,
                 ),
               ),
               TextButton.icon(
                 onPressed: busy ? null : () => edit(null),
                 icon: const Icon(Icons.add),
-                label: const Text('新增术语'),
+                label: Text(context.systemCopy('新增术语')),
               ),
               IconButton(
-                tooltip: '关闭',
+                tooltip: context.systemCopy('关闭'),
                 onPressed: () => Navigator.pop(context),
                 icon: const Icon(Icons.close),
               ),
             ],
           ),
-          const Text('保存在本机企业记忆中，无默认样例。翻译时主动勾选相关记忆并预览；产品说明是人工标签，不会自动读取产品资料。'),
+          Text(
+            context.systemCopy(
+              '保存在本机企业记忆中，无默认样例。翻译时主动勾选相关记忆并预览；产品说明是人工标签，不会自动读取产品资料。',
+            ),
+          ),
           const SizedBox(height: 12),
           TextField(
             controller: search,
-            decoration: const InputDecoration(labelText: '搜索术语'),
+            decoration: InputDecoration(labelText: context.systemCopy('搜索术语')),
             onSubmitted: (_) {
               offset = 0;
               load();
             },
           ),
           if (busy) const LinearProgressIndicator(),
-          if (error != null) Text(error!),
+          if (error != null) Text(context.systemCopy(error!)),
           Expanded(
             child: ListView(
               children: [
@@ -194,7 +200,7 @@ class _AiGlossaryPanelState extends State<AiGlossaryPanel> {
                     ),
                     onTap: busy ? null : () => edit(item),
                     trailing: IconButton(
-                      tooltip: '删除术语',
+                      tooltip: context.systemCopy('删除术语'),
                       onPressed: busy ? null : () => remove(item),
                       icon: const Icon(Icons.delete_outline),
                     ),
@@ -212,7 +218,7 @@ class _AiGlossaryPanelState extends State<AiGlossaryPanel> {
                         offset -= 20;
                         load();
                       },
-                child: const Text('上一页'),
+                child: Text(context.systemCopy('上一页')),
               ),
               TextButton(
                 onPressed: items.length < 20 || busy
@@ -221,7 +227,7 @@ class _AiGlossaryPanelState extends State<AiGlossaryPanel> {
                         offset += 20;
                         load();
                       },
-                child: const Text('下一页'),
+                child: Text(context.systemCopy('下一页')),
               ),
             ],
           ),

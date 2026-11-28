@@ -543,7 +543,10 @@ void main() {
       expect(find.text('New mission'), findsOneWidget);
       expect(find.text('Monthly Focus'), findsOneWidget);
       expect(find.text('New monthly focus'), findsOneWidget);
-      expect(find.text('Current work overview'), findsNothing);
+      expect(
+        find.text(const FlyLocalizations(Locale('en')).t('actionQueue')),
+        findsNothing,
+      );
       if (capture) {
         await tester.runAsync(
           () => _captureScreen(focusBoundary, 'build/visual/task-focus.png'),
@@ -579,8 +582,14 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(find.text('Dashboard'), findsOneWidget);
-      expect(find.text('Current work overview'), findsOneWidget);
+      expect(
+        find.text(const FlyLocalizations(Locale('en')).t('workspaceToday')),
+        findsOneWidget,
+      );
+      expect(
+        find.text(const FlyLocalizations(Locale('en')).t('actionQueue')),
+        findsOneWidget,
+      );
       expect(find.text('Important & urgent'), findsOneWidget);
       expect(find.text('My Focus'), findsNothing);
       expect(find.text('New mission'), findsNothing);
@@ -659,7 +668,10 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.text('当前工作分布'), findsOneWidget);
+    expect(
+      find.text(const FlyLocalizations(Locale('zh')).t('actionQueue')),
+      findsOneWidget,
+    );
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox.shrink());
     container.dispose();

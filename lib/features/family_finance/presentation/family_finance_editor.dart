@@ -1,3 +1,5 @@
+import '../../../l10n/fly_localizations.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -299,7 +301,7 @@ class _FamilyFinanceEditorState extends ConsumerState<FamilyFinanceEditor> {
       children: [
         if (optional && value != null)
           IconButton(
-            tooltip: '清除日期',
+            tooltip: context.systemCopy('清除日期'),
             onPressed: () => setState(() => change(null)),
             icon: const Icon(Icons.close, size: 18),
           ),
@@ -362,9 +364,9 @@ class _FamilyFinanceEditorState extends ConsumerState<FamilyFinanceEditor> {
             ),
           _field('金额', _amount, amount: true),
           if (accounts.isEmpty)
-            const Padding(
+            Padding(
               padding: EdgeInsets.only(bottom: 12),
-              child: Text('请先在资产负债页添加账户，再记一笔。'),
+              child: Text(context.systemCopy('请先在资产负债页添加账户，再记一笔。')),
             ),
           _choice('账户', _accountId, accounts, (v) => _accountId = v),
           if (_entryKind == FamilyEntryKind.transfer)
@@ -407,7 +409,7 @@ class _FamilyFinanceEditorState extends ConsumerState<FamilyFinanceEditor> {
               alignment: Alignment.centerLeft,
               child: TextButton(
                 onPressed: () => setState(() => _projectId = null),
-                child: const Text('取消关联专项计划'),
+                child: Text(context.systemCopy('取消关联专项计划')),
               ),
             ),
           _dateField('发生日期', _date, (v) => _date = v!, pastOnly: true),
@@ -419,7 +421,7 @@ class _FamilyFinanceEditorState extends ConsumerState<FamilyFinanceEditor> {
             FamilyEntryKind.lend,
             FamilyEntryKind.collectLend,
           ].contains(_entryKind))
-            const Text('这里只记录本金；利息请另记支出或收入，本金不计入月度消费。'),
+            Text(context.systemCopy('这里只记录本金；利息请另记支出或收入，本金不计入月度消费。')),
         ];
       case FamilyEditorKind.account:
         final used =
@@ -450,7 +452,7 @@ class _FamilyFinanceEditorState extends ConsumerState<FamilyFinanceEditor> {
           if (widget.account != null)
             CheckboxListTile(
               contentPadding: EdgeInsets.zero,
-              title: const Text('停用账户（余额需为零）'),
+              title: Text(context.systemCopy('停用账户（余额需为零）')),
               value: _archived,
               onChanged: (v) => setState(() => _archived = v!),
             ),
@@ -463,7 +465,7 @@ class _FamilyFinanceEditorState extends ConsumerState<FamilyFinanceEditor> {
           const SizedBox(height: 16),
           _field('核对后的实际余额（可为负数）', _amount, amount: true),
           _field('校准说明', _note),
-          const Text('仅记录账面校准，不计入日常收入、消费或预算。'),
+          Text(context.systemCopy('仅记录账面校准，不计入日常收入、消费或预算。')),
         ];
       case FamilyEditorKind.plan:
         return [
@@ -498,7 +500,7 @@ class _FamilyFinanceEditorState extends ConsumerState<FamilyFinanceEditor> {
           if (_planKind != FamilyPlanKind.project)
             Padding(
               padding: const EdgeInsets.only(bottom: 16),
-              child: Text('计划月份：${widget.month}'),
+              child: Text('${context.systemCopy('计划月份：')}${widget.month}'),
             ),
           _field('计划上限', _amount, amount: true),
           if (_planKind == FamilyPlanKind.project) ...[
@@ -506,12 +508,16 @@ class _FamilyFinanceEditorState extends ConsumerState<FamilyFinanceEditor> {
             if (widget.plan != null)
               CheckboxListTile(
                 contentPadding: EdgeInsets.zero,
-                title: const Text('计划已结束'),
+                title: Text(context.systemCopy('计划已结束')),
                 value: _archived,
                 onChanged: (v) => setState(() => _archived = v!),
               ),
           ],
-          const Text('记录真实支出后自动统计已花和剩余；超额会提示，不会阻止保存真实账单。月度总预算和分类预算分别核对，不重复相加。'),
+          Text(
+            context.systemCopy(
+              '记录真实支出后自动统计已花和剩余；超额会提示，不会阻止保存真实账单。月度总预算和分类预算分别核对，不重复相加。',
+            ),
+          ),
         ];
       case FamilyEditorKind.debt:
         return [
@@ -528,8 +534,8 @@ class _FamilyFinanceEditorState extends ConsumerState<FamilyFinanceEditor> {
           if (widget.debt == null) ...[
             CheckboxListTile(
               contentPadding: EdgeInsets.zero,
-              title: const Text('已有借款，资金已包含在账户期初余额中'),
-              subtitle: const Text('取消勾选表示现在发生，同时记录资金流入或流出。'),
+              title: Text(context.systemCopy('已有借款，资金已包含在账户期初余额中')),
+              subtitle: Text(context.systemCopy('取消勾选表示现在发生，同时记录资金流入或流出。')),
               value: _alreadyInBalance,
               onChanged: (v) => setState(() => _alreadyInBalance = v!),
             ),
@@ -538,7 +544,9 @@ class _FamilyFinanceEditorState extends ConsumerState<FamilyFinanceEditor> {
           ],
           _dateField('约定归还日期', _dueDate, (v) => _dueDate = v, optional: true),
           _field('备注', _note, lines: 2),
-          const Text('分次归还或收回本金请使用借款卡片上的按钮；信用卡欠款在信用账户中记录，不要在这里重复录入。'),
+          Text(
+            context.systemCopy('分次归还或收回本金请使用借款卡片上的按钮；信用卡欠款在信用账户中记录，不要在这里重复录入。'),
+          ),
         ];
       case FamilyEditorKind.schedule:
         return [
@@ -560,7 +568,7 @@ class _FamilyFinanceEditorState extends ConsumerState<FamilyFinanceEditor> {
           ),
           SwitchListTile(
             contentPadding: EdgeInsets.zero,
-            title: const Text('启用固定账单'),
+            title: Text(context.systemCopy('启用固定账单')),
             value: _enabled,
             onChanged: (v) => setState(() => _enabled = v),
           ),
@@ -578,7 +586,7 @@ class _FamilyFinanceEditorState extends ConsumerState<FamilyFinanceEditor> {
           if (widget.category != null)
             CheckboxListTile(
               contentPadding: EdgeInsets.zero,
-              title: const Text('停用此分类（历史记录保留）'),
+              title: Text(context.systemCopy('停用此分类（历史记录保留）')),
               value: _archived,
               onChanged: (v) => setState(() => _archived = v!),
             ),
@@ -832,7 +840,7 @@ class _FamilyFinanceEditorState extends ConsumerState<FamilyFinanceEditor> {
         actions: [
           TextButton(
             onPressed: _busy ? null : () => Navigator.pop(context),
-            child: const Text('取消'),
+            child: Text(context.systemCopy('取消')),
           ),
           FilledButton(
             key: const ValueKey('family-form-save'),

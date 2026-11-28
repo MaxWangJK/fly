@@ -141,13 +141,13 @@ class _SettingsCenterState extends ConsumerState<SettingsCenter> {
   @override
   Widget build(BuildContext context) {
     final compact = useCompactLayout(context);
-    final body = Column(
+    Widget bodyFor(bool stacked) => Column(
       children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(12, 8, 8, 8),
           child: Row(
             children: [
-              if (compact && mobileCategoryOpen)
+              if (stacked && mobileCategoryOpen)
                 IconButton(
                   key: const ValueKey('settings-back'),
                   tooltip: tr('设置'),
@@ -161,7 +161,7 @@ class _SettingsCenterState extends ConsumerState<SettingsCenter> {
                 ),
               Expanded(
                 child: Text(
-                  compact && mobileCategoryOpen
+                  stacked && mobileCategoryOpen
                       ? tr(categories[selected])
                       : tr('设置'),
                   style: Theme.of(context).textTheme.titleLarge,
@@ -189,7 +189,7 @@ class _SettingsCenterState extends ConsumerState<SettingsCenter> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        if (!compact)
+                        if (!stacked)
                           Text(
                             tr(categories[selected]),
                             style: Theme.of(context).textTheme.titleLarge,
@@ -224,8 +224,8 @@ class _SettingsCenterState extends ConsumerState<SettingsCenter> {
                         key: ValueKey('settings-category-$i'),
                         leading: Icon(_categoryIcon(categories[i])),
                         title: Text(tr(categories[i])),
-                        selected: !compact && selected == i,
-                        trailing: compact
+                        selected: !stacked && selected == i,
+                        trailing: stacked
                             ? const Icon(Icons.chevron_right)
                             : null,
                         selectedTileColor: Theme.of(context).colorScheme.primary
@@ -243,7 +243,7 @@ class _SettingsCenterState extends ConsumerState<SettingsCenter> {
                       ),
                 ],
               );
-              if (compact || bounds.maxWidth < 680) {
+              if (stacked) {
                 return mobileCategoryOpen ? content : categoriesList();
               }
               return Row(
@@ -257,6 +257,9 @@ class _SettingsCenterState extends ConsumerState<SettingsCenter> {
           ),
         ),
       ],
+    );
+    final body = LayoutBuilder(
+      builder: (context, bounds) => bodyFor(compact || bounds.maxWidth < 680),
     );
     if (compact) {
       return Dialog.fullscreen(
@@ -307,8 +310,11 @@ class _SettingsCenterState extends ConsumerState<SettingsCenter> {
             '',
             control: DropdownButton<String>(
               value: ref.watch(localeProvider).languageCode,
-              items: const [
-                DropdownMenuItem(value: 'zh', child: Text('简体中文')),
+              items: [
+                DropdownMenuItem(
+                  value: 'zh',
+                  child: Text(context.systemCopy('简体中文')),
+                ),
                 DropdownMenuItem(value: 'en', child: Text('English')),
               ],
               onChanged: busy

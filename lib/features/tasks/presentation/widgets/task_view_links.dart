@@ -202,11 +202,11 @@ class _ListPicker extends ConsumerWidget {
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(dialog),
-              child: const Text('取消'),
+              child: Text(context.systemCopy('取消')),
             ),
             FilledButton(
               onPressed: () => Navigator.pop(dialog, controller.text),
-              child: const Text('创建'),
+              child: Text(context.systemCopy('创建')),
             ),
           ],
         ),
@@ -237,7 +237,7 @@ class _ListPicker extends ConsumerWidget {
         onTap: () => open('/tasks/list/${list.id}'),
         leading: Icon(Icons.list, color: Color(list.colorValue)),
         trailing: IconButton(
-          tooltip: '新建子清单',
+          tooltip: context.systemCopy('新建子清单'),
           icon: const Icon(Icons.add),
           onPressed: () => create(list.id),
         ),
@@ -250,14 +250,14 @@ class _ListPicker extends ConsumerWidget {
           children: [
             Expanded(child: Text(list.name)),
             IconButton(
-              tooltip: '新建子清单',
+              tooltip: context.systemCopy('新建子清单'),
               onPressed: () => create(list.id),
               icon: const Icon(Icons.add),
             ),
           ],
         ),
         leading: IconButton(
-          tooltip: '打开清单',
+          tooltip: context.systemCopy('打开清单'),
           icon: const Icon(Icons.list),
           onPressed: () => open('/tasks/list/${list.id}'),
         ),
@@ -277,7 +277,7 @@ class _ListPicker extends ConsumerWidget {
       child: ListView(
         key: const ValueKey('mobile-list-picker'),
         children: [
-          const ListTile(title: Text('清单与筛选')),
+          ListTile(title: Text(context.systemCopy('清单与筛选'))),
           for (final item in [
             ('全部任务', '/tasks/all'),
             ('收集箱', '/tasks/inbox'),
@@ -288,9 +288,9 @@ class _ListPicker extends ConsumerWidget {
             ListTile(title: Text(item.$1), onTap: () => open(item.$2)),
           const Divider(),
           ListTile(
-            title: const Text('我的清单'),
+            title: Text(context.systemCopy('我的清单')),
             trailing: IconButton(
-              tooltip: '新建清单',
+              tooltip: context.systemCopy('新建清单'),
               onPressed: create,
               icon: const Icon(Icons.add),
             ),

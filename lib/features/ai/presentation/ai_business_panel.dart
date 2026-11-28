@@ -1,3 +1,5 @@
+import '../../../l10n/fly_localizations.dart';
+
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -122,7 +124,7 @@ class _AiBusinessSettingsState extends State<AiBusinessSettings> {
       final result = await showDialog<String>(
         context: context,
         builder: (ctx) => AlertDialog(
-          title: const Text('编辑业务分析模板'),
+          title: Text(context.systemCopy('编辑业务分析模板')),
           content: SizedBox(
             width: 580,
             child: TextField(
@@ -135,11 +137,11 @@ class _AiBusinessSettingsState extends State<AiBusinessSettings> {
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(ctx),
-              child: const Text('取消'),
+              child: Text(context.systemCopy('取消')),
             ),
             FilledButton(
               onPressed: () => Navigator.pop(ctx, edit.text),
-              child: const Text('保存新版本'),
+              child: Text(context.systemCopy('保存新版本')),
             ),
           ],
         ),
@@ -156,19 +158,21 @@ class _AiBusinessSettingsState extends State<AiBusinessSettings> {
 
   @override
   Widget build(BuildContext context) => ExpansionTile(
-    title: const Text('业务数据权限与分析模板'),
-    subtitle: const Text('默认关闭；按服务商和接口分别授权，家庭财务永不包含'),
+    title: Text(context.systemCopy('业务数据权限与分析模板')),
+    subtitle: Text(context.systemCopy('默认关闭；按服务商和接口分别授权，家庭财务永不包含')),
     onExpansionChanged: (open) {
       if (open && value == null) load();
     },
     children: [
-      if (error != null) Text(error!),
+      if (error != null) Text(context.systemCopy(error!)),
       if (busy) const LinearProgressIndicator(),
       if (value != null) ...[
-        const Padding(
+        Padding(
           padding: EdgeInsets.all(12),
           child: Text(
-            '开启即持续允许此接收方查询并在你主动分析时接收所选类别。备注、跟进和复盘可能含私人信息，请检查预览。撤销不能撤回第三方已接收的数据。',
+            context.systemCopy(
+              '开启即持续允许此接收方查询并在你主动分析时接收所选类别。备注、跟进和复盘可能含私人信息，请检查预览。撤销不能撤回第三方已接收的数据。',
+            ),
           ),
         ),
         for (final c in [
@@ -191,18 +195,18 @@ class _AiBusinessSettingsState extends State<AiBusinessSettings> {
                             final agreed = await showDialog<bool>(
                               context: context,
                               builder: (ctx) => AlertDialog(
-                                title: const Text('授权此数据类别'),
+                                title: Text(context.systemCopy('授权此数据类别')),
                                 content: Text(
                                   '${permission.value}\n接收方：${c['id']} · ${c['baseUrl']}\n之后可随时关闭；新地址不会继承授权。',
                                 ),
                                 actions: [
                                   TextButton(
                                     onPressed: () => Navigator.pop(ctx, false),
-                                    child: const Text('取消'),
+                                    child: Text(context.systemCopy('取消')),
                                   ),
                                   FilledButton(
                                     onPressed: () => Navigator.pop(ctx, true),
-                                    child: const Text('允许'),
+                                    child: Text(context.systemCopy('允许')),
                                   ),
                                 ],
                               ),
@@ -225,24 +229,28 @@ class _AiBusinessSettingsState extends State<AiBusinessSettings> {
             ],
           ),
         SwitchListTile(
-          title: const Text('保留分析上下文快照'),
-          subtitle: const Text('关闭后仍保存来源、指纹、问题与结果；历史正文不会自动用于下一次请求'),
+          title: Text(context.systemCopy('保留分析上下文快照')),
+          subtitle: Text(
+            context.systemCopy('关闭后仍保存来源、指纹、问题与结果；历史正文不会自动用于下一次请求'),
+          ),
           value: value!['retainContext'] != false,
           onChanged: busy ? null : (v) => save({'retainContext': v}),
         ),
         ExpansionTile(
-          title: const Text('业务分析模板（固定安全规则不可覆盖）'),
+          title: Text(context.systemCopy('业务分析模板（固定安全规则不可覆盖）')),
           children: [
             for (final t in businessAnalysisTemplates.entries)
               ListTile(
-                title: Text(_templateLabels[t.key] ?? t.key),
+                title: Text(
+                  context.systemCopy(_templateLabels[t.key] ?? t.key),
+                ),
                 subtitle: Text(
                   ((value!['templates'] as Map?)?[t.key] ?? t.value) as String,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                 ),
                 trailing: IconButton(
-                  tooltip: '编辑模板',
+                  tooltip: context.systemCopy('编辑模板'),
                   icon: const Icon(Icons.edit_outlined),
                   onPressed: busy ? null : () => editTemplate(t.key),
                 ),
@@ -351,7 +359,7 @@ class _ObjectPickerState extends State<_ObjectPicker> {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
-    title: const Text('选择业务对象'),
+    title: Text(context.systemCopy('选择业务对象')),
     content: SizedBox(
       width: 580,
       height: 480,
@@ -360,10 +368,19 @@ class _ObjectPickerState extends State<_ObjectPicker> {
           if (widget.type == null)
             DropdownButton<String>(
               value: type,
-              items: const [
-                DropdownMenuItem(value: 'customer', child: Text('客户')),
-                DropdownMenuItem(value: 'task', child: Text('任务')),
-                DropdownMenuItem(value: 'product', child: Text('产品与装柜货物')),
+              items: [
+                DropdownMenuItem(
+                  value: 'customer',
+                  child: Text(context.systemCopy('客户')),
+                ),
+                DropdownMenuItem(
+                  value: 'task',
+                  child: Text(context.systemCopy('任务')),
+                ),
+                DropdownMenuItem(
+                  value: 'product',
+                  child: Text(context.systemCopy('产品与装柜货物')),
+                ),
               ],
               onChanged: busy
                   ? null
@@ -375,12 +392,17 @@ class _ObjectPickerState extends State<_ObjectPicker> {
             ),
           TextField(
             controller: search,
-            decoration: const InputDecoration(labelText: '输入名称；只在授权类别内查找'),
+            decoration: InputDecoration(
+              labelText: context.systemCopy('输入名称；只在授权类别内查找'),
+            ),
             onSubmitted: (_) => query(),
           ),
-          TextButton(onPressed: busy ? null : query, child: const Text('查找')),
+          TextButton(
+            onPressed: busy ? null : query,
+            child: Text(context.systemCopy('查找')),
+          ),
           if (busy) const LinearProgressIndicator(),
-          if (error != null) Text(error!),
+          if (error != null) Text(context.systemCopy(error!)),
           Expanded(
             child: ListView(
               children: [
@@ -413,7 +435,7 @@ class _ObjectPickerState extends State<_ObjectPicker> {
                         offset = (offset - 20).clamp(0, 100000);
                         query(next: true);
                       },
-                child: const Text('上一页'),
+                child: Text(context.systemCopy('上一页')),
               ),
               TextButton(
                 onPressed: busy || !more
@@ -422,7 +444,7 @@ class _ObjectPickerState extends State<_ObjectPicker> {
                         offset += 20;
                         query(next: true);
                       },
-                child: const Text('下一页'),
+                child: Text(context.systemCopy('下一页')),
               ),
             ],
           ),
@@ -432,7 +454,7 @@ class _ObjectPickerState extends State<_ObjectPicker> {
     actions: [
       TextButton(
         onPressed: () => Navigator.pop(context),
-        child: const Text('关闭'),
+        child: Text(context.systemCopy('关闭')),
       ),
     ],
   );
@@ -569,18 +591,18 @@ class _ScopeDialogState extends State<_ScopeDialog> {
       final yes = await showDialog<bool>(
         context: context,
         builder: (ctx) => AlertDialog(
-          title: const Text('让模型辅助理解问题'),
+          title: Text(context.systemCopy('让模型辅助理解问题')),
           content: Text(
             '仅发送本次问题和已授权的工具定义至 ${widget.target['provider']} · ${widget.target['baseUrl']}，不发送业务记录。最多生成 1024 Token，可能计费。结果经本机校验并由你预览，不直接执行。',
           ),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('取消'),
+              child: Text(context.systemCopy('取消')),
             ),
             FilledButton(
               onPressed: () => Navigator.pop(ctx, true),
-              child: const Text('解析问题'),
+              child: Text(context.systemCopy('解析问题')),
             ),
           ],
         ),
@@ -667,7 +689,7 @@ class _ScopeDialogState extends State<_ScopeDialog> {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
-    title: const Text('本次业务范围'),
+    title: Text(context.systemCopy('本次业务范围')),
     content: SizedBox(
       width: 780,
       height: 560,
@@ -682,8 +704,10 @@ class _ScopeDialogState extends State<_ScopeDialog> {
             if (widget.target['provider'] != 'local')
               CheckboxListTile(
                 contentPadding: EdgeInsets.zero,
-                title: const Text('使用相关长期记忆'),
-                subtitle: const Text('仅使用已确认且来源有效的记忆，需要接收方的记忆及来源类别权限。'),
+                title: Text(context.systemCopy('使用相关长期记忆')),
+                subtitle: Text(
+                  context.systemCopy('仅使用已确认且来源有效的记忆，需要接收方的记忆及来源类别权限。'),
+                ),
                 value: useMemory,
                 onChanged: busy
                     ? null
@@ -701,13 +725,13 @@ class _ScopeDialogState extends State<_ScopeDialog> {
                 child: TextButton.icon(
                   onPressed: busy ? null : planWithModel,
                   icon: const Icon(Icons.auto_awesome_outlined),
-                  label: const Text('AI 辅助选择范围（可选，可能计费）'),
+                  label: Text(context.systemCopy('AI 辅助选择范围（可选，可能计费）')),
                 ),
               ),
             if (intentRequest != null)
               TextButton(
                 onPressed: busy ? null : () => planWithModel(recover: true),
-                child: const Text('查询上次解析状态，避免重复计费'),
+                child: Text(context.systemCopy('查询上次解析状态，避免重复计费')),
               ),
             for (var i = 0; i < calls.length; i++) _callEditor(i),
             if (calls.length < BusinessAccess.maxCalls)
@@ -721,16 +745,18 @@ class _ScopeDialogState extends State<_ScopeDialog> {
                         preview = null;
                       }),
                 icon: const Icon(Icons.add),
-                label: const Text('增加一个数据范围'),
+                label: Text(context.systemCopy('增加一个数据范围')),
               ),
             DropdownButtonFormField<String>(
               initialValue: template,
-              decoration: const InputDecoration(labelText: '分析方向'),
+              decoration: InputDecoration(
+                labelText: context.systemCopy('分析方向'),
+              ),
               items: [
                 for (final t in businessAnalysisTemplates.keys)
                   DropdownMenuItem(
                     value: t,
-                    child: Text(_templateLabels[t] ?? t),
+                    child: Text(context.systemCopy(_templateLabels[t] ?? t)),
                   ),
               ],
               onChanged: busy
@@ -743,7 +769,7 @@ class _ScopeDialogState extends State<_ScopeDialog> {
             if (busy) const LinearProgressIndicator(),
             if (error != null)
               Text(
-                error!,
+                context.systemCopy(error!),
                 style: TextStyle(color: Theme.of(context).colorScheme.error),
               ),
             if (preview != null) ...[
@@ -754,10 +780,16 @@ class _ScopeDialogState extends State<_ScopeDialog> {
                     client: widget.client,
                     subject: widget.object,
                   ),
-                  child: const Text('已检查本地变化：查看记忆状态并选择更新（此处不自动调用AI）'),
+                  child: Text(
+                    context.systemCopy('已检查本地变化：查看记忆状态并选择更新（此处不自动调用AI）'),
+                  ),
                 ),
               if (preview!['memories'] is List) ...[
-                Text('本次使用 ${(preview!['memories'] as List).length} 条长期记忆'),
+                Text(
+                  context.l10n.systemFormat('本次使用 {count} 条长期记忆', {
+                    'count': (preview!['memories'] as List).length,
+                  }),
+                ),
                 for (final memory
                     in (preview!['memories'] as List).cast<Json>())
                   CheckboxListTile(
@@ -779,7 +811,7 @@ class _ScopeDialogState extends State<_ScopeDialog> {
                   ),
                 if (preview!['combinedPreview'] != null)
                   ExpansionTile(
-                    title: const Text('查看业务与记忆的合并内容'),
+                    title: Text(context.systemCopy('查看业务与记忆的合并内容')),
                     children: [
                       SelectableText(
                         const JsonEncoder.withIndent('  ')
@@ -792,7 +824,7 @@ class _ScopeDialogState extends State<_ScopeDialog> {
                 '${preview!['recordCount']} 条记录 · ${preview!['bytes']} 字节（Token预算采用保守字节上界）\n${preview!['truncated'] == true ? '已省略部分结果，请缩小范围或翻页。' : '当前返回记录已完整保留。'}\n敏感类别：${preview!['sensitive'] == true ? '包含，请核对' : '未选'} · 附件正文：无',
               ),
               ExpansionTile(
-                title: const Text('选择本次使用的记录'),
+                title: Text(context.systemCopy('选择本次使用的记录')),
                 children: [
                   for (final section
                       in ((preview!['preview'] as Json)['results'] as List)
@@ -824,7 +856,11 @@ class _ScopeDialogState extends State<_ScopeDialog> {
                   for (final e in excludedSources.entries)
                     ListTile(
                       dense: true,
-                      title: Text('已排除：${e.key}'),
+                      title: Text(
+                        context.l10n.systemFormat('已排除：{name}', {
+                          'name': e.key,
+                        }),
+                      ),
                       trailing: TextButton(
                         onPressed: busy
                             ? null
@@ -832,14 +868,15 @@ class _ScopeDialogState extends State<_ScopeDialog> {
                                 excludedSources.remove(e.key);
                                 previewDirty = true;
                               }),
-                        child: const Text('恢复'),
+                        child: Text(context.systemCopy('恢复')),
                       ),
                     ),
-                  if (previewDirty) const Text('范围已修改，请重新查询并预览，确认排除后的实际内容。'),
+                  if (previewDirty)
+                    Text(context.systemCopy('范围已修改，请重新查询并预览，确认排除后的实际内容。')),
                 ],
               ),
               ExpansionTile(
-                title: const Text('查看将使用的完整业务内容与来源'),
+                title: Text(context.systemCopy('查看将使用的完整业务内容与来源')),
                 children: [
                   SelectableText(
                     const JsonEncoder.withIndent('  ')
@@ -860,17 +897,17 @@ class _ScopeDialogState extends State<_ScopeDialog> {
           }
           Navigator.pop(context);
         },
-        child: const Text('取消'),
+        child: Text(context.systemCopy('取消')),
       ),
       TextButton(
         onPressed: busy || calls.any((c) => !c.selected) ? null : query,
-        child: const Text('查询并预览'),
+        child: Text(context.systemCopy('查询并预览')),
       ),
       FilledButton(
         onPressed: busy || preview == null || previewDirty
             ? null
             : () => Navigator.pop(context, preview),
-        child: const Text('使用此范围'),
+        child: Text(context.systemCopy('使用此范围')),
       ),
     ],
   );
@@ -887,7 +924,7 @@ class _ScopeDialogState extends State<_ScopeDialog> {
                 Expanded(
                   child: DropdownButtonFormField<String>(
                     initialValue: form.selected ? form.tool.name : null,
-                    hint: const Text('请选择本次业务范围'),
+                    hint: Text(context.systemCopy('请选择本次业务范围')),
                     items: [
                       for (final t in businessTools)
                         DropdownMenuItem(value: t.name, child: Text(t.label)),
@@ -902,7 +939,7 @@ class _ScopeDialogState extends State<_ScopeDialog> {
                   ),
                 ),
                 IconButton(
-                  tooltip: '移除此数据范围',
+                  tooltip: context.systemCopy('移除此数据范围'),
                   onPressed: busy || calls.length == 1
                       ? null
                       : () => setState(() {
@@ -920,7 +957,7 @@ class _ScopeDialogState extends State<_ScopeDialog> {
                 alignment: Alignment.centerLeft,
                 child: TextButton.icon(
                   icon: const Icon(Icons.search),
-                  label: const Text('查找并选择记录'),
+                  label: Text(context.systemCopy('查找并选择记录')),
                   onPressed: busy
                       ? null
                       : () async {
@@ -962,7 +999,11 @@ class _ScopeDialogState extends State<_ScopeDialog> {
                       width: 220,
                       child: p.value == 'bool'
                           ? CheckboxListTile(
-                              title: Text(_parameterLabels[p.key] ?? p.key),
+                              title: Text(
+                                context.systemCopy(
+                                  _parameterLabels[p.key] ?? p.key,
+                                ),
+                              ),
                               value: form.booleans[p.key] == true,
                               onChanged: busy
                                   ? null
@@ -978,14 +1019,16 @@ class _ScopeDialogState extends State<_ScopeDialog> {
                                 labelText: _parameterLabels[p.key] ?? p.key,
                               ),
                               items: [
-                                const DropdownMenuItem(
+                                DropdownMenuItem(
                                   value: '',
-                                  child: Text('不限'),
+                                  child: Text(context.systemCopy('不限')),
                                 ),
                                 for (final v in p.value.split('|'))
                                   DropdownMenuItem(
                                     value: v,
-                                    child: Text(_choiceLabels[v] ?? v),
+                                    child: Text(
+                                      context.systemCopy(_choiceLabels[v] ?? v),
+                                    ),
                                   ),
                               ],
                               onChanged: busy
@@ -1079,7 +1122,7 @@ Future<void> showBusinessAnalysis(
         context: context,
         builder: (ctx) => StatefulBuilder(
           builder: (ctx, setState) => AlertDialog(
-            title: const Text('本地业务分析与来源'),
+            title: Text(context.systemCopy('本地业务分析与来源')),
             content: SizedBox(
               width: 780,
               height: 570,
@@ -1088,10 +1131,10 @@ Future<void> showBusinessAnalysis(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     Text(
-                      '${job['provider']} · ${job['model']} · ${aiStatusLabel(job['status'])}\n来源${result['validForReuse'] == true ? '与当前数据一致' : '已变更、已删除或权限已撤销，仅供历史参考'}；打开历史不调用 AI。',
+                      '${job['provider']} · ${job['model']} · ${aiStatusLabel(job['status'], localize: context.systemCopy)}\n来源${result['validForReuse'] == true ? '与当前数据一致' : '已变更、已删除或权限已撤销，仅供历史参考'}；打开历史不调用 AI。',
                     ),
                     Text(
-                      '用量：${aiUsageLabel(job['usage_json'])} · 费用：${job['cost'] ?? '未知'} ${job['currency'] ?? ''}',
+                      '${context.systemCopy('用量：')}${aiUsageLabel(job['usage_json'], localize: context.systemCopy)} · 费用：${job['cost'] ?? '未知'} ${job['currency'] ?? ''}',
                     ),
                     SelectableText(job['content'] as String? ?? ''),
                     if (onOpenSource != null)
@@ -1120,7 +1163,7 @@ Future<void> showBusinessAnalysis(
                         ],
                       ),
                     ExpansionTile(
-                      title: const Text('来源、范围与快照'),
+                      title: Text(context.systemCopy('来源、范围与快照')),
                       children: [
                         SelectableText(
                           const JsonEncoder.withIndent('  ').convert(meta),
@@ -1130,10 +1173,12 @@ Future<void> showBusinessAnalysis(
                     TextField(
                       controller: note,
                       maxLength: 4000,
-                      decoration: const InputDecoration(labelText: '人工备注'),
+                      decoration: InputDecoration(
+                        labelText: context.systemCopy('人工备注'),
+                      ),
                     ),
                     CheckboxListTile(
-                      title: const Text('我已核对这份分析'),
+                      title: Text(context.systemCopy('我已核对这份分析')),
                       value: confirmed,
                       onChanged: (v) => setState(() => confirmed = v == true),
                     ),
@@ -1146,28 +1191,30 @@ Future<void> showBusinessAnalysis(
                 onPressed: () => Clipboard.setData(
                   ClipboardData(text: job['content'] as String? ?? ''),
                 ),
-                child: const Text('复制内容'),
+                child: Text(context.systemCopy('复制内容')),
               ),
               TextButton(
                 onPressed: () =>
                     showFlyMemory(ctx, client: client, analysisId: id),
-                child: const Text('从此分析提取记忆'),
+                child: Text(context.systemCopy('从此分析提取记忆')),
               ),
               TextButton(
                 onPressed: () async {
                   final yes = await showDialog<bool>(
                     context: ctx,
                     builder: (confirm) => AlertDialog(
-                      title: const Text('删除此分析？'),
-                      content: const Text('仅删除本地分析及对应消息，保留无正文的用量凭证。'),
+                      title: Text(context.systemCopy('删除此分析？')),
+                      content: Text(
+                        context.systemCopy('仅删除本地分析及对应消息，保留无正文的用量凭证。'),
+                      ),
                       actions: [
                         TextButton(
                           onPressed: () => Navigator.pop(confirm, false),
-                          child: const Text('取消'),
+                          child: Text(context.systemCopy('取消')),
                         ),
                         FilledButton(
                           onPressed: () => Navigator.pop(confirm, true),
-                          child: const Text('删除'),
+                          child: Text(context.systemCopy('删除')),
                         ),
                       ],
                     ),
@@ -1178,12 +1225,13 @@ Future<void> showBusinessAnalysis(
                     if (ctx.mounted) Navigator.pop(ctx);
                   } catch (e) {
                     if (ctx.mounted) {
-                      ScaffoldMessenger.of(ctx)
-                          .showSnackBar(SnackBar(content: Text(aiError(e))));
+                      ScaffoldMessenger.of(ctx).showSnackBar(
+                        SnackBar(content: Text(context.systemCopy(aiError(e)))),
+                      );
                     }
                   }
                 },
-                child: const Text('删除分析'),
+                child: Text(context.systemCopy('删除分析')),
               ),
               FilledButton(
                 onPressed: () async {
@@ -1196,12 +1244,13 @@ Future<void> showBusinessAnalysis(
                     if (ctx.mounted) Navigator.pop(ctx);
                   } catch (e) {
                     if (ctx.mounted) {
-                      ScaffoldMessenger.of(ctx)
-                          .showSnackBar(SnackBar(content: Text(aiError(e))));
+                      ScaffoldMessenger.of(ctx).showSnackBar(
+                        SnackBar(content: Text(context.systemCopy(aiError(e)))),
+                      );
                     }
                   }
                 },
-                child: const Text('保存并关闭'),
+                child: Text(context.systemCopy('保存并关闭')),
               ),
             ],
           ),
@@ -1212,8 +1261,9 @@ Future<void> showBusinessAnalysis(
     }
   } catch (e) {
     if (context.mounted) {
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(aiError(e))));
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(context.systemCopy(aiError(e)))));
     }
   }
 }
@@ -1270,24 +1320,24 @@ class _AnalysisHistoryState extends State<_AnalysisHistory> {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
-    title: const Text('业务分析历史（仅本机）'),
+    title: Text(context.systemCopy('业务分析历史（仅本机）')),
     content: SizedBox(
       width: 680,
       height: 480,
       child: Column(
         children: [
-          const Text('打开历史不调用模型；重新分析需主动选择范围并发送。'),
+          Text(context.systemCopy('打开历史不调用模型；重新分析需主动选择范围并发送。')),
           if (busy) const LinearProgressIndicator(),
-          if (error != null) Text(error!),
+          if (error != null) Text(context.systemCopy(error!)),
           Expanded(
             child: items.isEmpty && !busy
-                ? const Center(child: Text('还没有业务分析'))
+                ? Center(child: Text(context.systemCopy('还没有业务分析')))
                 : ListView(
                     children: [
                       for (final item in items)
                         ListTile(
                           title: Text(
-                            '${item['provider']} · ${item['model']} · ${aiStatusLabel(item['status'])}',
+                            '${item['provider']} · ${item['model']} · ${aiStatusLabel(item['status'], localize: context.systemCopy)}',
                           ),
                           subtitle: Text(item['created_at'] as String),
                           onTap: busy
@@ -1320,7 +1370,7 @@ class _AnalysisHistoryState extends State<_AnalysisHistory> {
                         offset = (offset - 20).clamp(0, 100000);
                         load();
                       },
-                child: const Text('上一页'),
+                child: Text(context.systemCopy('上一页')),
               ),
               TextButton(
                 onPressed: busy || !more
@@ -1329,7 +1379,7 @@ class _AnalysisHistoryState extends State<_AnalysisHistory> {
                         offset += 20;
                         load();
                       },
-                child: const Text('下一页'),
+                child: Text(context.systemCopy('下一页')),
               ),
             ],
           ),
@@ -1339,7 +1389,7 @@ class _AnalysisHistoryState extends State<_AnalysisHistory> {
     actions: [
       TextButton(
         onPressed: () => Navigator.pop(context),
-        child: const Text('关闭'),
+        child: Text(context.systemCopy('关闭')),
       ),
     ],
   );

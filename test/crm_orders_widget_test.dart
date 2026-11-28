@@ -9,7 +9,7 @@ import 'package:fly/features/orders/data/drift_order_repository.dart';
 import 'package:fly/features/orders/presentation/order_detail_panel.dart';
 import 'package:fly/features/orders/presentation/order_sidebar.dart';
 import 'package:fly/features/tasks/presentation/task_providers.dart';
-import 'package:fly/shared/design_system/priority.dart';
+import 'package:fly/shared/design_system/fly_color_scheme.dart';
 import 'package:fly/shared/domain/priority.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/material.dart';
@@ -452,13 +452,17 @@ void main() {
       database.customers,
     )..where((row) => row.id.equals(customer.id))).getSingle();
     expect(mediumCustomer.priority, PriorityLevel.medium.name);
+    final option = find.byKey(const ValueKey('priority-medium'));
+    final optionMaterial = tester.widget<Material>(
+      find.ancestor(of: option, matching: find.byType(Material)).first,
+    );
+    expect(optionMaterial.color, tester.element(option).flyColors.selected);
     expect(
-      find.byWidgetPredicate(
-        (widget) =>
-            widget is Material &&
-            widget.color == PriorityColorTokens.mediumSelected,
+      find.descendant(
+        of: option,
+        matching: find.byIcon(Icons.check_box_rounded),
       ),
-      findsWidgets,
+      findsOneWidget,
     );
 
     await tester.tap(find.byKey(const ValueKey('primary-orders')));

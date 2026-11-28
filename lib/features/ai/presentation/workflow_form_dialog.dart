@@ -1,3 +1,5 @@
+import '../../../l10n/fly_localizations.dart';
+
 import 'package:flutter/material.dart';
 
 import '../../../core/ai/ai_types.dart';
@@ -120,7 +122,7 @@ class _WorkflowFormDialogState extends State<_WorkflowFormDialog> {
             for (final entry in widget.toggles.entries)
               CheckboxListTile(
                 value: values[entry.key] == true,
-                title: Text(entry.value),
+                title: Text(context.systemCopy(entry.value)),
                 onChanged: (v) => setState(() => values[entry.key] = v == true),
               ),
           ],
@@ -130,7 +132,7 @@ class _WorkflowFormDialogState extends State<_WorkflowFormDialog> {
     actions: [
       TextButton(
         onPressed: () => Navigator.pop(context),
-        child: const Text('取消'),
+        child: Text(context.systemCopy('取消')),
       ),
       FilledButton(
         onPressed: () => Navigator.pop(context, <String, dynamic>{

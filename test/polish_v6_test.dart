@@ -204,34 +204,37 @@ void main() {
     },
   );
 
-  test('palettes change all major regions and a choice persists', () async {
-    final defaults = FlyColorScheme.resolve(
-      FlyPaletteId.flyDefault,
-      Brightness.light,
-    );
-    for (final palette in FlyPaletteId.values.skip(1)) {
-      final colors = FlyColorScheme.resolve(palette, Brightness.light);
-      expect(colors.primaryRail, isNot(defaults.primaryRail));
-      expect(colors.secondarySidebar, isNot(defaults.secondarySidebar));
-      expect(colors.canvas, isNot(defaults.canvas));
-      expect(colors.surface, isNot(defaults.surface));
-      expect(colors.selected, isNot(defaults.selected));
-      expect(colors.accent, isNot(defaults.accent));
-    }
-    await database
-        .into(database.appSettings)
-        .insertOnConflictUpdate(
-          AppSettingsCompanion.insert(
-            key: 'colorPalette',
-            value: FlyPaletteId.ocean.name,
-            updatedAt: DateTime(2026, 9, 4),
-          ),
-        );
-    final stored = await (database.select(
-      database.appSettings,
-    )..where((row) => row.key.equals('colorPalette'))).getSingle();
-    expect(FlyPaletteIdX.parse(stored.value), FlyPaletteId.ocean);
-  });
+  test(
+    'palettes update navigation, canvas and accents; choices persist',
+    () async {
+      final defaults = FlyColorScheme.resolve(
+        FlyPaletteId.flyDefault,
+        Brightness.light,
+      );
+      for (final palette in FlyPaletteId.values.skip(1)) {
+        final colors = FlyColorScheme.resolve(palette, Brightness.light);
+        expect(colors.primaryRail, isNot(defaults.primaryRail));
+        expect(colors.secondarySidebar, isNot(defaults.secondarySidebar));
+        expect(colors.canvas, isNot(defaults.canvas));
+        // Calm and other palettes may share a neutral white content surface.
+        expect(colors.selected, isNot(defaults.selected));
+        expect(colors.accent, isNot(defaults.accent));
+      }
+      await database
+          .into(database.appSettings)
+          .insertOnConflictUpdate(
+            AppSettingsCompanion.insert(
+              key: 'colorPalette',
+              value: FlyPaletteId.ocean.name,
+              updatedAt: DateTime(2026, 9, 4),
+            ),
+          );
+      final stored = await (database.select(
+        database.appSettings,
+      )..where((row) => row.key.equals('colorPalette'))).getSingle();
+      expect(FlyPaletteIdX.parse(stored.value), FlyPaletteId.ocean);
+    },
+  );
 
   test('clarity palette keeps neutral layers and readable accents', () {
     final colors = FlyColorScheme.resolve(

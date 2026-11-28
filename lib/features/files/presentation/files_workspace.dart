@@ -688,7 +688,7 @@ class _FilesWorkspaceState extends ConsumerState<FilesWorkspace> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialog, false),
-            child: const Text('取消'),
+            child: Text(context.systemCopy('取消')),
           ),
           FilledButton(
             key: const ValueKey('files-confirm-batch-delete'),
@@ -1364,7 +1364,10 @@ class _FilesWorkspaceState extends ConsumerState<FilesWorkspace> {
                   child: Text(context.l10n.t('restore')),
                 ),
               if (f.deletedAt != null)
-                const PopupMenuItem(value: 'purge', child: Text('永久删除'))
+                PopupMenuItem(
+                  value: 'purge',
+                  child: Text(context.systemCopy('永久删除')),
+                )
               else ...[
                 PopupMenuItem(
                   value: 'open',
@@ -1439,16 +1442,16 @@ class _FilesWorkspaceState extends ConsumerState<FilesWorkspace> {
           final confirmed = await showDialog<bool>(
             context: context,
             builder: (dialog) => AlertDialog(
-              title: const Text('永久删除文件？'),
+              title: Text(context.systemCopy('永久删除文件？')),
               content: Text('“${entry.name}”的文件内容将被清理，无法恢复。删除会同步到其他设备。'),
               actions: [
                 TextButton(
                   onPressed: () => Navigator.pop(dialog, false),
-                  child: const Text('取消'),
+                  child: Text(context.systemCopy('取消')),
                 ),
                 FilledButton(
                   onPressed: () => Navigator.pop(dialog, true),
-                  child: const Text('永久删除'),
+                  child: Text(context.systemCopy('永久删除')),
                 ),
               ],
             ),
@@ -1502,16 +1505,16 @@ class _FilesWorkspaceState extends ConsumerState<FilesWorkspace> {
             final confirmed = await showDialog<bool>(
               context: context,
               builder: (dialog) => AlertDialog(
-                title: const Text('删除关联附件？'),
+                title: Text(context.systemCopy('删除关联附件？')),
                 content: Text('“${entry.name}”也会从所属客户、订单或笔记中移除。'),
                 actions: [
                   TextButton(
                     onPressed: () => Navigator.pop(dialog, false),
-                    child: const Text('取消'),
+                    child: Text(context.systemCopy('取消')),
                   ),
                   FilledButton(
                     onPressed: () => Navigator.pop(dialog, true),
-                    child: const Text('删除'),
+                    child: Text(context.systemCopy('删除')),
                   ),
                 ],
               ),
@@ -2378,37 +2381,42 @@ class _FilesWorkspaceState extends ConsumerState<FilesWorkspace> {
   }
 
   Widget _phoneListing(List<FileBrowserEntry> entries, List<Widget> folders) =>
-      CustomScrollView(
+      KeyedSubtree(
         key: const ValueKey('mobile-files-content'),
-        slivers: [
-          ...folders,
-          SliverPadding(
-            padding: const EdgeInsets.fromLTRB(12, 8, 12, 112),
-            sliver: viewMode == FileViewMode.list
-                ? SliverList.builder(
-                    itemCount: entries.length,
-                    itemBuilder: (_, i) => Padding(
-                      padding: const EdgeInsets.only(bottom: 6),
-                      child: tile(entries[i]),
-                    ),
-                  )
-                : SliverLayoutBuilder(
-                    builder: (context, constraints) => SliverGrid.builder(
-                      gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
-                        maxCrossAxisExtent: 150,
-                        mainAxisExtent:
-                            118 +
-                            MediaQuery.textScalerOf(context).scale(26) -
-                            26,
-                        crossAxisSpacing: 8,
-                        mainAxisSpacing: 8,
-                      ),
-                      itemCount: entries.length,
-                      itemBuilder: (_, i) => tile(entries[i]),
-                    ),
-                  ),
+        child: CustomScrollView(
+          key: PageStorageKey(
+            'mobile-files-${collection.name}-${folderId ?? 'root'}',
           ),
-        ],
+          slivers: [
+            ...folders,
+            SliverPadding(
+              padding: const EdgeInsets.fromLTRB(12, 8, 12, 112),
+              sliver: viewMode == FileViewMode.list
+                  ? SliverList.builder(
+                      itemCount: entries.length,
+                      itemBuilder: (_, i) => Padding(
+                        padding: const EdgeInsets.only(bottom: 6),
+                        child: tile(entries[i]),
+                      ),
+                    )
+                  : SliverLayoutBuilder(
+                      builder: (context, constraints) => SliverGrid.builder(
+                        gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
+                          maxCrossAxisExtent: 150,
+                          mainAxisExtent:
+                              118 +
+                              MediaQuery.textScalerOf(context).scale(26) -
+                              26,
+                          crossAxisSpacing: 8,
+                          mainAxisSpacing: 8,
+                        ),
+                        itemCount: entries.length,
+                        itemBuilder: (_, i) => tile(entries[i]),
+                      ),
+                    ),
+            ),
+          ],
+        ),
       );
 
   Future<void> _applyDesktopOption(Object value) async {
@@ -2933,7 +2941,7 @@ class _FilesWorkspaceState extends ConsumerState<FilesWorkspace> {
                             _selecting = false;
                             _selectedFiles.clear();
                           }),
-                    child: const Text('取消'),
+                    child: Text(context.systemCopy('取消')),
                   ),
                 ],
               ),

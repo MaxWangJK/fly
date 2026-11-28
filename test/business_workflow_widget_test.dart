@@ -1,3 +1,6 @@
+import 'package:fly/l10n/fly_localizations.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+
 import 'dart:convert';
 import 'dart:io';
 import 'dart:ui' as ui;
@@ -154,6 +157,14 @@ void main() {
       final client = _Client(withActions: true);
       await tester.pumpWidget(
         MaterialApp(
+          locale: const Locale('zh'),
+          supportedLocales: FlyLocalizations.supportedLocales,
+          localizationsDelegates: const [
+            FlyLocalizationsDelegate(),
+            GlobalMaterialLocalizations.delegate,
+            GlobalWidgetsLocalizations.delegate,
+            GlobalCupertinoLocalizations.delegate,
+          ],
           home: Scaffold(body: AiWorkflowPanel(client: client)),
         ),
       );
@@ -191,6 +202,14 @@ void main() {
       final client = _Client()..failPreflight = true;
       await tester.pumpWidget(
         MaterialApp(
+          locale: const Locale('zh'),
+          supportedLocales: FlyLocalizations.supportedLocales,
+          localizationsDelegates: const [
+            FlyLocalizationsDelegate(),
+            GlobalMaterialLocalizations.delegate,
+            GlobalWidgetsLocalizations.delegate,
+            GlobalCupertinoLocalizations.delegate,
+          ],
           home: Scaffold(
             body: AiWorkflowPanel(
               client: client,
@@ -258,6 +277,14 @@ void main() {
         RepaintBoundary(
           key: key,
           child: MaterialApp(
+            locale: const Locale('zh'),
+            supportedLocales: FlyLocalizations.supportedLocales,
+            localizationsDelegates: const [
+              FlyLocalizationsDelegate(),
+              GlobalMaterialLocalizations.delegate,
+              GlobalWidgetsLocalizations.delegate,
+              GlobalCupertinoLocalizations.delegate,
+            ],
             theme: FlyTheme.light(),
             home: Scaffold(body: AiWorkflowPanel(client: client)),
           ),
@@ -306,6 +333,14 @@ void main() {
       final client = _Client(withActions: true);
       await tester.pumpWidget(
         MaterialApp(
+          locale: const Locale('zh'),
+          supportedLocales: FlyLocalizations.supportedLocales,
+          localizationsDelegates: const [
+            FlyLocalizationsDelegate(),
+            GlobalMaterialLocalizations.delegate,
+            GlobalWidgetsLocalizations.delegate,
+            GlobalCupertinoLocalizations.delegate,
+          ],
           home: Scaffold(body: AiWorkflowPanel(client: client)),
         ),
       );
@@ -346,6 +381,14 @@ void main() {
       final client = _Client();
       await tester.pumpWidget(
         MaterialApp(
+          locale: const Locale('zh'),
+          supportedLocales: FlyLocalizations.supportedLocales,
+          localizationsDelegates: const [
+            FlyLocalizationsDelegate(),
+            GlobalMaterialLocalizations.delegate,
+            GlobalWidgetsLocalizations.delegate,
+            GlobalCupertinoLocalizations.delegate,
+          ],
           home: Scaffold(
             body: AiWorkflowPanel(
               client: client,

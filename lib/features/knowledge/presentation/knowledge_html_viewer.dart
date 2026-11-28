@@ -1,3 +1,5 @@
+import '../../../l10n/fly_localizations.dart';
+
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
@@ -148,14 +150,19 @@ class KnowledgeHtmlViewerState extends State<KnowledgeHtmlViewer> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text('无法打开资料阅读器：$_error', textAlign: TextAlign.center),
+              Text(
+                context.l10n.systemFormat('无法打开资料阅读器：{error}', {
+                  'error': _error,
+                }),
+                textAlign: TextAlign.center,
+              ),
               const SizedBox(height: 12),
               TextButton(
                 onPressed: () {
                   setState(() => _error = null);
                   unawaited(_initialize());
                 },
-                child: const Text('重试'),
+                child: Text(context.systemCopy('重试')),
               ),
             ],
           ),
