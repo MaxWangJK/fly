@@ -164,6 +164,9 @@ void main() {
           );
           await settle(tester);
           final field = find.byKey(const ValueKey('customer-text-公司名称'));
+          await reveal(tester, find.text('基本信息'));
+          await tester.tap(find.text('基本信息'));
+          await settle(tester);
           await reveal(tester, field);
           await tester.enterText(field, '');
           final editorState = tester.state(
@@ -257,6 +260,9 @@ void main() {
           );
           expect(row!.value, '15');
           page.value = CustomerDetailPanel(customerId: second);
+          await settle(tester);
+          await reveal(tester, find.text('基本信息'));
+          await tester.tap(find.text('基本信息'));
           await settle(tester);
           await reveal(tester, field);
           expect(

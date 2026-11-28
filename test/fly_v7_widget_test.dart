@@ -40,7 +40,7 @@ void main() {
     await _disposeUi(tester);
   });
 
-  testWidgets('dashboard uses the unified five-metric overview', (
+  testWidgets('dashboard uses real action queue and business overview', (
     tester,
   ) async {
     final database = AppDatabase(NativeDatabase.memory());
@@ -61,15 +61,16 @@ void main() {
     for (final title in const ['今天需跟进客户', '今天任务', '待收款订单', '紧急订单', '本月利润']) {
       expect(find.text(title), findsWidgets);
     }
-    expect(find.text('当前工作分布'), findsOneWidget);
+    expect(find.text('当前工作分布'), findsNothing);
+    expect(find.text('今日行动队列'), findsOneWidget);
     expect(
       find.byKey(const ValueKey('dashboard-distribution-4')),
-      findsOneWidget,
+      findsNothing,
     );
     expect(find.text('重要且紧急'), findsOneWidget);
     expect(find.text('我的聚焦'), findsNothing);
     expect(find.byKey(const ValueKey('dashboard-focus-history')), findsNothing);
-    expect(find.text('Dashboard'), findsOneWidget);
+    expect(find.text('今日工作台'), findsOneWidget);
     expect(find.byType(DataTable), findsNothing);
     await tester.tap(find.byKey(const ValueKey('primary-tasks')));
     await _pumpUi(tester);

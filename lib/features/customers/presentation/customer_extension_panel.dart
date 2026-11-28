@@ -45,6 +45,8 @@ class _CustomerExtensionPanelState
   CustomerNote? _editingNote;
   CustomerFollowUp? _editingFollowUp;
 
+  bool _submitting = false;
+
   bool get _notes => widget.type == DetailExtensionType.notes;
 
   @override
@@ -86,50 +88,70 @@ class _CustomerExtensionPanelState
   }
 
   Future<void> _submit() async {
+    if (_submitting) return;
     final content = _inputController.text.trim();
     final nextAction = _nextActionController.text.trim();
-    final repository = ref.read(customerRepositoryProvider);
-    if (_notes) {
-      if (content.isEmpty) return;
-      final editing = _editingNote;
-      if (editing == null) {
-        await repository.addNote(widget.customerId, content: content);
+    final customerId = widget.customerId;
+    final notes = _notes;
+    final input = _inputController.text;
+    final nextInput = _nextActionController.text;
+    setState(() => _submitting = true);
+    try {
+      final repository = ref.read(customerRepositoryProvider);
+      if (notes) {
+        if (content.isEmpty) return;
+        final editing = _editingNote;
+        if (editing == null) {
+          await repository.addNote(customerId, content: content);
+        } else {
+          await repository.saveNote(editing.copyWith(content: content));
+        }
       } else {
-        await repository.saveNote(editing.copyWith(content: content));
-      }
-    } else {
-      if (content.isEmpty && nextAction.isEmpty && _nextActionType == null) {
-        return;
-      }
-      final editing = _editingFollowUp;
-      if (editing == null) {
-        await repository.addFollowUp(
-          widget.customerId,
-          channel: _channel,
-          content: content,
-          nextAction: nextAction,
-          nextActionType: _nextActionType,
-        );
-      } else {
-        await repository.saveFollowUp(
-          editing.copyWith(
+        if (content.isEmpty && nextAction.isEmpty && _nextActionType == null) {
+          return;
+        }
+        final editing = _editingFollowUp;
+        if (editing == null) {
+          await repository.addFollowUp(
+            customerId,
             channel: _channel,
             content: content,
             nextAction: nextAction,
             nextActionType: _nextActionType,
-          ),
-        );
+          );
+        } else {
+          await repository.saveFollowUp(
+            editing.copyWith(
+              channel: _channel,
+              content: content,
+              nextAction: nextAction,
+              nextActionType: _nextActionType,
+            ),
+          );
+        }
       }
+      if (!mounted || widget.customerId != customerId || _notes != notes) {
+        return;
+      }
+      if (_inputController.text == input &&
+          _nextActionController.text == nextInput) {
+        setState(() {
+          _inputController.clear();
+          _nextActionController.clear();
+          _editingNote = null;
+          _editingFollowUp = null;
+          _nextActionType = null;
+        });
+      }
+      _inputFocus.requestFocus();
+    } catch (error) {
+      if (mounted && widget.customerId == customerId && _notes == notes) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(context.flyError(error))));
+      }
+    } finally {
+      if (mounted) setState(() => _submitting = false);
     }
-    if (!mounted) return;
-    setState(() {
-      _inputController.clear();
-      _nextActionController.clear();
-      _editingNote = null;
-      _editingFollowUp = null;
-      _nextActionType = null;
-    });
-    _inputFocus.requestFocus();
   }
 
   void _edit(CustomerNote note) {
@@ -410,6 +432,17 @@ class _CustomerExtensionPanelState
                             child: Text(context.crmCopy('取消编辑')),
                           ),
                         const SizedBox(width: 6),
+                        TextButton.icon(
+                          key: const ValueKey('save-customer-record'),
+                          onPressed: _submitting ? null : _submit,
+                          icon: Icon(
+                            _submitting ? Icons.hourglass_top : Icons.check,
+                            size: 16,
+                          ),
+                          label: Text(
+                            context.l10n.t(_submitting ? 'saving' : 'save'),
+                          ),
+                        ),
                         Expanded(
                           child: Text(
                             context.crmCopy('Enter 保存 · Shift+Enter 换行'),

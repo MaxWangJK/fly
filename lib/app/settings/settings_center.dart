@@ -1,3 +1,4 @@
+import 'workspace_preferences.dart';
 import '../../features/account/presentation/my_settings_panel.dart';
 import 'service_settings_panel.dart';
 import '../../features/ai/presentation/ai_settings.dart';
@@ -581,6 +582,17 @@ class _SettingsCenterState extends ConsumerState<SettingsCenter> {
           spacing: gap,
           runSpacing: gap,
           children: [
+            SizedBox(
+              width: bounds.maxWidth,
+              child: SwitchListTile(
+                title: Text(context.l10n.t('compactLists')),
+                subtitle: Text(context.l10n.t('compactListsHint')),
+                value: ref.watch(workspacePreferencesProvider).compactRows,
+                onChanged: (value) => ref
+                    .read(workspacePreferencesProvider)
+                    .update(compact: value),
+              ),
+            ),
             for (final palette in FlyPaletteId.values)
               SizedBox(
                 width: width,
@@ -643,7 +655,9 @@ class _SettingsCenterState extends ConsumerState<SettingsCenter> {
                             ),
                             Text(
                               tr(switch (palette) {
-                                FlyPaletteId.flyDefault => '温和米杏',
+                                FlyPaletteId.flyDefault => context.l10n.t(
+                                  'calmPaletteDescription',
+                                ),
                                 FlyPaletteId.sageMist => '青绿灰与雾蓝',
                                 FlyPaletteId.warmSand => '暖调沙色',
                                 FlyPaletteId.ocean => '清透海蓝',

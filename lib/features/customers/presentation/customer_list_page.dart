@@ -1,3 +1,8 @@
+import 'customer_view_preferences.dart';
+import 'customer_view_state.dart';
+import 'customer_board.dart';
+import '../../../app/settings/workspace_preferences.dart';
+import '../../../shared/design_system/fly_color_scheme.dart';
 import '../../../shared/design_system/workspace_intents.dart';
 import 'customer_create_dialog.dart';
 import '../domain/customer_lifecycle.dart';
@@ -328,6 +333,28 @@ class _CustomerListPageState extends ConsumerState<CustomerListPage> {
                         ),
                       ),
                     ],
+                    IconButton(
+                      tooltip: context.l10n.t('customerFilters'),
+                      onPressed: () => showCustomerFilters(context, ref),
+                      icon: const Icon(Icons.filter_list, size: 19),
+                    ),
+                    if (canCreate)
+                      IconButton(
+                        tooltip: context.l10n.t(
+                          ref.watch(customerBoardViewProvider)
+                              ? 'customerListView'
+                              : 'customerBoard',
+                        ),
+                        onPressed: () =>
+                            ref.read(customerBoardViewProvider.notifier).state =
+                                !ref.read(customerBoardViewProvider),
+                        icon: Icon(
+                          ref.watch(customerBoardViewProvider)
+                              ? Icons.view_list_outlined
+                              : Icons.view_kanban_outlined,
+                          size: 19,
+                        ),
+                      ),
                     _SortButton(
                       value: ref.watch(customerSortProvider),
                       onChanged: (value) =>
@@ -375,28 +402,30 @@ class _CustomerListPageState extends ConsumerState<CustomerListPage> {
                   ),
                 ),
                 const SizedBox(height: FlySpacing.xs),
-                WorkspaceListHeader(
-                  key: const ValueKey('customer-list-columns'),
-                  child: WorkspaceListColumns(
-                    leadingWidth: 40,
-                    dateWidth: context.l10n.isZh ? 64 : 88,
-                    trailingWidth: 72,
-                    primary: Text(context.crmCopy('客户名称')),
-                    secondary: Text(context.crmCopy('国家')),
-                    status: Text(context.crmCopy('客户状态')),
-                    date: Text(
-                      context.crmCopy('最近跟进'),
-                      textAlign: TextAlign.right,
-                    ),
-                    trailing: Tooltip(
-                      message: context.crmCopy('下一步 / 优先级'),
-                      child: Text(
-                        context.crmCopy('优先级'),
+                const CustomerFilterBar(),
+                if (!ref.watch(customerBoardViewProvider) || !canCreate)
+                  WorkspaceListHeader(
+                    key: const ValueKey('customer-list-columns'),
+                    child: WorkspaceListColumns(
+                      leadingWidth: 40,
+                      dateWidth: context.l10n.isZh ? 64 : 88,
+                      trailingWidth: 72,
+                      primary: Text(context.crmCopy('客户名称')),
+                      secondary: Text(context.crmCopy('国家')),
+                      status: Text(context.crmCopy('客户状态')),
+                      date: Text(
+                        context.crmCopy('最近跟进'),
                         textAlign: TextAlign.right,
+                      ),
+                      trailing: Tooltip(
+                        message: context.crmCopy('下一步 / 优先级'),
+                        child: Text(
+                          context.crmCopy('优先级'),
+                          textAlign: TextAlign.right,
+                        ),
                       ),
                     ),
                   ),
-                ),
                 Expanded(
                   child: customers.when(
                     loading: () => const Center(
@@ -410,15 +439,24 @@ class _CustomerListPageState extends ConsumerState<CustomerListPage> {
                       ),
                     ),
                     data: (items) => items.isEmpty
-                        ? const _EmptyCustomerList()
+                        ? (ref.watch(customerUiFiltersProvider).active ||
+                                  ref.watch(customerSearchProvider).isNotEmpty
+                              ? _filteredEmpty()
+                              : const _EmptyCustomerList())
+                        : ref.watch(customerBoardViewProvider) && canCreate
+                        ? CustomerBoard(customers: items, statuses: statuses)
                         : ListView.separated(
                             key: PageStorageKey(
                               'customers-${widget.projection.name}-${widget.categoryId}',
                             ),
                             padding: const EdgeInsets.only(bottom: 16),
                             itemCount: items.length,
-                            separatorBuilder: (_, _) =>
-                                const SizedBox(height: 5),
+                            separatorBuilder: (_, _) => Divider(
+                              height: 1,
+                              color: context.flyColors.divider.withValues(
+                                alpha: .55,
+                              ),
+                            ),
                             itemBuilder: (context, index) => _CustomerRow(
                               customer: items[index],
                               status: statuses
@@ -458,6 +496,27 @@ class _CustomerListPageState extends ConsumerState<CustomerListPage> {
       ),
     );
   }
+
+  Widget _filteredEmpty() => Center(
+    child: Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(context.l10n.t('noMatchingCustomers')),
+        TextButton(
+          onPressed: () {
+            _searchController.clear();
+            ref.read(customerSearchProvider.notifier).state = '';
+          },
+          child: Text(context.l10n.t('clearSearch')),
+        ),
+        TextButton(
+          onPressed: () => ref.read(customerUiFiltersProvider.notifier).state =
+              const CustomerUiFilters(),
+          child: Text(context.l10n.t('resetFilter')),
+        ),
+      ],
+    ),
+  );
 
   Future<void> _addOnPhone() async {
     final customer = await showDialog<Customer>(
@@ -532,8 +591,14 @@ class _CustomerListPageState extends ConsumerState<CustomerListPage> {
                       ),
                     ),
                   ),
+                  IconButton(
+                    tooltip: context.l10n.t('customerFilters'),
+                    onPressed: () => showCustomerFilters(context, ref),
+                    icon: const Icon(Icons.filter_list),
+                  ),
                 ],
               ),
+              const CustomerFilterBar(),
               WorkspaceListHeader(
                 key: const ValueKey('customer-list-columns'),
                 child: WorkspaceListColumns(
@@ -556,7 +621,10 @@ class _CustomerListPageState extends ConsumerState<CustomerListPage> {
                       const Center(child: CircularProgressIndicator.adaptive()),
                   error: (e, _) => Center(child: Text(context.flyError(e))),
                   data: (items) => items.isEmpty
-                      ? const _EmptyCustomerList()
+                      ? (ref.watch(customerUiFiltersProvider).active ||
+                                ref.watch(customerSearchProvider).isNotEmpty
+                            ? _filteredEmpty()
+                            : const _EmptyCustomerList())
                       : ListView.builder(
                           padding: const EdgeInsets.only(bottom: 184),
                           itemCount: items.length,
@@ -635,7 +703,7 @@ class _CustomerListPageState extends ConsumerState<CustomerListPage> {
   }
 }
 
-class _CustomerRow extends StatelessWidget {
+class _CustomerRow extends ConsumerWidget {
   const _CustomerRow({
     required this.customer,
     required this.status,
@@ -656,38 +724,32 @@ class _CustomerRow extends StatelessWidget {
   final GestureTapDownCallback? onSecondaryTapDown;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final compactRows = ref.watch(workspacePreferencesProvider).compactRows;
     final followed = customer.followedUpToday(DateTime.now());
     final priorityColor = PriorityColorTokens.accent(customer.priority);
     return Material(
       color: selected
-          ? Theme.of(context).colorScheme.surfaceContainerHighest
+          ? context.flyColors.selected
           : Theme.of(context).colorScheme.surface,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(FlyRadius.md),
-        side: BorderSide(
-          color: selected
-              ? FlyColors.accent.withValues(alpha: .42)
-              : Theme.of(context).dividerColor.withValues(alpha: .8),
-        ),
-      ),
+      shape: const RoundedRectangleBorder(),
       child: InkWell(
         onTap: onSelect,
         onSecondaryTapDown: onSecondaryTapDown,
-        borderRadius: BorderRadius.circular(FlyRadius.md),
-        child: SizedBox(
-          height: 56,
+        borderRadius: BorderRadius.circular(4),
+        child: ConstrainedBox(
+          constraints: BoxConstraints(minHeight: compactRows ? 38 : 48),
           child: WorkspaceListColumns(
             key: ValueKey('customer-list-row-${customer.id}'),
             leadingWidth: 40,
             dateWidth: context.l10n.isZh ? 64 : 88,
             trailingWidth: 72,
             marker: AnimatedContainer(
-              duration: FlyMotion.fast,
+              duration: FlyMotion.duration(context, FlyMotion.fast),
               width: 2,
               height: selected ? 30 : 0,
               decoration: BoxDecoration(
-                color: selected ? FlyColors.accent : Colors.transparent,
+                color: selected ? context.flyColors.accent : Colors.transparent,
                 borderRadius: BorderRadius.circular(2),
               ),
             ),

@@ -21,24 +21,70 @@ class WorkspaceListColumns extends StatelessWidget {
   final double leadingWidth, dateWidth, trailingWidth;
 
   @override
-  Widget build(BuildContext context) => Row(
-    children: [
-      SizedBox(width: 2, child: marker),
-      const SizedBox(width: 6),
-      if (leadingWidth > 0) SizedBox(width: leadingWidth, child: leading),
-      Expanded(flex: 4, child: primary),
-      const SizedBox(width: 6),
-      Expanded(flex: 3, child: secondary),
-      const SizedBox(width: 6),
-      Expanded(flex: 3, child: status),
-      const SizedBox(width: 6),
-      SizedBox(width: dateWidth, child: date),
-      if (trailingWidth > 0) ...[
-        const SizedBox(width: 6),
-        SizedBox(width: trailingWidth, child: trailing),
-      ],
-      const SizedBox(width: 8),
-    ],
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, box) {
+      if (box.maxWidth < 520) {
+        return Row(
+          children: [
+            SizedBox(width: 2, child: marker),
+            const SizedBox(width: 8),
+            if (leadingWidth > 0) SizedBox(width: leadingWidth, child: leading),
+            Expanded(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  primary,
+                  const SizedBox(height: 3),
+                  Row(
+                    children: [
+                      Flexible(flex: 3, child: secondary),
+                      const SizedBox(width: 8),
+                      Flexible(flex: 4, child: status),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 8),
+            SizedBox(
+              width: dateWidth,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  date,
+                  if (trailing != null) ...[
+                    const SizedBox(height: 3),
+                    trailing!,
+                  ],
+                ],
+              ),
+            ),
+            const SizedBox(width: 8),
+          ],
+        );
+      }
+      return Row(
+        children: [
+          SizedBox(width: 2, child: marker),
+          const SizedBox(width: 6),
+          if (leadingWidth > 0) SizedBox(width: leadingWidth, child: leading),
+          Expanded(flex: 4, child: primary),
+          const SizedBox(width: 6),
+          Expanded(flex: 3, child: secondary),
+          const SizedBox(width: 6),
+          Expanded(flex: 3, child: status),
+          const SizedBox(width: 6),
+          SizedBox(width: dateWidth, child: date),
+          if (trailingWidth > 0) ...[
+            const SizedBox(width: 6),
+            SizedBox(width: trailingWidth, child: trailing),
+          ],
+          const SizedBox(width: 8),
+        ],
+      );
+    },
   );
 }
 

@@ -1,3 +1,5 @@
+import 'customer_view_state.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../tasks/presentation/task_providers.dart';
@@ -44,7 +46,17 @@ final customerListProvider =
         // longer narrow the list invisibly. Keep historical tags in storage.
         sort: ref.watch(customerSortProvider),
       );
-      return ref.watch(customerRepositoryProvider).watchCustomers(query);
+      final filters = ref.watch(customerUiFiltersProvider);
+      final today = filters.dates == 'any'
+          ? DateTime.now()
+          : ref.watch(localTodayProvider);
+      return ref
+          .watch(customerRepositoryProvider)
+          .watchCustomers(query)
+          .map(
+            (items) =>
+                items.where((item) => filters.matches(item, today)).toList(),
+          );
     });
 final allCustomersProvider = StreamProvider<List<Customer>>(
   (ref) => ref

@@ -1,3 +1,6 @@
+import 'package:flutter/services.dart';
+
+import '../../../shared/design_system/fly_color_scheme.dart';
 import '../../../l10n/service_error_copy.dart';
 import '../../../l10n/fly_localizations.dart';
 
@@ -45,14 +48,23 @@ class CustomerDetailPanel extends ConsumerStatefulWidget {
 
 class _CustomerDetailPanelState extends ConsumerState<CustomerDetailPanel> {
   List<Customer> _duplicates = const [];
+  int _duplicateRequest = 0;
+  @override
+  void didUpdateWidget(covariant CustomerDetailPanel oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.customerId != widget.customerId) {
+      _duplicateRequest++;
+      _duplicates = const [];
+    }
+  }
 
   Future<void> _save(Customer customer) async {
     try {
       await ref.read(customerRepositoryProvider).saveCustomer(customer);
     } on DuplicateCustomerName catch (e) {
-      if (!mounted) return;
+      if (!mounted || widget.customerId != customer.id) return;
       final open = await showCustomerDuplicate(context, e.existing);
-      if (open && mounted) {
+      if (open && mounted && widget.customerId == customer.id) {
         ref.read(selectedCustomerIdProvider.notifier).state = e.existing.id;
         context.go('/customers/all');
       }
@@ -60,6 +72,7 @@ class _CustomerDetailPanelState extends ConsumerState<CustomerDetailPanel> {
   }
 
   Future<void> _checkDuplicates(Customer customer) async {
+    final request = ++_duplicateRequest;
     final values = await ref
         .read(customerRepositoryProvider)
         .findPotentialDuplicates(
@@ -68,7 +81,11 @@ class _CustomerDetailPanelState extends ConsumerState<CustomerDetailPanel> {
           phone: customer.phone,
           excludingCustomerId: customer.id,
         );
-    if (mounted) setState(() => _duplicates = values);
+    if (mounted &&
+        widget.customerId == customer.id &&
+        request == _duplicateRequest) {
+      setState(() => _duplicates = values);
+    }
   }
 
   @override
@@ -151,10 +168,14 @@ class _CustomerDetailPanelState extends ConsumerState<CustomerDetailPanel> {
                       hasOrders: orders.isNotEmpty,
                       onSave: _save,
                     ),
-                    if (latestNextAction != null) ...[
-                      const SizedBox(height: FlySpacing.xs),
-                      _NextAction(value: latestNextAction),
-                    ],
+                    const SizedBox(height: 8),
+                    _ContactRibbon(customer: customer),
+                    const SizedBox(height: 12),
+                    _NextAction(
+                      customer: customer,
+                      value: latestNextAction,
+                      onSave: _save,
+                    ),
                     if (_duplicates.isNotEmpty) ...[
                       const SizedBox(height: FlySpacing.xs),
                       _DuplicateWarning(customers: _duplicates),
@@ -239,7 +260,7 @@ class _CustomerDetailPanelState extends ConsumerState<CustomerDetailPanel> {
                             context.crmCopy('记录客户偏好、谈判信息和长期观察'),
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontSize: 12.5, height: 1.35),
+                        style: const TextStyle(fontSize: 14, height: 1.4),
                       ),
                       meta: latestNote == null
                           ? context.crmCopy('点击开始记录')
@@ -268,7 +289,7 @@ class _CustomerDetailPanelState extends ConsumerState<CustomerDetailPanel> {
                                   : 'Next action: ${latestFollowUp.nextAction}'),
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontSize: 12.5, height: 1.35),
+                        style: const TextStyle(fontSize: 14, height: 1.4),
                       ),
                       meta: latestFollowUp == null
                           ? context.crmCopy('点击开始记录')
@@ -288,7 +309,8 @@ class _CustomerDetailPanelState extends ConsumerState<CustomerDetailPanel> {
                     ),
                     const SizedBox(height: FlySpacing.sm),
                     ExpansionTile(
-                      initiallyExpanded: true,
+                      key: ValueKey('customer-basic-${customer.id}'),
+                      initiallyExpanded: false,
                       tilePadding: EdgeInsets.zero,
                       childrenPadding: const EdgeInsets.only(
                         bottom: FlySpacing.md,
@@ -601,33 +623,144 @@ class _CustomerHeader extends ConsumerWidget {
   );
 }
 
-class _NextAction extends StatelessWidget {
-  const _NextAction({required this.value});
-  final CustomerFollowUp value;
+class _ContactRibbon extends StatelessWidget {
+  const _ContactRibbon({required this.customer});
+  final Customer customer;
   @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
-    decoration: BoxDecoration(
-      color: FlyColors.accentSoft,
-      borderRadius: BorderRadius.circular(FlyRadius.sm),
-    ),
-    child: Row(
+  Widget build(BuildContext context) {
+    final channels = <(String, String)>[
+      ('Email', customer.email),
+      ('WhatsApp', customer.whatsapp),
+      (context.crmCopy('电话'), customer.phone),
+      ('Facebook', customer.facebook),
+      ('LinkedIn', customer.linkedIn),
+      ('WeChat', customer.wechat),
+      ('Alibaba', customer.alibaba),
+      ('Instagram', customer.instagram),
+    ].where((c) => c.$2.trim().isNotEmpty);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Icon(
-          Icons.arrow_forward_rounded,
-          size: 16,
-          color: FlyColors.accent,
-        ),
-        const SizedBox(width: 7),
-        Expanded(
-          child: Text(
-            '下一步：${[if (value.nextActionType != null) value.nextActionType!.label, if (value.nextAction.isNotEmpty) value.nextAction].join(' · ')}',
-            style: const TextStyle(fontSize: 12),
+        if (customer.companyName.isNotEmpty || customer.country.isNotEmpty)
+          Text(
+            [
+              customer.companyName,
+              customer.country,
+            ].where((v) => v.isNotEmpty).join(' · '),
+            style: Theme.of(context).textTheme.bodySmall,
           ),
+        Wrap(
+          spacing: 6,
+          runSpacing: 4,
+          children: [
+            for (final c in channels)
+              Tooltip(
+                message: c.$2,
+                child: ActionChip(
+                  avatar: const Icon(Icons.copy_outlined, size: 14),
+                  label: Text(c.$1),
+                  onPressed: () async {
+                    await Clipboard.setData(ClipboardData(text: c.$2));
+                    if (context.mounted) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          duration: const Duration(seconds: 2),
+                          content: Text(context.l10n.t('copiedContact')),
+                        ),
+                      );
+                    }
+                  },
+                ),
+              ),
+          ],
         ),
       ],
-    ),
-  );
+    );
+  }
+}
+
+class _NextAction extends StatelessWidget {
+  const _NextAction({
+    required this.customer,
+    required this.value,
+    required this.onSave,
+  });
+  final Customer customer;
+  final CustomerFollowUp? value;
+  final Future<void> Function(Customer) onSave;
+  @override
+  Widget build(BuildContext context) {
+    final action = value?.nextAction ?? customer.nextAction;
+    final type = value?.nextActionType ?? customer.nextActionType;
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: context.flyColors.primarySoft,
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            context.l10n.t('nextCustomerAction'),
+            style: Theme.of(context).textTheme.titleSmall,
+          ),
+          const SizedBox(height: 6),
+          Text(
+            [
+                  if (type != null) context.crmCopy(type.label),
+                  if (action.isNotEmpty) action,
+                ].join(' · ').isEmpty
+                ? context.l10n.t('notSet')
+                : [
+                    if (type != null) context.crmCopy(type.label),
+                    if (action.isNotEmpty) action,
+                  ].join(' · '),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            customer.nextFollowUpDate == null
+                ? context.l10n.t('notSet')
+                : context.l10n.shortDate(customer.nextFollowUpDate!),
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
+          Wrap(
+            spacing: 4,
+            children: [
+              for (final preset in [
+                (1, 'tomorrow'),
+                (3, 'inThreeDays'),
+                (7, 'nextWeek'),
+              ])
+                TextButton(
+                  onPressed: () async {
+                    final now = DateTime.now();
+                    try {
+                      await onSave(
+                        customer.copyWith(
+                          nextFollowUpDate: DateTime(
+                            now.year,
+                            now.month,
+                            now.day + preset.$1,
+                          ),
+                        ),
+                      );
+                    } catch (error) {
+                      if (context.mounted) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(content: Text(context.flyError(error))),
+                        );
+                      }
+                    }
+                  },
+                  child: Text(context.l10n.t(preset.$2)),
+                ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 class _DuplicateWarning extends StatelessWidget {

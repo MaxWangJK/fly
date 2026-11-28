@@ -1,3 +1,5 @@
+import '../../features/customers/presentation/customer_view_state.dart';
+
 import 'package:flutter/material.dart';
 
 import '../../config/feature_flags.dart';
@@ -331,6 +333,13 @@ class AppShell extends ConsumerWidget {
     WidgetRef ref,
     double windowWidth,
   ) {
+    if (ref.watch(customerBoardViewProvider)) {
+      return [
+        _secondary(ref, const CustomerSidebar()),
+        const VerticalDivider(width: 1),
+        Expanded(child: child),
+      ];
+    }
     final id = ref.watch(selectedCustomerIdProvider);
     final extension = ref.watch(customerDetailExtensionProvider);
     final showExtension = id != null && extension != DetailExtensionType.none;

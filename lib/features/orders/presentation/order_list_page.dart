@@ -1,3 +1,5 @@
+import '../../../app/settings/workspace_preferences.dart';
+import '../../../shared/design_system/fly_color_scheme.dart';
 import '../../../shared/design_system/workspace_intents.dart';
 import '../../../l10n/service_error_copy.dart';
 
@@ -337,7 +339,12 @@ class _OrderListPageState extends ConsumerState<OrderListPage> {
                             bottom: isPhoneLayout(context) ? 184 : 16,
                           ),
                           itemCount: items.length,
-                          separatorBuilder: (_, _) => const SizedBox(height: 5),
+                          separatorBuilder: (_, _) => Divider(
+                            height: 1,
+                            color: context.flyColors.divider.withValues(
+                              alpha: .55,
+                            ),
+                          ),
                           itemBuilder: (context, index) {
                             final order = items[index];
                             if (useCompactLayout(context)) {
@@ -497,7 +504,7 @@ class _PhoneOrderCreationState extends State<_PhoneOrderCreation> {
   );
 }
 
-class _OrderRow extends StatelessWidget {
+class _OrderRow extends ConsumerWidget {
   const _OrderRow({
     required this.order,
     required this.customer,
@@ -518,34 +525,28 @@ class _OrderRow extends StatelessWidget {
   final GestureTapDownCallback? onSecondaryTapDown;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final compactRows = ref.watch(workspacePreferencesProvider).compactRows;
     return Material(
       color: selected
-          ? Theme.of(context).colorScheme.surfaceContainerHighest
+          ? context.flyColors.selected
           : Theme.of(context).colorScheme.surface,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(FlyRadius.md),
-        side: BorderSide(
-          color: selected
-              ? FlyColors.accent.withValues(alpha: .42)
-              : Theme.of(context).dividerColor.withValues(alpha: .8),
-        ),
-      ),
+      shape: const RoundedRectangleBorder(),
       child: InkWell(
         onTap: onSelect,
         onSecondaryTapDown: onSecondaryTapDown,
-        borderRadius: BorderRadius.circular(FlyRadius.md),
-        child: SizedBox(
-          height: 54,
+        borderRadius: BorderRadius.circular(4),
+        child: ConstrainedBox(
+          constraints: BoxConstraints(minHeight: compactRows ? 38 : 48),
           child: WorkspaceListColumns(
             key: ValueKey('order-list-row-${order.id}'),
             leadingWidth: deletedView ? 40 : 0,
             marker: AnimatedContainer(
-              duration: FlyMotion.fast,
+              duration: FlyMotion.duration(context, FlyMotion.fast),
               width: 2,
               height: selected ? 32 : 0,
               decoration: BoxDecoration(
-                color: selected ? FlyColors.accent : Colors.transparent,
+                color: selected ? context.flyColors.accent : Colors.transparent,
                 borderRadius: BorderRadius.circular(2),
               ),
             ),
@@ -560,7 +561,7 @@ class _OrderRow extends StatelessWidget {
               order.orderNumber,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+              style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
             ),
             secondary: Text(
               customer?.name ?? context.crmCopy('未关联客户'),
