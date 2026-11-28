@@ -1,3 +1,6 @@
+import '../../../l10n/service_error_copy.dart';
+import '../../../shared/design_system/fly_color_scheme.dart';
+
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -11,7 +14,11 @@ import '../../../l10n/fly_localizations.dart';
 import '../../../shared/design_system/design_tokens.dart';
 import '../../../shared/design_system/model_text_field.dart';
 import '../domain/task.dart';
+import '../domain/task_repository.dart';
 import 'task_providers.dart';
+
+// Session-only recovery of unsaved editors; never another business store.
+final _taskEditorRecovery = Provider((ref) => <String, FlyTask>{});
 
 class TaskDetailPanel extends ConsumerWidget {
   const TaskDetailPanel({required this.taskId, super.key});
@@ -51,16 +58,23 @@ class _TaskEditorState extends ConsumerState<_TaskEditor> {
   final _scrollController = ScrollController();
   Timer? _saveTimer;
   late FlyTask _draft;
+  late final Map<String, FlyTask> _recovery;
+  late final TaskRepository _repository;
   bool _dirty = false;
   bool _saving = false;
   bool _syncingText = false;
   bool _selectingRangeEnd = false;
+  Object? _saveError;
   int _editRevision = 0;
 
   @override
   void initState() {
     super.initState();
-    _draft = widget.task;
+    _recovery = ref.read(_taskEditorRecovery);
+    _repository = ref.read(taskRepositoryProvider);
+    _draft = _recovery[widget.task.id] ?? widget.task;
+    _dirty = _recovery.containsKey(widget.task.id);
+    if (_dirty) _saveError = StateError('Unsaved editor draft');
     _title = TextEditingController(text: _draft.title);
     _description = TextEditingController(text: _draft.description);
     _title.addListener(_textChanged);
@@ -88,14 +102,26 @@ class _TaskEditorState extends ConsumerState<_TaskEditor> {
   @override
   void dispose() {
     _saveTimer?.cancel();
-    if (_dirty && _title.text.trim().isNotEmpty) {
-      ref
-          .read(taskRepositoryProvider)
-          .saveTask(
-            _draft.copyWith(
-              title: _title.text.trim(),
-              description: _description.text.trim(),
-            ),
+    if (_dirty &&
+        !_saving &&
+        _saveError == null &&
+        _title.text.trim().isNotEmpty) {
+      final pending = _draft.copyWith(
+        title: _title.text.trim(),
+        description: _description.text.trim(),
+      );
+      _recovery[pending.id] = pending;
+      _repository
+          .saveTask(pending)
+          .then(
+            (_) {
+              if (identical(_recovery[pending.id], pending)) {
+                _recovery.remove(pending.id);
+              }
+            },
+            onError: (Object _) {
+              /* Recovery remains available on return to this editor. */
+            },
           );
     }
     _title
@@ -123,7 +149,12 @@ class _TaskEditorState extends ConsumerState<_TaskEditor> {
   void _queueSave() {
     _saveTimer?.cancel();
     _dirty = true;
+    _saveError = null;
     _editRevision++;
+    _recovery[_draft.id] = _draft.copyWith(
+      title: _title.text,
+      description: _description.text,
+    );
     if (mounted) setState(() {});
     _saveTimer = Timer(FlyMotion.autoSave, _saveNow);
   }
@@ -140,10 +171,15 @@ class _TaskEditorState extends ConsumerState<_TaskEditor> {
       title: title,
       description: _description.text.trim(),
     );
-    setState(() => _saving = true);
+    setState(() {
+      _saving = true;
+      _saveError = null;
+    });
     try {
-      await ref.read(taskRepositoryProvider).saveTask(next);
+      await _repository.saveTask(next);
+      if (_editRevision == revision) _recovery.remove(next.id);
       if (!mounted) return;
+      _saveError = null;
       final savedAt = DateTime.now();
       if (_editRevision == revision) {
         _draft = next.copyWith(version: next.version + 1, updatedAt: savedAt);
@@ -151,10 +187,12 @@ class _TaskEditorState extends ConsumerState<_TaskEditor> {
       } else {
         _draft = _draft.copyWith(version: next.version + 1, updatedAt: savedAt);
       }
+    } catch (error) {
+      if (mounted) setState(() => _saveError = error);
     } finally {
       if (mounted) {
         setState(() => _saving = false);
-        if (_dirty) {
+        if (_dirty && _saveError == null) {
           _saveTimer?.cancel();
           _saveTimer = Timer(FlyMotion.autoSave, _saveNow);
         }
@@ -218,7 +256,9 @@ class _TaskEditorState extends ConsumerState<_TaskEditor> {
     final checklist =
         ref.watch(checklistProvider(_draft.id)).valueOrNull ?? const [];
     final reminder = ref.watch(reminderProvider(_draft.id)).valueOrNull;
-    final saveLabel = _saving
+    final saveLabel = _saveError != null
+        ? context.l10n.t('taskSaveFailed')
+        : _saving
         ? context.l10n.t('saving')
         : _dirty
         ? context.l10n.t('waiting')
@@ -250,26 +290,37 @@ class _TaskEditorState extends ConsumerState<_TaskEditor> {
                         initial: 'task_breakdown',
                       ),
                       icon: const Icon(Icons.auto_awesome_outlined),
-                      label: const Text('AI 拆解'),
+                      label: Text(context.l10n.t('taskAiBreakdown')),
                     ),
                   const Spacer(),
                   AnimatedSwitcher(
-                    duration: FlyMotion.fast,
+                    duration: FlyMotion.duration(context, FlyMotion.fast),
                     child: Text(
                       saveLabel,
                       key: ValueKey(saveLabel),
                       style: Theme.of(context).textTheme.bodySmall?.copyWith(
                         color: _saving
-                            ? FlyColors.accent
+                            ? context.flyColors.primary
                             : Theme.of(context).colorScheme.onSurfaceVariant,
                       ),
                     ),
                   ),
+                  if (_saveError != null)
+                    Tooltip(
+                      message: context.flyError(_saveError!),
+                      child: TextButton(
+                        onPressed: _saveNow,
+                        child: Text(context.l10n.t('retry')),
+                      ),
+                    ),
                   const SizedBox(width: FlySpacing.xs),
                   IconButton(
                     tooltip: context.l10n.t('close'),
-                    onPressed: () =>
-                        ref.read(selectedTaskIdProvider.notifier).state = null,
+                    onPressed: () async {
+                      await _saveNow();
+                      if (!mounted || _dirty || _saving) return;
+                      ref.read(selectedTaskIdProvider.notifier).state = null;
+                    },
                     icon: const Icon(Icons.close, size: 19),
                   ),
                 ],
@@ -281,6 +332,9 @@ class _TaskEditorState extends ConsumerState<_TaskEditor> {
                     ?.copyWith(fontWeight: FontWeight.w700),
                 decoration: InputDecoration(
                   hintText: context.l10n.t('taskContent'),
+                  errorText: _dirty && _title.text.trim().isEmpty
+                      ? context.l10n.t('taskTitleRequired')
+                      : null,
                   border: InputBorder.none,
                   enabledBorder: InputBorder.none,
                   focusedBorder: InputBorder.none,
@@ -291,7 +345,7 @@ class _TaskEditorState extends ConsumerState<_TaskEditor> {
               TextField(
                 key: const ValueKey('task-description-input'),
                 controller: _description,
-                minLines: 3,
+                minLines: 2,
                 maxLines: 7,
                 textAlignVertical: TextAlignVertical.top,
                 decoration: InputDecoration(
@@ -361,176 +415,199 @@ class _TaskEditorState extends ConsumerState<_TaskEditor> {
                 ],
               ),
               const SizedBox(height: FlySpacing.lg),
-              _Section(
-                title: context.l10n.t('repeat'),
+              ExpansionTile(
+                key: const ValueKey('task-advanced'),
+                title: Text(context.l10n.t('taskAdvanced')),
+                initiallyExpanded:
+                    _draft.recurrenceRule != null ||
+                    _draft.importance ||
+                    _draft.urgency ||
+                    tags.isNotEmpty ||
+                    checklist.isNotEmpty ||
+                    reminder != null,
+                tilePadding: EdgeInsets.zero,
                 children: [
-                  _SingleChoiceRow<String?>(
-                    value: _draft.recurrenceRule,
-                    options: [
-                      _ChoiceOption(null, context.l10n.t('never')),
-                      _ChoiceOption('FREQ=DAILY', context.l10n.t('daily')),
-                      _ChoiceOption('FREQ=WEEKLY', context.l10n.t('weekly')),
-                      _ChoiceOption('FREQ=MONTHLY', context.l10n.t('monthly')),
-                    ],
-                    onChanged: (value) =>
-                        _change(_draft.copyWith(recurrenceRule: value)),
-                  ),
-                ],
-              ),
-              const SizedBox(height: FlySpacing.md),
-              _InlineFlags(
-                important: _draft.importance,
-                urgent: _draft.urgency,
-                onImportantChanged: (value) =>
-                    _change(_draft.copyWith(importance: value)),
-                onUrgentChanged: (value) =>
-                    _change(_draft.copyWith(urgency: value)),
-              ),
-              const SizedBox(height: FlySpacing.lg),
-              _Section(
-                title: context.l10n.t('tags'),
-                children: [
-                  Wrap(
-                    spacing: FlySpacing.xs,
-                    runSpacing: FlySpacing.xs,
+                  _Section(
+                    title: context.l10n.t('repeat'),
                     children: [
-                      for (final tag in tags)
-                        InputChip(
-                          label: Text(tag),
-                          onDeleted: () => ref
-                              .read(taskRepositoryProvider)
-                              .setTags(
-                                _draft.id,
-                                tags.where((value) => value != tag),
-                              ),
-                        ),
-                    ],
-                  ),
-                  const SizedBox(height: FlySpacing.xs),
-                  TextField(
-                    controller: _tag,
-                    decoration: InputDecoration(
-                      hintText: context.l10n.t('addTag'),
-                      prefixIcon: const Icon(Icons.tag, size: 19),
-                    ),
-                    onSubmitted: (value) async {
-                      await ref.read(taskRepositoryProvider).setTags(
-                        _draft.id,
-                        [...tags, value],
-                      );
-                      _tag.clear();
-                    },
-                  ),
-                ],
-              ),
-              const SizedBox(height: FlySpacing.lg),
-              _Section(
-                title: context.l10n.t('checklist'),
-                children: [
-                  for (final item in checklist)
-                    SizedBox(
-                      height: 38,
-                      child: Row(
-                        children: [
-                          Checkbox(
-                            value: item.isCompleted,
-                            onChanged: (value) => ref
-                                .read(taskRepositoryProvider)
-                                .toggleChecklistItem(
-                                  item.id,
-                                  completed: value ?? false,
-                                ),
+                      _SingleChoiceRow<String?>(
+                        value: _draft.recurrenceRule,
+                        options: [
+                          _ChoiceOption(null, context.l10n.t('never')),
+                          _ChoiceOption('FREQ=DAILY', context.l10n.t('daily')),
+                          _ChoiceOption(
+                            'FREQ=WEEKLY',
+                            context.l10n.t('weekly'),
                           ),
-                          Expanded(
-                            child: Text(
-                              item.title,
-                              style: TextStyle(
-                                decoration: item.isCompleted
-                                    ? TextDecoration.lineThrough
-                                    : null,
-                              ),
-                            ),
-                          ),
-                          IconButton(
-                            tooltip: context.l10n.t('delete'),
-                            onPressed: () => ref
-                                .read(taskRepositoryProvider)
-                                .deleteChecklistItem(item.id),
-                            icon: const Icon(Icons.close, size: 17),
+                          _ChoiceOption(
+                            'FREQ=MONTHLY',
+                            context.l10n.t('monthly'),
                           ),
                         ],
+                        onChanged: (value) =>
+                            _change(_draft.copyWith(recurrenceRule: value)),
                       ),
-                    ),
-                  TextField(
-                    controller: _checklist,
-                    decoration: InputDecoration(
-                      hintText: context.l10n.t('addChecklist'),
-                      prefixIcon: const Icon(Icons.add_task, size: 19),
-                    ),
-                    onSubmitted: (value) async {
-                      await ref
-                          .read(taskRepositoryProvider)
-                          .addChecklistItem(_draft.id, value);
-                      _checklist.clear();
-                    },
+                    ],
                   ),
-                ],
-              ),
-              const SizedBox(height: FlySpacing.lg),
-              _Section(
-                title: context.l10n.t('reminder'),
-                children: [
-                  ListTile(
-                    dense: true,
-                    contentPadding: EdgeInsets.zero,
-                    leading: const Icon(Icons.notifications_outlined, size: 19),
-                    title: Text(
-                      reminder == null
-                          ? context.l10n.t('noReminder')
-                          : context.l10n.fullDate(reminder.remindAt),
-                    ),
-                    trailing: reminder == null
-                        ? TextButton(
-                            onPressed: () {
-                              final base = _draft.dueDate ?? DateTime.now();
-                              ref
+                  const SizedBox(height: FlySpacing.md),
+                  _InlineFlags(
+                    important: _draft.importance,
+                    urgent: _draft.urgency,
+                    onImportantChanged: (value) =>
+                        _change(_draft.copyWith(importance: value)),
+                    onUrgentChanged: (value) =>
+                        _change(_draft.copyWith(urgency: value)),
+                  ),
+                  const SizedBox(height: FlySpacing.lg),
+                  _Section(
+                    title: context.l10n.t('tags'),
+                    children: [
+                      Wrap(
+                        spacing: FlySpacing.xs,
+                        runSpacing: FlySpacing.xs,
+                        children: [
+                          for (final tag in tags)
+                            InputChip(
+                              label: Text(tag),
+                              onDeleted: () => ref
                                   .read(taskRepositoryProvider)
-                                  .setReminder(
+                                  .setTags(
                                     _draft.id,
-                                    base.add(const Duration(hours: 9)),
-                                  );
-                            },
-                            child: Text(context.l10n.t('addReminder')),
-                          )
-                        : IconButton(
-                            tooltip: context.l10n.t('clear'),
-                            onPressed: () => ref
-                                .read(taskRepositoryProvider)
-                                .clearReminder(_draft.id),
-                            icon: const Icon(Icons.close, size: 18),
+                                    tags.where((value) => value != tag),
+                                  ),
+                            ),
+                        ],
+                      ),
+                      const SizedBox(height: FlySpacing.xs),
+                      TextField(
+                        controller: _tag,
+                        decoration: InputDecoration(
+                          hintText: context.l10n.t('addTag'),
+                          prefixIcon: const Icon(Icons.tag, size: 19),
+                        ),
+                        onSubmitted: (value) async {
+                          await ref.read(taskRepositoryProvider).setTags(
+                            _draft.id,
+                            [...tags, value],
+                          );
+                          _tag.clear();
+                        },
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: FlySpacing.lg),
+                  _Section(
+                    title: context.l10n.t('checklist'),
+                    children: [
+                      for (final item in checklist)
+                        SizedBox(
+                          height: 38,
+                          child: Row(
+                            children: [
+                              Checkbox(
+                                value: item.isCompleted,
+                                onChanged: (value) => ref
+                                    .read(taskRepositoryProvider)
+                                    .toggleChecklistItem(
+                                      item.id,
+                                      completed: value ?? false,
+                                    ),
+                              ),
+                              Expanded(
+                                child: Text(
+                                  item.title,
+                                  style: TextStyle(
+                                    decoration: item.isCompleted
+                                        ? TextDecoration.lineThrough
+                                        : null,
+                                  ),
+                                ),
+                              ),
+                              IconButton(
+                                tooltip: context.l10n.t('delete'),
+                                onPressed: () => ref
+                                    .read(taskRepositoryProvider)
+                                    .deleteChecklistItem(item.id),
+                                icon: const Icon(Icons.close, size: 17),
+                              ),
+                            ],
                           ),
+                        ),
+                      TextField(
+                        controller: _checklist,
+                        decoration: InputDecoration(
+                          hintText: context.l10n.t('addChecklist'),
+                          prefixIcon: const Icon(Icons.add_task, size: 19),
+                        ),
+                        onSubmitted: (value) async {
+                          await ref
+                              .read(taskRepositoryProvider)
+                              .addChecklistItem(_draft.id, value);
+                          _checklist.clear();
+                        },
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: FlySpacing.lg),
+                  _Section(
+                    title: context.l10n.t('reminder'),
+                    children: [
+                      ListTile(
+                        dense: true,
+                        contentPadding: EdgeInsets.zero,
+                        leading: const Icon(
+                          Icons.notifications_outlined,
+                          size: 19,
+                        ),
+                        title: Text(
+                          reminder == null
+                              ? context.l10n.t('noReminder')
+                              : context.l10n.fullDate(reminder.remindAt),
+                        ),
+                        trailing: reminder == null
+                            ? TextButton(
+                                onPressed: () {
+                                  final base = _draft.dueDate ?? DateTime.now();
+                                  ref
+                                      .read(taskRepositoryProvider)
+                                      .setReminder(
+                                        _draft.id,
+                                        base.add(const Duration(hours: 9)),
+                                      );
+                                },
+                                child: Text(context.l10n.t('addReminder')),
+                              )
+                            : IconButton(
+                                tooltip: context.l10n.t('clear'),
+                                onPressed: () => ref
+                                    .read(taskRepositoryProvider)
+                                    .clearReminder(_draft.id),
+                                icon: const Icon(Icons.close, size: 18),
+                              ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: FlySpacing.lg),
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: TextButton.icon(
+                      style: TextButton.styleFrom(
+                        foregroundColor: FlyColors.danger,
+                      ),
+                      onPressed: () async {
+                        await ref
+                            .read(taskRepositoryProvider)
+                            .deleteTask(_draft.id);
+                        ref.read(selectedTaskIdProvider.notifier).state = null;
+                        if (context.mounted && Navigator.of(context).canPop()) {
+                          Navigator.of(context).pop();
+                        }
+                      },
+                      icon: const Icon(Icons.delete_outline, size: 18),
+                      label: Text(context.l10n.t('deleteTask')),
+                    ),
                   ),
                 ],
-              ),
-              const SizedBox(height: FlySpacing.lg),
-              Align(
-                alignment: Alignment.centerLeft,
-                child: TextButton.icon(
-                  style: TextButton.styleFrom(
-                    foregroundColor: FlyColors.danger,
-                  ),
-                  onPressed: () async {
-                    await ref
-                        .read(taskRepositoryProvider)
-                        .deleteTask(_draft.id);
-                    ref.read(selectedTaskIdProvider.notifier).state = null;
-                    if (context.mounted && Navigator.of(context).canPop()) {
-                      Navigator.of(context).pop();
-                    }
-                  },
-                  icon: const Icon(Icons.delete_outline, size: 18),
-                  label: Text(context.l10n.t('deleteTask')),
-                ),
               ),
             ],
           ),
@@ -620,15 +697,15 @@ class _SquareChoice extends StatelessWidget {
       onTap: onTap,
       borderRadius: BorderRadius.circular(FlyRadius.sm),
       child: AnimatedContainer(
-        duration: FlyMotion.fast,
+        duration: FlyMotion.duration(context, FlyMotion.fast),
         height: 34,
         padding: const EdgeInsets.symmetric(horizontal: FlySpacing.sm),
         decoration: BoxDecoration(
-          color: selected
-              ? FlyColors.accent.withValues(alpha: 0.08)
-              : Colors.transparent,
+          color: selected ? context.flyColors.primarySoft : Colors.transparent,
           border: Border.all(
-            color: selected ? FlyColors.accent : Theme.of(context).dividerColor,
+            color: selected
+                ? context.flyColors.primary
+                : Theme.of(context).dividerColor,
           ),
           borderRadius: BorderRadius.circular(FlyRadius.sm),
         ),
@@ -639,10 +716,12 @@ class _SquareChoice extends StatelessWidget {
               width: 16,
               height: 16,
               decoration: BoxDecoration(
-                color: selected ? FlyColors.accent : Colors.transparent,
+                color: selected
+                    ? context.flyColors.primary
+                    : Colors.transparent,
                 border: Border.all(
                   color: selected
-                      ? FlyColors.accent
+                      ? context.flyColors.primary
                       : Theme.of(context).colorScheme.onSurfaceVariant,
                 ),
                 borderRadius: BorderRadius.circular(3),
@@ -694,7 +773,7 @@ class _WeekRangePicker extends StatelessWidget {
                 _summary(context),
                 style: Theme.of(context).textTheme.bodySmall?.copyWith(
                   color: selectingEnd
-                      ? FlyColors.accent
+                      ? context.flyColors.primary
                       : Theme.of(context).colorScheme.onSurfaceVariant,
                 ),
               ),
@@ -718,6 +797,8 @@ class _WeekRangePicker extends StatelessWidget {
                   day: days[index],
                   label: index == 0
                       ? context.l10n.t('today')
+                      : index == 1
+                      ? context.l10n.t('tomorrow')
                       : context.l10n.weekdays[days[index].weekday % 7],
                   selected:
                       _sameDayNullable(start, days[index]) ||
@@ -792,17 +873,19 @@ class _DateChip extends StatelessWidget {
       onTap: onTap,
       borderRadius: BorderRadius.circular(FlyRadius.sm),
       child: AnimatedContainer(
-        duration: FlyMotion.fast,
+        duration: FlyMotion.duration(context, FlyMotion.fast),
         width: 49,
         height: 52,
         decoration: BoxDecoration(
           color: selected
-              ? FlyColors.accent
+              ? context.flyColors.primary
               : inRange
-              ? FlyColors.accent.withValues(alpha: 0.10)
+              ? context.flyColors.primarySoft
               : Colors.transparent,
           border: Border.all(
-            color: selected ? FlyColors.accent : Theme.of(context).dividerColor,
+            color: selected
+                ? context.flyColors.primary
+                : Theme.of(context).dividerColor,
           ),
           borderRadius: BorderRadius.circular(FlyRadius.sm),
         ),
@@ -814,8 +897,11 @@ class _DateChip extends StatelessWidget {
             else
               Text(
                 label,
-                style: Theme.of(context).textTheme.labelSmall
-                    ?.copyWith(color: selected ? Colors.white : null),
+                style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                  color: selected
+                      ? Theme.of(context).colorScheme.onPrimary
+                      : null,
+                ),
               ),
             const SizedBox(height: 2),
             Text(
@@ -825,7 +911,7 @@ class _DateChip extends StatelessWidget {
               style: Theme.of(context).textTheme.labelSmall?.copyWith(
                 fontSize: 10,
                 color: selected
-                    ? Colors.white
+                    ? Theme.of(context).colorScheme.onPrimary
                     : Theme.of(context).colorScheme.onSurfaceVariant,
               ),
             ),

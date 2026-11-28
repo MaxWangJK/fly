@@ -1,3 +1,4 @@
+import 'package:fly/shared/design_system/app_theme.dart';
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -181,6 +182,7 @@ void main() {
       });
       await tester.pumpWidget(
         MaterialApp(
+          theme: FlyTheme.light(),
           home: Scaffold(
             body: SizedBox(
               width: 360,

@@ -1,8 +1,12 @@
+import 'dart:math' as math;
+
+import '../../../l10n/service_error_copy.dart';
+import '../../../app/shell/mobile_details.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 
 import '../../../l10n/fly_localizations.dart';
 import '../../../shared/design_system/design_tokens.dart';
@@ -35,6 +39,26 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) _openQuickAdd(DateTime.now());
       });
+    }
+  }
+
+  void _selectDay(DateTime day) {
+    final date = DateTime(day.year, day.month, day.day);
+    ref.read(selectedDateProvider.notifier).state = date;
+    ref.read(selectedTaskIdProvider.notifier).state = null;
+    if (MediaQuery.sizeOf(context).width < 1100) {
+      showModalBottomSheet<void>(
+        context: context,
+        isScrollControlled: true,
+        builder: (sheet) => SizedBox(
+          height: MediaQuery.sizeOf(sheet).height * .75,
+          child: _DayAgenda(
+            day: date,
+            onAdd: () => _openQuickAdd(date),
+            onClose: () => Navigator.pop(sheet),
+          ),
+        ),
+      );
     }
   }
 
@@ -108,7 +132,7 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
       return const MobileCalendarWorkspace();
     }
 
-    return Listener(
+    final calendar = Listener(
       key: const ValueKey('calendar-scroll-surface'),
       onPointerSignal: (event) {
         if (event is! PointerScrollEvent || event.scrollDelta.dy == 0) return;
@@ -291,7 +315,7 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
                             ),
                           ),
                           child: AnimatedSwitcher(
-                            duration: FlyMotion.standard,
+                            duration: FlyMotion.duration(context),
                             child: GridView.builder(
                               key: ValueKey('$gridStart-$_week'),
                               physics: const NeverScrollableScrollPhysics(),
@@ -320,7 +344,8 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
                                       selectedDate != null &&
                                       _sameDay(day, selectedDate),
                                   tasks: dayTasks,
-                                  onSelect: () => _openQuickAdd(day),
+                                  onSelect: () => _selectDay(day),
+                                  onCreate: () => _openQuickAdd(day),
                                 );
                               },
                             ),
@@ -334,6 +359,86 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
             ),
           ),
         ),
+      ),
+    );
+    return Row(
+      children: [
+        Expanded(child: calendar),
+        if (selectedDate != null &&
+            MediaQuery.sizeOf(context).width >= 1100) ...[
+          const VerticalDivider(width: 1),
+          SizedBox(
+            width: 340,
+            child: _DayAgenda(
+              day: selectedDate,
+              onAdd: () => _openQuickAdd(selectedDate),
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+class _DayAgenda extends ConsumerWidget {
+  const _DayAgenda({required this.day, required this.onAdd, this.onClose});
+  final DateTime day;
+  final VoidCallback onAdd;
+  final VoidCallback? onClose;
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final today = ref.watch(localTodayProvider);
+    final tasks = ref.watch(allTasksProvider);
+    return Material(
+      color: context.flyColors.surface,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          ListTile(
+            title: Text(context.l10n.fullDate(day)),
+            trailing: IconButton(
+              tooltip: context.l10n.t('close'),
+              onPressed:
+                  onClose ??
+                  () => ref.read(selectedDateProvider.notifier).state = null,
+              icon: const Icon(Icons.close),
+            ),
+          ),
+          TextButton.icon(
+            onPressed: onAdd,
+            icon: const Icon(Icons.add),
+            label: Text(context.l10n.t('addTaskForDay')),
+          ),
+          Expanded(
+            child: tasks.when(
+              loading: () => const Center(child: CircularProgressIndicator()),
+              error: (error, _) => Center(child: Text(context.flyError(error))),
+              data: (all) {
+                final items = all
+                    .where(
+                      (task) =>
+                          TaskDateRange.calendarDate(task, today) ==
+                          TaskDateRange.day(day),
+                    )
+                    .toList();
+                return ListView.builder(
+                  key: ValueKey('day-agenda-${day.toIso8601String()}'),
+                  itemCount: items.length,
+                  itemBuilder: (_, i) => ListTile(
+                    title: Text(items[i].title),
+                    leading: Icon(
+                      items[i].isCompleted
+                          ? Icons.check_circle_outline
+                          : Icons.circle_outlined,
+                      size: 18,
+                    ),
+                    onTap: () => showTaskDetailSheet(context, items[i].id),
+                  ),
+                );
+              },
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -365,13 +470,14 @@ class _DayCell extends ConsumerWidget {
     required this.selected,
     required this.tasks,
     required this.onSelect,
+    required this.onCreate,
   });
 
   final DateTime day;
   final bool inMonth;
   final bool selected;
   final List<FlyTask> tasks;
-  final VoidCallback onSelect;
+  final VoidCallback onSelect, onCreate;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -382,14 +488,23 @@ class _DayCell extends ConsumerWidget {
         : colors.canvas;
 
     return DragTarget<FlyTask>(
-      onAcceptWithDetails: (details) => ref
-          .read(taskRepositoryProvider)
-          .moveTaskToDate(
-            details.data.id,
-            DateTime(day.year, day.month, day.day),
-          ),
+      onAcceptWithDetails: (details) async {
+        try {
+          await ref
+              .read(taskRepositoryProvider)
+              .moveTaskToDate(
+                details.data.id,
+                DateTime(day.year, day.month, day.day),
+              );
+        } catch (error) {
+          if (context.mounted) {
+            ScaffoldMessenger.of(context)
+                .showSnackBar(SnackBar(content: Text(context.flyError(error))));
+          }
+        }
+      },
       builder: (context, candidates, rejected) => AnimatedContainer(
-        duration: FlyMotion.fast,
+        duration: FlyMotion.duration(context, FlyMotion.fast),
         decoration: BoxDecoration(
           color: candidates.isNotEmpty
               ? colors.hover
@@ -406,6 +521,7 @@ class _DayCell extends ConsumerWidget {
           child: InkWell(
             key: ValueKey('calendar-day-${day.year}-${day.month}-${day.day}'),
             onTap: onSelect,
+            onDoubleTap: onCreate,
             child: Padding(
               padding: const EdgeInsets.fromLTRB(5, 3, 5, 3),
               child: Column(
@@ -442,22 +558,49 @@ class _DayCell extends ConsumerWidget {
                     ),
                   ),
                   Expanded(
-                    child: ScrollConfiguration(
-                      behavior: const MaterialScrollBehavior().copyWith(
-                        dragDevices: {
-                          PointerDeviceKind.mouse,
-                          PointerDeviceKind.touch,
-                          PointerDeviceKind.stylus,
-                        },
-                      ),
-                      child: ListView(
-                        padding: const EdgeInsets.only(top: 2),
-                        primary: false,
-                        physics: const ClampingScrollPhysics(),
-                        children: [
-                          for (final task in tasks) _CalendarTask(task: task),
-                        ],
-                      ),
+                    child: LayoutBuilder(
+                      builder: (context, box) {
+                        final rowHeight =
+                            24.0 * MediaQuery.textScalerOf(context).scale(1);
+                        final capacity = math.max(
+                          0,
+                          (box.maxHeight / rowHeight).floor(),
+                        );
+                        final shown = tasks.length <= capacity
+                            ? tasks.length
+                            : math.max(0, capacity - 1);
+                        return ClipRect(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              for (final task in tasks.take(shown))
+                                SizedBox(
+                                  height: rowHeight,
+                                  child: _CalendarTask(task: task),
+                                ),
+                              if (tasks.length > shown && box.maxHeight >= 18)
+                                SizedBox(
+                                  height: math.min(
+                                    rowHeight,
+                                    box.maxHeight - shown * rowHeight,
+                                  ),
+                                  child: InkWell(
+                                    onTap: onSelect,
+                                    child: Align(
+                                      alignment: Alignment.centerLeft,
+                                      child: Text(
+                                        '+${tasks.length - shown}',
+                                        style: Theme.of(context)
+                                            .textTheme
+                                            .labelSmall,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                            ],
+                          ),
+                        );
+                      },
                     ),
                   ),
                 ],
@@ -500,9 +643,7 @@ class _CalendarTask extends ConsumerWidget {
           ),
           onTap: () {
             ref.read(selectedTaskIdProvider.notifier).state = task.id;
-            if (MediaQuery.sizeOf(context).width < FlyBreakpoints.expanded) {
-              context.push('/task/${task.id}');
-            }
+            showTaskDetailSheet(context, task.id);
           },
           borderRadius: BorderRadius.circular(FlyRadius.xs),
           child: SizedBox(
@@ -550,7 +691,7 @@ class _CalendarTask extends ConsumerWidget {
         ),
       ),
     );
-    return LongPressDraggable<FlyTask>(
+    return Draggable<FlyTask>(
       data: task,
       feedback: FlyTaskDragFeedback(task: task),
       childWhenDragging: Opacity(opacity: 0.30, child: row),

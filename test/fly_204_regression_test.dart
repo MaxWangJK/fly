@@ -148,6 +148,15 @@ void main() {
           UncontrolledProviderScope(
             container: container,
             child: MaterialApp(
+              locale: const Locale('zh'),
+              supportedLocales: FlyLocalizations.supportedLocales,
+              localizationsDelegates: const [
+                FlyLocalizationsDelegate(),
+                GlobalMaterialLocalizations.delegate,
+                GlobalWidgetsLocalizations.delegate,
+                GlobalCupertinoLocalizations.delegate,
+              ],
+              theme: FlyTheme.light(),
               home: Scaffold(
                 body: Consumer(
                   builder: (context, ref, _) => Center(

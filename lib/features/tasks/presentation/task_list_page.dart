@@ -1,3 +1,4 @@
+import '../../../app/settings/workspace_preferences.dart';
 import '../../../shared/design_system/workspace_intents.dart';
 
 import 'package:flutter/material.dart';
@@ -633,49 +634,42 @@ class _TaskRows extends ConsumerWidget {
       final overdue =
           tasks.where((t) => TaskDateRange.isOverdue(t, day)).toList()
             ..sort(compareTaskCreatedNewestFirst);
-      return ListView(
+      final rows = <Object>[
+        'today',
+        ...today,
+        if (overdue.isNotEmpty) ...['overdue', ...overdue],
+      ];
+      return ListView.builder(
         controller: scrollController,
         padding: EdgeInsets.only(bottom: isPhoneLayout(context) ? 184 : 0),
-        children: [
-          if (!isPhoneLayout(context))
-            ListTile(
+        itemCount: rows.length,
+        itemBuilder: (context, index) {
+          final item = rows[index];
+          if (item is String) {
+            return ListTile(
               dense: true,
-              title: Text('${context.l10n.t('today')}  ${today.length}'),
-            ),
-          ListView.builder(
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            itemCount: today.length,
-            itemBuilder: (_, index) => _TaskRow(
-              key: ValueKey(today[index].id),
-              task: today[index],
-              index: index,
-              lists: lists,
-              collection: collection,
-            ),
-          ),
-          if (overdue.isNotEmpty) ...[
-            const Divider(),
-            ListTile(
-              dense: true,
-              title: Text('${context.l10n.t('overdue')}  ${overdue.length}'),
-              trailing: TextButton(
-                onPressed: () =>
-                    _postponeTasks(context, ref, overdue, confirm: true),
-                child: Text(context.l10n.t('postponeAll')),
+              title: Text(
+                '${context.l10n.t(item)}  ${item == 'today' ? today.length : overdue.length}',
               ),
-            ),
-            for (final task in overdue)
-              _TaskRow(
-                reorderable: false,
-                key: ValueKey(task.id),
-                task: task,
-                index: 0,
-                lists: lists,
-                collection: collection,
-              ),
-          ],
-        ],
+              trailing: item == 'overdue'
+                  ? TextButton(
+                      onPressed: () =>
+                          _postponeTasks(context, ref, overdue, confirm: true),
+                      child: Text(context.l10n.t('postponeAll')),
+                    )
+                  : null,
+            );
+          }
+          final task = item as FlyTask;
+          return _TaskRow(
+            key: ValueKey(task.id),
+            task: task,
+            index: index,
+            reorderable: false,
+            lists: lists,
+            collection: collection,
+          );
+        },
       );
     }
     Widget row(int index) {
@@ -721,6 +715,7 @@ class _TaskRow extends ConsumerWidget {
     final date = task.dueDate;
     final inTrash = collection == TaskCollection.trash;
     return FlyTaskRowSurface(
+      compact: ref.watch(workspacePreferencesProvider).compactRows,
       task: task,
       selected: !inTrash && selected,
       disabled: inTrash,

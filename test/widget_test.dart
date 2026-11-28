@@ -86,8 +86,8 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
-          monthTasksProvider.overrideWith(
-            (ref, month) => Stream<List<FlyTask>>.value(const []),
+          allTasksProvider.overrideWith(
+            (ref) => Stream<List<FlyTask>>.value(const []),
           ),
         ],
         child: const _LocalizedTestApp(child: CalendarPage()),
@@ -118,8 +118,8 @@ void main() {
       ProviderScope(
         overrides: [
           taskRepositoryProvider.overrideWithValue(repository),
-          monthTasksProvider.overrideWith(
-            (ref, month) => Stream<List<FlyTask>>.value(const []),
+          allTasksProvider.overrideWith(
+            (ref) => Stream<List<FlyTask>>.value(const []),
           ),
         ],
         child: const _LocalizedTestApp(child: CalendarPage()),

@@ -1,3 +1,7 @@
+import '../../../../shared/design_system/fly_color_scheme.dart';
+import '../../../../shared/design_system/responsive_layout.dart';
+import '../../domain/task_date_range.dart';
+
 import 'package:flutter/material.dart';
 
 import '../../../../shared/design_system/design_tokens.dart';
@@ -17,7 +21,7 @@ class FlyTaskCheckbox extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => SizedBox.square(
-    dimension: compact ? 22 : 28,
+    dimension: isPhoneLayout(context) ? 44 : (compact ? 28 : 32),
     child: Transform.scale(
       scale: compact ? 0.78 : 0.88,
       child: Checkbox(
@@ -50,7 +54,7 @@ class FlyTaskTitle extends StatelessWidget {
     maxLines: maxLines,
     overflow: TextOverflow.ellipsis,
     style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-      fontSize: compact ? FlyType.meta : FlyType.task,
+      fontSize: FlyType.task,
       height: compact ? 1.1 : 1.25,
       color: disabled || task.isCompleted
           ? Theme.of(context).colorScheme.onSurfaceVariant
@@ -98,17 +102,13 @@ class _FlyTaskRowSurfaceState extends State<FlyTaskRowSurface> {
 
   @override
   Widget build(BuildContext context) {
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    final background = widget.disabled
-        ? (dark ? FlyColors.hoverDark : FlyColors.hoverLight)
-        : widget.task.isCompleted
-        ? (dark ? FlyColors.completedDark : FlyColors.completedLight)
-        : widget.selected
-        ? (dark ? FlyColors.selectedDark : FlyColors.selectedLight)
+    final colors = context.flyColors;
+    final background = widget.selected
+        ? colors.selected
         : _hovered
-        ? (dark ? FlyColors.hoverDark : FlyColors.hoverLight)
+        ? colors.hover
         : Colors.transparent;
-    final accent = widget.accent ?? FlyColors.accent;
+    final accent = widget.accent ?? colors.primary;
 
     return MouseRegion(
       cursor: widget.disabled
@@ -122,12 +122,14 @@ class _FlyTaskRowSurfaceState extends State<FlyTaskRowSurface> {
         child: InkWell(
           onTap: widget.onTap,
           child: AnimatedContainer(
-            duration: FlyMotion.fast,
-            height: widget.metadata != null
-                ? 44
-                : widget.compact
-                ? FlyMetrics.compactTaskRowHeight
-                : FlyMetrics.taskRowHeight,
+            duration: FlyMotion.duration(context, FlyMotion.fast),
+            constraints: BoxConstraints(
+              minHeight: isPhoneLayout(context)
+                  ? 48
+                  : widget.compact
+                  ? 38
+                  : 48,
+            ),
             decoration: BoxDecoration(
               color: background,
               border: Border(
@@ -192,9 +194,9 @@ class _FlyTaskRowSurfaceState extends State<FlyTaskRowSurface> {
                     Icons.flag_rounded,
                     size: widget.compact ? 12 : 15,
                     color: switch (widget.task.priority) {
-                      TaskPriority.high => FlyColors.danger,
-                      TaskPriority.medium => FlyColors.warning,
-                      TaskPriority.low => FlyColors.accent,
+                      TaskPriority.high => colors.warning,
+                      TaskPriority.medium => colors.information,
+                      TaskPriority.low => colors.primary,
                       TaskPriority.none => Colors.transparent,
                     },
                   ),
@@ -203,7 +205,12 @@ class _FlyTaskRowSurfaceState extends State<FlyTaskRowSurface> {
                   const SizedBox(width: FlySpacing.xs),
                   Text(
                     widget.dateLabel!,
-                    style: Theme.of(context).textTheme.bodySmall,
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      color:
+                          TaskDateRange.isOverdue(widget.task, DateTime.now())
+                          ? colors.warning
+                          : null,
+                    ),
                   ),
                 ],
                 if (widget.trailing != null) widget.trailing!,

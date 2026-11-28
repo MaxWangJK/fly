@@ -435,7 +435,7 @@ class _ReviewHistoryCardState extends State<_ReviewHistoryCard> {
       onExit: (_) => setState(() => hovered = false),
       child: AnimatedContainer(
         key: ValueKey('review-history-${widget.entry.day}'),
-        duration: FlyMotion.fast,
+        duration: FlyMotion.duration(context, FlyMotion.fast),
         decoration: BoxDecoration(
           color: colors.surface,
           borderRadius: BorderRadius.circular(FlyRadius.lg),

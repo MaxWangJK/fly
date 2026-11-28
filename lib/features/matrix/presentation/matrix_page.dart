@@ -1,8 +1,14 @@
+import '../../../l10n/service_error_copy.dart';
+import '../../../shared/design_system/fly_color_scheme.dart';
+
 import 'package:flutter/material.dart';
+
 import '../../tasks/presentation/widgets/task_completion_feedback.dart';
+
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
+
+import '../../../app/shell/mobile_details.dart';
 
 import '../../../l10n/fly_localizations.dart';
 import '../../../shared/design_system/design_tokens.dart';
@@ -69,32 +75,34 @@ class MatrixPage extends ConsumerWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              if (isPhoneLayout(context)) const TaskViewLinks(current: "matrix")
-              else ConstrainedBox(
-                constraints: const BoxConstraints(minHeight: 52),
-                child: Row(
-                  children: [
-                    Text(
-                      context.l10n.t('matrix'),
-                      style: compact
-                          ? Theme.of(context).textTheme.titleLarge
-                          : Theme.of(context).textTheme.headlineMedium,
-                    ),
-                    if (compact) ...[
-                      const Spacer(),
-                      const TaskViewLinks(current: 'matrix'),
-                    ] else ...[
-                      const SizedBox(width: FlySpacing.md),
-                      Expanded(
-                        child: Text(
-                          context.l10n.t('matrixHint'),
-                          style: Theme.of(context).textTheme.bodySmall,
-                        ),
+              if (isPhoneLayout(context))
+                const TaskViewLinks(current: "matrix")
+              else
+                ConstrainedBox(
+                  constraints: const BoxConstraints(minHeight: 52),
+                  child: Row(
+                    children: [
+                      Text(
+                        context.l10n.t('matrix'),
+                        style: compact
+                            ? Theme.of(context).textTheme.titleLarge
+                            : Theme.of(context).textTheme.headlineMedium,
                       ),
+                      if (compact) ...[
+                        const Spacer(),
+                        const TaskViewLinks(current: 'matrix'),
+                      ] else ...[
+                        const SizedBox(width: FlySpacing.md),
+                        Expanded(
+                          child: Text(
+                            context.l10n.t('matrixHint'),
+                            style: Theme.of(context).textTheme.bodySmall,
+                          ),
+                        ),
+                      ],
                     ],
-                  ],
+                  ),
                 ),
-              ),
               Expanded(
                 child: tasks.when(
                   loading: () =>
@@ -166,6 +174,7 @@ class _QuadrantCardState extends ConsumerState<_QuadrantCard> {
   final _focusNode = FocusNode();
   final _scrollController = ScrollController();
   bool _adding = false;
+  bool _showCompleted = false;
 
   @override
   void dispose() {
@@ -204,24 +213,37 @@ class _QuadrantCardState extends ConsumerState<_QuadrantCard> {
   @override
   Widget build(BuildContext context) {
     final quadrant = widget.quadrant;
+    final visible = widget.tasks
+        .where((task) => _showCompleted || !task.isCompleted)
+        .toList();
+    final completed = widget.tasks.where((task) => task.isCompleted).length;
     return DragTarget<FlyTask>(
-      onAcceptWithDetails: (details) => ref
-          .read(taskRepositoryProvider)
-          .moveTaskToQuadrant(
-            details.data.id,
-            importance: quadrant.importance,
-            urgency: quadrant.urgency,
-          ),
+      onAcceptWithDetails: (details) async {
+        try {
+          await ref
+              .read(taskRepositoryProvider)
+              .moveTaskToQuadrant(
+                details.data.id,
+                importance: quadrant.importance,
+                urgency: quadrant.urgency,
+              );
+        } catch (error) {
+          if (context.mounted) {
+            ScaffoldMessenger.of(context)
+                .showSnackBar(SnackBar(content: Text(context.flyError(error))));
+          }
+        }
+      },
       builder: (context, candidates, rejected) => AnimatedContainer(
-        duration: FlyMotion.fast,
+        duration: FlyMotion.duration(context, FlyMotion.fast),
         decoration: BoxDecoration(
           color: candidates.isNotEmpty
-              ? quadrant.color.withValues(alpha: 0.08)
+              ? quadrant.resolved(context).withValues(alpha: 0.08)
               : Theme.of(context).colorScheme.surface,
           borderRadius: BorderRadius.circular(FlyRadius.md),
           border: Border.all(
             color: candidates.isNotEmpty
-                ? quadrant.color
+                ? quadrant.resolved(context)
                 : Theme.of(context).dividerColor,
             width: candidates.isNotEmpty ? 1.5 : 1,
           ),
@@ -229,9 +251,11 @@ class _QuadrantCardState extends ConsumerState<_QuadrantCard> {
         clipBehavior: Clip.antiAlias,
         child: Column(
           children: [
-            Container(height: 3, color: quadrant.color),
-            SizedBox(
-              height: 52,
+            Container(height: 3, color: quadrant.resolved(context)),
+            ConstrainedBox(
+              constraints: BoxConstraints(
+                minHeight: MediaQuery.textScalerOf(context).scale(60),
+              ),
               child: Padding(
                 padding: const EdgeInsets.only(
                   left: FlySpacing.sm,
@@ -247,7 +271,7 @@ class _QuadrantCardState extends ConsumerState<_QuadrantCard> {
                           Text(
                             context.l10n.t(quadrant.titleKey),
                             style: Theme.of(context).textTheme.titleMedium
-                                ?.copyWith(color: quadrant.color),
+                                ?.copyWith(color: quadrant.resolved(context)),
                           ),
                           Text(
                             context.l10n.t(quadrant.hintKey),
@@ -258,9 +282,30 @@ class _QuadrantCardState extends ConsumerState<_QuadrantCard> {
                         ],
                       ),
                     ),
-                    Text(
-                      '${widget.tasks.length}',
-                      style: Theme.of(context).textTheme.labelMedium,
+                    Tooltip(
+                      message:
+                          '${context.l10n.t('openTasks')}: ${widget.tasks.length - completed} · ${context.l10n.t('completed')}: $completed',
+                      child: Text(
+                        '${widget.tasks.length - completed} / $completed',
+                        style: Theme.of(context).textTheme.labelMedium,
+                      ),
+                    ),
+                    PopupMenuButton<bool>(
+                      tooltip: context.l10n.t(
+                        _showCompleted
+                            ? 'hideCompletedTasks'
+                            : 'showCompletedTasks',
+                      ),
+                      onSelected: (v) => setState(() => _showCompleted = v),
+                      itemBuilder: (_) => [
+                        CheckedPopupMenuItem(
+                          value: !_showCompleted,
+                          checked: _showCompleted,
+                          child: Text(
+                            '${context.l10n.t('showCompletedTasks')} ($completed)',
+                          ),
+                        ),
+                      ],
                     ),
                     IconButton(
                       tooltip: context.l10n.addTo(
@@ -290,8 +335,8 @@ class _QuadrantCardState extends ConsumerState<_QuadrantCard> {
                     FlySpacing.sm,
                     FlySpacing.xs,
                   ),
-                  child: SizedBox(
-                    height: 32,
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(minHeight: 44),
                     child: TextField(
                       controller: _controller,
                       focusNode: _focusNode,
@@ -308,7 +353,7 @@ class _QuadrantCardState extends ConsumerState<_QuadrantCard> {
                 ),
               ),
             Expanded(
-              child: widget.tasks.isEmpty
+              child: visible.isEmpty
                   ? Center(
                       child: Text(
                         context.l10n.t(quadrant.hintKey),
@@ -326,10 +371,10 @@ class _QuadrantCardState extends ConsumerState<_QuadrantCard> {
                           FlySpacing.sm,
                           FlySpacing.sm,
                         ),
-                        itemCount: widget.tasks.length,
+                        itemCount: visible.length,
                         itemBuilder: (context, index) => _MatrixTask(
-                          task: widget.tasks[index],
-                          color: quadrant.color,
+                          task: visible[index],
+                          color: quadrant.resolved(context),
                         ),
                       ),
                     ),
@@ -357,13 +402,12 @@ class _MatrixTask extends ConsumerWidget {
       accent: color,
       onTap: () {
         ref.read(selectedTaskIdProvider.notifier).state = task.id;
-        if (MediaQuery.sizeOf(context).width < FlyBreakpoints.expanded) {
-          context.push('/task/${task.id}');
-        }
+        showTaskDetailSheet(context, task.id);
       },
       onSecondaryTapDown: (details) =>
           showTaskDeleteContextMenu(context, ref, task, details.globalPosition),
-      onCompleted: (value) => completeTaskWithFeedback(context, ref, task.id, value),
+      onCompleted: (value) =>
+          completeTaskWithFeedback(context, ref, task.id, value),
       metadata: RelativeDateFormatter.createdAt(
         task.createdAt,
         isZh: context.l10n.isZh,
@@ -395,6 +439,12 @@ class _Quadrant {
   final MatrixQuadrant value;
   final String titleKey;
   final String hintKey;
+  Color resolved(BuildContext context) => switch (value) {
+    MatrixQuadrant.importantUrgent => context.flyColors.warning,
+    MatrixQuadrant.importantNotUrgent => context.flyColors.primary,
+    MatrixQuadrant.notImportantUrgent => context.flyColors.information,
+    MatrixQuadrant.notImportantNotUrgent => context.flyColors.textSecondary,
+  };
   final Color color;
   final bool importance;
   final bool urgency;

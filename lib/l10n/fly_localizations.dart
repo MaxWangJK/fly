@@ -12,6 +12,17 @@ class FlyLocalizations {
       Localizations.of<FlyLocalizations>(context, FlyLocalizations)!;
 
   static const _zh = <String, String>{
+    'taskTitleRequired': '请输入任务名称',
+    'openTasks': '未完成',
+    'taskCompletedFeedback': '任务已完成',
+    'undo': '撤销',
+    'taskSaveFailed': '保存失败，草稿已保留',
+    'taskAiBreakdown': 'AI 拆解',
+    'taskAdvanced': '重复、标签与更多',
+    'showCompletedTasks': '显示已完成',
+    'hideCompletedTasks': '隐藏已完成',
+    'openDayAgenda': '查看当天全部事项',
+    'addTaskForDay': '为当天添加任务',
     'localOrderFilesHint': '文件保存在本机，可在文件管理中查看。',
     'financialLedger': '财务账本',
     'paymentProgress': '收款进度',
@@ -489,6 +500,17 @@ class FlyLocalizations {
   };
 
   static const _en = <String, String>{
+    'taskTitleRequired': 'Enter a task title',
+    'openTasks': 'Open',
+    'taskCompletedFeedback': 'Task completed',
+    'undo': 'Undo',
+    'taskSaveFailed': 'Save failed · draft retained',
+    'taskAiBreakdown': 'AI breakdown',
+    'taskAdvanced': 'Repeat, tags & more',
+    'showCompletedTasks': 'Show completed',
+    'hideCompletedTasks': 'Hide completed',
+    'openDayAgenda': 'View all items for this day',
+    'addTaskForDay': 'Add a task for this day',
     'localOrderFilesHint':
         'Files are stored on this device and available in Files.',
     'financialLedger': 'Financial ledger',
