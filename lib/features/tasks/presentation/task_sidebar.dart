@@ -51,7 +51,7 @@ class TaskSidebar extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final path = GoRouterState.of(context).uri.path;
+    final path = GoRouter.of(context).routeInformationProvider.value.uri.path;
     final navigation = ref.watch(navigationSettingsProvider).value;
     final lists = ref.watch(taskListsProvider).valueOrNull ?? const [];
     final customLists = lists.where((list) => list.id != 'inbox').toList();
@@ -240,7 +240,8 @@ class TaskSidebar extends ConsumerWidget {
     if (confirmed != true) return;
     await ref.read(taskRepositoryProvider).deleteList(list.id);
     if (context.mounted &&
-        GoRouterState.of(context).uri.path == '/tasks/list/${list.id}') {
+        GoRouter.of(context).routeInformationProvider.value.uri.path ==
+            '/tasks/list/${list.id}') {
       context.go('/tasks/inbox');
     }
   }

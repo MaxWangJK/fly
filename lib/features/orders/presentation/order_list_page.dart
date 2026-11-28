@@ -1,3 +1,4 @@
+import '../../../shared/design_system/workspace_intents.dart';
 import '../../../l10n/service_error_copy.dart';
 
 import 'package:flutter/material.dart';
@@ -34,7 +35,15 @@ class _OrderListPageState extends ConsumerState<OrderListPage> {
   static const _captureContextMenu = bool.fromEnvironment(
     'FLY_CAPTURE_ORDER_CONTEXT_MENU',
   );
+  final _workspaceSearchFocus = FocusNode();
   final _searchController = TextEditingController();
+
+  void _openOrder(SalesOrder order) {
+    ref.read(selectedOrderIdProvider.notifier).state = order.id;
+    if (MediaQuery.sizeOf(context).width < FlyBreakpoints.splitPane) {
+      showOrderDetailSheet(context, order.id);
+    }
+  }
 
   void _reconcileSelection() {
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -60,6 +69,7 @@ class _OrderListPageState extends ConsumerState<OrderListPage> {
   @override
   void initState() {
     super.initState();
+    _searchController.text = ref.read(orderSearchProvider);
     if (_captureContextMenu) {
       WidgetsBinding.instance.addPostFrameCallback((_) async {
         await Future<void>.delayed(const Duration(seconds: 2));
@@ -76,6 +86,7 @@ class _OrderListPageState extends ConsumerState<OrderListPage> {
   @override
   void dispose() {
     _searchController.dispose();
+    _workspaceSearchFocus.dispose();
     super.dispose();
   }
 
@@ -148,6 +159,10 @@ class _OrderListPageState extends ConsumerState<OrderListPage> {
 
   @override
   Widget build(BuildContext context) {
+    ref.listen(
+      workspaceSearchRequestProvider,
+      (_, _) => _workspaceSearchFocus.requestFocus(),
+    );
     final route = (projection: widget.projection, tagId: widget.tagId);
     final orders = ref.watch(orderListProvider(route));
     final visibleItems = orders.valueOrNull;
@@ -268,6 +283,7 @@ class _OrderListPageState extends ConsumerState<OrderListPage> {
                   height: 36,
                   child: TextField(
                     controller: _searchController,
+                    focusNode: _workspaceSearchFocus,
                     onChanged: (value) =>
                         ref.read(orderSearchProvider.notifier).state = value,
                     decoration: InputDecoration(
@@ -314,6 +330,9 @@ class _OrderListPageState extends ConsumerState<OrderListPage> {
                   data: (items) => items.isEmpty
                       ? const _EmptyOrders()
                       : ListView.separated(
+                          key: PageStorageKey(
+                            'orders-${widget.projection.name}-${widget.tagId}',
+                          ),
                           padding: EdgeInsets.only(
                             bottom: isPhoneLayout(context) ? 184 : 16,
                           ),
@@ -391,11 +410,7 @@ class _OrderListPageState extends ConsumerState<OrderListPage> {
                                   order.id,
                               deletedView:
                                   widget.projection == OrderProjection.deleted,
-                              onSelect: () =>
-                                  ref
-                                      .read(selectedOrderIdProvider.notifier)
-                                      .state = order
-                                      .id,
+                              onSelect: () => _openOrder(order),
                               onRestore: () => ref
                                   .read(orderRepositoryProvider)
                                   .restoreOrder(order.id),

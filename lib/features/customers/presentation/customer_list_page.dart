@@ -1,3 +1,4 @@
+import '../../../shared/design_system/workspace_intents.dart';
 import 'customer_create_dialog.dart';
 import '../domain/customer_lifecycle.dart';
 import '../../../l10n/service_error_copy.dart';
@@ -46,8 +47,16 @@ class _CustomerListPageState extends ConsumerState<CustomerListPage> {
   static const _captureContextMenu = bool.fromEnvironment(
     'FLY_CAPTURE_CUSTOMER_CONTEXT_MENU',
   );
+  final _workspaceSearchFocus = FocusNode();
   final _searchController = TextEditingController();
   final _followUpPending = <String>{};
+
+  void _openCustomer(Customer customer) {
+    ref.read(selectedCustomerIdProvider.notifier).state = customer.id;
+    if (MediaQuery.sizeOf(context).width < FlyBreakpoints.splitPane) {
+      showCustomerDetailSheet(context, customer.id);
+    }
+  }
 
   void _reconcileSelection() {
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -114,6 +123,7 @@ class _CustomerListPageState extends ConsumerState<CustomerListPage> {
   @override
   void initState() {
     super.initState();
+    _searchController.text = ref.read(customerSearchProvider);
     if (_captureContextMenu) {
       WidgetsBinding.instance.addPostFrameCallback((_) async {
         await Future<void>.delayed(const Duration(seconds: 2));
@@ -130,6 +140,7 @@ class _CustomerListPageState extends ConsumerState<CustomerListPage> {
   @override
   void dispose() {
     _searchController.dispose();
+    _workspaceSearchFocus.dispose();
     super.dispose();
   }
 
@@ -227,6 +238,10 @@ class _CustomerListPageState extends ConsumerState<CustomerListPage> {
 
   @override
   Widget build(BuildContext context) {
+    ref.listen(
+      workspaceSearchRequestProvider,
+      (_, _) => _workspaceSearchFocus.requestFocus(),
+    );
     final route = (
       projection: widget.projection,
       categoryId: widget.categoryId,
@@ -326,6 +341,7 @@ class _CustomerListPageState extends ConsumerState<CustomerListPage> {
                   child: TextField(
                     key: const ValueKey('customer-search'),
                     controller: _searchController,
+                    focusNode: _workspaceSearchFocus,
                     onChanged: (value) =>
                         ref.read(customerSearchProvider.notifier).state = value,
                     decoration: InputDecoration(
@@ -396,6 +412,9 @@ class _CustomerListPageState extends ConsumerState<CustomerListPage> {
                     data: (items) => items.isEmpty
                         ? const _EmptyCustomerList()
                         : ListView.separated(
+                            key: PageStorageKey(
+                              'customers-${widget.projection.name}-${widget.categoryId}',
+                            ),
                             padding: const EdgeInsets.only(bottom: 16),
                             itemCount: items.length,
                             separatorBuilder: (_, _) =>
@@ -414,11 +433,7 @@ class _CustomerListPageState extends ConsumerState<CustomerListPage> {
                               deletedView:
                                   widget.projection ==
                                   CustomerProjection.deleted,
-                              onSelect: () =>
-                                  ref
-                                      .read(selectedCustomerIdProvider.notifier)
-                                      .state = items[index]
-                                      .id,
+                              onSelect: () => _openCustomer(items[index]),
                               onComplete: () => _toggleFollowUp(items[index]),
                               onRestore: () => ref
                                   .read(customerRepositoryProvider)

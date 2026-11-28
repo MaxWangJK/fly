@@ -1,5 +1,10 @@
 # Fly：新电脑 / 新对话接续入口
 
+## P1.5 UI/UX 正在实施（2026-11-28）
+
+用户已授权Fly Calm Workspace界面/交互升级及Windows exe测试包。基准86f8c61 / p1-5-ui-baseline-20261128；M0/M1检查点8321619。M2壳层/命令已验证：14项/71秒、analyze零问题/26.4秒、16场景截图/29秒通过；后续M3至M7尚未完成。先看[任务](docs/DEVELOPMENT_TASKS.md)、[UI审查](docs/ui/UI_AUDIT.md)、[UI计划](docs/ui/UI_REDESIGN_PLAN.md)和[阶段报告](docs/P1_5_UI_REDESIGN_REPORT.md)。数据库仍schema25，Service1.3.0契约、AI/记忆/同步及财务规则不改，不调用收费API，不推送/发布/部署。原官网与独立书稿修改保留。不要把第五阶段旧Windows包当作本次UI最终交付。
+
+
 ## 第五阶段已完成（2026-11-26）
 
 分支`codex/fly-2-sync`，开发基准8793f58 / p1-stage05-baseline-20261126；M1客户工作流254b4fd、M2行动ce6514b、M3复盘cda9d5d、M4主体c609ee9，最终功能冻结`38a9f90`（含计划防重和人工回复编辑修订）。正式Service1.3.0 / schema25 / ai.business.workflow.v1 / 工作流v.6。最终本地标签p1-stage05-verified-20261126，未推送。全量794通过/3个环境依赖跳过/零失败（688.4秒），全项目analyze无问题（24.6秒）。实际完成/未验证只认[第五阶段报告](docs/P1_STAGE_05_REPORT.md)和[任务](docs/DEVELOPMENT_TASKS.md)，下方前四阶段为历史。

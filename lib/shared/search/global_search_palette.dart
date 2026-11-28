@@ -16,6 +16,9 @@ import '../../features/tasks/presentation/task_providers.dart';
 import '../design_system/design_tokens.dart';
 import 'global_search_providers.dart';
 import 'global_search_service.dart';
+import 'quick_capture.dart';
+import '../../app/settings/settings_center.dart';
+import '../../app/settings/navigation_settings.dart';
 
 Future<void> showGlobalSearchPalette(BuildContext context) => showDialog<void>(
   context: context,
@@ -89,10 +92,87 @@ class _GlobalSearchPaletteState extends ConsumerState<GlobalSearchPalette> {
     });
   }
 
+  List<_WorkspaceCommand> get _commands {
+    final nav = ref.read(navigationSettingsProvider).value;
+    final commands = <_WorkspaceCommand>[
+      if (nav.crmVisible) ...[
+        _WorkspaceCommand(
+          context.l10n.t('capture_customer'),
+          Icons.person_add_outlined,
+          (root) => executeQuickCapture(root, CaptureKind.customer),
+        ),
+        _WorkspaceCommand(
+          context.l10n.t('capture_order'),
+          Icons.receipt_long_outlined,
+          (root) => executeQuickCapture(root, CaptureKind.order),
+        ),
+      ],
+      _WorkspaceCommand(
+        context.l10n.t('capture_task'),
+        Icons.add_task,
+        (root) => executeQuickCapture(root, CaptureKind.task),
+      ),
+      for (final page in [
+        if (nav.dashboardVisible)
+          ('workspaceToday', '/dashboard', Icons.home_outlined),
+        if (nav.crmVisible)
+          ('navCustomers', '/customers/all', Icons.people_outline),
+        if (nav.crmVisible)
+          ('navOrders', '/orders/all', Icons.receipt_long_outlined),
+        ('tasks', '/tasks/today', Icons.check_box_outlined),
+        ('calendar', '/calendar', Icons.calendar_month_outlined),
+        ('matrix', '/matrix', Icons.grid_view),
+        ('navFiles', '/files', Icons.folder_outlined),
+      ])
+        _WorkspaceCommand(
+          context.l10n.t(page.$1),
+          page.$3,
+          (root) async => root.go(page.$2),
+        ),
+      _WorkspaceCommand(
+        context.l10n.t('settings'),
+        Icons.settings_outlined,
+        (root) => showDialog<void>(
+          context: root,
+          builder: (_) => const SettingsCenter(),
+        ),
+      ),
+    ];
+    final query = _controller.text.trim().toLowerCase();
+    return commands
+        .where(
+          (command) =>
+              query.isEmpty || command.label.toLowerCase().contains(query),
+        )
+        .toList();
+  }
+
+  void _runCommand(_WorkspaceCommand command) {
+    final root = Navigator.of(context).context;
+    Navigator.pop(context);
+    command.execute(root);
+  }
+
   void _move(int delta) {
-    if (_results.isEmpty) return;
-    setState(() => _selected = (_selected + delta) % _results.length);
-    if (_selected < 0) setState(() => _selected = _results.length - 1);
+    final count = _results.isEmpty ? _commands.length : _results.length;
+    if (count == 0) return;
+    setState(() => _selected = (_selected + delta) % count);
+  }
+
+  Widget _commandList() {
+    final commands = _commands;
+    if (commands.isEmpty) return const _SearchHint();
+    return ListView.builder(
+      shrinkWrap: true,
+      itemCount: commands.length,
+      itemBuilder: (context, index) => ListTile(
+        selected: index == _selected,
+        leading: Icon(commands[index].icon),
+        title: Text(commands[index].label),
+        trailing: const Icon(Icons.keyboard_return, size: 16),
+        onTap: () => _runCommand(commands[index]),
+      ),
+    );
   }
 
   void _open(FlySearchResult result) {
@@ -199,6 +279,12 @@ class _GlobalSearchPaletteState extends ConsumerState<GlobalSearchPalette> {
             return KeyEventResult.handled;
           }
           if (event.logicalKey == LogicalKeyboardKey.enter &&
+              _results.isEmpty &&
+              _commands.isNotEmpty) {
+            _runCommand(_commands[_selected.clamp(0, _commands.length - 1)]);
+            return KeyEventResult.handled;
+          }
+          if (event.logicalKey == LogicalKeyboardKey.enter &&
               _results.isNotEmpty) {
             _open(_results[_selected]);
             return KeyEventResult.handled;
@@ -252,11 +338,13 @@ class _GlobalSearchPaletteState extends ConsumerState<GlobalSearchPalette> {
                       child: Text(_text('searchRetry')),
                     )
                   : _controller.text.trim().isEmpty && _tag == null
-                  ? const _SearchHint()
+                  ? _commandList()
                   : _loading
                   ? const Center(child: CircularProgressIndicator.adaptive())
                   : _results.isEmpty
-                  ? Center(child: Text(context.crmCopy('没有匹配结果')))
+                  ? (_commands.isNotEmpty
+                        ? _commandList()
+                        : Center(child: Text(context.crmCopy('没有匹配结果'))))
                   : ListView.builder(
                       padding: const EdgeInsets.symmetric(vertical: 6),
                       shrinkWrap: true,
@@ -374,4 +462,11 @@ String _resultSubtitle(FlySearchResult result) {
       subtitle.toLowerCase().contains(matched.toLowerCase());
   if (duplicate) return subtitle;
   return subtitle.isEmpty ? matched : '$subtitle · $matched';
+}
+
+class _WorkspaceCommand {
+  const _WorkspaceCommand(this.label, this.icon, this.execute);
+  final String label;
+  final IconData icon;
+  final Future<void> Function(BuildContext context) execute;
 }

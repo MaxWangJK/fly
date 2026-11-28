@@ -12,6 +12,15 @@ class FlyLocalizations {
       Localizations.of<FlyLocalizations>(context, FlyLocalizations)!;
 
   static const _zh = <String, String>{
+    'taskTitle': '任务名称',
+    'capture_customer': '新建客户',
+    'capture_order': '新建订单',
+    'capture_task': '新建任务',
+    'captureNeedsCustomer': '请先添加客户，再创建订单',
+    'expandNavigation': '展开分类导航',
+    'collapseNavigation': '收起分类导航',
+    'uiPreferenceLoadFailed': '界面偏好读取失败，已使用默认布局',
+    'uiPreferenceSaveFailed': '界面偏好保存失败，请重试',
     'priorityHigh': '高',
     'priorityMedium': '中',
     'priorityLow': '低',
@@ -428,6 +437,17 @@ class FlyLocalizations {
   };
 
   static const _en = <String, String>{
+    'taskTitle': 'Task name',
+    'capture_customer': 'New customer',
+    'capture_order': 'New order',
+    'capture_task': 'New task',
+    'captureNeedsCustomer': 'Add a customer before creating an order.',
+    'expandNavigation': 'Expand categories',
+    'collapseNavigation': 'Collapse categories',
+    'uiPreferenceLoadFailed':
+        'Unable to read layout preferences. Using defaults.',
+    'uiPreferenceSaveFailed':
+        'Unable to save layout preferences. Please retry.',
     'priorityHigh': 'High',
     'priorityMedium': 'Medium',
     'priorityLow': 'Low',

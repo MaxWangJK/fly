@@ -1,3 +1,4 @@
+import '../../../shared/design_system/workspace_intents.dart';
 import '../../../l10n/service_error_copy.dart';
 
 import 'dart:io';
@@ -56,6 +57,7 @@ class FilesWorkspace extends ConsumerStatefulWidget {
 }
 
 class _FilesWorkspaceState extends ConsumerState<FilesWorkspace> {
+  final _workspaceSearchFocus = FocusNode();
   FileCollection collection = FileCollection.recent;
   FileSort sort = FileSort.modified;
   String? folderId, selectedId, cutId;
@@ -814,6 +816,7 @@ class _FilesWorkspaceState extends ConsumerState<FilesWorkspace> {
   void dispose() {
     cancellation?.cancel();
     _desktopSearchController.dispose();
+    _workspaceSearchFocus.dispose();
     super.dispose();
   }
 
@@ -1437,6 +1440,10 @@ class _FilesWorkspaceState extends ConsumerState<FilesWorkspace> {
 
   @override
   Widget build(BuildContext context) {
+    ref.listen(
+      workspaceSearchRequestProvider,
+      (_, _) => _workspaceSearchFocus.requestFocus(),
+    );
     if (!_preferencesLoaded) {
       return const Center(child: CircularProgressIndicator());
     }
@@ -1598,6 +1605,7 @@ class _FilesWorkspaceState extends ConsumerState<FilesWorkspace> {
                   child: TextField(
                     key: const ValueKey('file-search-input'),
                     controller: _desktopSearchController,
+                    focusNode: _workspaceSearchFocus,
                     decoration: InputDecoration(
                       prefixIcon: const Icon(Icons.search),
                       hintText: context.l10n.t('filesSearch'),

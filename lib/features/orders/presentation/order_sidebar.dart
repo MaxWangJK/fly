@@ -16,7 +16,7 @@ class OrderSidebar extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final path = GoRouterState.of(context).uri.path;
+    final path = GoRouter.of(context).routeInformationProvider.value.uri.path;
     return Material(
       key: const ValueKey('order-secondary-sidebar'),
       color: context.flyColors.secondarySidebar,

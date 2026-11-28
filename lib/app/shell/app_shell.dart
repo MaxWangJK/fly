@@ -24,10 +24,20 @@ import '../../l10n/fly_localizations.dart';
 import '../../shared/design_system/design_tokens.dart';
 import '../../shared/design_system/responsive_layout.dart';
 import '../../shared/search/global_search_palette.dart';
+import '../../shared/search/quick_capture.dart';
 import '../../shared/notifications/reminder_coordinator.dart';
 import 'primary_navigation_rail.dart';
 import '../settings/navigation_settings.dart';
 import '../settings/settings_center.dart';
+import '../settings/workspace_preferences.dart';
+import '../../shared/design_system/resizable_pane.dart';
+import '../../shared/design_system/workspace_intents.dart';
+
+final _workspacePageStorageProvider = Provider((ref) => PageStorageBucket());
+
+final _moduleLocationsProvider = StateProvider<Map<PrimaryModule, String>>(
+  (ref) => {},
+);
 
 class AppShell extends ConsumerWidget {
   const AppShell({required this.child, super.key});
@@ -41,6 +51,22 @@ class AppShell extends ConsumerWidget {
     final module = primaryModuleForPath(path);
     final compact = useCompactLayout(context);
     final isMe = path == '/me';
+    final location = GoRouterState.of(context).uri.toString();
+    if (!isMe && ref.read(_moduleLocationsProvider)[module] != location) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!context.mounted ||
+            GoRouter.of(context).routeInformationProvider.value.uri
+                    .toString() !=
+                location) {
+          return;
+        }
+        ref.read(_moduleLocationsProvider.notifier).state = {
+          ...ref.read(_moduleLocationsProvider),
+          module: location,
+        };
+      });
+    }
+
     final visibility = ref.watch(navigationSettingsProvider).value;
     final visibleModules = PrimaryModule.values
         .where(
@@ -53,7 +79,7 @@ class AppShell extends ConsumerWidget {
         )
         .toList();
 
-    if (!compact && !isMe && width >= FlyBreakpoints.expanded) {
+    if (!compact && !isMe && width >= FlyBreakpoints.splitPane) {
       return _withGlobalSearch(
         context,
         Scaffold(
@@ -92,28 +118,16 @@ class AppShell extends ConsumerWidget {
               ),
               const VerticalDivider(width: 1),
               if (module == PrimaryModule.tasks) ...[
-                const SizedBox(
-                  width: FlyMetrics.taskSidebarWidth,
-                  child: TaskSidebar(),
-                ),
+                _secondary(ref, const TaskSidebar()),
                 const VerticalDivider(width: 1),
               ] else if (module == PrimaryModule.customers) ...[
-                const SizedBox(
-                  width: FlyMetrics.taskSidebarWidth,
-                  child: CustomerSidebar(),
-                ),
+                _secondary(ref, const CustomerSidebar()),
                 const VerticalDivider(width: 1),
               ] else if (module == PrimaryModule.orders) ...[
-                const SizedBox(
-                  width: FlyMetrics.taskSidebarWidth,
-                  child: OrderSidebar(),
-                ),
+                _secondary(ref, const OrderSidebar()),
                 const VerticalDivider(width: 1),
               ] else if (module == PrimaryModule.tools) ...[
-                const SizedBox(
-                  width: FlyMetrics.taskSidebarWidth,
-                  child: ToolsSidebar(),
-                ),
+                _secondary(ref, const ToolsSidebar()),
                 const VerticalDivider(width: 1),
               ],
               Expanded(child: child),
@@ -240,17 +254,42 @@ class AppShell extends ConsumerWidget {
         PrimaryModule.matrix => 'matrix',
       });
 
+  void refSearch(BuildContext context) {
+    final container = ProviderScope.containerOf(context, listen: false);
+    container.read(workspaceSearchRequestProvider.notifier).state++;
+  }
+
   Widget _withGlobalSearch(BuildContext context, Widget child) =>
       CallbackShortcuts(
         bindings: {
           if (!isPhoneLayout(context))
             const SingleActivator(LogicalKeyboardKey.keyK, control: true): () =>
                 showGlobalSearchPalette(context),
+          if (!isPhoneLayout(context)) ...{
+            const SingleActivator(LogicalKeyboardKey.keyK, meta: true): () =>
+                showGlobalSearchPalette(context),
+            const SingleActivator(LogicalKeyboardKey.keyN, control: true): () =>
+                showQuickCapture(context),
+            const SingleActivator(LogicalKeyboardKey.keyN, meta: true): () =>
+                showQuickCapture(context),
+            const SingleActivator(LogicalKeyboardKey.keyF, control: true): () =>
+                refSearch(context),
+            const SingleActivator(LogicalKeyboardKey.keyF, meta: true): () =>
+                refSearch(context),
+          },
         },
         child: NoteCloseGuard(
           child: Focus(
             autofocus: true,
-            child: ReminderCoordinator(child: child),
+            child: ReminderCoordinator(
+              child: PageStorage(
+                bucket: ProviderScope.containerOf(
+                  context,
+                  listen: false,
+                ).read(_workspacePageStorageProvider),
+                child: child,
+              ),
+            ),
           ),
         ),
       );
@@ -264,12 +303,12 @@ class AppShell extends ConsumerWidget {
   }) => switch (module) {
     PrimaryModule.dashboard => [Expanded(child: child)],
     PrimaryModule.tasks => [
-      const SizedBox(width: FlyMetrics.taskSidebarWidth, child: TaskSidebar()),
+      _secondary(ref, const TaskSidebar()),
       const VerticalDivider(width: 1),
       if (isTaskWide)
         Expanded(child: child)
       else ...[
-        SizedBox(width: FlyMetrics.taskListWidth, child: child),
+        _listPane(child, ref, module, width),
         const VerticalDivider(width: 1),
         Expanded(child: _taskDetail(ref)),
       ],
@@ -277,7 +316,7 @@ class AppShell extends ConsumerWidget {
     PrimaryModule.customers => _customerWorkspace(child, ref, width),
     PrimaryModule.orders => _orderWorkspace(child, ref, width),
     PrimaryModule.tools => [
-      const SizedBox(width: FlyMetrics.taskSidebarWidth, child: ToolsSidebar()),
+      _secondary(ref, const ToolsSidebar()),
       const VerticalDivider(width: 1),
       Expanded(child: child),
     ],
@@ -307,12 +346,15 @@ class AppShell extends ConsumerWidget {
           );
 
     return [
-      const SizedBox(
-        width: FlyMetrics.taskSidebarWidth,
-        child: CustomerSidebar(),
-      ),
+      _secondary(ref, const CustomerSidebar()),
       const VerticalDivider(width: 1),
-      SizedBox(width: FlyMetrics.taskListWidth, child: child),
+      _listPane(
+        child,
+        ref,
+        PrimaryModule.customers,
+        windowWidth,
+        auxiliaryWidth: dockExtension ? 400 : 0,
+      ),
       const VerticalDivider(width: 1),
       Expanded(
         child: dockExtension
@@ -327,7 +369,7 @@ class AppShell extends ConsumerWidget {
                       bottom: 0,
                       width: 400,
                       child: AnimatedSwitcher(
-                        duration: FlyMotion.standard,
+                        duration: FlyMotion.duration(ref.context),
                         transitionBuilder: (child, animation) => FadeTransition(
                           opacity: animation,
                           child: SlideTransition(
@@ -373,9 +415,15 @@ class AppShell extends ConsumerWidget {
           );
 
     return [
-      const SizedBox(width: FlyMetrics.taskSidebarWidth, child: OrderSidebar()),
+      _secondary(ref, const OrderSidebar()),
       const VerticalDivider(width: 1),
-      SizedBox(width: FlyMetrics.taskListWidth, child: child),
+      _listPane(
+        child,
+        ref,
+        PrimaryModule.orders,
+        windowWidth,
+        auxiliaryWidth: dockExtension ? 420 : 0,
+      ),
       const VerticalDivider(width: 1),
       Expanded(
         child: dockExtension
@@ -390,7 +438,7 @@ class AppShell extends ConsumerWidget {
                       bottom: 0,
                       width: 420,
                       child: AnimatedSwitcher(
-                        duration: FlyMotion.standard,
+                        duration: FlyMotion.duration(ref.context),
                         transitionBuilder: (child, animation) => FadeTransition(
                           opacity: animation,
                           child: SlideTransition(
@@ -415,6 +463,53 @@ class AppShell extends ConsumerWidget {
         SizedBox(width: 420, child: extensionPanel),
       ],
     ];
+  }
+
+  Widget _secondary(WidgetRef ref, Widget child) {
+    final hidden =
+        ref.watch(workspacePreferencesProvider).sidebarCollapsed ||
+        MediaQuery.sizeOf(ref.context).width < FlyBreakpoints.expanded;
+    return SizedBox(
+      width: hidden ? 0 : FlyMetrics.taskSidebarWidth,
+      child: Offstage(
+        offstage: hidden,
+        child: SizedBox(width: FlyMetrics.taskSidebarWidth, child: child),
+      ),
+    );
+  }
+
+  Widget _listPane(
+    Widget child,
+    WidgetRef ref,
+    PrimaryModule module,
+    double windowWidth, {
+    double auxiliaryWidth = 0,
+  }) {
+    final prefs = ref.watch(workspacePreferencesProvider);
+    final sidebar =
+        prefs.sidebarCollapsed || windowWidth < FlyBreakpoints.expanded
+        ? 0
+        : FlyMetrics.taskSidebarWidth;
+    return FlyResizablePane(
+      key: ValueKey('pane-${module.name}'),
+      width: prefs.width(module.name),
+      maxWidth:
+          windowWidth -
+          FlyMetrics.primaryRailWidth -
+          sidebar -
+          FlyMetrics.detailMinWidth -
+          auxiliaryWidth -
+          12,
+      onChanged: (width) async {
+        await prefs.update(module: module.name, width: width);
+        if (ref.context.mounted && prefs.error != null) {
+          ScaffoldMessenger.of(ref.context).showSnackBar(
+            SnackBar(content: Text(ref.context.l10n.t(prefs.error!))),
+          );
+        }
+      },
+      child: child,
+    );
   }
 
   Widget _taskDetail(WidgetRef ref) {
@@ -449,15 +544,19 @@ class AppShell extends ConsumerWidget {
     WidgetRef ref,
     PrimaryModule module,
   ) {
-    ref.read(selectedTaskIdProvider.notifier).state = null;
-    if (module != PrimaryModule.customers) {
-      ref.read(selectedCustomerIdProvider.notifier).state = null;
-      ref.read(customerDetailExtensionProvider.notifier).state =
-          DetailExtensionType.none;
+    final current = GoRouterState.of(context).uri.toString();
+    final locations = ref.read(_moduleLocationsProvider);
+    final currentModule = primaryModuleForPath(Uri.parse(current).path);
+    if (Uri.parse(current).path != '/me') {
+      ref.read(_moduleLocationsProvider.notifier).state = {
+        ...locations,
+        currentModule: current,
+      };
     }
-    if (module != PrimaryModule.orders) {
-      ref.read(selectedOrderIdProvider.notifier).state = null;
-      ref.read(orderExtensionProvider.notifier).state = OrderExtensionType.none;
+    final remembered = locations[module];
+    if (remembered != null) {
+      context.go(remembered);
+      return;
     }
     context.go(switch (module) {
       PrimaryModule.customers =>

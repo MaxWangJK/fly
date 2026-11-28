@@ -1,3 +1,5 @@
+import '../../../shared/design_system/workspace_intents.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -36,6 +38,7 @@ class _TaskListPageState extends ConsumerState<TaskListPage> {
   final _quickAddController = TextEditingController();
   final _searchController = TextEditingController();
   final _quickAddFocus = FocusNode();
+  final _searchFocus = FocusNode();
   final _listFocus = FocusNode();
   final _scrollController = ScrollController();
   String _search = '';
@@ -55,6 +58,7 @@ class _TaskListPageState extends ConsumerState<TaskListPage> {
     _quickAddController.dispose();
     _searchController.dispose();
     _quickAddFocus.dispose();
+    _searchFocus.dispose();
     _listFocus.dispose();
     _scrollController.dispose();
     super.dispose();
@@ -215,6 +219,10 @@ class _TaskListPageState extends ConsumerState<TaskListPage> {
 
   @override
   Widget build(BuildContext context) {
+    ref.listen(
+      workspaceSearchRequestProvider,
+      (_, _) => (_canAdd ? _quickAddFocus : _searchFocus).requestFocus(),
+    );
     final phone = isPhoneLayout(context);
     final tasks = _tasks();
     final query = _search.trim();
@@ -353,6 +361,7 @@ class _TaskListPageState extends ConsumerState<TaskListPage> {
                     child: TextField(
                       key: const ValueKey('task-search'),
                       controller: _searchController,
+                      focusNode: _searchFocus,
                       onChanged: (value) => setState(() => _search = value),
                       decoration: InputDecoration(
                         isDense: true,
@@ -592,7 +601,7 @@ class _TaskSearchResults extends ConsumerWidget {
             trailing: const Icon(Icons.chevron_right, size: 18),
             onTap: () {
               ref.read(selectedTaskIdProvider.notifier).state = task.id;
-              if (MediaQuery.sizeOf(context).width < FlyBreakpoints.expanded) {
+              if (MediaQuery.sizeOf(context).width < FlyBreakpoints.splitPane) {
                 context.push('/task/${task.id}');
               }
             },
@@ -744,7 +753,7 @@ class _TaskRow extends ConsumerWidget {
 
   void _open(BuildContext context, WidgetRef ref) {
     ref.read(selectedTaskIdProvider.notifier).state = task.id;
-    if (MediaQuery.sizeOf(context).width < FlyBreakpoints.expanded) {
+    if (MediaQuery.sizeOf(context).width < FlyBreakpoints.splitPane) {
       context.push('/task/${task.id}');
     }
   }

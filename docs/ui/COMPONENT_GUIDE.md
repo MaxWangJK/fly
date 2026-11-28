@@ -13,4 +13,4 @@
 | 优先级 | PrioritySelector，现有枚举和回调，英文显示映射 |
 | 移动新增/搜索 | 原MobileWorkspaceActions，原业务保存入口 |
 
-- [ ] 组件Gallery和交互状态验收随UI-M2更新。
+- [x] 开发Gallery位于tool/design_system_gallery.dart，不进入产品导航；主题/密度/优先级选择交互已实际测试。加载状态有真实Ticker，测试使用有界帧等待，不放宽计时器泄漏断言。

@@ -18,7 +18,7 @@ class CustomerSidebar extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final path = GoRouterState.of(context).uri.path;
+    final path = GoRouter.of(context).routeInformationProvider.value.uri.path;
     final categories =
         ref.watch(customerCategoriesProvider).valueOrNull ?? const [];
     return Material(

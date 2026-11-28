@@ -1,0 +1,100 @@
+import 'dart:convert';
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../core/database/app_database.dart';
+import '../../features/tasks/presentation/task_providers.dart';
+
+/// Local UI preferences only. No business schema, rule or service contract.
+class WorkspacePreferences extends ChangeNotifier {
+  WorkspacePreferences(this.db) {
+    ready = _load();
+  }
+  final AppDatabase db;
+  late final Future<void> ready;
+  final Map<String, double> _widths = {};
+  bool compactRows = false;
+  bool sidebarCollapsed = false;
+  bool _disposed = false;
+  String? error;
+  Future<void> _pending = Future.value();
+  static const key = 'ui.calm.workspace.v1';
+
+  double width(String module) => _widths[module] ?? 380;
+  Future<void> _load() async {
+    try {
+      final row = await (db.select(
+        db.appSettings,
+      )..where((t) => t.key.equals(key))).getSingleOrNull();
+      if (row != null) {
+        final data = jsonDecode(row.value) as Map<String, dynamic>;
+        compactRows = data['compactRows'] == true;
+        sidebarCollapsed = data['sidebarCollapsed'] == true;
+        if (data['widths'] case final Map<String, dynamic> values) {
+          for (final entry in values.entries) {
+            if (entry.value is num && (entry.value as num).isFinite) {
+              _widths[entry.key] = (entry.value as num).toDouble().clamp(
+                320,
+                560,
+              );
+            }
+          }
+        }
+      }
+    } catch (_) {
+      error = 'uiPreferenceLoadFailed';
+    }
+    if (!_disposed) notifyListeners();
+  }
+
+  Future<void> update({
+    String? module,
+    double? width,
+    bool? compact,
+    bool? collapsed,
+  }) {
+    return _pending = _pending.then((_) async {
+      await ready;
+      final next = Map<String, double>.of(_widths);
+      if (module != null && width != null) next[module] = width.clamp(320, 560);
+      final nextCompact = compact ?? compactRows;
+      final nextCollapsed = collapsed ?? sidebarCollapsed;
+      try {
+        await db
+            .into(db.appSettings)
+            .insertOnConflictUpdate(
+              AppSettingsCompanion.insert(
+                key: key,
+                value: jsonEncode({
+                  'widths': next,
+                  'compactRows': nextCompact,
+                  'sidebarCollapsed': nextCollapsed,
+                }),
+                updatedAt: DateTime.now(),
+              ),
+            );
+        _widths
+          ..clear()
+          ..addAll(next);
+        compactRows = nextCompact;
+        sidebarCollapsed = nextCollapsed;
+        error = null;
+      } catch (_) {
+        error = 'uiPreferenceSaveFailed';
+      }
+      if (!_disposed) notifyListeners();
+    });
+  }
+
+  @override
+  void dispose() {
+    _disposed = true;
+    super.dispose();
+  }
+}
+
+final workspacePreferencesProvider =
+    ChangeNotifierProvider<WorkspacePreferences>(
+      (ref) => WorkspacePreferences(ref.watch(databaseProvider)),
+    );

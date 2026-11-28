@@ -6,6 +6,11 @@ import '../../l10n/fly_localizations.dart';
 import '../../shared/design_system/design_tokens.dart';
 import '../../shared/design_system/fly_color_scheme.dart';
 import '../settings/navigation_settings.dart';
+import '../settings/workspace_preferences.dart';
+import '../../features/customers/presentation/customer_sidebar.dart';
+import '../../features/orders/presentation/order_sidebar.dart';
+import '../../features/tasks/presentation/task_sidebar.dart';
+import '../../features/tools/presentation/tools_sidebar.dart';
 import '../settings/settings_center.dart';
 import '../../features/ai/presentation/ai_assistant.dart';
 import '../../core/local_service/desktop_service_controller.dart';
@@ -71,7 +76,7 @@ class PrimaryNavigationRail extends ConsumerWidget {
                           module: PrimaryModule.dashboard,
                           icon: Icons.home_outlined,
                           selectedIcon: Icons.home_rounded,
-                          tooltip: 'Dashboard',
+                          tooltip: context.l10n.t('workspaceToday'),
                           selected: selectedModule == PrimaryModule.dashboard,
                           onTap: () => onSelected(PrimaryModule.dashboard),
                         ),
@@ -173,6 +178,68 @@ class PrimaryNavigationRail extends ConsumerWidget {
                   onPressed: () => showAiAssistant(context),
                   icon: const Icon(Icons.auto_awesome_outlined),
                 ),
+              IconButton(
+                key: const ValueKey('toggle-secondary-navigation'),
+                tooltip: context.l10n.t(
+                  MediaQuery.sizeOf(context).width < FlyBreakpoints.expanded ||
+                          ref
+                              .watch(workspacePreferencesProvider)
+                              .sidebarCollapsed
+                      ? 'expandNavigation'
+                      : 'collapseNavigation',
+                ),
+                icon: Icon(
+                  MediaQuery.sizeOf(context).width < FlyBreakpoints.expanded ||
+                          ref
+                              .watch(workspacePreferencesProvider)
+                              .sidebarCollapsed
+                      ? Icons.chevron_right
+                      : Icons.chevron_left,
+                ),
+                onPressed: () {
+                  if (MediaQuery.sizeOf(context).width <
+                      FlyBreakpoints.expanded) {
+                    showDialog<void>(
+                      context: context,
+                      builder: (dialogContext) => Dialog(
+                        child: SizedBox(
+                          width: 280,
+                          height: MediaQuery.sizeOf(context).height * .8,
+                          child: Column(
+                            children: [
+                              Align(
+                                alignment: Alignment.centerRight,
+                                child: IconButton(
+                                  tooltip: context.l10n.t('close'),
+                                  icon: const Icon(Icons.close),
+                                  onPressed: () => Navigator.pop(dialogContext),
+                                ),
+                              ),
+                              Expanded(
+                                child: switch (selectedModule) {
+                                  PrimaryModule.customers =>
+                                    const CustomerSidebar(),
+                                  PrimaryModule.orders => const OrderSidebar(),
+                                  PrimaryModule.tools => const ToolsSidebar(),
+                                  _ => const TaskSidebar(),
+                                },
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    );
+                  } else {
+                    ref
+                        .read(workspacePreferencesProvider)
+                        .update(
+                          collapsed: !ref
+                              .read(workspacePreferencesProvider)
+                              .sidebarCollapsed,
+                        );
+                  }
+                },
+              ),
               _SettingsMenu(ref: ref),
             ],
           ),
@@ -209,7 +276,6 @@ class _NavigationRailItemState extends State<NavigationRailItem> {
 
   @override
   Widget build(BuildContext context) {
-    final dark = Theme.of(context).brightness == Brightness.dark;
     final hover = context.flyColors.hover;
     final selected = context.flyColors.selected;
     return Tooltip(
@@ -227,7 +293,7 @@ class _NavigationRailItemState extends State<NavigationRailItem> {
             onTap: widget.onTap,
             borderRadius: BorderRadius.circular(FlyRadius.md),
             child: AnimatedContainer(
-              duration: FlyMotion.fast,
+              duration: FlyMotion.duration(context, FlyMotion.fast),
               width: 40,
               height: 40,
               decoration: BoxDecoration(
@@ -235,15 +301,6 @@ class _NavigationRailItemState extends State<NavigationRailItem> {
                     ? selected
                     : (_hovered ? hover : Colors.transparent),
                 borderRadius: BorderRadius.circular(FlyRadius.md),
-                boxShadow: widget.selected && !dark
-                    ? const [
-                        BoxShadow(
-                          color: Color(0x12000000),
-                          blurRadius: 5,
-                          offset: Offset(0, 1),
-                        ),
-                      ]
-                    : null,
               ),
               child: Icon(
                 widget.selected ? widget.selectedIcon : widget.icon,
