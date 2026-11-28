@@ -163,7 +163,11 @@ Future<void> main(List<String> arguments) async {
     );
     metrics['fixtureUiFirstRasterMs'] = startup.elapsedMilliseconds;
     await Future<void>.delayed(const Duration(milliseconds: 500));
-    metrics['logicalSize'] = boundary.currentContext!.size.toString();
+    final logicalSize = boundary.currentContext!.size!;
+    metrics['logicalSize'] = {
+      'width': logicalSize.width,
+      'height': logicalSize.height,
+    };
     metrics['dpr'] = View.of(boundary.currentContext!).devicePixelRatio;
     final router = scope.read(appRouterProvider);
     metrics['stage'] = 'ui_driver';

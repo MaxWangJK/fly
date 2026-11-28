@@ -298,61 +298,65 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
                         context.l10n.error(context.l10n.t('calendar'), error),
                       ),
                     ),
-                    data: (items) => LayoutBuilder(
-                      builder: (context, constraints) {
-                        final ratio =
-                            (constraints.maxWidth / 7) /
-                            (constraints.maxHeight / (_week ? 1 : 6));
-                        return DecoratedBox(
-                          decoration: BoxDecoration(
-                            border: Border(
-                              top: BorderSide(
-                                color: Theme.of(context).dividerColor,
-                              ),
-                              left: BorderSide(
-                                color: Theme.of(context).dividerColor,
+                    data: (items) {
+                      // Project each task once per data refresh rather than
+                      // repeating local-date conversion for all 42 cells.
+                      final byDay = <DateTime, List<FlyTask>>{};
+                      for (final task in items) {
+                        final date = TaskDateRange.calendarDate(task, today);
+                        if (date != null) {
+                          byDay.putIfAbsent(date, () => []).add(task);
+                        }
+                      }
+                      return LayoutBuilder(
+                        builder: (context, constraints) {
+                          final ratio =
+                              (constraints.maxWidth / 7) /
+                              (constraints.maxHeight / (_week ? 1 : 6));
+                          return DecoratedBox(
+                            decoration: BoxDecoration(
+                              border: Border(
+                                top: BorderSide(
+                                  color: Theme.of(context).dividerColor,
+                                ),
+                                left: BorderSide(
+                                  color: Theme.of(context).dividerColor,
+                                ),
                               ),
                             ),
-                          ),
-                          child: AnimatedSwitcher(
-                            duration: FlyMotion.duration(context),
-                            child: GridView.builder(
-                              key: ValueKey('$gridStart-$_week'),
-                              physics: const NeverScrollableScrollPhysics(),
-                              gridDelegate:
-                                  SliverGridDelegateWithFixedCrossAxisCount(
-                                    crossAxisCount: 7,
-                                    childAspectRatio: ratio,
-                                  ),
-                              itemCount: days.length,
-                              itemBuilder: (context, index) {
-                                final day = days[index];
-                                final dayTasks = items
-                                    .where(
-                                      (task) =>
-                                          TaskDateRange.calendarDate(
-                                            task,
-                                            today,
-                                          ) ==
-                                          TaskDateRange.day(day),
-                                    )
-                                    .toList(growable: false);
-                                return _DayCell(
-                                  day: day,
-                                  inMonth: day.month == month.month,
-                                  selected:
-                                      selectedDate != null &&
-                                      _sameDay(day, selectedDate),
-                                  tasks: dayTasks,
-                                  onSelect: () => _selectDay(day),
-                                  onCreate: () => _openQuickAdd(day),
-                                );
-                              },
+                            child: AnimatedSwitcher(
+                              duration: FlyMotion.duration(context),
+                              child: GridView.builder(
+                                key: ValueKey('$gridStart-$_week'),
+                                physics: const NeverScrollableScrollPhysics(),
+                                gridDelegate:
+                                    SliverGridDelegateWithFixedCrossAxisCount(
+                                      crossAxisCount: 7,
+                                      childAspectRatio: ratio,
+                                    ),
+                                itemCount: days.length,
+                                itemBuilder: (context, index) {
+                                  final day = days[index];
+                                  final dayTasks =
+                                      byDay[TaskDateRange.day(day)] ??
+                                      const <FlyTask>[];
+                                  return _DayCell(
+                                    day: day,
+                                    inMonth: day.month == month.month,
+                                    selected:
+                                        selectedDate != null &&
+                                        _sameDay(day, selectedDate),
+                                    tasks: dayTasks,
+                                    onSelect: () => _selectDay(day),
+                                    onCreate: () => _openQuickAdd(day),
+                                  );
+                                },
+                              ),
                             ),
-                          ),
-                        );
-                      },
-                    ),
+                          );
+                        },
+                      );
+                    },
                   ),
                 ),
               ],
