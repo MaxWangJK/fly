@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import 'design_tokens.dart';
@@ -26,6 +27,9 @@ abstract final class FlyTheme {
           error: colors.danger,
         ).copyWith(
           primary: colors.accent,
+          onPrimary: colors.accent.computeLuminance() > .25
+              ? const Color(0xFF19221D)
+              : Colors.white,
           primaryContainer: palette == FlyPaletteId.sageMist
               ? colors.selected
               : null,
@@ -80,14 +84,47 @@ abstract final class FlyTheme {
       brightness: brightness,
       colorScheme: scheme,
       scaffoldBackgroundColor: canvas,
-      fontFamily: 'Microsoft YaHei UI',
-      fontFamilyFallback: const ['Segoe UI', 'Microsoft YaHei', 'sans-serif'],
+      fontFamily: switch (defaultTargetPlatform) {
+        TargetPlatform.windows => 'Microsoft YaHei UI',
+        TargetPlatform.macOS || TargetPlatform.iOS => 'SF Pro Text',
+        TargetPlatform.android => 'Roboto',
+        _ => 'Noto Sans',
+      },
+      fontFamilyFallback: const [
+        'SF Pro Text',
+        'Microsoft YaHei UI',
+        'PingFang SC',
+        'Noto Sans SC',
+        'Roboto',
+        'sans-serif',
+      ],
       visualDensity: VisualDensity.compact,
       splashFactory: InkRipple.splashFactory,
       extensions: [colors],
     );
 
     return base.copyWith(
+      navigationBarTheme: NavigationBarThemeData(
+        backgroundColor: colors.surface,
+        indicatorColor: colors.selected,
+        elevation: 0,
+        height: 72,
+      ),
+      bottomSheetTheme: BottomSheetThemeData(
+        backgroundColor: colors.surface,
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+        ),
+      ),
+      snackBarTheme: SnackBarThemeData(
+        behavior: SnackBarBehavior.floating,
+        backgroundColor: colors.textPrimary,
+        contentTextStyle: TextStyle(color: colors.surface, fontSize: 14),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+      ),
+      listTileTheme: const ListTileThemeData(
+        contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 2),
+      ),
       canvasColor: canvas,
       dividerColor: border,
       hoverColor: hover,
@@ -98,7 +135,7 @@ abstract final class FlyTheme {
           color: ink,
           fontSize: FlyType.pageTitle,
           height: 1.25,
-          fontWeight: FontWeight.w600,
+          fontWeight: FontWeight.w700,
           letterSpacing: -0.3,
         ),
         titleLarge: base.textTheme.titleLarge?.copyWith(
@@ -109,7 +146,7 @@ abstract final class FlyTheme {
         ),
         titleMedium: base.textTheme.titleMedium?.copyWith(
           color: ink,
-          fontSize: FlyType.section,
+          fontSize: 16,
           fontWeight: FontWeight.w600,
         ),
         bodyLarge: base.textTheme.bodyLarge?.copyWith(
@@ -119,6 +156,8 @@ abstract final class FlyTheme {
         bodyMedium: base.textTheme.bodyMedium?.copyWith(
           color: ink,
           fontSize: FlyType.body,
+          height: 1.45,
+          fontFeatures: const [FontFeature.tabularFigures()],
         ),
         bodySmall: base.textTheme.bodySmall?.copyWith(
           color: muted,
@@ -170,15 +209,13 @@ abstract final class FlyTheme {
         margin: EdgeInsets.zero,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(FlyRadius.md),
-          side: BorderSide(color: border),
+          side: BorderSide.none,
         ),
       ),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
           backgroundColor: colors.accent,
-          foregroundColor: palette == FlyPaletteId.sageMist
-              ? scheme.onPrimary
-              : Colors.white,
+          foregroundColor: scheme.onPrimary,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(FlyRadius.sm),
           ),
@@ -195,7 +232,7 @@ abstract final class FlyTheme {
       iconTheme: IconThemeData(color: muted, size: FlyMetrics.iconMd),
       iconButtonTheme: IconButtonThemeData(
         style: IconButton.styleFrom(
-          minimumSize: const Size(32, 32),
+          minimumSize: const Size(40, 40),
           padding: const EdgeInsets.all(6),
           foregroundColor: muted,
           shape: RoundedRectangleBorder(
@@ -206,9 +243,7 @@ abstract final class FlyTheme {
       dialogTheme: DialogThemeData(
         backgroundColor: surface,
         elevation: FlyElevation.dialog,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(FlyRadius.lg),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
       ),
       popupMenuTheme: PopupMenuThemeData(
         color: surface,

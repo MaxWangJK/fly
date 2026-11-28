@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../domain/priority.dart';
+import '../../l10n/fly_localizations.dart';
+import 'fly_color_scheme.dart';
 import 'design_tokens.dart';
 
 abstract final class PriorityColorTokens {
@@ -28,32 +30,8 @@ abstract final class PriorityColorTokens {
     PriorityLevel priority, {
     required bool selected,
   }) {
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    if (dark) {
-      final base = switch (priority) {
-        PriorityLevel.high => highAccent.withValues(alpha: .16),
-        PriorityLevel.medium => mediumAccent.withValues(alpha: .14),
-        PriorityLevel.low => Colors.transparent,
-      };
-      return selected
-          ? Color.alphaBlend(
-              FlyColors.accent.withValues(alpha: .18),
-              base == Colors.transparent ? FlyColors.surfaceDark : base,
-            )
-          : base;
-    }
-
-    final base = switch (priority) {
-      PriorityLevel.high => highSoft,
-      PriorityLevel.medium => mediumSoft,
-      PriorityLevel.low => Colors.transparent,
-    };
-    if (!selected) return base;
-    return switch (priority) {
-      PriorityLevel.high => highSelected,
-      PriorityLevel.medium => mediumSelected,
-      PriorityLevel.low => FlyColors.selectedLight,
-    };
+    // Priority is identified by the label/marker, not a full colored row.
+    return selected ? context.flyColors.selected : Colors.transparent;
   }
 }
 
@@ -70,15 +48,17 @@ class PrioritySelector extends StatelessWidget {
   final bool compact;
 
   @override
-  Widget build(BuildContext context) => Row(
-    children: [
-      for (final priority in const [
-        PriorityLevel.high,
-        PriorityLevel.medium,
-        PriorityLevel.low,
-      ])
-        Expanded(
-          child: Padding(
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, box) {
+      final minimum =
+          (compact ? 88.0 : 104.0) * MediaQuery.textScalerOf(context).scale(1);
+      final options = [
+        for (final priority in const [
+          PriorityLevel.high,
+          PriorityLevel.medium,
+          PriorityLevel.low,
+        ])
+          Padding(
             padding: const EdgeInsets.only(right: 5),
             child: _PriorityOption(
               priority: priority,
@@ -87,8 +67,22 @@ class PrioritySelector extends StatelessWidget {
               onTap: () => onChanged(priority),
             ),
           ),
-        ),
-    ],
+      ];
+      if (box.maxWidth < minimum * 3) {
+        return SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: Row(
+            children: [
+              for (final option in options)
+                SizedBox(width: minimum, child: option),
+            ],
+          ),
+        );
+      }
+      return Row(
+        children: [for (final option in options) Expanded(child: option)],
+      );
+    },
   );
 }
 
@@ -107,18 +101,22 @@ class _PriorityOption extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final accent = PriorityColorTokens.accent(priority);
+    final colors = context.flyColors;
+    final accent = switch (priority) {
+      PriorityLevel.high => colors.warning,
+      PriorityLevel.medium => colors.information,
+      PriorityLevel.low => colors.accent,
+    };
     return Material(
-      color: selected
-          ? PriorityColorTokens.optionBackground(priority)
-          : Colors.transparent,
+      color: selected ? colors.selected : Colors.transparent,
       borderRadius: BorderRadius.circular(FlyRadius.sm),
       child: InkWell(
         key: ValueKey('priority-${priority.name}'),
         onTap: onTap,
         borderRadius: BorderRadius.circular(FlyRadius.sm),
         child: Container(
-          height: compact ? 28 : 32,
+          constraints: BoxConstraints(minHeight: compact ? 36 : 48),
+          padding: const EdgeInsets.symmetric(vertical: 6),
           alignment: Alignment.center,
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(FlyRadius.sm),
@@ -140,9 +138,13 @@ class _PriorityOption extends StatelessWidget {
               ),
               const SizedBox(width: 4),
               Text(
-                priority.label,
+                context.l10n.t(switch (priority) {
+                  PriorityLevel.high => 'priorityHigh',
+                  PriorityLevel.medium => 'priorityMedium',
+                  PriorityLevel.low => 'priorityLow',
+                }),
                 style: TextStyle(
-                  fontSize: compact ? 11 : 12,
+                  fontSize: compact ? 12 : 14,
                   fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
                   color: selected ? accent : null,
                 ),

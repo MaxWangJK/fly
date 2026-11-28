@@ -1,33 +1,33 @@
 import 'package:flutter/material.dart';
 
 abstract final class FlyColors {
-  static const canvasLight = Color(0xFFF4E9DC);
-  static const surfaceLight = Color(0xFFFFFCF8);
-  static const primaryRailLight = Color(0xFFDDCBBB);
-  static const sidebarLight = Color(0xFFF0E3D6);
-  static const hoverLight = Color(0xFFF8F0E8);
-  static const selectedLight = Color(0xFFE5EEDC);
-  static const completedLight = Color(0xFFF5F0E9);
-  static const inkLight = Color(0xFF191827);
-  static const inkMutedLight = Color(0xFF77736F);
-  static const borderLight = Color(0xFFE4DAD0);
+  static const canvasLight = Color(0xFFF7F8F5);
+  static const surfaceLight = Color(0xFFFFFFFF);
+  static const primaryRailLight = Color(0xFFEFF2EE);
+  static const sidebarLight = Color(0xFFF3F5F1);
+  static const hoverLight = Color(0xFFEFF2EE);
+  static const selectedLight = Color(0xFFE4EFE8);
+  static const completedLight = Color(0xFFEFF2EE);
+  static const inkLight = Color(0xFF19221D);
+  static const inkMutedLight = Color(0xFF56635B);
+  static const borderLight = Color(0xFFE0E5DF);
 
-  static const canvasDark = Color(0xFF17181A);
-  static const surfaceDark = Color(0xFF202124);
-  static const primaryRailDark = Color(0xFF18191B);
-  static const sidebarDark = Color(0xFF1C1D20);
-  static const hoverDark = Color(0xFF282A2E);
-  static const selectedDark = Color(0xFF303238);
-  static const completedDark = Color(0xFF242528);
-  static const inkDark = Color(0xFFF1F2F4);
-  static const inkMutedDark = Color(0xFFA5A8AE);
-  static const borderDark = Color(0xFF34363B);
+  static const canvasDark = Color(0xFF141815);
+  static const surfaceDark = Color(0xFF1D231F);
+  static const primaryRailDark = Color(0xFF1D231F);
+  static const sidebarDark = Color(0xFF1D231F);
+  static const hoverDark = Color(0xFF303A33);
+  static const selectedDark = Color(0xFF293F32);
+  static const completedDark = Color(0xFF272F29);
+  static const inkDark = Color(0xFFE9EEE9);
+  static const inkMutedDark = Color(0xFFB5C0B7);
+  static const borderDark = Color(0xFF353E38);
 
-  static const accent = Color(0xFF7D9F62);
-  static const accentSoft = Color(0xFFEDF3E7);
-  static const success = Color(0xFF6D9A68);
-  static const warning = Color(0xFFD98C4F);
-  static const danger = Color(0xFFC86C70);
+  static const accent = Color(0xFF2F6B4F);
+  static const accentSoft = Color(0xFFE4EFE8);
+  static const success = Color(0xFF2F6B4F);
+  static const warning = Color(0xFFB95019);
+  static const danger = Color(0xFFB83A3A);
 
   static const importantUrgent = Color(0xFFC86168);
   static const importantCalm = Color(0xFFC6903E);
@@ -48,11 +48,13 @@ abstract final class FlySpacing {
   static const double md = 16;
   static const double lg = 24;
   static const double xl = 32;
+  static const double xxl = 48;
+  static const double section = 20;
 }
 
 abstract final class FlyRadius {
   static const double xs = 6;
-  static const double sm = 9;
+  static const double sm = 8;
   static const double md = 12;
   static const double lg = 16;
 }
@@ -63,34 +65,36 @@ abstract final class FlyElevation {
 }
 
 abstract final class FlyType {
-  static const double pageTitle = 22;
-  static const double section = 15;
+  static const double pageTitle = 26;
+  static const double section = 18;
   static const double task = 14;
-  static const double body = 13;
+  static const double body = 14;
   static const double meta = 12;
 }
 
 abstract final class FlyMetrics {
-  static const double primaryRailWidth = 52;
-  static const double taskSidebarWidth = 236;
-  static const double taskListWidth = 488;
+  static const double primaryRailWidth = 64;
+  static const double taskSidebarWidth = 208;
+  static const double taskListWidth = 380;
   static const double detailMinWidth = 420;
   static const double detailSideWidth = 420;
   static const double taskRowHeight = 44;
-  static const double compactTaskRowHeight = 25;
+  static const double compactTaskRowHeight = 38;
   static const double iconSm = 16;
   static const double iconMd = 19;
   static const double iconLg = 22;
 }
 
 abstract final class FlyBreakpoints {
-  static const double medium = 760;
-  static const double expanded = 1100;
+  static const double medium = 600;
+  static const double expanded = 1024;
 }
 
 abstract final class FlyMotion {
   static const Duration fast = Duration(milliseconds: 100);
   static const Duration standard = Duration(milliseconds: 180);
-  static const Duration deliberate = Duration(milliseconds: 260);
+  static const Duration deliberate = Duration(milliseconds: 300);
+  static Duration duration(BuildContext context, [Duration value = standard]) =>
+      MediaQuery.disableAnimationsOf(context) ? Duration.zero : value;
   static const Duration autoSave = Duration(milliseconds: 450);
 }

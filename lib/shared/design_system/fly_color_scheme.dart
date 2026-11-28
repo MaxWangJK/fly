@@ -65,10 +65,49 @@ class FlyColorScheme extends ThemeExtension<FlyColorScheme> {
   final Color warning;
   final Color success;
 
+  // Semantic aliases keep existing widgets compatible with the same extension.
+  Color get background => canvas;
+  Color get surfaceSubtle => surfaceMuted;
+  Color get surfaceRaised => canvas.computeLuminance() < .2 ? hover : surface;
+  Color get primary => accent;
+  Color get primarySoft => selected;
+  Color get border => divider;
+  Color get textMuted => canvas.computeLuminance() < .2
+      ? const Color(0xFF9BA99F)
+      : const Color(0xFF67736B);
+  Color get information => canvas.computeLuminance() < .2
+      ? const Color(0xFF93B5EA)
+      : const Color(0xFF4269A0);
+  Color get urgent => warning;
+  Color get moneyPositive => success;
+  Color get moneyNegative => danger;
+  Color get moneyOutstanding => warning;
+  Color get focusRing => accent;
+  Color get hoverSurface => hover;
+  Color get selectedSurface => selected;
+
   static FlyColorScheme of(BuildContext context) =>
       Theme.of(context).extension<FlyColorScheme>()!;
 
   static FlyColorScheme resolve(FlyPaletteId id, Brightness brightness) {
+    if (brightness == Brightness.dark && id == FlyPaletteId.flyDefault) {
+      return const FlyColorScheme(
+        primaryRail: Color(0xFF1D231F),
+        secondarySidebar: Color(0xFF1D231F),
+        canvas: Color(0xFF141815),
+        surface: Color(0xFF1D231F),
+        surfaceMuted: Color(0xFF272F29),
+        selected: Color(0xFF293F32),
+        hover: Color(0xFF303A33),
+        accent: Color(0xFF8CC8A5),
+        divider: Color(0xFF353E38),
+        textPrimary: Color(0xFFE9EEE9),
+        textSecondary: Color(0xFFB5C0B7),
+        danger: Color(0xFFF18D8D),
+        warning: Color(0xFFF1A56D),
+        success: Color(0xFF8CC8A5),
+      );
+    }
     if (brightness == Brightness.dark) {
       if (id == FlyPaletteId.sageMist) {
         return const FlyColorScheme(
@@ -125,20 +164,20 @@ class FlyColorScheme extends ThemeExtension<FlyColorScheme> {
     }
     return switch (id) {
       FlyPaletteId.flyDefault => const FlyColorScheme(
-        primaryRail: Color(0xFFDDCBBB),
-        secondarySidebar: Color(0xFFF0E3D6),
-        canvas: Color(0xFFF4E9DC),
-        surface: Color(0xFFFFFCF8),
-        surfaceMuted: Color(0xFFF5F0E9),
-        selected: Color(0xFFE5EEDC),
-        hover: Color(0xFFF8F0E8),
-        accent: Color(0xFF7D9F62),
-        divider: Color(0xFFE4DAD0),
-        textPrimary: Color(0xFF191827),
-        textSecondary: Color(0xFF77736F),
-        danger: Color(0xFFC86C70),
-        warning: Color(0xFFD98C4F),
-        success: Color(0xFF6D9A68),
+        primaryRail: Color(0xFFEFF2EE),
+        secondarySidebar: Color(0xFFF3F5F1),
+        canvas: Color(0xFFF7F8F5),
+        surface: Color(0xFFFFFFFF),
+        surfaceMuted: Color(0xFFEFF2EE),
+        selected: Color(0xFFE4EFE8),
+        hover: Color(0xFFEFF2EE),
+        accent: Color(0xFF2F6B4F),
+        divider: Color(0xFFE0E5DF),
+        textPrimary: Color(0xFF19221D),
+        textSecondary: Color(0xFF56635B),
+        danger: Color(0xFFB83A3A),
+        warning: Color(0xFFB95019),
+        success: Color(0xFF2F6B4F),
       ),
       FlyPaletteId.sageMist => const FlyColorScheme(
         primaryRail: Color(0xFF97A791),

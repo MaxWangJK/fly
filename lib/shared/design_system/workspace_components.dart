@@ -1,0 +1,151 @@
+import 'package:flutter/material.dart';
+
+import '../../l10n/fly_localizations.dart';
+import 'design_tokens.dart';
+import 'fly_color_scheme.dart';
+
+/// A heading can wrap without squeezing its actions out of narrow panes.
+class FlyPageHeader extends StatelessWidget {
+  const FlyPageHeader({
+    required this.title,
+    this.subtitle,
+    this.actions = const [],
+    super.key,
+  });
+  final String title;
+  final String? subtitle;
+  final List<Widget> actions;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, box) {
+      final heading = Semantics(
+        header: true,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(title, style: Theme.of(context).textTheme.headlineMedium),
+            if (subtitle != null) ...[
+              const SizedBox(height: FlySpacing.xxs),
+              Text(subtitle!, style: Theme.of(context).textTheme.bodySmall),
+            ],
+          ],
+        ),
+      );
+      if (box.maxWidth < 560) {
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            heading,
+            if (actions.isNotEmpty)
+              Wrap(spacing: 8, runSpacing: 4, children: actions),
+          ],
+        );
+      }
+      return Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(child: heading),
+          Wrap(spacing: 8, runSpacing: 4, children: actions),
+        ],
+      );
+    },
+  );
+}
+
+enum FlyStatusTone { neutral, positive, attention, negative, information }
+
+class FlyStatusChip extends StatelessWidget {
+  const FlyStatusChip({
+    required this.label,
+    this.tone = FlyStatusTone.neutral,
+    this.icon,
+    super.key,
+  });
+  final String label;
+  final FlyStatusTone tone;
+  final IconData? icon;
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.flyColors;
+    final color = switch (tone) {
+      FlyStatusTone.neutral => colors.textSecondary,
+      FlyStatusTone.positive => colors.success,
+      FlyStatusTone.attention => colors.warning,
+      FlyStatusTone.negative => colors.danger,
+      FlyStatusTone.information => Theme.of(context).colorScheme.secondary,
+    };
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: .10),
+        borderRadius: BorderRadius.circular(99),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (icon != null) ...[
+            Icon(icon, size: 14, color: color),
+            const SizedBox(width: 4),
+          ],
+          Flexible(
+            child: Text(
+              label,
+              style: TextStyle(
+                color: color,
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Displays the existing domain's formatted amount without recalculating money.
+class FlyMoneyText extends StatelessWidget {
+  const FlyMoneyText(this.value, {this.style, this.color, super.key});
+  final String value;
+  final TextStyle? style;
+  final Color? color;
+  @override
+  Widget build(BuildContext context) => Text(
+    value,
+    style: (style ?? Theme.of(context).textTheme.titleLarge)?.copyWith(
+      color: color,
+      fontFeatures: const [FontFeature.tabularFigures()],
+    ),
+    softWrap: true,
+  );
+}
+
+class FlyErrorState extends StatelessWidget {
+  const FlyErrorState({required this.message, this.onRetry, super.key});
+  final String message;
+  final VoidCallback? onRetry;
+  @override
+  Widget build(BuildContext context) => Center(
+    child: SingleChildScrollView(
+      padding: const EdgeInsets.all(24),
+      child: Semantics(
+        liveRegion: true,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(Icons.error_outline, color: context.flyColors.danger),
+            const SizedBox(height: 12),
+            Text(message, textAlign: TextAlign.center),
+            if (onRetry != null)
+              TextButton.icon(
+                onPressed: onRetry,
+                icon: const Icon(Icons.refresh),
+                label: Text(context.l10n.t('retry')),
+              ),
+          ],
+        ),
+      ),
+    ),
+  );
+}

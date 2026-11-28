@@ -12,6 +12,18 @@ class FlyLocalizations {
       Localizations.of<FlyLocalizations>(context, FlyLocalizations)!;
 
   static const _zh = <String, String>{
+    'priorityHigh': '高',
+    'priorityMedium': '中',
+    'priorityLow': '低',
+    'retry': '重试',
+    'workspaceToday': '今日工作台',
+    'workspaceIntro': '从今天最重要的业务开始。',
+    'commandPalette': '搜索与命令',
+    'quickCapture': '快速新建',
+    'uiStandard': '舒适',
+    'uiCompact': '紧凑',
+    'resizePane': '调整列表宽度',
+
     'navHome': '首页',
     'navCustomers': '客户',
     'navOrders': '订单',
@@ -416,6 +428,18 @@ class FlyLocalizations {
   };
 
   static const _en = <String, String>{
+    'priorityHigh': 'High',
+    'priorityMedium': 'Medium',
+    'priorityLow': 'Low',
+    'retry': 'Retry',
+    'workspaceToday': 'Today',
+    'workspaceIntro': 'Start with the work that matters today.',
+    'commandPalette': 'Search & commands',
+    'quickCapture': 'Quick capture',
+    'uiStandard': 'Comfortable',
+    'uiCompact': 'Compact',
+    'resizePane': 'Resize list pane',
+
     'navHome': 'Home',
     'navCustomers': 'Customers',
     'navOrders': 'Orders',
