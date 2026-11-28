@@ -1,3 +1,5 @@
+import '../../../shared/design_system/fly_color_scheme.dart';
+import 'order_financial_overview.dart';
 import '../../../l10n/service_error_copy.dart';
 import '../../../l10n/fly_localizations.dart';
 
@@ -181,19 +183,19 @@ class OrderDetailPanel extends ConsumerWidget {
                   ],
                 ),
                 const SizedBox(height: FlySpacing.md),
+                _FinancialPreview(
+                  order: order,
+                  summary: financial,
+                  onTap: () => ref.read(orderExtensionProvider.notifier).state =
+                      OrderExtensionType.financial,
+                ),
+                const SizedBox(height: FlySpacing.sm),
                 _OrderDetailsPreview(
                   items: items,
                   factories: factories,
                   products: products,
                   onTap: () => ref.read(orderExtensionProvider.notifier).state =
                       OrderExtensionType.orderDetails,
-                ),
-                const SizedBox(height: FlySpacing.sm),
-                _FinancialPreview(
-                  order: order,
-                  summary: financial,
-                  onTap: () => ref.read(orderExtensionProvider.notifier).state =
-                      OrderExtensionType.financial,
                 ),
                 const SizedBox(height: FlySpacing.sm),
                 _OrderNotePreview(
@@ -325,7 +327,7 @@ class _OrderExtensionPanelState extends ConsumerState<OrderExtensionPanel> {
     );
     final title = switch (widget.type) {
       OrderExtensionType.orderDetails => context.crmCopy('订单详情'),
-      OrderExtensionType.financial => context.crmCopy('财务信息'),
+      OrderExtensionType.financial => context.l10n.t('financialLedger'),
       OrderExtensionType.notes => context.crmCopy('订单备注'),
       OrderExtensionType.none => '',
     };
@@ -631,12 +633,12 @@ class _FinancialExtension extends ConsumerWidget {
           order.copyWith(salesAmount: value.amount, currency: value.currency),
         ),
       ),
-      _FinancialGroupTitle('收款'),
+      _FinancialGroupTitle(context.crmCopy('收款')),
       Row(
         children: [
           Expanded(
             child: _QuickFinancialEntry(
-              label: '定金',
+              label: context.crmCopy('定金'),
               summaryText: _sourceTotalsText(_paymentTotals(payments, '定金')),
               color: FlyColors.calendarYellow,
               onTap: () => _editPayment(
@@ -651,7 +653,7 @@ class _FinancialExtension extends ConsumerWidget {
           const SizedBox(width: 8),
           Expanded(
             child: _QuickFinancialEntry(
-              label: '尾款',
+              label: context.crmCopy('尾款'),
               summaryText: _sourceTotalsText(_paymentTotals(payments, '尾款')),
               color: FlyColors.calendarGreen,
               onTap: () => _editPayment(
@@ -727,7 +729,7 @@ class _FinancialExtension extends ConsumerWidget {
           ]) ...[
             Expanded(
               child: _QuickFinancialEntry(
-                label: value.$1,
+                label: context.crmCopy(value.$1),
                 summaryText: _sourceTotalsText(
                   _costTotals(costEntries, value.$1),
                 ),
@@ -789,10 +791,10 @@ class _FinancialExtension extends ConsumerWidget {
         label: context.crmCopy('成本合计'),
         sourceText: _sourceTotalsText(summary.costByCurrency),
       ),
-      _FinancialGroupTitle('退税'),
+      _FinancialGroupTitle(context.crmCopy('退税')),
       CurrencyAmountField(
         fieldKey: const ValueKey('order-tax-refund'),
-        label: '退税',
+        label: context.crmCopy('退税'),
         value: order.taxRefund,
         currency: order.taxRefundCurrency,
         onSave: (value) => _saveOrder(
@@ -918,7 +920,7 @@ class _QuickFinancialEntry extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Material(
-    color: color.withValues(alpha: .72),
+    color: context.flyColors.surfaceSubtle,
     borderRadius: BorderRadius.circular(FlyRadius.md),
     child: InkWell(
       key: ValueKey('quick-financial-$label'),
@@ -942,15 +944,20 @@ class _QuickFinancialEntry extends StatelessWidget {
                     ),
                   ),
                 ),
-                const Icon(Icons.add_rounded, size: 15),
+                Icon(
+                  Icons.add_rounded,
+                  size: 18,
+                  color: context.flyColors.primary,
+                ),
               ],
             ),
             const SizedBox(height: 4),
             Text(
               summaryText,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontSize: 12.5),
+              style: const TextStyle(
+                fontSize: 14,
+                fontFeatures: [FontFeature.tabularFigures()],
+              ),
             ),
           ],
         ),
@@ -1082,9 +1089,11 @@ class CurrencyAmountField extends StatelessWidget {
           ],
           selected: {normalized},
           showSelectedIcon: false,
-          style: const ButtonStyle(
-            visualDensity: VisualDensity(horizontal: -3, vertical: -3),
-            textStyle: WidgetStatePropertyAll(TextStyle(fontSize: 10.5)),
+          style: ButtonStyle(
+            visualDensity: const VisualDensity(horizontal: -2, vertical: -2),
+            textStyle: WidgetStatePropertyAll(
+              Theme.of(context).textTheme.labelMedium!.copyWith(fontSize: 12),
+            ),
           ),
           onSelectionChanged: (values) =>
               onSave((amount: value, currency: values.first)),
@@ -1114,15 +1123,9 @@ class _FinancialSummaryCard extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 9),
     decoration: BoxDecoration(
-      color: (positive ? FlyColors.success : FlyColors.accent).withValues(
-        alpha: .08,
-      ),
+      color: context.flyColors.surfaceSubtle,
       borderRadius: BorderRadius.circular(FlyRadius.sm),
-      border: Border.all(
-        color: (positive ? FlyColors.success : FlyColors.accent).withValues(
-          alpha: .18,
-        ),
-      ),
+      border: Border.all(color: context.flyColors.divider),
     ),
     child: Column(
       children: [
@@ -1137,9 +1140,19 @@ class _FinancialSummaryCard extends StatelessWidget {
                 ),
               ),
             ),
-            Text(
-              sourceText.isEmpty ? '—' : sourceText,
-              style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800),
+            Flexible(
+              child: Text(
+                sourceText.isEmpty ? '—' : sourceText,
+                textAlign: TextAlign.right,
+                style: TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w700,
+                  color: positive
+                      ? context.flyColors.moneyPositive
+                      : context.flyColors.textPrimary,
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                ),
+              ),
             ),
           ],
         ),
@@ -1160,7 +1173,7 @@ class _FinancialSummaryCard extends StatelessWidget {
                   style: TextStyle(
                     fontSize: 11.5,
                     fontWeight: FontWeight.w700,
-                    color: positive ? FlyColors.success : null,
+                    color: positive ? context.flyColors.moneyPositive : null,
                   ),
                 ),
               ),
@@ -1204,10 +1217,10 @@ class _FinancialGroupTitle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(top: 14, bottom: 5),
+    padding: const EdgeInsets.only(top: 20, bottom: 8),
     child: Text(
       context.crmCopy(title),
-      style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+      style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
     ),
   );
 }
@@ -1538,9 +1551,11 @@ class _PriorityFlagsRow extends StatelessWidget {
             ],
             selected: {selected},
             showSelectedIcon: true,
-            style: const ButtonStyle(
-              visualDensity: VisualDensity(horizontal: -2, vertical: -2),
-              textStyle: WidgetStatePropertyAll(TextStyle(fontSize: 11.5)),
+            style: ButtonStyle(
+              visualDensity: const VisualDensity(horizontal: -1, vertical: -1),
+              textStyle: WidgetStatePropertyAll(
+                Theme.of(context).textTheme.labelMedium!.copyWith(fontSize: 14),
+              ),
             ),
             onSelectionChanged: (values) {
               final value = values.first;
@@ -1638,26 +1653,7 @@ class _FinancialPreview extends StatelessWidget {
     title: context.crmCopy('财务信息'),
     icon: Icons.account_balance_wallet_outlined,
     onTap: onTap,
-    preview: Row(
-      children: [
-        _PreviewMetric(
-          label: context.crmCopy('订单金额'),
-          value: _money(order.salesAmount, order.currency),
-        ),
-        _PreviewMetric(
-          label: context.crmCopy('预计利润'),
-          value: summary.profit == null
-              ? context.crmCopy('需填写汇率')
-              : _money(summary.profit!, 'RMB'),
-        ),
-        _PreviewMetric(
-          label: context.crmCopy('未收金额'),
-          value: summary.outstandingAmount == null
-              ? '—'
-              : _money(summary.outstandingAmount!, order.currency),
-        ),
-      ],
-    ),
+    preview: OrderFinancialOverview(summary: summary),
   );
 }
 
@@ -1693,35 +1689,6 @@ class _OrderNotePreview extends StatelessWidget {
           ),
         ],
       ],
-    ),
-  );
-}
-
-class _PreviewMetric extends StatelessWidget {
-  const _PreviewMetric({required this.label, required this.value});
-  final String label;
-  final String value;
-
-  @override
-  Widget build(BuildContext context) => Expanded(
-    child: Padding(
-      padding: const EdgeInsets.only(right: 8),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            context.crmCopy(label),
-            style: Theme.of(context).textTheme.labelSmall,
-          ),
-          const SizedBox(height: 2),
-          Text(
-            value,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
-          ),
-        ],
-      ),
     ),
   );
 }
@@ -1877,7 +1844,7 @@ class _OrderFilesSectionState extends ConsumerState<_OrderFilesSection> {
         ),
         const SizedBox(height: 10),
         if (widget.files.isEmpty)
-          _SoftEmpty(text: context.crmCopy('文件保存到 FlyData，SQLite 只记录元数据。'))
+          _SoftEmpty(text: context.l10n.t('localOrderFilesHint'))
         else
           for (final entry in grouped.entries) ...[
             Padding(

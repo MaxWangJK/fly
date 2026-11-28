@@ -12,6 +12,13 @@ class FlyLocalizations {
       Localizations.of<FlyLocalizations>(context, FlyLocalizations)!;
 
   static const _zh = <String, String>{
+    'localOrderFilesHint': '文件保存在本机，可在文件管理中查看。',
+    'financialLedger': '财务账本',
+    'paymentProgress': '收款进度',
+    'paymentConversionMissing': '部分收款无法换算，请填写有效汇率',
+    'paymentOverpaid': '超额收款，请核对记录',
+    'paymentRatioUnavailable': '当前金额无法计算收款比例',
+    'paymentSeparateFromStatus': '收款与订单状态分别记录；发货不代表已收全款。',
     'customerFilters': '筛选客户',
     'filterCountry': '国家 / 地区',
     'filterStatus': '客户状态',
@@ -482,6 +489,15 @@ class FlyLocalizations {
   };
 
   static const _en = <String, String>{
+    'localOrderFilesHint':
+        'Files are stored on this device and available in Files.',
+    'financialLedger': 'Financial ledger',
+    'paymentProgress': 'Payment progress',
+    'paymentConversionMissing': 'Some receipts need a valid exchange rate.',
+    'paymentOverpaid': 'Overpaid · review receipts',
+    'paymentRatioUnavailable':
+        'Payment percentage is unavailable for these amounts.',
+    'paymentSeparateFromStatus': 'Payments and order status are independent. Shipping does not confirm full payment.',
     'customerFilters': 'Filter customers',
     'filterCountry': 'Country / region',
     'filterStatus': 'Customer status',
