@@ -446,6 +446,15 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('primary-customers')));
     await _pumpUi(tester);
     expect(find.byType(CustomerDetailPanel), findsOneWidget);
+    await tester.ensureVisible(find.text('客户属性与跟进设置'));
+    await tester.tap(find.text('客户属性与跟进设置'));
+    await _pumpUi(tester);
+    await tester.ensureVisible(find.byKey(const ValueKey('priority-medium')));
+    await _pumpUi(tester);
+    expect(
+      find.byKey(const ValueKey('priority-medium')).hitTestable(),
+      findsOneWidget,
+    );
     await tester.tap(find.byKey(const ValueKey('priority-medium')));
     await _pumpUi(tester);
     final mediumCustomer = await (database.select(

@@ -43,7 +43,7 @@ void main() {
       FlyColorScheme.resolve(
         FlyPaletteId.flyDefault,
         Brightness.light,
-      ).primaryRail,
+      ).navigationSurface,
     );
     await tester.tap(find.byKey(const ValueKey('primary-settings')));
     await tester.pumpAndSettle();
@@ -61,7 +61,7 @@ void main() {
       FlyColorScheme.resolve(
         FlyPaletteId.sageMist,
         Brightness.light,
-      ).primaryRail,
+      ).navigationSurface,
     );
     expect(
       (await (database.select(
@@ -75,12 +75,21 @@ void main() {
     await tester.pumpAndSettle();
     expect(
       rail().color,
-      FlyColorScheme.resolve(FlyPaletteId.ocean, Brightness.light).primaryRail,
+      FlyColorScheme.resolve(
+        FlyPaletteId.ocean,
+        Brightness.light,
+      ).navigationSurface,
     );
     final stored = await (database.select(
       database.appSettings,
     )..where((row) => row.key.equals('colorPalette'))).getSingle();
     expect(stored.value, FlyPaletteId.ocean.name);
+    expect(
+      Theme.of(tester.element(find.byKey(const ValueKey('primary-settings'))))
+          .extension<FlyColorScheme>()!
+          .canvas,
+      FlyColorScheme.resolve(FlyPaletteId.ocean, Brightness.light).canvas,
+    );
     await tester.ensureVisible(find.byKey(const ValueKey('palette-clarity')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('palette-clarity')));
@@ -90,7 +99,7 @@ void main() {
       FlyColorScheme.resolve(
         FlyPaletteId.clarity,
         Brightness.light,
-      ).primaryRail,
+      ).navigationSurface,
     );
     final updated = await (database.select(
       database.appSettings,
@@ -105,7 +114,7 @@ void main() {
       FlyColorScheme.resolve(
         FlyPaletteId.mintCloud,
         Brightness.light,
-      ).primaryRail,
+      ).navigationSurface,
     );
     expect(
       (await (database.select(

@@ -289,6 +289,17 @@ void main() {
     await _pumpUi(tester);
     await tester.tap(find.text(customer.name).first);
     await _pumpUi(tester);
+    await tester.ensureVisible(find.text('客户属性与跟进设置'));
+    await tester.tap(find.text('客户属性与跟进设置'));
+    await _pumpUi(tester);
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('customer-customs-info')),
+    );
+    await _pumpUi(tester);
+    expect(
+      find.byKey(const ValueKey('customer-customs-info')).hitTestable(),
+      findsOneWidget,
+    );
     await tester.tap(find.byKey(const ValueKey('customer-customs-info')));
     await tester.pumpAndSettle();
     final input = find.byKey(const ValueKey('customer-customs-info-input'));

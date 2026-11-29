@@ -28,6 +28,10 @@ void main() {
     await tester.tap(find.text('Jack Lim').first);
     await _pumpUi(tester);
 
+    expect(find.text('Consignee: Manila Home Depot'), findsNothing);
+    await tester.ensureVisible(find.text('客户属性与跟进设置'));
+    await tester.tap(find.text('客户属性与跟进设置'));
+    await _pumpUi(tester);
     expect(find.text('Consignee: Manila Home Depot'), findsOneWidget);
     await _captureIfRequested(
       tester,

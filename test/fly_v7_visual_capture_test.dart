@@ -50,7 +50,7 @@ void main() {
 
     await tester.tap(find.byKey(const ValueKey('primary-dashboard')));
     await _pumpUi(tester);
-    expect(find.text('本月利润'), findsOneWidget);
+    expect(find.text('本月预估利润'), findsOneWidget);
     await tester.runAsync(
       () => _capture(
         boundaryKey,

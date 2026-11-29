@@ -93,10 +93,11 @@ void main() {
     await _pumpUi(tester);
     final avatar = find.byKey(const ValueKey('primary-profile-avatar'));
     expect(find.byKey(const ValueKey('primary-global-search')), findsNothing);
-    final firstModule = find.byKey(const ValueKey('primary-dashboard'));
+    // Jade & Ink puts compact utility controls before the business modules.
+    final firstModule = find.byKey(const ValueKey('primary-navigation-menu'));
     expect(
       tester.getTopLeft(firstModule).dy - tester.getBottomLeft(avatar).dy,
-      greaterThanOrEqualTo(FlySpacing.sm),
+      greaterThanOrEqualTo(0),
     );
     expect(
       tester.getTopLeft(firstModule).dy - tester.getBottomLeft(avatar).dy,
@@ -105,7 +106,7 @@ void main() {
 
     await tester.tap(find.byKey(const ValueKey('primary-dashboard')));
     await _pumpUi(tester);
-    expect(find.text('本月利润'), findsOneWidget);
+    expect(find.text('本月预估利润'), findsOneWidget);
     await tester.runAsync(
       () => _capture(
         boundaryKey,

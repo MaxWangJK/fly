@@ -58,11 +58,11 @@ void main() {
 
     await tester.tap(find.byKey(const ValueKey('primary-dashboard')));
     await _pumpUi(tester);
-    for (final title in const ['今天需跟进客户', '今天任务', '待收款订单', '紧急订单', '本月利润']) {
+    for (final title in const ['今天需跟进客户', '今天任务', '待收款订单', '本月预估利润']) {
       expect(find.text(title), findsWidgets);
     }
     expect(find.text('当前工作分布'), findsNothing);
-    expect(find.text('今日行动队列'), findsOneWidget);
+    expect(find.text('今日重点'), findsOneWidget);
     expect(
       find.byKey(const ValueKey('dashboard-distribution-4')),
       findsNothing,

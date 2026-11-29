@@ -198,7 +198,9 @@ void main() {
     await tester.tap(find.text('\u9AD8'));
     final today = DateTime.now();
     final start = DateTime(today.year, today.month, today.day);
-    final due = start.add(const Duration(days: 2));
+    // The UI2 shortcuts are Today, Tomorrow and Next week; keep the
+    // original two-click range and actual repository assertions.
+    final due = DateTime(start.year, start.month, start.day + 7);
     await tester.tap(
       find.byKey(
         ValueKey('quick-date-${start.year}-${start.month}-${start.day}'),

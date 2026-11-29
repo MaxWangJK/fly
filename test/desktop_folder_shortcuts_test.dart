@@ -63,7 +63,7 @@ void main() {
           findsNothing,
         );
         final avatar = find.byKey(const ValueKey('primary-profile-avatar'));
-        final customer = find.byKey(const ValueKey('primary-customers'));
+        final customer = find.byKey(const ValueKey('primary-navigation-menu'));
         expect(
           tester.getTopLeft(customer).dy - tester.getBottomLeft(avatar).dy,
           lessThanOrEqualTo(44),

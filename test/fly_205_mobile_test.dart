@@ -261,13 +261,15 @@ void main() {
         }
         final add = find.byKey(const ValueKey('task-add-button'));
         final search = find.byKey(const ValueKey('task-search-button'));
-        expect(tester.getSize(add), tester.getSize(search));
+        // Search moved to the compact header; add remains a single 56px FAB.
+        expect(tester.getSize(search).width, greaterThanOrEqualTo(48));
+        expect(
+          tester.getRect(search).bottom,
+          lessThan(tester.getRect(add).top),
+        );
         expect(tester.getSize(add), const Size(56, 56));
         final actionsRect = tester.getRect(find.byType(MobileWorkspaceActions));
-        expect(
-          actionsRect.bottom - tester.getRect(add).bottom,
-          size.width < size.height ? 36 : 16,
-        );
+        expect(actionsRect.bottom - tester.getRect(add).bottom, 20);
         await capture('lists');
         await apply([
           remote('task_lists', 'later-list', {
