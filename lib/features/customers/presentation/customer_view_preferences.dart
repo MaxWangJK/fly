@@ -1,3 +1,5 @@
+import '../../../shared/design_system/adaptive_filter_panel.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -57,7 +59,7 @@ Future<void> showCustomerFilters(BuildContext context, WidgetRef ref) async {
       status = initial.status,
       priority = initial.priority?.name ?? '',
       dates = initial.dates;
-  final result = await showDialog<CustomerUiFilters>(
+  final result = await showFlyFilters<CustomerUiFilters>(
     context: context,
     builder: (context) => Consumer(
       builder: (context, dialogRef, _) {
@@ -74,7 +76,7 @@ Future<void> showCustomerFilters(BuildContext context, WidgetRef ref) async {
           status = null;
         }
         return StatefulBuilder(
-          builder: (context, setState) => AlertDialog(
+          builder: (context, setState) => FlyFilterPanel(
             title: Text(context.l10n.t('customerFilters')),
             content: SizedBox(
               width: 380,

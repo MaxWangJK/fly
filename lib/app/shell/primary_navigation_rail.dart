@@ -1,3 +1,6 @@
+import '../../shared/search/global_search_palette.dart';
+import '../../shared/search/quick_capture.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -55,13 +58,99 @@ class PrimaryNavigationRail extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     return Material(
       key: const ValueKey('primary-navigation-rail'),
-      color: context.flyColors.primaryRail,
+      color: context.flyColors.navigationSurface,
       child: SafeArea(
         child: Padding(
           padding: const EdgeInsets.symmetric(vertical: FlySpacing.sm),
           child: Column(
             children: [
               const LocalProfileAvatar(),
+              PopupMenuButton<PrimaryModule>(
+                key: const ValueKey('primary-navigation-menu'),
+                tooltip: context.l10n.isZh ? '展开导航' : 'Expand navigation',
+                icon: Icon(
+                  Icons.menu_open,
+                  size: 20,
+                  color: context.flyColors.navigationText,
+                ),
+                onSelected: onSelected,
+                itemBuilder: (_) => [
+                  for (final entry in [
+                    if (ref
+                        .read(navigationSettingsProvider)
+                        .value
+                        .dashboardVisible)
+                      (
+                        PrimaryModule.dashboard,
+                        'workspaceToday',
+                        Icons.home_outlined,
+                      ),
+                    if (ref
+                        .read(navigationSettingsProvider)
+                        .value
+                        .crmVisible) ...[
+                      (
+                        PrimaryModule.customers,
+                        'navCustomers',
+                        Icons.people_outline,
+                      ),
+                      (
+                        PrimaryModule.orders,
+                        'navOrders',
+                        Icons.receipt_long_outlined,
+                      ),
+                    ],
+                    (PrimaryModule.tasks, 'tasks', Icons.check_box_outlined),
+                    (
+                      PrimaryModule.calendar,
+                      'calendar',
+                      Icons.calendar_month_outlined,
+                    ),
+                    (PrimaryModule.matrix, 'matrix', Icons.grid_view_outlined),
+                    (PrimaryModule.files, 'navFiles', Icons.folder_outlined),
+                    if (ref
+                        .read(navigationSettingsProvider)
+                        .value
+                        .knowledgeVisible)
+                      (
+                        PrimaryModule.notes,
+                        'navNotes',
+                        Icons.menu_book_outlined,
+                      ),
+                    if (ref.read(navigationSettingsProvider).value.toolsVisible)
+                      (PrimaryModule.tools, 'tools', Icons.handyman_outlined),
+                  ])
+                    PopupMenuItem(
+                      value: entry.$1,
+                      child: Row(
+                        children: [
+                          Icon(entry.$3, size: 18),
+                          const SizedBox(width: 12),
+                          Text(context.l10n.t(entry.$2)),
+                        ],
+                      ),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              IconButton(
+                tooltip: context.l10n.t('commandPalette'),
+                onPressed: () => showGlobalSearchPalette(context),
+                icon: Icon(
+                  Icons.search,
+                  size: 20,
+                  color: context.flyColors.navigationText,
+                ),
+              ),
+              IconButton(
+                tooltip: context.l10n.t('quickCapture'),
+                onPressed: () => showQuickCapture(context),
+                icon: Icon(
+                  Icons.add,
+                  size: 21,
+                  color: context.flyColors.navigationText,
+                ),
+              ),
               const SizedBox(height: FlySpacing.sm),
               Expanded(
                 child: SingleChildScrollView(
@@ -176,7 +265,10 @@ class PrimaryNavigationRail extends ConsumerWidget {
                   key: const ValueKey('primary-ai'),
                   tooltip: 'Fly AI',
                   onPressed: () => showAiAssistant(context),
-                  icon: const Icon(Icons.auto_awesome_outlined),
+                  icon: Icon(
+                    Icons.auto_awesome_outlined,
+                    color: context.flyColors.navigationText,
+                  ),
                 ),
               IconButton(
                 key: const ValueKey('toggle-secondary-navigation'),
@@ -189,6 +281,7 @@ class PrimaryNavigationRail extends ConsumerWidget {
                       : 'collapseNavigation',
                 ),
                 icon: Icon(
+                  color: context.flyColors.navigationText,
                   MediaQuery.sizeOf(context).width < 1240 ||
                           ref
                               .watch(workspacePreferencesProvider)
@@ -275,8 +368,8 @@ class _NavigationRailItemState extends State<NavigationRailItem> {
 
   @override
   Widget build(BuildContext context) {
-    final hover = context.flyColors.hover;
-    final selected = context.flyColors.selected;
+    final hover = Colors.white.withValues(alpha: .1);
+    final selected = context.flyColors.jade;
     return Tooltip(
       message: widget.tooltip,
       child: MouseRegion(
@@ -305,8 +398,8 @@ class _NavigationRailItemState extends State<NavigationRailItem> {
                 widget.selected ? widget.selectedIcon : widget.icon,
                 size: FlyMetrics.iconLg,
                 color: widget.selected
-                    ? context.flyColors.accent
-                    : Theme.of(context).colorScheme.onSurfaceVariant,
+                    ? context.flyColors.onJade
+                    : context.flyColors.navigationText,
               ),
             ),
           ),
@@ -327,6 +420,10 @@ class _SettingsMenu extends StatelessWidget {
       context: context,
       builder: (_) => const SettingsCenter(),
     ),
-    icon: const Icon(Icons.settings_outlined, size: FlyMetrics.iconLg),
+    icon: Icon(
+      Icons.settings_outlined,
+      size: FlyMetrics.iconLg,
+      color: context.flyColors.navigationText,
+    ),
   );
 }

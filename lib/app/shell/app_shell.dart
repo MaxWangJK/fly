@@ -1,3 +1,4 @@
+import '../../shared/design_system/capsule_navigation.dart';
 import '../../features/customers/presentation/customer_view_state.dart';
 
 import 'package:flutter/material.dart';
@@ -169,7 +170,7 @@ class AppShell extends ConsumerWidget {
                           child: LocalProfileAvatar(hideWhenEmpty: true),
                         ),
                         Spacer(),
-                        MobileSyncButton(),
+                        Flexible(child: MobileSyncButton()),
                       ],
                     ),
                     Expanded(child: child),
@@ -205,29 +206,22 @@ class AppShell extends ConsumerWidget {
         selected == PrimaryModule.calendar || selected == PrimaryModule.matrix
         ? PrimaryModule.tasks
         : selected;
-    return NavigationBar(
+    return FlyCapsuleNavigation(
       key: const ValueKey('compact-navigation'),
-      height: 64,
       selectedIndex: !isMe && main.contains(current)
           ? main.indexOf(current)
           : main.length,
-      onDestinationSelected: (index) {
+      onSelected: (index) {
         if (index < main.length) {
           _navigateModule(context, ref, main[index]);
-          return;
+        } else {
+          context.go('/me');
         }
-        context.go('/me');
       },
-      destinations: [
-        for (final m in main)
-          NavigationDestination(
-            icon: Icon(_moduleIcon(m)),
-            label: _moduleLabel(context, m),
-          ),
-        NavigationDestination(
-          icon: const Icon(Icons.person_outline),
-          label: context.l10n.isZh ? '我的' : 'Me',
-        ),
+      icons: [for (final m in main) _moduleIcon(m), Icons.person_outline],
+      labels: [
+        for (final m in main) _moduleLabel(context, m),
+        context.l10n.isZh ? '我的' : 'Me',
       ],
     );
   }

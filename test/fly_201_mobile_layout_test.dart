@@ -1,3 +1,5 @@
+import 'package:fly/shared/design_system/capsule_navigation.dart';
+
 import 'dart:io';
 import 'dart:ui' as ui;
 
@@ -87,7 +89,12 @@ void main() {
           find.byKey(const ValueKey('compact-navigation')),
           findsOneWidget,
         );
-        expect(find.byType(NavigationDestination), findsNWidgets(5));
+        expect(
+          tester
+              .widget<FlyCapsuleNavigation>(find.byType(FlyCapsuleNavigation))
+              .labels,
+          hasLength(5),
+        );
         expect(
           find.byKey(const ValueKey('task-view-calendar')),
           findsOneWidget,

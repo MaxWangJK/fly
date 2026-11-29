@@ -760,7 +760,11 @@ class _WeekRangePicker extends StatelessWidget {
   Widget build(BuildContext context) {
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
-    final days = List.generate(7, (index) => today.add(Duration(days: index)));
+    final days = [
+      today,
+      DateTime(today.year, today.month, today.day + 1),
+      DateTime(today.year, today.month, today.day + 7),
+    ];
     final hasDate = start != null || due != null;
 
     return Column(
@@ -799,7 +803,7 @@ class _WeekRangePicker extends StatelessWidget {
                       ? context.l10n.t('today')
                       : index == 1
                       ? context.l10n.t('tomorrow')
-                      : context.l10n.weekdays[days[index].weekday % 7],
+                      : (context.l10n.isZh ? '下周' : 'Next week'),
                   selected:
                       _sameDayNullable(start, days[index]) ||
                       _sameDayNullable(due, days[index]),

@@ -55,9 +55,12 @@ class OrderFinancialOverview extends StatelessWidget {
             children: [
               for (final value in values)
                 SizedBox(
-                  width: box.maxWidth < 520
-                      ? box.maxWidth
-                      : (box.maxWidth - 32) / 3,
+                  width: box.maxWidth >= 640
+                      ? (box.maxWidth - 32) / 3
+                      : box.maxWidth >= 320 &&
+                            MediaQuery.textScalerOf(context).scale(1) <= 1.25
+                      ? (box.maxWidth - 16) / 2
+                      : box.maxWidth,
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [

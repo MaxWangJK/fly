@@ -1,3 +1,4 @@
+import 'package:fly/app/shell/primary_navigation_rail.dart';
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -13,6 +14,7 @@ import 'package:fly/features/orders/data/drift_order_repository.dart';
 import 'package:fly/features/tasks/data/drift_task_repository.dart';
 import 'package:fly/features/tasks/presentation/task_providers.dart';
 import 'package:fly/shared/design_system/resizable_pane.dart';
+import 'package:fly/shared/design_system/capsule_navigation.dart';
 import 'package:fly/shared/dev/first_run_demo_seeder.dart';
 
 import '../tool/design_system_gallery.dart';
@@ -114,8 +116,32 @@ void main() {
       );
       container.read(appRouterProvider).go('/customers/all');
       await pumpUi(tester);
+      await tester.tap(find.byKey(const ValueKey('primary-navigation-menu')));
+      await pumpUi(tester);
+      expect(
+        find.widgetWithText(PopupMenuItem<PrimaryModule>, '客户'),
+        findsOneWidget,
+      );
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await pumpUi(tester);
       final selected = container.read(selectedCustomerIdProvider);
       expect(selected, isNotNull);
+      await tester.tap(find.byKey(const ValueKey('workspace-detail-full')));
+      await pumpUi(tester);
+      expect(
+        find.byKey(ValueKey('customer-details-$selected')),
+        findsOneWidget,
+      );
+      expect(find.byType(FlyResizablePane), findsNothing);
+      await tester.tap(find.byKey(const ValueKey('workspace-detail-full')));
+      await pumpUi(tester);
+      await tester.tap(find.byKey(const ValueKey('workspace-detail-close')));
+      await pumpUi(tester);
+      expect(find.byKey(ValueKey('customer-details-$selected')), findsNothing);
+      await tester.tap(find.byKey(const ValueKey('workspace-detail-reopen')));
+      await pumpUi(tester);
+      expect(container.read(selectedCustomerIdProvider), selected);
+
       await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
       await tester.sendKeyEvent(LogicalKeyboardKey.keyF);
       await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
@@ -192,7 +218,7 @@ void main() {
       await pumpUi(tester);
       await tester.tap(
         find.descendant(
-          of: find.byType(NavigationBar),
+          of: find.byType(FlyCapsuleNavigation),
           matching: find.text('任务'),
         ),
       );

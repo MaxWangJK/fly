@@ -21,6 +21,9 @@ void main() {
       final c = theme.extension<FlyColorScheme>()!;
       for (final pair in [
         (c.textPrimary, c.surface),
+        (c.navigationText, c.navigationSurface),
+        (c.onJade, c.jade),
+        (Colors.white, c.inkSurface),
         (c.textSecondary, c.surface),
         (c.textMuted, c.surface),
         (c.textPrimary, c.selected),
@@ -33,7 +36,7 @@ void main() {
       expect(theme.textTheme.bodyMedium!.fontSize, 14);
       expect(
         c.canvas,
-        dark ? const Color(0xFF141815) : const Color(0xFFF7F8F5),
+        dark ? const Color(0xFF151B18) : const Color(0xFFF5F5F0),
       );
     });
     testWidgets(

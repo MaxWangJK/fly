@@ -7,6 +7,7 @@ class WorkspaceListColumns extends StatelessWidget {
     required this.secondary,
     required this.status,
     required this.date,
+    this.nextDate,
     this.marker,
     this.leading,
     this.leadingWidth = 0,
@@ -17,7 +18,7 @@ class WorkspaceListColumns extends StatelessWidget {
   });
 
   final Widget primary, secondary, status, date;
-  final Widget? marker, leading, trailing;
+  final Widget? marker, leading, trailing, nextDate;
   final double leadingWidth, dateWidth, trailingWidth;
 
   @override
@@ -77,6 +78,10 @@ class WorkspaceListColumns extends StatelessWidget {
           Expanded(flex: 3, child: status),
           const SizedBox(width: 6),
           SizedBox(width: dateWidth, child: date),
+          if (nextDate != null && box.maxWidth >= 740) ...[
+            const SizedBox(width: 8),
+            SizedBox(width: 88, child: nextDate),
+          ],
           if (trailingWidth > 0) ...[
             const SizedBox(width: 6),
             SizedBox(width: trailingWidth, child: trailing),

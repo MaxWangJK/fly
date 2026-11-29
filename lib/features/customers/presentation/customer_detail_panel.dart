@@ -1,3 +1,5 @@
+import '../../../shared/design_system/workspace_components.dart';
+
 import 'package:flutter/services.dart';
 
 import '../../../shared/design_system/fly_color_scheme.dart';
@@ -161,7 +163,7 @@ class _CustomerDetailPanelState extends ConsumerState<CustomerDetailPanel> {
               builder: (context, constraints) {
                 final twoColumns =
                     constraints.maxWidth >=
-                    520 * MediaQuery.textScalerOf(context).scale(1);
+                    620 * MediaQuery.textScalerOf(context).scale(1);
                 return ListView(
                   padding: const EdgeInsets.fromLTRB(22, 16, 22, 32),
                   children: [
@@ -172,6 +174,26 @@ class _CustomerDetailPanelState extends ConsumerState<CustomerDetailPanel> {
                     ),
                     const SizedBox(height: 8),
                     _ContactRibbon(customer: customer),
+                    const SizedBox(height: 10),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 6,
+                      children: [
+                        FlyStatusChip(
+                          label: CustomerLifecycle.label(
+                            customer.statusId,
+                            zh: context.l10n.isZh,
+                            customName: statuses
+                                .where((s) => s.id == customer.statusId)
+                                .firstOrNull
+                                ?.name,
+                          ),
+                        ),
+                        FlyStatusChip(
+                          label: context.crmCopy(customer.priority.label),
+                        ),
+                      ],
+                    ),
                     const SizedBox(height: 12),
                     _NextAction(
                       customer: customer,
@@ -183,75 +205,6 @@ class _CustomerDetailPanelState extends ConsumerState<CustomerDetailPanel> {
                       _DuplicateWarning(customers: _duplicates),
                     ],
                     const SizedBox(height: FlySpacing.sm),
-                    _ResponsiveFieldGrid(
-                      twoColumns: twoColumns,
-                      children: [
-                        _SelectField<String>(
-                          icon: Icons.grade_outlined,
-                          label: context.crmCopy('客户级别'),
-                          value: customer.categoryId,
-                          items: [
-                            for (final item in categories)
-                              DropdownMenuItem(
-                                value: item.id,
-                                child: Text(item.name),
-                              ),
-                          ],
-                          onChanged: (value) =>
-                              _save(customer.copyWith(categoryId: value)),
-                        ),
-                        _SelectField<String>(
-                          icon: Icons.track_changes_outlined,
-                          label: context.crmCopy('客户状态'),
-                          value: customer.statusId,
-                          items: [
-                            for (final item in statuses)
-                              DropdownMenuItem(
-                                value: item.id,
-                                child: Text(
-                                  CustomerLifecycle.label(
-                                    item.id,
-                                    zh: context.l10n.isZh,
-                                    customName: item.name,
-                                  ),
-                                ),
-                              ),
-                          ],
-                          onChanged: (value) =>
-                              _save(customer.copyWith(statusId: value)),
-                        ),
-                        _CustomsInformationField(
-                          value: customer.customsInfo,
-                          onSave: (value) =>
-                              _save(customer.copyWith(customsInfo: value)),
-                        ),
-                        _PriorityField(
-                          value: customer.priority,
-                          onChanged: (value) =>
-                              _save(customer.copyWith(priority: value)),
-                        ),
-                        _DateField(customer: customer, onSave: _save),
-                        _RecurrenceField(
-                          value: customer.followUpRecurrence,
-                          onChanged: (value) {
-                            final nextDate =
-                                customer.nextFollowUpDate == null &&
-                                    value != FollowUpRecurrence.never
-                                ? nextCustomerFollowUpDate(
-                                    recurrence: value,
-                                    now: DateTime.now(),
-                                  )
-                                : customer.nextFollowUpDate;
-                            _save(
-                              customer.copyWith(
-                                followUpRecurrence: value,
-                                nextFollowUpDate: nextDate,
-                              ),
-                            );
-                          },
-                        ),
-                      ],
-                    ),
                     const SizedBox(height: FlySpacing.md),
                     DetailSectionEntry(
                       key: const ValueKey('customer-notes-preview'),
@@ -310,6 +263,86 @@ class _CustomerDetailPanelState extends ConsumerState<CustomerDetailPanel> {
                       attachments: attachments,
                     ),
                     const SizedBox(height: FlySpacing.sm),
+                    ExpansionTile(
+                      key: ValueKey('customer-properties-${customer.id}'),
+                      tilePadding: EdgeInsets.zero,
+                      title: Text(
+                        context.l10n.isZh
+                            ? '客户属性与跟进设置'
+                            : 'Properties & follow-up settings',
+                      ),
+                      children: [
+                        _ResponsiveFieldGrid(
+                          twoColumns: twoColumns,
+                          children: [
+                            _SelectField<String>(
+                              icon: Icons.grade_outlined,
+                              label: context.crmCopy('客户级别'),
+                              value: customer.categoryId,
+                              items: [
+                                for (final item in categories)
+                                  DropdownMenuItem(
+                                    value: item.id,
+                                    child: Text(item.name),
+                                  ),
+                              ],
+                              onChanged: (value) =>
+                                  _save(customer.copyWith(categoryId: value)),
+                            ),
+                            _SelectField<String>(
+                              icon: Icons.track_changes_outlined,
+                              label: context.crmCopy('客户状态'),
+                              value: customer.statusId,
+                              items: [
+                                for (final item in statuses)
+                                  DropdownMenuItem(
+                                    value: item.id,
+                                    child: Text(
+                                      CustomerLifecycle.label(
+                                        item.id,
+                                        zh: context.l10n.isZh,
+                                        customName: item.name,
+                                      ),
+                                    ),
+                                  ),
+                              ],
+                              onChanged: (value) =>
+                                  _save(customer.copyWith(statusId: value)),
+                            ),
+                            _CustomsInformationField(
+                              value: customer.customsInfo,
+                              onSave: (value) =>
+                                  _save(customer.copyWith(customsInfo: value)),
+                            ),
+                            _PriorityField(
+                              value: customer.priority,
+                              onChanged: (value) =>
+                                  _save(customer.copyWith(priority: value)),
+                            ),
+                            _DateField(customer: customer, onSave: _save),
+                            _RecurrenceField(
+                              value: customer.followUpRecurrence,
+                              onChanged: (value) {
+                                final nextDate =
+                                    customer.nextFollowUpDate == null &&
+                                        value != FollowUpRecurrence.never
+                                    ? nextCustomerFollowUpDate(
+                                        recurrence: value,
+                                        now: DateTime.now(),
+                                      )
+                                    : customer.nextFollowUpDate;
+                                _save(
+                                  customer.copyWith(
+                                    followUpRecurrence: value,
+                                    nextFollowUpDate: nextDate,
+                                  ),
+                                );
+                              },
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
                     ExpansionTile(
                       key: ValueKey('customer-basic-${customer.id}'),
                       initiallyExpanded: false,
@@ -567,17 +600,21 @@ class _CustomerHeader extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) => Row(
     children: [
       Expanded(
-        child: _AutoSaveField(
-          key: ValueKey('customer-name-${customer.id}'),
-          value: customer.name,
-          style: Theme.of(context).textTheme.titleLarge
+        child: Text(
+          customer.name,
+          style: Theme.of(context).textTheme.headlineSmall
               ?.copyWith(fontWeight: FontWeight.w700),
-          decoration: InputDecoration(
-            border: InputBorder.none,
-            isDense: true,
-            hintText: context.crmCopy('客户名称'),
+        ),
+      ),
+      IconButton(
+        tooltip: context.l10n.isZh ? '编辑客户名称' : 'Edit customer name',
+        icon: const Icon(Icons.edit_outlined, size: 18),
+        onPressed: () => showDialog<void>(
+          context: context,
+          builder: (_) => _CustomerNameDialog(
+            customer: customer,
+            onSave: ref.read(customerRepositoryProvider).saveCustomer,
           ),
-          onSave: (value) => onSave(customer.copyWith(name: value)),
         ),
       ),
       if (ref.watch(aiClientProvider) != null)
@@ -622,6 +659,94 @@ class _CustomerHeader extends ConsumerWidget {
         ],
       ),
     ],
+  );
+}
+
+class _CustomerNameDialog extends StatefulWidget {
+  const _CustomerNameDialog({required this.customer, required this.onSave});
+  final Customer customer;
+  final Future<void> Function(Customer) onSave;
+  @override
+  State<_CustomerNameDialog> createState() => _CustomerNameDialogState();
+}
+
+class _CustomerNameDialogState extends State<_CustomerNameDialog> {
+  late final controller = TextEditingController(text: widget.customer.name);
+  bool busy = false;
+  String? error;
+  @override
+  void dispose() {
+    controller.dispose();
+    super.dispose();
+  }
+
+  Future<void> save() async {
+    if (busy) return;
+    if (controller.text.trim().isEmpty) {
+      setState(
+        () => error = context.l10n.isZh ? '请输入客户名称' : 'Enter a customer name',
+      );
+      return;
+    }
+    setState(() {
+      busy = true;
+      error = null;
+    });
+    try {
+      await widget.onSave(
+        widget.customer.copyWith(name: controller.text.trim()),
+      );
+      if (mounted) Navigator.pop(context);
+    } on DuplicateCustomerName catch (e) {
+      if (!mounted) return;
+      final open = await showCustomerDuplicate(context, e.existing);
+      if (open && mounted) {
+        await showCustomerDetailSheet(context, e.existing.id);
+      }
+      if (mounted) {
+        setState(
+          () => error = context.l10n.isZh
+              ? '客户名称已存在，请修改'
+              : 'A customer with this name already exists.',
+        );
+      }
+    } catch (e) {
+      if (mounted) setState(() => error = context.flyError(e));
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => PopScope(
+    canPop: !busy,
+    child: AlertDialog(
+      title: Text(context.crmCopy('客户名称')),
+      content: SizedBox(
+        width: 400,
+        child: TextField(
+          key: ValueKey('customer-name-${widget.customer.id}'),
+          controller: controller,
+          autofocus: true,
+          enabled: !busy,
+          onSubmitted: (_) => save(),
+          decoration: InputDecoration(
+            labelText: context.crmCopy('客户名称'),
+            errorText: error,
+          ),
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: busy ? null : () => Navigator.pop(context),
+          child: Text(context.l10n.t('cancel')),
+        ),
+        FilledButton(
+          onPressed: busy ? null : save,
+          child: Text(context.crmCopy('保存')),
+        ),
+      ],
+    ),
   );
 }
 
@@ -713,19 +838,20 @@ class _NextAction extends StatelessWidget {
                   if (type != null) context.crmCopy(type.label),
                   if (action.isNotEmpty) action,
                 ].join(' · ').isEmpty
-                ? context.l10n.t('notSet')
+                ? (context.l10n.isZh
+                      ? '安排下一次跟进，继续推进'
+                      : 'Schedule a follow-up to keep things moving')
                 : [
                     if (type != null) context.crmCopy(type.label),
                     if (action.isNotEmpty) action,
                   ].join(' · '),
           ),
           const SizedBox(height: 4),
-          Text(
-            customer.nextFollowUpDate == null
-                ? context.l10n.t('notSet')
-                : context.l10n.shortDate(customer.nextFollowUpDate!),
-            style: Theme.of(context).textTheme.bodySmall,
-          ),
+          if (customer.nextFollowUpDate != null)
+            Text(
+              context.l10n.shortDate(customer.nextFollowUpDate!),
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
           Wrap(
             spacing: 4,
             children: [
@@ -1393,14 +1519,12 @@ class _AutoSaveField extends StatefulWidget {
     required this.value,
     required this.onSave,
     required this.decoration,
-    this.style,
     this.keyboardType,
     super.key,
   });
   final String value;
   final ValueChanged<String> onSave;
   final InputDecoration decoration;
-  final TextStyle? style;
   final TextInputType? keyboardType;
 
   @override
@@ -1436,7 +1560,7 @@ class _AutoSaveFieldState extends State<_AutoSaveField> {
   @override
   Widget build(BuildContext context) => TextField(
     controller: _controller,
-    style: widget.style,
+    style: Theme.of(context).textTheme.bodyMedium,
     keyboardType: widget.keyboardType,
     decoration: widget.decoration,
     onChanged: (value) {

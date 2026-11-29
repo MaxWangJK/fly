@@ -3135,6 +3135,10 @@ class _FilesWorkspaceState extends ConsumerState<FilesWorkspace> {
         ? LongPressDraggable<String>(
             data: f.id,
             feedback: Material(
+              elevation: 6,
+              shadowColor: Colors.black.withValues(alpha: .18),
+              borderRadius: BorderRadius.circular(12),
+              color: context.flyColors.surfaceRaised,
               child: Padding(
                 padding: const EdgeInsets.all(8),
                 child: Text(entry.name),

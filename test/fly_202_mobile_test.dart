@@ -1,3 +1,5 @@
+import 'package:fly/shared/design_system/capsule_navigation.dart';
+
 import 'support/ui_actions.dart';
 
 import 'dart:io';
@@ -232,6 +234,7 @@ void main() {
             image.dispose();
           }
         });
+        expect(tester.takeException(), isNull, reason: name);
       }
 
       try {
@@ -606,6 +609,11 @@ void main() {
           alignment: .4,
         );
         await settle();
+        await Scrollable.ensureVisible(
+          tester.element(monthTarget),
+          alignment: .9,
+        );
+        await settle();
         final monthGesture = await tester.startGesture(
           tester.getCenter(monthEvent),
         );
@@ -658,7 +666,7 @@ void main() {
         await settle();
         expect(find.text('Work project'), findsWidgets);
         await capture('task-lists');
-        await tester.tap(find.text('Deliveries'));
+        await tester.tap(find.byKey(ValueKey('mobile-list-$childListId')));
         await settle();
         expect(
           container
@@ -767,8 +775,13 @@ void main() {
         container.read(appRouterProvider).go('/me');
         await settle();
         expect(find.byKey(const ValueKey('my-page')), findsOneWidget);
-        expect(find.byType(NavigationDestination), findsNWidgets(5));
-        expect(find.widgetWithText(NavigationDestination, '更多'), findsNothing);
+        expect(
+          tester
+              .widget<FlyCapsuleNavigation>(find.byType(FlyCapsuleNavigation))
+              .labels,
+          hasLength(5),
+        );
+        expect(find.text('更多'), findsNothing);
         expect(find.text('工具'), findsNothing);
         expect(find.text('资料库'), findsNothing);
         await capture('my');

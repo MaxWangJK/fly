@@ -1,3 +1,4 @@
+import '../../../shared/design_system/animated_records.dart';
 import '../../../shared/design_system/adaptive_workspace.dart';
 import '../../../app/settings/workspace_preferences.dart';
 import '../../../shared/design_system/workspace_intents.dart';
@@ -297,149 +298,167 @@ class _TaskListPageState extends ConsumerState<TaskListPage> {
       }
     }
 
-    final page = SafeArea(
-      child: Focus(
-        focusNode: _listFocus,
-        autofocus: true,
-        onKeyEvent: (_, event) => _handleKeys(event, items),
-        child: ColoredBox(
-          color: Theme.of(context).colorScheme.surface,
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(
-              FlySpacing.lg,
-              FlySpacing.lg,
-              FlySpacing.lg,
-              0,
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                if (!isPhoneLayout(context)) ...[
-                  _ListHeader(
-                    title: title,
-                    tasks: tasks,
-                    collection: widget.collection,
-                  ),
-                  const SizedBox(height: FlySpacing.md),
-                ],
-                if (_canAdd && !phone) ...[
-                  Focus(
-                    onKeyEvent: (_, event) {
-                      if (event is KeyDownEvent &&
-                          event.logicalKey == LogicalKeyboardKey.escape) {
-                        _cancelAdd();
-                        return KeyEventResult.handled;
-                      }
-                      return KeyEventResult.ignored;
-                    },
-                    child: TextField(
-                      key: const ValueKey('quick-add-input'),
-                      controller: _quickAddController,
-                      focusNode: _quickAddFocus,
-                      onChanged: (value) => setState(() => _search = value),
-                      onSubmitted: (_) => _addTask(),
-                      textInputAction: TextInputAction.done,
-                      decoration: InputDecoration(
-                        hintText: context.l10n.isZh
-                            ? '搜索或新建任务'
-                            : 'Search or create a task',
-                        prefixIcon: const Icon(Icons.search_rounded, size: 19),
-                        suffixIcon: query.isEmpty
-                            ? null
-                            : IconButton(
-                                tooltip: context.l10n.isZh
-                                    ? '清除输入'
-                                    : 'Clear input',
-                                onPressed: _cancelAdd,
-                                icon: const Icon(Icons.close, size: 17),
-                              ),
+    final page = LayoutBuilder(
+      builder: (context, layout) => SafeArea(
+        child: Focus(
+          focusNode: _listFocus,
+          autofocus: true,
+          onKeyEvent: (_, event) => _handleKeys(event, items),
+          child: ColoredBox(
+            color: Theme.of(context).colorScheme.surface,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(
+                FlySpacing.lg,
+                FlySpacing.lg,
+                FlySpacing.lg,
+                0,
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (!isPhoneLayout(context)) ...[
+                    _ListHeader(
+                      title: title,
+                      tasks: tasks,
+                      collection: widget.collection,
+                    ),
+                    const SizedBox(height: FlySpacing.md),
+                  ],
+                  if (_canAdd && !phone) ...[
+                    Focus(
+                      onKeyEvent: (_, event) {
+                        if (event is KeyDownEvent &&
+                            event.logicalKey == LogicalKeyboardKey.escape) {
+                          _cancelAdd();
+                          return KeyEventResult.handled;
+                        }
+                        return KeyEventResult.ignored;
+                      },
+                      child: TextField(
+                        key: const ValueKey('quick-add-input'),
+                        controller: _quickAddController,
+                        focusNode: _quickAddFocus,
+                        onChanged: (value) => setState(() => _search = value),
+                        onSubmitted: (_) => _addTask(),
+                        textInputAction: TextInputAction.done,
+                        decoration: InputDecoration(
+                          hintText: context.l10n.isZh
+                              ? '搜索或新建任务'
+                              : 'Search or create a task',
+                          prefixIcon: const Icon(
+                            Icons.search_rounded,
+                            size: 19,
+                          ),
+                          suffixIcon: query.isEmpty
+                              ? null
+                              : IconButton(
+                                  tooltip: context.l10n.isZh
+                                      ? '清除输入'
+                                      : 'Clear input',
+                                  onPressed: _cancelAdd,
+                                  icon: const Icon(Icons.close, size: 17),
+                                ),
+                        ),
                       ),
                     ),
-                  ),
-                  const SizedBox(height: FlySpacing.xs),
-                ],
-                if (!_canAdd && !phone)
-                  SizedBox(
-                    height: 36,
-                    child: TextField(
-                      key: const ValueKey('task-search'),
-                      controller: _searchController,
-                      focusNode: _searchFocus,
-                      onChanged: (value) => setState(() => _search = value),
-                      decoration: InputDecoration(
-                        isDense: true,
-                        hintText: context.l10n.isZh ? '搜索任务' : 'Search tasks',
-                        prefixIcon: const Icon(Icons.search, size: 17),
-                        contentPadding: const EdgeInsets.symmetric(vertical: 8),
-                      ),
-                    ),
-                  ),
-                const SizedBox(height: FlySpacing.xs),
-                if (isPhoneLayout(context))
-                  const TaskViewLinks(current: 'tasks'),
-                if (_canAdd && !phone && query.isNotEmpty)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: FlySpacing.xs),
-                    child: Row(
-                      children: [
-                        const Icon(Icons.keyboard_return, size: 14),
-                        const SizedBox(width: FlySpacing.xs),
-                        Expanded(
-                          child: Text(
-                            context.l10n.isZh
-                                ? '按 Enter 新建「$query」，或点击下方历史任务查看'
-                                : 'Press Enter to create "$query", or select a result below',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: Theme.of(context).textTheme.bodySmall,
+                    const SizedBox(height: FlySpacing.xs),
+                  ],
+                  if (!_canAdd && !phone)
+                    SizedBox(
+                      height: 36,
+                      child: TextField(
+                        key: const ValueKey('task-search'),
+                        controller: _searchController,
+                        focusNode: _searchFocus,
+                        onChanged: (value) => setState(() => _search = value),
+                        decoration: InputDecoration(
+                          isDense: true,
+                          hintText: context.l10n.isZh ? '搜索任务' : 'Search tasks',
+                          prefixIcon: const Icon(Icons.search, size: 17),
+                          contentPadding: const EdgeInsets.symmetric(
+                            vertical: 8,
                           ),
                         ),
-                      ],
+                      ),
                     ),
-                  ),
-                Expanded(
-                  child: (searchTasks ?? visibleTasks).when(
-                    data: (data) => data.isEmpty
-                        ? query.isNotEmpty
-                              ? Center(
-                                  child: Text(
-                                    _canAdd && !phone
-                                        ? context.l10n.isZh
-                                              ? '没有匹配的历史任务，按 Enter 新建'
-                                              : 'No matching tasks. Press Enter to create.'
-                                        : context.l10n.isZh
-                                        ? '没有匹配的任务'
-                                        : 'No matching tasks',
-                                  ),
-                                )
-                              : _canAdd
-                              ? WorkspaceEmptyState(
-                                  icon: Icons.task_alt,
-                                  title: context.l10n.t('emptyTitle'),
-                                  actionLabel: context.l10n.t('addTask'),
-                                  onCreate: _beginAdd,
-                                )
-                              : _EmptyTasks(collection: widget.collection)
-                        : searchTasks != null
-                        ? _TaskSearchResults(tasks: data, lists: lists)
-                        : _TaskRows(
-                            tasks: data,
-                            lists: lists,
-                            scrollController: _scrollController,
-                            collection: widget.collection,
+                  const SizedBox(height: FlySpacing.xs),
+                  if (isPhoneLayout(context))
+                    ConstrainedBox(
+                      constraints: BoxConstraints(
+                        maxHeight: (layout.maxHeight * .45).clamp(48.0, 180.0),
+                      ),
+                      child: const SingleChildScrollView(
+                        primary: false,
+                        child: TaskViewLinks(current: 'tasks'),
+                      ),
+                    ),
+                  if (_canAdd && !phone && query.isNotEmpty)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: FlySpacing.xs),
+                      child: Row(
+                        children: [
+                          const Icon(Icons.keyboard_return, size: 14),
+                          const SizedBox(width: FlySpacing.xs),
+                          Expanded(
+                            child: Text(
+                              context.l10n.isZh
+                                  ? '按 Enter 新建「$query」，或点击下方历史任务查看'
+                                  : 'Press Enter to create "$query", or select a result below',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: Theme.of(context).textTheme.bodySmall,
+                            ),
                           ),
-                    loading: () => const Center(
-                      child: CircularProgressIndicator.adaptive(),
+                        ],
+                      ),
                     ),
-                    error: (error, stack) => Center(
-                      child: Text(
-                        context.l10n.error(context.l10n.t('list'), error),
-                        textAlign: TextAlign.center,
+                  Expanded(
+                    child: (searchTasks ?? visibleTasks).when(
+                      data: (data) => data.isEmpty
+                          ? query.isNotEmpty
+                                ? Center(
+                                    child: Text(
+                                      _canAdd && !phone
+                                          ? context.l10n.isZh
+                                                ? '没有匹配的历史任务，按 Enter 新建'
+                                                : 'No matching tasks. Press Enter to create.'
+                                          : context.l10n.isZh
+                                          ? '没有匹配的任务'
+                                          : 'No matching tasks',
+                                    ),
+                                  )
+                                : _canAdd
+                                ? WorkspaceEmptyState(
+                                    icon: Icons.task_alt,
+                                    title: context.l10n.t('emptyTitle'),
+                                    actionLabel: context.l10n.t('addTask'),
+                                    onCreate: _beginAdd,
+                                  )
+                                : _EmptyTasks(collection: widget.collection)
+                          : searchTasks != null
+                          ? _TaskSearchResults(tasks: data, lists: lists)
+                          : _TaskRows(
+                              key: ValueKey(
+                                'task-collection-${widget.collection.name}-${widget.listId}',
+                              ),
+                              tasks: data,
+                              lists: lists,
+                              scrollController: _scrollController,
+                              collection: widget.collection,
+                            ),
+                      loading: () => const Center(
+                        child: CircularProgressIndicator.adaptive(),
+                      ),
+                      error: (error, stack) => Center(
+                        child: Text(
+                          context.l10n.error(context.l10n.t('list'), error),
+                          textAlign: TextAlign.center,
+                        ),
                       ),
                     ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ),
@@ -620,6 +639,7 @@ class _TaskSearchResults extends ConsumerWidget {
 
 class _TaskRows extends ConsumerWidget {
   const _TaskRows({
+    super.key,
     required this.tasks,
     required this.lists,
     required this.scrollController,
@@ -644,12 +664,12 @@ class _TaskRows extends ConsumerWidget {
         ...today,
         if (overdue.isNotEmpty) ...['overdue', ...overdue],
       ];
-      return ListView.builder(
+      return FlyAnimatedRecords<Object>(
+        items: rows,
+        identity: (item) => item is FlyTask ? item.id : 'section-$item',
         controller: scrollController,
-        padding: EdgeInsets.only(bottom: isPhoneLayout(context) ? 184 : 0),
-        itemCount: rows.length,
-        itemBuilder: (context, index) {
-          final item = rows[index];
+        padding: EdgeInsets.only(bottom: isPhoneLayout(context) ? 104 : 0),
+        itemBuilder: (context, item) {
           if (item is String) {
             return ListTile(
               dense: true,
@@ -669,7 +689,7 @@ class _TaskRows extends ConsumerWidget {
           return _TaskRow(
             key: ValueKey(task.id),
             task: task,
-            index: index,
+            index: 0,
             reorderable: false,
             lists: lists,
             collection: collection,
@@ -677,22 +697,18 @@ class _TaskRows extends ConsumerWidget {
         },
       );
     }
-    Widget row(int index) {
-      final task = tasks[index];
-      return _TaskRow(
+    final list = FlyAnimatedRecords<FlyTask>(
+      items: tasks,
+      identity: (task) => task.id,
+      controller: scrollController,
+      padding: EdgeInsets.only(bottom: isPhoneLayout(context) ? 104 : 0),
+      itemBuilder: (context, task) => _TaskRow(
         key: ValueKey(task.id),
         task: task,
-        index: index,
+        index: 0,
         lists: lists,
         collection: collection,
-      );
-    }
-
-    final list = ListView.builder(
-      controller: scrollController,
-      padding: EdgeInsets.only(bottom: isPhoneLayout(context) ? 184 : 0),
-      itemCount: tasks.length,
-      itemBuilder: (context, index) => row(index),
+      ),
     );
     return Scrollbar(controller: scrollController, child: list);
   }
@@ -722,6 +738,9 @@ class _TaskRow extends ConsumerWidget {
     return FlyTaskRowSurface(
       compact: ref.watch(workspacePreferencesProvider).compactRows,
       task: task,
+      metadata: isPhoneLayout(context)
+          ? lists.where((l) => l.id == task.listId).firstOrNull?.name
+          : null,
       selected: !inTrash && selected,
       disabled: inTrash,
       dateLabel: date == null ? null : context.l10n.shortDate(date),

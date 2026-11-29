@@ -66,6 +66,19 @@ class FlyColorScheme extends ThemeExtension<FlyColorScheme> {
   final Color success;
 
   // Semantic aliases keep existing widgets compatible with the same extension.
+  Color get jade => const Color(0xFFBBDCC8);
+  Color get onJade => const Color(0xFF183B32);
+  Color get navigationSurface => canvas.computeLuminance() < .2
+      ? const Color(0xFF101713)
+      : const Color(0xFF202824);
+  Color get navigationText => const Color(0xFFD5E0D7);
+  Color get inkSurface => const Color(0xFF183B32);
+  Color get amberSurface => canvas.computeLuminance() < .2
+      ? const Color(0xFF493D27)
+      : const Color(0xFFF3DFB2);
+  Color get onAmber => canvas.computeLuminance() < .2
+      ? const Color(0xFFF3DFB2)
+      : const Color(0xFF59431E);
   Color get background => canvas;
   Color get surfaceSubtle => surfaceMuted;
   Color get surfaceRaised => canvas.computeLuminance() < .2 ? hover : surface;
@@ -92,20 +105,20 @@ class FlyColorScheme extends ThemeExtension<FlyColorScheme> {
   static FlyColorScheme resolve(FlyPaletteId id, Brightness brightness) {
     if (brightness == Brightness.dark && id == FlyPaletteId.flyDefault) {
       return const FlyColorScheme(
-        primaryRail: Color(0xFF1D231F),
-        secondarySidebar: Color(0xFF1D231F),
-        canvas: Color(0xFF141815),
-        surface: Color(0xFF1D231F),
-        surfaceMuted: Color(0xFF272F29),
-        selected: Color(0xFF293F32),
-        hover: Color(0xFF303A33),
-        accent: Color(0xFF8CC8A5),
-        divider: Color(0xFF353E38),
-        textPrimary: Color(0xFFE9EEE9),
-        textSecondary: Color(0xFFB5C0B7),
-        danger: Color(0xFFF18D8D),
-        warning: Color(0xFFF1A56D),
-        success: Color(0xFF8CC8A5),
+        primaryRail: Color(0xFF101713),
+        secondarySidebar: Color(0xFF202824),
+        canvas: Color(0xFF151B18),
+        surface: Color(0xFF202824),
+        surfaceMuted: Color(0xFF29342E),
+        selected: Color(0xFF2E4538),
+        hover: Color(0xFF29342E),
+        accent: Color(0xFFBBDCC8),
+        divider: Color(0xFF39473D),
+        textPrimary: Color(0xFFEFF3EF),
+        textSecondary: Color(0xFFB2C0B5),
+        danger: Color(0xFFE49A86),
+        warning: Color(0xFFDCC18A),
+        success: Color(0xFFBBDCC8),
       );
     }
     if (brightness == Brightness.dark) {
@@ -164,20 +177,20 @@ class FlyColorScheme extends ThemeExtension<FlyColorScheme> {
     }
     return switch (id) {
       FlyPaletteId.flyDefault => const FlyColorScheme(
-        primaryRail: Color(0xFFEFF2EE),
-        secondarySidebar: Color(0xFFF3F5F1),
-        canvas: Color(0xFFF7F8F5),
+        primaryRail: Color(0xFF202824),
+        secondarySidebar: Color(0xFFEDF0EA),
+        canvas: Color(0xFFF5F5F0),
         surface: Color(0xFFFFFFFF),
-        surfaceMuted: Color(0xFFEFF2EE),
-        selected: Color(0xFFE4EFE8),
-        hover: Color(0xFFEFF2EE),
-        accent: Color(0xFF2F6B4F),
-        divider: Color(0xFFE0E5DF),
-        textPrimary: Color(0xFF19221D),
-        textSecondary: Color(0xFF56635B),
-        danger: Color(0xFFB83A3A),
-        warning: Color(0xFFB95019),
-        success: Color(0xFF2F6B4F),
+        surfaceMuted: Color(0xFFEDF0EA),
+        selected: Color(0xFFE2EAE1),
+        hover: Color(0xFFEDF0EA),
+        accent: Color(0xFF183B32),
+        divider: Color(0xFFDDE4DC),
+        textPrimary: Color(0xFF1C2420),
+        textSecondary: Color(0xFF626D66),
+        danger: Color(0xFFB65B42),
+        warning: Color(0xFFA75B25),
+        success: Color(0xFF183B32),
       ),
       FlyPaletteId.sageMist => const FlyColorScheme(
         primaryRail: Color(0xFF97A791),

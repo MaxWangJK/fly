@@ -71,10 +71,11 @@ class MyPage extends ConsumerWidget {
           ),
         ),
         const Divider(),
-        if (!isPhoneLayout(context) && navigation.dashboardVisible)
+        if (navigation.dashboardVisible)
           ListTile(
+            key: const ValueKey('my-workspace'),
             leading: const Icon(Icons.home_outlined),
-            title: Text(context.l10n.t('navHome')),
+            title: Text(context.l10n.t('workspaceToday')),
             onTap: () => context.go('/dashboard'),
           ),
         if (!isPhoneLayout(context) && navigation.knowledgeVisible)

@@ -224,7 +224,19 @@ void main() {
             ),
           );
           await settle();
-          checkColumns('customer', customer.id, ['客户名称', '国家', '客户状态', '最近跟进']);
+          if (!phone) {
+            checkColumns('customer', customer.id, [
+              '客户名称',
+              '国家',
+              '客户状态',
+              '最近跟进',
+            ]);
+          } else {
+            expect(
+              find.byKey(const ValueKey('customer-list-columns')),
+              findsNothing,
+            );
+          }
           if (phone) {
             final row = find.byKey(ValueKey('phone-customer-${customer.id}'));
             expect(
@@ -242,7 +254,14 @@ void main() {
           await capture('customers');
           router.go('/orders/all');
           await settle();
-          checkColumns('order', order.id, ['订单号', '客户名称', '订单状态', '订单日期']);
+          if (!phone) {
+            checkColumns('order', order.id, ['订单号', '客户名称', '订单状态', '订单日期']);
+          } else {
+            expect(
+              find.byKey(const ValueKey('order-list-columns')),
+              findsNothing,
+            );
+          }
           await capture('orders');
           // Restore controls use the same leading space as their field headings.
           await tester.runAsync(() => orders.softDeleteOrder(order.id));

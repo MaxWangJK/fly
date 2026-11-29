@@ -1,3 +1,5 @@
+import '../../../shared/design_system/mobile_record_row.dart';
+import '../../../shared/design_system/adaptive_workspace.dart';
 import '../../../app/settings/workspace_preferences.dart';
 import '../../../shared/design_system/fly_color_scheme.dart';
 import '../../../shared/design_system/workspace_intents.dart';
@@ -41,6 +43,7 @@ class _OrderListPageState extends ConsumerState<OrderListPage> {
   final _searchController = TextEditingController();
 
   void _openOrder(SalesOrder order) {
+    ref.read(workspaceDetailRequestProvider('orders').notifier).state++;
     ref.read(selectedOrderIdProvider.notifier).state = order.id;
     if (MediaQuery.sizeOf(context).width < FlyBreakpoints.splitPane) {
       showOrderDetailSheet(context, order.id);
@@ -302,22 +305,23 @@ class _OrderListPageState extends ConsumerState<OrderListPage> {
                 ),
               const SizedBox(height: FlySpacing.xs),
               const SizedBox(height: FlySpacing.xs),
-              WorkspaceListHeader(
-                key: const ValueKey('order-list-columns'),
-                child: WorkspaceListColumns(
-                  dateWidth: useCompactLayout(context) ? 64 : 88,
-                  leadingWidth: widget.projection == OrderProjection.deleted
-                      ? 40
-                      : 0,
-                  primary: Text(context.crmCopy('订单号')),
-                  secondary: Text(context.crmCopy('客户名称')),
-                  status: Text(context.crmCopy('订单状态')),
-                  date: Text(
-                    context.crmCopy('订单日期'),
-                    textAlign: TextAlign.right,
+              if (!useCompactLayout(context))
+                WorkspaceListHeader(
+                  key: const ValueKey('order-list-columns'),
+                  child: WorkspaceListColumns(
+                    dateWidth: useCompactLayout(context) ? 64 : 88,
+                    leadingWidth: widget.projection == OrderProjection.deleted
+                        ? 40
+                        : 0,
+                    primary: Text(context.crmCopy('订单号')),
+                    secondary: Text(context.crmCopy('客户名称')),
+                    status: Text(context.crmCopy('订单状态')),
+                    date: Text(
+                      context.crmCopy('订单日期'),
+                      textAlign: TextAlign.right,
+                    ),
                   ),
                 ),
-              ),
               Expanded(
                 child: orders.when(
                   loading: () =>
@@ -336,7 +340,7 @@ class _OrderListPageState extends ConsumerState<OrderListPage> {
                             'orders-${widget.projection.name}-${widget.tagId}',
                           ),
                           padding: EdgeInsets.only(
-                            bottom: isPhoneLayout(context) ? 184 : 16,
+                            bottom: isPhoneLayout(context) ? 104 : 16,
                           ),
                           itemCount: items.length,
                           separatorBuilder: (_, _) => Divider(
@@ -354,54 +358,30 @@ class _OrderListPageState extends ConsumerState<OrderListPage> {
                               final status = statuses
                                   .where((s) => s.id == order.statusId)
                                   .firstOrNull;
-                              return InkWell(
+                              return FlyMobileRecordRow(
                                 key: ValueKey('phone-order-${order.id}'),
+                                avatar: false,
+                                title: order.orderNumber,
+                                subtitle: [
+                                  if (customer != null) customer.name,
+                                  _shortDate(
+                                    order.orderDate ?? order.createdAt,
+                                  ),
+                                ].join(' · '),
+                                status: context.crmCopy(status?.name ?? '—'),
+                                metadata:
+                                    '${order.currency} ${(order.salesAmount / 100).toStringAsFixed(2)}',
                                 onTap: () =>
                                     showOrderDetailSheet(context, order.id),
-                                child: Padding(
-                                  padding: const EdgeInsets.symmetric(
-                                    vertical: 16,
-                                  ),
-                                  child: WorkspaceListColumns(
-                                    dateWidth: 64,
-                                    leadingWidth:
-                                        widget.projection ==
-                                            OrderProjection.deleted
-                                        ? 40
-                                        : 0,
-                                    leading:
-                                        widget.projection ==
-                                            OrderProjection.deleted
-                                        ? IconButton(
-                                            icon: const Icon(Icons.restore),
-                                            onPressed: () => ref
-                                                .read(orderRepositoryProvider)
-                                                .restoreOrder(order.id),
-                                          )
-                                        : null,
-                                    primary: Text(
-                                      order.orderNumber,
-                                      maxLines: 2,
-                                      overflow: TextOverflow.ellipsis,
-                                    ),
-                                    secondary: Text(
-                                      customer?.name ?? '—',
-                                      maxLines: 2,
-                                      overflow: TextOverflow.ellipsis,
-                                    ),
-                                    status: Text(
-                                      context.crmCopy(status?.name ?? '—'),
-                                      maxLines: 2,
-                                      overflow: TextOverflow.ellipsis,
-                                    ),
-                                    date: Text(
-                                      _shortDate(
-                                        order.orderDate ?? order.createdAt,
-                                      ),
-                                      textAlign: TextAlign.right,
-                                    ),
-                                  ),
-                                ),
+                                trailing:
+                                    widget.projection == OrderProjection.deleted
+                                    ? IconButton(
+                                        icon: const Icon(Icons.restore),
+                                        onPressed: () => ref
+                                            .read(orderRepositoryProvider)
+                                            .restoreOrder(order.id),
+                                      )
+                                    : null,
                               );
                             }
                             return _OrderRow(

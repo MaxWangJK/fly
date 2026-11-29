@@ -159,8 +159,29 @@ class _FlyTaskRowSurfaceState extends State<FlyTaskRowSurface> {
                   child: widget.metadata == null
                       ? FlyTaskTitle(
                           task: widget.task,
+                          maxLines: isPhoneLayout(context) ? 2 : 1,
                           compact: widget.compact,
                           disabled: widget.disabled,
+                        )
+                      : isPhoneLayout(context)
+                      ? Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            FlyTaskTitle(
+                              task: widget.task,
+                              maxLines: 2,
+                              compact: false,
+                              disabled: widget.disabled,
+                            ),
+                            const SizedBox(height: 3),
+                            Text(
+                              widget.metadata!,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: Theme.of(context).textTheme.bodySmall,
+                            ),
+                          ],
                         )
                       : Row(
                           crossAxisAlignment: CrossAxisAlignment.center,
@@ -205,6 +226,7 @@ class _FlyTaskRowSurfaceState extends State<FlyTaskRowSurface> {
                   const SizedBox(width: FlySpacing.xs),
                   Text(
                     widget.dateLabel!,
+                    maxLines: 2,
                     style: Theme.of(context).textTheme.bodySmall?.copyWith(
                       color:
                           TaskDateRange.isOverdue(widget.task, DateTime.now())

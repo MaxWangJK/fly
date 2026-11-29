@@ -1,38 +1,38 @@
 import 'package:flutter/material.dart';
 
 abstract final class FlyColors {
-  static const canvasLight = Color(0xFFF7F8F5);
+  static const canvasLight = Color(0xFFF5F5F0);
   static const surfaceLight = Color(0xFFFFFFFF);
-  static const primaryRailLight = Color(0xFFEFF2EE);
-  static const sidebarLight = Color(0xFFF3F5F1);
-  static const hoverLight = Color(0xFFEFF2EE);
-  static const selectedLight = Color(0xFFE4EFE8);
-  static const completedLight = Color(0xFFEFF2EE);
-  static const inkLight = Color(0xFF19221D);
-  static const inkMutedLight = Color(0xFF56635B);
-  static const borderLight = Color(0xFFE0E5DF);
+  static const primaryRailLight = Color(0xFF202824);
+  static const sidebarLight = Color(0xFFEDF0EA);
+  static const hoverLight = Color(0xFFEDF0EA);
+  static const selectedLight = Color(0xFFE2EAE1);
+  static const completedLight = Color(0xFFEDF0EA);
+  static const inkLight = Color(0xFF1C2420);
+  static const inkMutedLight = Color(0xFF626D66);
+  static const borderLight = Color(0xFFDDE4DC);
 
-  static const canvasDark = Color(0xFF141815);
-  static const surfaceDark = Color(0xFF1D231F);
-  static const primaryRailDark = Color(0xFF1D231F);
-  static const sidebarDark = Color(0xFF1D231F);
-  static const hoverDark = Color(0xFF303A33);
-  static const selectedDark = Color(0xFF293F32);
-  static const completedDark = Color(0xFF272F29);
-  static const inkDark = Color(0xFFE9EEE9);
-  static const inkMutedDark = Color(0xFFB5C0B7);
-  static const borderDark = Color(0xFF353E38);
+  static const canvasDark = Color(0xFF151B18);
+  static const surfaceDark = Color(0xFF202824);
+  static const primaryRailDark = Color(0xFF101713);
+  static const sidebarDark = Color(0xFF202824);
+  static const hoverDark = Color(0xFF29342E);
+  static const selectedDark = Color(0xFF2E4538);
+  static const completedDark = Color(0xFF29342E);
+  static const inkDark = Color(0xFFEFF3EF);
+  static const inkMutedDark = Color(0xFFB2C0B5);
+  static const borderDark = Color(0xFF39473D);
 
-  static const accent = Color(0xFF2F6B4F);
-  static const accentSoft = Color(0xFFE4EFE8);
-  static const success = Color(0xFF2F6B4F);
-  static const warning = Color(0xFFB95019);
-  static const danger = Color(0xFFB83A3A);
+  static const accent = Color(0xFF183B32);
+  static const accentSoft = Color(0xFFE2EAE1);
+  static const success = Color(0xFF183B32);
+  static const warning = Color(0xFFA75B25);
+  static const danger = Color(0xFFB65B42);
 
-  static const importantUrgent = Color(0xFFC86168);
-  static const importantCalm = Color(0xFFC6903E);
-  static const urgentLight = Color(0xFF5E7BB8);
-  static const someday = Color(0xFF5F8D78);
+  static const importantUrgent = Color(0xFFB65B42);
+  static const importantCalm = Color(0xFFA77B36);
+  static const urgentLight = Color(0xFF617E8B);
+  static const someday = Color(0xFF66816B);
 
   static const calendarBlue = Color(0xFFE8EFF2);
   static const calendarGreen = Color(0xFFE5F0DF);
@@ -57,6 +57,9 @@ abstract final class FlyRadius {
   static const double sm = 8;
   static const double md = 12;
   static const double lg = 16;
+  static const double dashboard = 20;
+  static const double hero = 24;
+  static const double capsule = 32;
 }
 
 abstract final class FlyElevation {
@@ -93,6 +96,12 @@ abstract final class FlyBreakpoints {
 
 abstract final class FlyMotion {
   static const Duration fast = Duration(milliseconds: 100);
+  static const Duration press = Duration(milliseconds: 100);
+  static const Duration selection = Duration(milliseconds: 200);
+  static const Duration detail = Duration(milliseconds: 170);
+  static const Duration expand = Duration(milliseconds: 240);
+  static const Duration drawer = Duration(milliseconds: 290);
+  static const Curve curve = Curves.easeOutCubic;
   static const Duration standard = Duration(milliseconds: 180);
   static const Duration deliberate = Duration(milliseconds: 300);
   static Duration duration(BuildContext context, [Duration value = standard]) =>

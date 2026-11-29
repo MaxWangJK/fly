@@ -120,7 +120,7 @@ abstract final class FlyTheme {
         behavior: SnackBarBehavior.floating,
         backgroundColor: colors.textPrimary,
         contentTextStyle: TextStyle(color: colors.surface, fontSize: 14),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
       ),
       listTileTheme: const ListTileThemeData(
         contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 2),

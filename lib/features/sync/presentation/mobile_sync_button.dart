@@ -28,22 +28,24 @@ class MobileSyncButton extends ConsumerWidget {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        TextButton.icon(
-          key: const ValueKey('mobile-sync-button'),
-          style: TextButton.styleFrom(
-            foregroundColor: color,
-            disabledForegroundColor: color,
-            minimumSize: const Size(100, 40),
-            padding: const EdgeInsets.symmetric(horizontal: 12),
-          ),
-          icon: Icon(
-            sync.connected ? Icons.devices_outlined : Icons.sync,
-            size: 18,
-          ),
-          label: Text(label),
-          onPressed: () => showDialog<void>(
-            context: context,
-            builder: (_) => const SettingsCenter(initialCategory: '同步'),
+        Flexible(
+          child: TextButton.icon(
+            key: const ValueKey('mobile-sync-button'),
+            style: TextButton.styleFrom(
+              foregroundColor: color,
+              disabledForegroundColor: color,
+              minimumSize: const Size(100, 40),
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+            ),
+            icon: Icon(
+              sync.connected ? Icons.devices_outlined : Icons.sync,
+              size: 18,
+            ),
+            label: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis),
+            onPressed: () => showDialog<void>(
+              context: context,
+              builder: (_) => const SettingsCenter(initialCategory: '同步'),
+            ),
           ),
         ),
         IconButton(

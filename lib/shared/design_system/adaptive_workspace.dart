@@ -30,10 +30,19 @@ class FlyAdaptiveWorkspace extends ConsumerStatefulWidget {
 
 class _FlyAdaptiveWorkspaceState extends ConsumerState<FlyAdaptiveWorkspace> {
   bool closed = false, full = false;
+  // These keys move only inside this live workspace/ProviderScope, never to
+  // a maintenance screen. Keep draft controllers alive across pane modes.
+  final listKey = GlobalKey();
+  final detailKey = GlobalKey();
   @override
   void didUpdateWidget(covariant FlyAdaptiveWorkspace old) {
     super.didUpdateWidget(old);
-    if (old.recordId != widget.recordId) closed = false;
+    if (old.module != widget.module) {
+      closed = false;
+      full = false;
+    } else if (old.recordId != widget.recordId) {
+      closed = false;
+    }
   }
 
   @override
@@ -45,55 +54,82 @@ class _FlyAdaptiveWorkspaceState extends ConsumerState<FlyAdaptiveWorkspace> {
     final prefs = ref.watch(workspacePreferencesProvider);
     final zh = context.l10n.isZh;
     final show = widget.recordId != null && !closed;
-    final detail = Column(
-      children: [
-        Container(
-          height: 40,
-          decoration: BoxDecoration(
-            border: Border(
-              bottom: BorderSide(color: Theme.of(context).dividerColor),
+    final list = KeyedSubtree(key: listKey, child: widget.list);
+    final detail = KeyedSubtree(
+      key: detailKey,
+      child: Column(
+        children: [
+          Container(
+            height: 40,
+            decoration: BoxDecoration(
+              border: Border(
+                bottom: BorderSide(color: Theme.of(context).dividerColor),
+              ),
+            ),
+            child: Row(
+              children: [
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text(
+                    zh ? '详情' : 'Details',
+                    style: Theme.of(context).textTheme.labelMedium,
+                  ),
+                ),
+                IconButton(
+                  key: const ValueKey('workspace-detail-full'),
+                  tooltip: full
+                      ? (zh ? '恢复双栏' : 'Restore split')
+                      : (zh ? '详情全宽' : 'Full-width detail'),
+                  onPressed: () => setState(() => full = !full),
+                  icon: Icon(
+                    full ? Icons.vertical_split_outlined : Icons.open_in_full,
+                    size: 17,
+                  ),
+                ),
+                IconButton(
+                  key: const ValueKey('workspace-detail-close'),
+                  tooltip: context.l10n.t('close'),
+                  onPressed: () => setState(() {
+                    closed = true;
+                    full = false;
+                  }),
+                  icon: const Icon(Icons.close, size: 18),
+                ),
+              ],
             ),
           ),
-          child: Row(
-            children: [
-              const SizedBox(width: 12),
-              Expanded(
-                child: Text(
-                  zh ? '详情' : 'Details',
-                  style: Theme.of(context).textTheme.labelMedium,
-                ),
-              ),
-              IconButton(
-                key: const ValueKey('workspace-detail-full'),
-                tooltip: full
-                    ? (zh ? '恢复双栏' : 'Restore split')
-                    : (zh ? '详情全宽' : 'Full-width detail'),
-                onPressed: () => setState(() => full = !full),
-                icon: Icon(
-                  full ? Icons.vertical_split_outlined : Icons.open_in_full,
-                  size: 17,
-                ),
-              ),
-              IconButton(
-                key: const ValueKey('workspace-detail-close'),
-                tooltip: context.l10n.t('close'),
-                onPressed: () => setState(() {
-                  closed = true;
-                  full = false;
-                }),
-                icon: const Icon(Icons.close, size: 18),
-              ),
-            ],
+          Expanded(child: widget.detail),
+        ],
+      ),
+    );
+    Widget parked(Widget pane, double width) => Offstage(
+      offstage: true,
+      child: ExcludeFocus(
+        child: TickerMode(
+          enabled: false,
+          child: SizedBox(
+            width: width,
+            height: MediaQuery.sizeOf(context).height,
+            child: pane,
           ),
         ),
-        Expanded(child: widget.detail),
-      ],
+      ),
     );
-    if (show && full) return detail;
+    if (show && full) {
+      return Stack(
+        fit: StackFit.expand,
+        children: [
+          Positioned.fill(child: detail),
+          parked(list, widget.minListWidth),
+        ],
+      );
+    }
     if (!show) {
       return Stack(
+        fit: StackFit.expand,
         children: [
-          Positioned.fill(child: widget.list),
+          Positioned.fill(child: list),
+          parked(detail, 380),
           if (widget.recordId != null)
             Positioned(
               top: 4,
@@ -132,7 +168,7 @@ class _FlyAdaptiveWorkspaceState extends ConsumerState<FlyAdaptiveWorkspace> {
               maxWidth: max,
               onChanged: (value) => save(value / available),
               onReset: () => save(.55),
-              child: widget.list,
+              child: list,
             ),
             Expanded(child: detail),
           ],

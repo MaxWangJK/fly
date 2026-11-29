@@ -1,3 +1,5 @@
+import '../../../shared/design_system/mobile_record_row.dart';
+import '../../../shared/design_system/adaptive_workspace.dart';
 import 'customer_view_preferences.dart';
 import 'customer_view_state.dart';
 import 'customer_board.dart';
@@ -57,6 +59,7 @@ class _CustomerListPageState extends ConsumerState<CustomerListPage> {
   final _followUpPending = <String>{};
 
   void _openCustomer(Customer customer) {
+    ref.read(workspaceDetailRequestProvider('customers').notifier).state++;
     ref.read(selectedCustomerIdProvider.notifier).state = customer.id;
     if (MediaQuery.sizeOf(context).width < FlyBreakpoints.splitPane) {
       showCustomerDetailSheet(context, customer.id);
@@ -417,6 +420,10 @@ class _CustomerListPageState extends ConsumerState<CustomerListPage> {
                         context.crmCopy('最近跟进'),
                         textAlign: TextAlign.right,
                       ),
+                      nextDate: Text(
+                        context.crmCopy('下次跟进'),
+                        textAlign: TextAlign.right,
+                      ),
                       trailing: Tooltip(
                         message: context.crmCopy('下一步 / 优先级'),
                         child: Text(
@@ -564,8 +571,8 @@ class _CustomerListPageState extends ConsumerState<CustomerListPage> {
                       child: Row(
                         children: [
                           for (final option in [
-                            ('/customers/all', '全部'),
-                            ('/customers/today', '今天'),
+                            ('/customers/all', zh ? '全部' : 'All'),
+                            ('/customers/today', zh ? '今天' : 'Today'),
                             for (final c in categories)
                               ('/customers/category/${c.id}', c.name),
                           ])
@@ -599,22 +606,6 @@ class _CustomerListPageState extends ConsumerState<CustomerListPage> {
                 ],
               ),
               const CustomerFilterBar(),
-              WorkspaceListHeader(
-                key: const ValueKey('customer-list-columns'),
-                child: WorkspaceListColumns(
-                  dateWidth: 64,
-                  primary: Text(context.crmCopy('客户名称')),
-                  secondary: Text(context.crmCopy('国家')),
-                  status: Text(context.crmCopy('客户状态')),
-                  date: Text(
-                    context.crmCopy('最近跟进'),
-                    textAlign: TextAlign.right,
-                  ),
-                  trailingWidth: widget.projection == CustomerProjection.deleted
-                      ? 36
-                      : 0,
-                ),
-              ),
               Expanded(
                 child: customers.when(
                   loading: () =>
@@ -626,70 +617,38 @@ class _CustomerListPageState extends ConsumerState<CustomerListPage> {
                             ? _filteredEmpty()
                             : const _EmptyCustomerList())
                       : ListView.builder(
-                          padding: const EdgeInsets.only(bottom: 184),
+                          padding: const EdgeInsets.only(bottom: 104),
                           itemCount: items.length,
                           itemBuilder: (_, i) {
                             final customer = items[i];
-                            return InkWell(
+                            return FlyMobileRecordRow(
                               key: ValueKey('phone-customer-${customer.id}'),
+                              title: customer.name,
+                              subtitle: customer.country,
+                              status: CustomerLifecycle.label(
+                                customer.statusId,
+                                zh: zh,
+                                customName: statuses
+                                    .where((s) => s.id == customer.statusId)
+                                    .firstOrNull
+                                    ?.name,
+                              ),
+                              metadata: RelativeDateFormatter.lastFollowUp(
+                                customer.lastFollowUpAt,
+                                isZh: zh,
+                              ),
                               onTap: () =>
                                   showCustomerDetailSheet(context, customer.id),
-                              child: Padding(
-                                padding: const EdgeInsets.symmetric(
-                                  vertical: 16,
-                                ),
-                                child: WorkspaceListColumns(
-                                  dateWidth: 64,
-                                  primary: Text(
-                                    customer.name,
-                                    maxLines: 2,
-                                    overflow: TextOverflow.ellipsis,
-                                  ),
-                                  secondary: Text(
-                                    customer.country.isEmpty
-                                        ? '—'
-                                        : customer.country,
-                                    maxLines: 2,
-                                    overflow: TextOverflow.ellipsis,
-                                  ),
-                                  status: Text(
-                                    CustomerLifecycle.label(
-                                      customer.statusId,
-                                      zh: zh,
-                                      customName: statuses
-                                          .where(
-                                            (s) => s.id == customer.statusId,
-                                          )
-                                          .firstOrNull
-                                          ?.name,
-                                    ),
-                                    maxLines: 2,
-                                    overflow: TextOverflow.ellipsis,
-                                  ),
-                                  date: Text(
-                                    RelativeDateFormatter.lastFollowUp(
-                                      customer.lastFollowUpAt,
-                                      isZh: zh,
-                                    ),
-                                    textAlign: TextAlign.right,
-                                  ),
-                                  trailingWidth:
-                                      widget.projection ==
-                                          CustomerProjection.deleted
-                                      ? 36
-                                      : 0,
-                                  trailing:
-                                      widget.projection ==
-                                          CustomerProjection.deleted
-                                      ? IconButton(
-                                          icon: const Icon(Icons.restore),
-                                          onPressed: () => ref
-                                              .read(customerRepositoryProvider)
-                                              .restoreCustomer(customer.id),
-                                        )
-                                      : null,
-                                ),
-                              ),
+                              trailing:
+                                  widget.projection ==
+                                      CustomerProjection.deleted
+                                  ? IconButton(
+                                      icon: const Icon(Icons.restore),
+                                      onPressed: () => ref
+                                          .read(customerRepositoryProvider)
+                                          .restoreCustomer(customer.id),
+                                    )
+                                  : null,
                             );
                           },
                         ),
@@ -728,6 +687,11 @@ class _CustomerRow extends ConsumerWidget {
     final compactRows = ref.watch(workspacePreferencesProvider).compactRows;
     final followed = customer.followedUpToday(DateTime.now());
     final priorityColor = PriorityColorTokens.accent(customer.priority);
+    final statusLabel = CustomerLifecycle.label(
+      customer.statusId,
+      zh: context.l10n.isZh,
+      customName: status?.name,
+    );
     return Material(
       color: selected
           ? context.flyColors.selected
@@ -793,17 +757,16 @@ class _CustomerRow extends ConsumerWidget {
                       ),
                       decoration: BoxDecoration(
                         color: Color(status!.colorValue).withValues(alpha: .13),
-                        borderRadius: BorderRadius.circular(4),
+                        borderRadius: BorderRadius.circular(99),
                       ),
-                      child: Text(
-                        CustomerLifecycle.label(
-                          customer.statusId,
-                          zh: context.l10n.isZh,
-                          customName: status!.name,
+                      child: Tooltip(
+                        message: statusLabel,
+                        child: Text(
+                          statusLabel,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontSize: 11),
                         ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontSize: 11),
                       ),
                     ),
                   ),
@@ -815,6 +778,13 @@ class _CustomerRow extends ConsumerWidget {
               textAlign: TextAlign.right,
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
+              style: Theme.of(context).textTheme.labelSmall,
+            ),
+            nextDate: Text(
+              customer.nextFollowUpDate == null
+                  ? '—'
+                  : context.l10n.shortDate(customer.nextFollowUpDate!),
+              textAlign: TextAlign.right,
               style: Theme.of(context).textTheme.labelSmall,
             ),
             trailing: Column(

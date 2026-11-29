@@ -586,10 +586,7 @@ void main() {
         find.text(const FlyLocalizations(Locale('en')).t('workspaceToday')),
         findsOneWidget,
       );
-      expect(
-        find.text(const FlyLocalizations(Locale('en')).t('actionQueue')),
-        findsOneWidget,
-      );
+      expect(find.text('FLY / BUSINESS COCKPIT'), findsOneWidget);
       expect(find.text('Important & urgent'), findsOneWidget);
       expect(find.text('My Focus'), findsNothing);
       expect(find.text('New mission'), findsNothing);
@@ -668,10 +665,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(
-      find.text(const FlyLocalizations(Locale('zh')).t('actionQueue')),
-      findsOneWidget,
-    );
+    expect(find.text('FLY / BUSINESS COCKPIT'), findsOneWidget);
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox.shrink());
     container.dispose();
