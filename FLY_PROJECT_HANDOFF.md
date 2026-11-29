@@ -1,9 +1,16 @@
 # Fly：新电脑 / 新对话接续入口
 
-## P1.5 UI/UX 正在实施（2026-11-28）
+## P1.5 UI/UX 已交付（2026-11-29）
 
-用户已授权Fly Calm Workspace界面/交互升级及Windows exe测试包。基准86f8c61 / p1-5-ui-baseline-20261128；M0/M1检查点8321619。M2壳层/命令已验证：14项/71秒、analyze零问题/26.4秒、16场景截图/29秒通过；后续M3至M7尚未完成。先看[任务](docs/DEVELOPMENT_TASKS.md)、[UI审查](docs/ui/UI_AUDIT.md)、[UI计划](docs/ui/UI_REDESIGN_PLAN.md)和[阶段报告](docs/P1_5_UI_REDESIGN_REPORT.md)。数据库仍schema25，Service1.3.0契约、AI/记忆/同步及财务规则不改，不调用收费API，不推送/发布/部署。原官网与独立书稿修改保留。不要把第五阶段旧Windows包当作本次UI最终交付。
+分支codex/fly-2-sync，最终代码`209628a`，本地标签`p1-5-ui-verified-20261129`；基准86f8c61。Calm主题、响应式导航/多栏、真实工作台/客户/订单财务/任务日历/文件及已有AI界面已实施。schema25 / Service1.3.0 / 业务、财务、AI、同步契约不变，收费API调用0。原官网和独立书稿未夹带，不推送或部署，不进入下一阶段。
 
+**测试包**：Windows安装器`dist/Fly-P1_5-UI-Setup-2.0.32-build68.exe`；安卓`dist/Fly-P1_5-UI-Android-2.0.32-build68.apk`；便携ZIP`build/windows/Fly-P1_5-UI-Windows-x64.zip`，必须完整解压运行Release/fly.exe。原Android签名匹配。不要把第五阶段旧成品当本次UI交付。
+
+**真实验证**：全量814通过/3跳过/1临时目录清理失败，夹具修后该项独立28秒通过；覆盖816个不同用例，不声称一次全量全绿。月历性能小修后23项/23秒通过、analyze零问题/22.8秒。40组尺寸矩阵、144张实际渲染、原生隐藏Profile与独立Service已记录；干净Win10安装、Android真机、Mac/iOS、原生DPI/读屏未验证。所有结果及资源/回滚/后续边界以[报告](docs/P1_5_UI_REDESIGN_REPORT.md)、[任务](docs/DEVELOPMENT_TASKS.md)、[工件摘要](docs/verification/p1_5_builds.json)为准。
+
+更新前保存工作并停止旧后台；使用安装器或完整新版目录，不只换exe、不删库。需要回滚时先完整备份并在隔离副本验证。UI阶段结束，等待用户下一步授权。
+
+以下为历史阶段记录；当前交付、测试范围和停止边界以以上P1.5章节及对应报告为准。
 
 ## 第五阶段已完成（2026-11-26）
 

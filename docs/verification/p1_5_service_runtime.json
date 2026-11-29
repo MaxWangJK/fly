@@ -1,0 +1,29 @@
+{
+  "windowsSubsystem": 2,
+  "coldStartupMs": 1959,
+  "date": "2026-11-28T15:22:59.973796Z",
+  "serviceVersion": "1.3.0",
+  "schema": 25,
+  "features": [
+    "ai.business.read.v1",
+    "ai.memory.v1",
+    "ai.business.workflow.v1"
+  ],
+  "duplicateInstanceRejected": true,
+  "reusedAfterClientClose": true,
+  "workingSetBytes": 27688960,
+  "privateBytes": 22126592,
+  "idleSampleMs": 11109,
+  "idleCpuOneCorePercent": 0.0,
+  "recoveryMs": 2239,
+  "abnormalExitRecovered": true,
+  "persistedRecordRetained": true,
+  "memoryProfileRetainedAfterCrash": true,
+  "memoryIdentityRetained": true,
+  "discoveryRemovedAfterStop": true,
+  "platform": "windows",
+  "dart": "3.13.5",
+  "syntheticDataOnly": true,
+  "executableSha256": "c87ae0bf352eea698831ca99315a8dc342ecdb9aff353b86323c576994a6d455",
+  "scopeNote": "Service source and binary unchanged by the presentation-only patches."
+}

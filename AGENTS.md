@@ -2,11 +2,12 @@
 
 ## 当前授权：P1.5 UI/UX（2026-11-28）
 
-- 用户已授权Fly Calm Workspace全平台视觉/交互升级及Windows测试包，覆盖第五阶段停止边界。按UI-M0至M7逐段验证、文档和检查点；完成后停止，不进入Chrome或新的AI交互。
+- 用户已授权Fly Calm Workspace全平台视觉/交互升级及Windows、Android测试包，覆盖第五阶段停止边界。按UI-M0至M7逐段验证、文档和检查点；完成后停止，不进入Chrome或新的AI交互。
 - 只改表现层/本地UI偏好，复用shared/design_system、l10n及现有业务入口；schema25、业务规则/ID、财务公式、Service1.3.0契约、AI逻辑/权限、同步协议不变。不调用收费API。
 - 真实Flutter合成截图及尺寸/文字缩放与原生DPI分别记录；Mac/iOS、系统DPI、真实Profile未验证不能勾选完成。保留旧隐藏偏好和全部可发现功能。
 - 不推送/发布/部署，不夹带官网、书稿、安装包、密钥或生产数据。
 
+- P1.5交付代码209628a，Windows EXE/ZIP及原签名APK已验证构建；schema25/Service1.3.0不变，收费API调用0。验收证据以docs/P1_5_UI_REDESIGN_REPORT.md为准：全量814通过/3跳过/1清理失败，夹具修后该项独立通过，月历性能小修后23项专项通过，非一次全量全绿。原生DPI/读屏/Android真机/Mac/iOS未验证；完成后停止，不推送。
 
 ## 当前授权：P1 第五阶段（2026-11-26）
 

@@ -3,7 +3,7 @@
 ## 当前 P1.5：Fly Calm Workspace（2026-11-28）
 
 - [x] 正式授权全平台界面/交互升级，覆盖第五阶段旧停止边界；设计系统/审查基准已完成（8321619）。
-- [ ] 按UI-M0至M7依次改造原页面，完成真实业务回归、视觉/无障碍/性能及Windows测试包，实际状态看[任务](DEVELOPMENT_TASKS.md)和[UI报告](P1_5_UI_REDESIGN_REPORT.md)。
+- [x] UI-M0至M7可用环境实施完成，交付Windows EXE/ZIP及原签名APK；业务/视觉/性能证据与未验证平台分别记录，实际状态看[任务](DEVELOPMENT_TASKS.md)和[UI报告](P1_5_UI_REDESIGN_REPORT.md)。
 - [x] schema25、Service1.3.0、业务/财务/AI/同步契约保持；本轮不调用收费AI。
 - [ ] Chrome及跨模块AI新交互未实施；本阶段完成后停止，不推送/发布/部署。
 

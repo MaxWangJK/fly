@@ -1,5 +1,11 @@
 # Fly 架构审查与目标架构
 
+## P1.5 表现层升级（2026-11-28）
+
+- [x] Calm设计令牌、响应式壳层、共享组件及原业务页面交互；仅UI偏好沿用appSettings，无数据库迁移。schema25、Service1.3.0、原业务Repository和财务/AI/同步契约保持。
+- [x] 固定系统文案与带参数模板在表现层本地化；业务正文、记忆和模型输出不自动翻译。窗口/列宽/密度与会话内选择不构成第二套业务存储。
+- [x] 实际代码与验证范围见[UI阶段报告](P1_5_UI_REDESIGN_REPORT.md)；逻辑尺寸、文字缩放、隐藏Profile与原生平台验收分别记录，不相互替代。
+
 ## 当前 P1 第五阶段（2026-11-26）
 
 - [x] 在同一Dart Service/executor中增加BusinessWorkflowEngine/ActionCenter/Glossary，UI只调用原desktop认证API。Service1.3.0、API v1、schema25、ai.business.workflow.v1；下方前四阶段为历史记录。
