@@ -14,6 +14,7 @@ class WorkspacePreferences extends ChangeNotifier {
   final AppDatabase db;
   late final Future<void> ready;
   final Map<String, double> _widths = {};
+  final Map<String, double> _ratios = {};
   bool compactRows = false;
   bool sidebarCollapsed = false;
   bool _disposed = false;
@@ -22,6 +23,7 @@ class WorkspacePreferences extends ChangeNotifier {
   static const key = 'ui.calm.workspace.v1';
 
   double width(String module) => _widths[module] ?? 380;
+  double ratio(String module) => _ratios[module] ?? .55;
   Future<void> _load() async {
     try {
       final row = await (db.select(
@@ -31,6 +33,16 @@ class WorkspacePreferences extends ChangeNotifier {
         final data = jsonDecode(row.value) as Map<String, dynamic>;
         compactRows = data['compactRows'] == true;
         sidebarCollapsed = data['sidebarCollapsed'] == true;
+        if (data['ratios'] case final Map<String, dynamic> values) {
+          for (final entry in values.entries) {
+            if (entry.value is num && (entry.value as num).isFinite) {
+              _ratios[entry.key] = (entry.value as num).toDouble().clamp(
+                .25,
+                .8,
+              );
+            }
+          }
+        }
         if (data['widths'] case final Map<String, dynamic> values) {
           for (final entry in values.entries) {
             if (entry.value is num && (entry.value as num).isFinite) {
@@ -51,12 +63,17 @@ class WorkspacePreferences extends ChangeNotifier {
   Future<void> update({
     String? module,
     double? width,
+    double? ratio,
     bool? compact,
     bool? collapsed,
   }) {
     return _pending = _pending.then((_) async {
       await ready;
       final next = Map<String, double>.of(_widths);
+      final nextRatios = Map<String, double>.of(_ratios);
+      if (module != null && ratio != null && ratio.isFinite) {
+        nextRatios[module] = ratio.clamp(.25, .8);
+      }
       if (module != null && width != null) next[module] = width.clamp(320, 560);
       final nextCompact = compact ?? compactRows;
       final nextCollapsed = collapsed ?? sidebarCollapsed;
@@ -68,6 +85,7 @@ class WorkspacePreferences extends ChangeNotifier {
                 key: key,
                 value: jsonEncode({
                   'widths': next,
+                  'ratios': nextRatios,
                   'compactRows': nextCompact,
                   'sidebarCollapsed': nextCollapsed,
                 }),
@@ -77,6 +95,9 @@ class WorkspacePreferences extends ChangeNotifier {
         _widths
           ..clear()
           ..addAll(next);
+        _ratios
+          ..clear()
+          ..addAll(nextRatios);
         compactRows = nextCompact;
         sidebarCollapsed = nextCollapsed;
         error = null;

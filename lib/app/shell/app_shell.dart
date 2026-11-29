@@ -32,7 +32,7 @@ import 'primary_navigation_rail.dart';
 import '../settings/navigation_settings.dart';
 import '../settings/settings_center.dart';
 import '../settings/workspace_preferences.dart';
-import '../../shared/design_system/resizable_pane.dart';
+import '../../shared/design_system/adaptive_workspace.dart';
 import '../../shared/design_system/workspace_intents.dart';
 
 final _workspacePageStorageProvider = Provider((ref) => PageStorageBucket());
@@ -309,11 +309,16 @@ class AppShell extends ConsumerWidget {
       const VerticalDivider(width: 1),
       if (isTaskWide)
         Expanded(child: child)
-      else ...[
-        _listPane(child, ref, module, width),
-        const VerticalDivider(width: 1),
-        Expanded(child: _taskDetail(ref)),
-      ],
+      else
+        Expanded(
+          child: FlyAdaptiveWorkspace(
+            module: 'tasks',
+            recordId: ref.watch(selectedTaskIdProvider),
+            minListWidth: 400,
+            list: child,
+            detail: _taskDetail(ref),
+          ),
+        ),
     ],
     PrimaryModule.customers => _customerWorkspace(child, ref, width),
     PrimaryModule.orders => _orderWorkspace(child, ref, width),
@@ -334,74 +339,39 @@ class AppShell extends ConsumerWidget {
     double windowWidth,
   ) {
     if (ref.watch(customerBoardViewProvider)) {
-      return [
-        _secondary(ref, const CustomerSidebar()),
-        const VerticalDivider(width: 1),
-        Expanded(child: child),
-      ];
+      return [_secondary(ref, const CustomerSidebar()), Expanded(child: child)];
     }
     final id = ref.watch(selectedCustomerIdProvider);
     final extension = ref.watch(customerDetailExtensionProvider);
-    final showExtension = id != null && extension != DetailExtensionType.none;
-    final dockExtension = showExtension && windowWidth >= 1580;
-    final extensionPanel = id == null
-        ? null
-        : CustomerExtensionPanel(
-            customerId: id,
-            type: extension,
-            onClose: () =>
-                ref.read(customerDetailExtensionProvider.notifier).state =
-                    DetailExtensionType.none,
-          );
-
     return [
       _secondary(ref, const CustomerSidebar()),
-      const VerticalDivider(width: 1),
-      _listPane(
-        child,
-        ref,
-        PrimaryModule.customers,
-        windowWidth,
-        auxiliaryWidth: dockExtension ? 400 : 0,
-      ),
-      const VerticalDivider(width: 1),
       Expanded(
-        child: dockExtension
-            ? _customerDetail(ref)
-            : Stack(
-                children: [
-                  Positioned.fill(child: _customerDetail(ref)),
-                  if (showExtension)
-                    Positioned(
-                      top: 0,
-                      right: 0,
-                      bottom: 0,
-                      width: 400,
-                      child: AnimatedSwitcher(
-                        duration: FlyMotion.duration(ref.context),
-                        transitionBuilder: (child, animation) => FadeTransition(
-                          opacity: animation,
-                          child: SlideTransition(
-                            position: Tween<Offset>(
-                              begin: const Offset(.06, 0),
-                              end: Offset.zero,
-                            ).animate(animation),
-                            child: child,
-                          ),
-                        ),
-                        child: KeyedSubtree(
-                          key: ValueKey(extension),
-                          child: extensionPanel!,
-                        ),
-                      ),
+        child: FlyAdaptiveWorkspace(
+          module: 'customers',
+          recordId: id,
+          list: child,
+          detail: Stack(
+            children: [
+              Positioned.fill(child: _customerDetail(ref)),
+              if (id != null && extension != DetailExtensionType.none)
+                Positioned.fill(
+                  child: Material(
+                    elevation: 4,
+                    child: CustomerExtensionPanel(
+                      customerId: id,
+                      type: extension,
+                      onClose: () =>
+                          ref
+                              .read(customerDetailExtensionProvider.notifier)
+                              .state = DetailExtensionType
+                              .none,
                     ),
-                ],
-              ),
+                  ),
+                ),
+            ],
+          ),
+        ),
       ),
-      if (dockExtension) ...[
-        const VerticalDivider(width: 1),
-        SizedBox(width: 400, child: extensionPanel),
-      ],
     ];
   }
 
@@ -412,112 +382,48 @@ class AppShell extends ConsumerWidget {
   ) {
     final id = ref.watch(selectedOrderIdProvider);
     final extension = ref.watch(orderExtensionProvider);
-    final showExtension = id != null && extension != OrderExtensionType.none;
-    final dockExtension = showExtension && windowWidth >= 1620;
-    final extensionPanel = id == null
-        ? null
-        : OrderExtensionPanel(
-            orderId: id,
-            type: extension,
-            onClose: () => ref.read(orderExtensionProvider.notifier).state =
-                OrderExtensionType.none,
-          );
-
     return [
       _secondary(ref, const OrderSidebar()),
-      const VerticalDivider(width: 1),
-      _listPane(
-        child,
-        ref,
-        PrimaryModule.orders,
-        windowWidth,
-        auxiliaryWidth: dockExtension ? 420 : 0,
-      ),
-      const VerticalDivider(width: 1),
       Expanded(
-        child: dockExtension
-            ? _orderDetail(ref)
-            : Stack(
-                children: [
-                  Positioned.fill(child: _orderDetail(ref)),
-                  if (showExtension)
-                    Positioned(
-                      top: 0,
-                      right: 0,
-                      bottom: 0,
-                      width: 420,
-                      child: AnimatedSwitcher(
-                        duration: FlyMotion.duration(ref.context),
-                        transitionBuilder: (child, animation) => FadeTransition(
-                          opacity: animation,
-                          child: SlideTransition(
-                            position: Tween<Offset>(
-                              begin: const Offset(.06, 0),
-                              end: Offset.zero,
-                            ).animate(animation),
-                            child: child,
-                          ),
-                        ),
-                        child: KeyedSubtree(
-                          key: ValueKey(extension),
-                          child: extensionPanel!,
-                        ),
-                      ),
+        child: FlyAdaptiveWorkspace(
+          module: 'orders',
+          recordId: id,
+          list: child,
+          detail: Stack(
+            children: [
+              Positioned.fill(child: _orderDetail(ref)),
+              if (id != null && extension != OrderExtensionType.none)
+                Positioned.fill(
+                  child: Material(
+                    elevation: 4,
+                    child: OrderExtensionPanel(
+                      orderId: id,
+                      type: extension,
+                      onClose: () =>
+                          ref.read(orderExtensionProvider.notifier).state =
+                              OrderExtensionType.none,
                     ),
-                ],
-              ),
+                  ),
+                ),
+            ],
+          ),
+        ),
       ),
-      if (dockExtension) ...[
-        const VerticalDivider(width: 1),
-        SizedBox(width: 420, child: extensionPanel),
-      ],
     ];
   }
 
   Widget _secondary(WidgetRef ref, Widget child) {
+    final width = MediaQuery.sizeOf(ref.context).width;
     final hidden =
         ref.watch(workspacePreferencesProvider).sidebarCollapsed ||
-        MediaQuery.sizeOf(ref.context).width < FlyBreakpoints.expanded;
+        width < 1240;
+    final sidebar = width >= 1600 ? 196.0 : 164.0;
     return SizedBox(
-      width: hidden ? 0 : FlyMetrics.taskSidebarWidth,
+      width: hidden ? 0 : sidebar,
       child: Offstage(
         offstage: hidden,
-        child: SizedBox(width: FlyMetrics.taskSidebarWidth, child: child),
+        child: SizedBox(width: sidebar, child: child),
       ),
-    );
-  }
-
-  Widget _listPane(
-    Widget child,
-    WidgetRef ref,
-    PrimaryModule module,
-    double windowWidth, {
-    double auxiliaryWidth = 0,
-  }) {
-    final prefs = ref.watch(workspacePreferencesProvider);
-    final sidebar =
-        prefs.sidebarCollapsed || windowWidth < FlyBreakpoints.expanded
-        ? 0
-        : FlyMetrics.taskSidebarWidth;
-    return FlyResizablePane(
-      key: ValueKey('pane-${module.name}'),
-      width: prefs.width(module.name),
-      maxWidth:
-          windowWidth -
-          FlyMetrics.primaryRailWidth -
-          sidebar -
-          FlyMetrics.detailMinWidth -
-          auxiliaryWidth -
-          12,
-      onChanged: (width) async {
-        await prefs.update(module: module.name, width: width);
-        if (ref.context.mounted && prefs.error != null) {
-          ScaffoldMessenger.of(ref.context).showSnackBar(
-            SnackBar(content: Text(ref.context.l10n.t(prefs.error!))),
-          );
-        }
-      },
-      child: child,
     );
   }
 

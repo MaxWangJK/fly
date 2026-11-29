@@ -1,3 +1,4 @@
+import '../../../shared/design_system/adaptive_workspace.dart';
 import '../../../app/settings/workspace_preferences.dart';
 import '../../../shared/design_system/workspace_intents.dart';
 
@@ -113,6 +114,7 @@ class _TaskListPageState extends ConsumerState<TaskListPage> {
     _quickAddController.clear();
     if (!mounted) return;
     setState(() => _search = '');
+    ref.read(workspaceDetailRequestProvider('tasks').notifier).state++;
     ref.read(selectedTaskIdProvider.notifier).state = task.id;
     _quickAddFocus.requestFocus();
   }
@@ -601,6 +603,9 @@ class _TaskSearchResults extends ConsumerWidget {
             subtitle: metadata.isEmpty ? null : Text(metadata.join(' · ')),
             trailing: const Icon(Icons.chevron_right, size: 18),
             onTap: () {
+              ref
+                  .read(workspaceDetailRequestProvider('tasks').notifier)
+                  .state++;
               ref.read(selectedTaskIdProvider.notifier).state = task.id;
               if (MediaQuery.sizeOf(context).width < FlyBreakpoints.splitPane) {
                 context.push('/task/${task.id}');
@@ -747,6 +752,7 @@ class _TaskRow extends ConsumerWidget {
   }
 
   void _open(BuildContext context, WidgetRef ref) {
+    ref.read(workspaceDetailRequestProvider('tasks').notifier).state++;
     ref.read(selectedTaskIdProvider.notifier).state = task.id;
     if (MediaQuery.sizeOf(context).width < FlyBreakpoints.splitPane) {
       context.push('/task/${task.id}');

@@ -181,7 +181,7 @@ class PrimaryNavigationRail extends ConsumerWidget {
               IconButton(
                 key: const ValueKey('toggle-secondary-navigation'),
                 tooltip: context.l10n.t(
-                  MediaQuery.sizeOf(context).width < FlyBreakpoints.expanded ||
+                  MediaQuery.sizeOf(context).width < 1240 ||
                           ref
                               .watch(workspacePreferencesProvider)
                               .sidebarCollapsed
@@ -189,7 +189,7 @@ class PrimaryNavigationRail extends ConsumerWidget {
                       : 'collapseNavigation',
                 ),
                 icon: Icon(
-                  MediaQuery.sizeOf(context).width < FlyBreakpoints.expanded ||
+                  MediaQuery.sizeOf(context).width < 1240 ||
                           ref
                               .watch(workspacePreferencesProvider)
                               .sidebarCollapsed
@@ -197,8 +197,7 @@ class PrimaryNavigationRail extends ConsumerWidget {
                       : Icons.chevron_left,
                 ),
                 onPressed: () {
-                  if (MediaQuery.sizeOf(context).width <
-                      FlyBreakpoints.expanded) {
+                  if (MediaQuery.sizeOf(context).width < 1240) {
                     showDialog<void>(
                       context: context,
                       builder: (dialogContext) => Dialog(

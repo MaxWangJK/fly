@@ -142,7 +142,7 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('primary-customers')));
       await pumpUi(tester);
       expect(container.read(selectedCustomerIdProvider), selected);
-      tester.view.physicalSize = const Size(900, 600);
+      tester.view.physicalSize = const Size(1024, 768);
       await pumpUi(tester);
       expect(find.byType(FlyResizablePane), findsOneWidget);
       expect(tester.takeException(), isNull);

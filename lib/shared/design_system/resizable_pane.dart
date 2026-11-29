@@ -10,9 +10,13 @@ class FlyResizablePane extends StatefulWidget {
     required this.maxWidth,
     required this.onChanged,
     required this.child,
+    this.minWidth = 320,
+    this.onReset,
     super.key,
   });
   final double width, maxWidth;
+  final double minWidth;
+  final VoidCallback? onReset;
   final ValueChanged<double> onChanged;
   final Widget child;
   @override
@@ -21,8 +25,8 @@ class FlyResizablePane extends StatefulWidget {
 
 class _FlyResizablePaneState extends State<FlyResizablePane> {
   double? _drag;
-  double get _maximum => widget.maxWidth.clamp(280, 560);
-  double get _minimum => _maximum < 320 ? _maximum : 320;
+  double get _maximum => widget.maxWidth.clamp(0, double.infinity);
+  double get _minimum => widget.minWidth.clamp(0, _maximum);
   double clamp(double value) => value.clamp(_minimum, _maximum);
   @override
   Widget build(BuildContext context) {
@@ -65,6 +69,7 @@ class _FlyResizablePaneState extends State<FlyResizablePane> {
                     builder: (context) => GestureDetector(
                       key: const ValueKey('resize-list-handle'),
                       behavior: HitTestBehavior.opaque,
+                      onDoubleTap: widget.onReset,
                       onHorizontalDragUpdate: (details) => setState(
                         () => _drag = clamp(width + details.delta.dx),
                       ),

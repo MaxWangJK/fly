@@ -88,7 +88,7 @@ abstract final class FlyMetrics {
 abstract final class FlyBreakpoints {
   static const double medium = 600;
   static const double expanded = 1024;
-  static const double splitPane = 900;
+  static const double splitPane = 1024;
 }
 
 abstract final class FlyMotion {
