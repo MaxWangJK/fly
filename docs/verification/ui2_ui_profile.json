@@ -1,0 +1,72 @@
+{
+  "mode": "native Windows Profile, instrumented hidden window",
+  "data": "synthetic in-memory DB, original UI and repositories",
+  "serviceTransportIncluded": false,
+  "foregroundFpsClaim": false,
+  "logicalProcessors": 4,
+  "osVersion": "\"Windows 10 Pro\" 10.0 (Build 19045)",
+  "pid": 11448,
+  "date": "2026-11-29T15:14:43.524185Z",
+  "stage": "idle_sample",
+  "fixtureSetupMs": 22883,
+  "counts": {
+    "customers": 1000,
+    "tasks": 1000,
+    "fileIndices": 1000
+  },
+  "queries": {
+    "customersUs": 24766,
+    "tasksUs": 32603,
+    "filesUs": 7136
+  },
+  "fixtureUiFirstRasterMs": 293,
+  "logicalSize": {
+    "width": 1424.0,
+    "height": 861.0
+  },
+  "dpr": 1.0,
+  "routeFirstFrameUs": {
+    "/customers/all": [
+      43946,
+      68972,
+      88988
+    ],
+    "/tasks/today": [
+      252359,
+      267828
+    ],
+    "/files": [
+      164124,
+      155448
+    ],
+    "/calendar": [
+      97841,
+      150047
+    ],
+    "/matrix": [
+      44606,
+      33878
+    ],
+    "/dashboard": [
+      7771,
+      27607
+    ]
+  },
+  "workingSetBytes": 320737280,
+  "peakWorkingSetBytes": 344256512,
+  "idleSampleMs": 10854,
+  "idleSingleCoreCpuPercent": 0.0,
+  "nativeFrames": 281,
+  "buildP50Ms": 3.907,
+  "buildP95Ms": 54.356,
+  "rasterP50Ms": 18.282,
+  "rasterP95Ms": 36.091,
+  "buildOver16_7ms": 59,
+  "buildMaxMs": 264.084,
+  "rasterMaxMs": 73.806,
+  "rasterOver16_7ms": 168,
+  "status": "measured",
+  "frameworkErrorTypes": [],
+  "sourceCheckpoint": "8667c17eb35dd51ce9875d1a54e43db4d159588b",
+  "scopeNote": "Actual hidden Windows Profile fixture, synthetic 1000 customers/tasks/file indices, no Service transport or file payloads. Not foreground FPS or production cold startup."
+}

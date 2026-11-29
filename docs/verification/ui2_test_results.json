@@ -1,0 +1,150 @@
+{
+  "sourceCheckpoint": "8667c17eb35dd51ce9875d1a54e43db4d159588b",
+  "version": "2.0.33+69",
+  "schema": 25,
+  "serviceVersion": "1.3.0",
+  "unresolvedFailures": 0,
+  "singleFinalFullGreenRun": false,
+  "distinctFullSweepCasesPassingAfterTargetedRechecks": 829,
+  "backendDependentSkipped": 3,
+  "paidAiCalls": 0,
+  "notes": [
+    "Initial full sweep 816 pass / 13 fail / 3 skip. All 13 failed cases were included in targeted reruns; 11 closed in a 39-pass/2-fail run, the remaining 2 passed separately. No claim of one final all-green full run.",
+    "Final production change after functional checkpoint is one theme clipBehavior line; actual phone modal interactions and screenshots were repeated. Other late changes affect tests only.",
+    "Desktop integration now uses build/fly_service/bundle, not the obsolete artifacts/p0-service helper. No production service code or data was changed."
+  ],
+  "runs": [
+    {
+      "log": ".buildlog/ui2_final_suite.log",
+      "sha256": "047ba6d4febf52d08e7eff6deb8d5334bdfd1d2b53c82af9abef160680dbb3bd",
+      "summary": "18:39 +816 ~3 -13: Some tests failed.",
+      "passed": 816,
+      "failed": 13,
+      "skipped": 3,
+      "scope": "full sweep; legacy UI assertions and obsolete service fixture failed"
+    },
+    {
+      "log": ".buildlog/ui2_legacy_recheck.log",
+      "sha256": "9783902d3c345f23ed167dccd2caf496915884fba01260ed6a5c114d3f65a61c",
+      "summary": "02:27 +39 -2: Some tests failed.",
+      "passed": 39,
+      "failed": 2,
+      "skipped": 0,
+      "scope": "updated legacy journeys; remaining two expanded-field scroll synchronization failures"
+    },
+    {
+      "log": ".buildlog/ui2_expanded_fields_recheck.log",
+      "sha256": "20a07b165c45e7bc1ce3dbc1f45d17429cba8a4e0f21e77772965e963f769cda",
+      "summary": "00:09 +2: All tests passed!",
+      "passed": 2,
+      "failed": 0,
+      "skipped": 0,
+      "scope": "both remaining original persistence assertions pass after layout settling"
+    },
+    {
+      "log": ".buildlog/ui2_final_editing_golden.log",
+      "sha256": "1ed62e0c55d3a61ad84d1ee380ffeb9ba271dd9556f33e5ee53ef97d5ac577e8",
+      "summary": "00:55 +17: All tests passed!",
+      "passed": 17,
+      "failed": 0,
+      "skipped": 0,
+      "scope": "adaptive draft identity, actual app, continuous inputs and independent goldens"
+    },
+    {
+      "log": ".buildlog/ui2_shipping_modal_golden.log",
+      "sha256": "00f68a2427d1b3d8fd0ac831f1df830edca51318a58b2804786e1627396b8357",
+      "summary": "00:22 +8: All tests passed!",
+      "passed": 8,
+      "failed": 0,
+      "skipped": 0,
+      "scope": "final modal theme, actual mobile keyboard/grip and independent golden comparisons"
+    },
+    {
+      "log": ".buildlog/ui2_final_size_matrix.log",
+      "sha256": "f17e87e3db5a331f2237fa800756eb7b42f790f6e4235528a593c43dc6d67511",
+      "summary": "04:52 +48: All tests passed!",
+      "passed": 48,
+      "failed": 0,
+      "skipped": 0,
+      "scope": "final geometry matrix, before non-geometric modal clipping polish"
+    },
+    {
+      "log": ".buildlog/ui2_shipping_phone_capture.log",
+      "sha256": "b5447cf6539f8960cccbf11eecef9427083c601eca408365ac356b0c381bbb03",
+      "summary": "00:51 +2: All tests passed!",
+      "passed": 2,
+      "failed": 0,
+      "skipped": 0,
+      "scope": "final rounded phone sheets, normal typography light/dark"
+    },
+    {
+      "log": ".buildlog/ui2_shipping_phone_capture_en.log",
+      "sha256": "65fd33844f30f09394a716f0842b883da44ba746d5ea1e092aacb3f9e8bca5f9",
+      "summary": "00:59 +2: All tests passed!",
+      "passed": 2,
+      "failed": 0,
+      "skipped": 0,
+      "scope": "final rounded phone sheets, English150% light/dark"
+    }
+  ],
+  "closedFailures": [
+    {
+      "case": "clarity_palette_visual: palette renders dashboard, files and notes",
+      "verification": "ui2_legacy_recheck.log"
+    },
+    {
+      "case": "crm_orders_polish_v5: customer customs information uses a multiline editor",
+      "verification": "ui2_expanded_fields_recheck.log"
+    },
+    {
+      "case": "crm_orders_widget: customer keeps priority while order uses one exclusive level",
+      "verification": "ui2_expanded_fields_recheck.log"
+    },
+    {
+      "case": "desktop_folder_shortcuts: root folder sidebar and edits",
+      "verification": "ui2_legacy_recheck.log"
+    },
+    {
+      "case": "fly_205_mobile: folder-first phone Size(390,844)",
+      "verification": "ui2_legacy_recheck.log"
+    },
+    {
+      "case": "fly_205_mobile: folder-first phone Size(844,390)",
+      "verification": "ui2_legacy_recheck.log"
+    },
+    {
+      "case": "fly_205_mobile: folder-first phone Size(360,780)",
+      "verification": "ui2_legacy_recheck.log"
+    },
+    {
+      "case": "fly_v7_visual_capture: dashboard and command palette",
+      "verification": "ui2_legacy_recheck.log"
+    },
+    {
+      "case": "fly_v7_widget: real action queue and business overview",
+      "verification": "ui2_legacy_recheck.log"
+    },
+    {
+      "case": "p0_desktop_service_widget: real bootstrap, backup and reopen",
+      "verification": "ui2_legacy_recheck.log"
+    },
+    {
+      "case": "polish_v5_visual_capture: customer disclosure",
+      "verification": "ui2_legacy_recheck.log"
+    },
+    {
+      "case": "polish_v6_widget: palette persistence and actual content color",
+      "verification": "ui2_legacy_recheck.log"
+    },
+    {
+      "case": "widget_test: two-click date range and actual task save",
+      "verification": "ui2_legacy_recheck.log"
+    }
+  ],
+  "finalAnalyzer": {
+    "log": ".buildlog/ui2_shipping_analyze.log",
+    "seconds": 38.7,
+    "issues": 0,
+    "sha256": "d6bdf810898b2ae972d8f2ebcc553d9ac97fa5182ab52c35050c61c92d7c9d60"
+  }
+}

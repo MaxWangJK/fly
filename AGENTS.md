@@ -6,6 +6,8 @@
 - 仅表现层与原appSettings的UI偏好；schema25、Service1.3.0、业务规则/财务/权限/同步/文件机制不变。不调用收费API，不引入新框架。
 - 基准8910e2f，标签ui2-jade-ink-baseline-20261129。保留官网/书稿；逐模块测试、真实合成渲染、检查点。未验证平台不得勾选，不推送或部署。
 
+- UI2于2026-11-29完成可用环境验证：源码8667c17，本地标签ui2-jade-ink-verified-20261129；48组矩阵、164实际截图、4受控Golden、原生隐藏Profile/独立Service、Windows EXE/ZIP和原签名APK2.0.33+69。首轮全量816通过/13失败/3跳过，失败13项按39通过/2失败后2项通过闭环，非一次最终全绿；详见docs/P1_5_UI_V2_REPORT.md。Schema25/Service1.3.0不变、收费API0；原生平台限制继续未验，结束后停止，不推送。
+
 ## 当前授权：P1.5 UI/UX（2026-11-28）
 
 - 用户已授权Fly Calm Workspace全平台视觉/交互升级及Windows、Android测试包，覆盖第五阶段停止边界。按UI-M0至M7逐段验证、文档和检查点；完成后停止，不进入Chrome或新的AI交互。

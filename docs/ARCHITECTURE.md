@@ -1,5 +1,11 @@
 # Fly 架构审查与目标架构
 
+## UI 2.0 Jade & Ink（2026-11-29）
+
+- [x] 保留唯一ThemeExtension和原业务Repository，新增自适应主从、受控UI比例偏好、手机独立行、惰性队列、局部动画/真实停靠Sheet。UI偏好仍在appSettings JSON，未迁移schema、未增加服务/依赖；Schema25/Service1.3.0及业务、AI、权限、财务/同步契约保持。
+- [x] 具体源码、证据、回滚和平台限制见[UI2报告](P1_5_UI_V2_REPORT.md)。
+- [ ] 干净安装、真机/读屏/DPI及macOS/iOS仍需后续实际验证。
+
 ## P1.5 表现层升级（2026-11-28）
 
 - [x] Calm设计令牌、响应式壳层、共享组件及原业务页面交互；仅UI偏好沿用appSettings，无数据库迁移。schema25、Service1.3.0、原业务Repository和财务/AI/同步契约保持。

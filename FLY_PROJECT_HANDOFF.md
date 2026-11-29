@@ -1,5 +1,18 @@
 # Fly：新电脑 / 新对话接续入口
 
+## 当前交付：UI 2.0 Jade & Ink（2026-11-29）
+
+分支`codex/fly-2-sync`，基准8910e2f / `ui2-jade-ink-baseline-20261129`，生产源码`8667c17`，本地验收标签`ui2-jade-ink-verified-20261129`。新包版本**2.0.33+69**。自适应主从比例、阅读优先详情、真实Cockpit/有限预览/完整行动抽屉、独立手机列表/胶囊导航/吸顶、减少动态效果及主题已实现。Schema25/Service1.3.0及原业务、财务、AI、权限/同步不变；0收费调用，无新增依赖，不推送/部署，不进入下一阶段。
+
+- Windows安装器：`dist/Fly-UI2-Jade-Ink-Setup-2.0.33-build69.exe`。
+- 安卓原签名：`dist/Fly-UI2-Jade-Ink-Android-2.0.33-build69.apk`。
+- 便携完整目录：`build/windows/Fly-UI2-Jade-Ink-Windows-x64.zip`，解压后运行Release/fly.exe，不能只复制exe。
+
+**真实验收**：48组矩阵、164最终实际截图/8样板、4独立Golden、analyze38.7秒零问题、隐藏Windows Profile/独立Service及完整工件核对。首轮全量816通过/13失败/3跳过，相关复验39通过/2失败后两项9秒通过，13项闭环/829个不同用例，不宣称一次最终全量全绿。干净Win10安装、Android真机、macOS/iOS、系统DPI/读屏、前台负载与Windows签名分发未验证。
+
+先保存工作并停止旧后台再更新，保留用户数据；回滚先完整备份和隔离验证。官网`web/src/site.php`和独立书稿的原修改未夹带。完整证据/问题/回滚见[报告](docs/P1_5_UI_V2_REPORT.md)、[任务](docs/DEVELOPMENT_TASKS.md)、[工件](docs/verification/ui2_builds.json)。下方旧阶段内容仅作历史，以本节为准。阶段已结束，等待用户测试反馈。
+
+
 ## P1.5 UI/UX 已交付（2026-11-29）
 
 分支codex/fly-2-sync，最终代码`209628a`，本地标签`p1-5-ui-verified-20261129`；基准86f8c61。Calm主题、响应式导航/多栏、真实工作台/客户/订单财务/任务日历/文件及已有AI界面已实施。schema25 / Service1.3.0 / 业务、财务、AI、同步契约不变，收费API调用0。原官网和独立书稿未夹带，不推送或部署，不进入下一阶段。
