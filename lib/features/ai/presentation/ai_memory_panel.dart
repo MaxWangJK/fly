@@ -1659,11 +1659,13 @@ class _MemoryAnalysisState extends State<_MemoryAnalysis> {
     }
     return AlertDialog(
       title: Text(
-        widget.summary
-            ? '客户长期摘要'
-            : widget.force
-            ? '强制重新分析'
-            : '提取与智能更新',
+        context.systemCopy(
+          widget.summary
+              ? '客户长期摘要'
+              : widget.force
+              ? '强制重新分析'
+              : '提取与智能更新',
+        ),
       ),
       content: SizedBox(
         width: 760,

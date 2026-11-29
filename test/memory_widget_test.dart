@@ -248,11 +248,28 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Add manual memory'), findsAtLeastNWidgets(1));
     expect(find.text('新增人工记忆'), findsNothing);
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Incremental update / extract'));
+    await tester.pumpAndSettle();
+    expect(find.text('Extract and update'), findsOneWidget);
+    expect(find.text('提取与智能更新'), findsNothing);
+    await tester.tap(find.text('Close').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Memory actions'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Delete permanently'));
+    await tester.pumpAndSettle();
+    expect(find.text('Permanently delete this memory?'), findsOneWidget);
+    expect(find.textContaining('Only memory is deleted'), findsOneWidget);
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
     expect(
       client.calls.where((call) => call.endsWith('memory/mutate')),
       isEmpty,
     );
     expect(client.rows.single['content'], '偏好 {date}');
+    expect(client.calls.any((call) => call.contains('requests')), isFalse);
     expect(tester.takeException(), isNull);
   });
 }
