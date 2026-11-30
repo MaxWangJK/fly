@@ -1,4 +1,5 @@
 import {FilePicker} from './file-picker.js';
+import {QuickTools} from './quick-tools.js';
 import { labels } from './bridge.js';
 
 const config = {
@@ -25,6 +26,7 @@ let generation = 0;
 let activeView = 'home';
 let refreshRecords;
 let filePicker;
+let quickTools;
 
 function element(tag, value, className) {
   const node = document.createElement(tag);
@@ -145,6 +147,7 @@ document.querySelector('#today-date').textContent = date.format(new Date());
 document.querySelectorAll('[data-view]').forEach(button => {
   button.addEventListener('click', () => {
     filePicker?.destroy();filePicker=null;
+    quickTools?.destroy();quickTools=null;
     activeView = button.dataset.view;
     document.querySelector('[aria-current="page"]').removeAttribute('aria-current');
     button.setAttribute('aria-current', 'page');
@@ -156,7 +159,8 @@ document.querySelectorAll('[data-view]').forEach(button => {
     } else {
       generation++;
       dashboard.querySelectorAll('ul').forEach(list => list.replaceChildren());
-      if(activeView==='files'){filePicker=new FilePicker(records);filePicker.load(0);refreshRecords=undefined;}else refreshRecords = openView(activeView, records, true);
+      if(activeView==='tools'){quickTools=new QuickTools(records);refreshRecords=undefined;}
+      else if(activeView==='files'){filePicker=new FilePicker(records);filePicker.load(0);refreshRecords=undefined;}else refreshRecords = openView(activeView, records, true);
     }
   });
 });

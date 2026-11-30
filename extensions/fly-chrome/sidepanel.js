@@ -1,4 +1,5 @@
 import {FilePicker} from './file-picker.js';
+import {QuickTools} from './quick-tools.js';
 import { labels as connectionLabels } from './bridge.js';
 import { initializeCopilot } from './copilot-business.js';
 import {localizeCopilot,translate} from './copilot-i18n.js';
@@ -248,3 +249,17 @@ const filePicker=new FilePicker(document.getElementById('file-picker'),{verifyTa
 document.addEventListener('fly:chat-context',e=>filePicker.setContext(e.detail));
 document.querySelector('[data-tab=files]').addEventListener('click',()=>filePicker.load(0));
 window.addEventListener('pagehide',()=>filePicker.destroy(),{once:true});
+
+const quickTools=new QuickTools(document.getElementById('quick-tools'),{verifyContext:c=>stillCurrent(c.contextGeneration),onAdopt:text=>{const draft=byId('reply-draft');if(!draft.value||confirm('Replace the current Fly draft? / 替换当前 Fly 草稿？')){draft.value=text;draft.dispatchEvent(new Event('input',{bubbles:true}));}}});
+document.addEventListener('fly:chat-context',e=>quickTools.setContext(e.detail));
+window.addEventListener('pagehide',()=>quickTools.destroy(),{once:true});
+async function consumeQuickIntent(){
+ const {quickIntent}=await chrome.storage.session.get('quickIntent');
+ if(!quickIntent||quickIntent.windowId!==currentWindow||Date.now()-quickIntent.at>60000)return;
+ await chrome.storage.session.remove('quickIntent');
+ const [tab]=await chrome.tabs.query({active:true,windowId:currentWindow});
+ if(tab?.id!==quickIntent.tabId)return;
+ document.querySelector('[data-tab=reply]').click();quickTools.intent(quickIntent);
+}
+chrome.storage.onChanged.addListener((changes,area)=>{if(area==='session'&&changes.quickIntent?.newValue)consumeQuickIntent();});
+consumeQuickIntent();

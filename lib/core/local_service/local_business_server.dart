@@ -19,6 +19,7 @@ import 'browser_chat_bindings.dart';
 import 'browser_workspace.dart';
 import 'browser_chat_service.dart';
 import 'browser_file_service.dart';
+import 'browser_tools.dart';
 import 'credential_vault.dart';
 import 'root_owner.dart';
 import 'service_identity.dart';
@@ -51,6 +52,7 @@ final class LocalBusinessServer {
   final BrowserBridge browser;
   late final chats = BrowserChatService(ai, business, browser);
   late final files = BrowserFileService(business, browser, owner.root);
+  late final tools = BrowserTools(ai, business, browser);
   final _browserInstance = browserRandom(16);
   final DateTime startedAt;
   final _done = Completer<void>();
@@ -141,6 +143,7 @@ final class LocalBusinessServer {
           'startedAt': result.startedAt.toIso8601String(),
           'browserInstance': result._browserInstance,
           'browserFiles': 1,
+          'browserTools': 1,
         }),
         flush: true,
       );
@@ -259,6 +262,7 @@ final class LocalBusinessServer {
         '/v1/browser/workspace',
         '/v1/browser/chat',
         '/v1/browser/files',
+        '/v1/browser/tools',
       }.contains(path)) {
         if (request.method != 'POST' || request.uri.hasQuery) {
           throw const BusinessFailure('invalid_request');
@@ -277,7 +281,8 @@ final class LocalBusinessServer {
           result = {'state': 'maintenance'};
         } else if (operation == 'workspace' ||
             operation == 'chat' ||
-            operation == 'files') {
+            operation == 'files' ||
+            operation == 'tools') {
           if (input.length != 1 || input['sealed'] is! String) {
             throw const BusinessFailure('invalid_request');
           }
@@ -291,6 +296,7 @@ final class LocalBusinessServer {
           final write =
               operation == 'chat' ||
               operation == 'files' ||
+              operation == 'tools' ||
               args['view'] == 'chat_bind' ||
               args['view'] == 'chat_unbind';
           if (write) _writes++;
@@ -298,19 +304,25 @@ final class LocalBusinessServer {
             if (_maintenance) {
               throw const BusinessFailure('maintenance', status: 503);
             }
-            final rows = operation == 'files'
+            final rows = operation == 'tools'
+                ? await tools.handle(args, client.extension, client.profile)
+                : operation == 'files'
                 ? await files.handle(args, client.extension, client.profile)
                 : operation == 'chat'
                 ? await chats.handle(args, client.extension, client.profile)
                 : chat
                 ? await bindings.handle(args, client.extension, client.profile)
                 : await workspace.read(args, client.extension, client.profile);
-            if ((operation == 'chat' || operation == 'files') &&
+            if ((operation == 'chat' ||
+                    operation == 'files' ||
+                    operation == 'tools') &&
                 utf8.encode(jsonEncode(rows)).length > 40000) {
               throw const AiFailure('CHAT_RESPONSE_LIMIT');
             }
             final sealed = await encryptBrowserWorkspace(client.secret, rows);
-            final check = operation == 'files'
+            final check = operation == 'tools'
+                ? tools.checkScope
+                : operation == 'files'
                 ? files.checkScope
                 : operation == 'chat'
                 ? chats.checkScope
@@ -325,10 +337,15 @@ final class LocalBusinessServer {
             result = {'state': error.code};
           } on AiFailure catch (error) {
             result = {
-              'state': operation == 'chat' || operation == 'files'
+              'state':
+                  operation == 'chat' ||
+                      operation == 'files' ||
+                      operation == 'tools'
                   ? 'chat_error'
                   : 'invalid_request',
-              if (operation == 'chat' || operation == 'files')
+              if (operation == 'chat' ||
+                  operation == 'files' ||
+                  operation == 'tools')
                 'error': error.code,
             };
           } finally {
@@ -345,6 +362,7 @@ final class LocalBusinessServer {
             'chatBindings': true,
           if (operation == 'status' || operation == 'pair') 'chatHistory': true,
           if (operation == 'status' || operation == 'pair') 'fileBridge': 1,
+          if (operation == 'status' || operation == 'pair') 'quickTools': 1,
         });
         return await _reply(
           request,
@@ -403,6 +421,7 @@ final class LocalBusinessServer {
               'browser.chat.bindings.v1',
               'browser.chat.history.v1',
               'browser.files.v1',
+              'browser.quick.v1',
             ],
             'schema': database.schemaVersion,
             'status': _maintenance ? 'maintenance' : 'ready',

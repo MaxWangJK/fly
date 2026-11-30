@@ -1,0 +1,38 @@
+{
+  "date": "2026-11-30",
+  "reports": [
+    {
+      "width": 390,
+      "theme": "light",
+      "locale": "en-US",
+      "errors": [],
+      "screenshots": 7,
+      "ai": "synthetic only; no paid Provider call",
+      "editingPreserved": true,
+      "missingVariableBlocked": true,
+      "phraseEdit": true
+    },
+    {
+      "width": 320,
+      "theme": "dark",
+      "locale": "zh-CN",
+      "errors": [],
+      "screenshots": 7,
+      "ai": "synthetic only; no paid Provider call",
+      "editingPreserved": true,
+      "missingVariableBlocked": true,
+      "phraseEdit": true
+    },
+    {
+      "width": 1100,
+      "theme": "light",
+      "locale": "en-US",
+      "errors": [],
+      "screenshots": 7,
+      "ai": "synthetic only; no paid Provider call",
+      "editingPreserved": true,
+      "missingVariableBlocked": true,
+      "phraseEdit": true
+    }
+  ]
+}

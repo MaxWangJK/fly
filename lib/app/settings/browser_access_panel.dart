@@ -147,6 +147,26 @@ class _BrowserAccessPanelState extends State<BrowserAccessPanel> {
                         '读取文件详细信息',
                         'Read file metadata',
                       ),
+                      'ai.quick.read' => _copy(
+                        '读取本人快捷AI结果及模型',
+                        'Read own Quick AI results and models',
+                      ),
+                      'ai.quick.invoke' => _copy(
+                        '主动调用付费快捷AI及管理本人结果',
+                        'Invoke paid Quick AI and manage own results',
+                      ),
+                      'ai.terms.read' => _copy(
+                        '读取商务术语（企业记忆）',
+                        'Read business glossary (enterprise memory)',
+                      ),
+                      'phrases.read' => _copy(
+                        '读取商务话术模板',
+                        'Read business phrase templates',
+                      ),
+                      'phrases.write' => _copy(
+                        '管理商务话术模板',
+                        'Manage business phrase templates',
+                      ),
                       'files.customer.read' => _copy(
                         '读取客户及订单文件（敏感）',
                         'Read customer/order files (sensitive)',

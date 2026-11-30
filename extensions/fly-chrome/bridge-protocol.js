@@ -1,7 +1,8 @@
 import {fileScopes,validFileRequest,validFileReply} from './file-protocol.js';
+import {toolScopes,validToolRequest,validToolReply} from './tools-protocol.js';
 const scopes = new Set(['customers.read', 'tasks.read', 'orders.read', 'files.list',
   'chat.bindings.read', 'chat.bindings.write','chat.messages.read','chat.messages.write','chat.capture',
-  'chat.analysis.read','chat.analysis.invoke','memory.read','memory.confirm','customers.followups.read',...fileScopes]);
+  'chat.analysis.read','chat.analysis.invoke','memory.read','memory.confirm','customers.followups.read',...fileScopes,...toolScopes]);
 const states = new Set(['connected', 'unpaired', 'pending', 'maintenance', 'desktop_setup_required',
   'version_mismatch', 'service_unavailable', 'host_ready', 'ready', 'service_stopped',
   'discovery_credential_missing', 'scope_required', 'browser_unpaired', 'invalid_view',
@@ -26,6 +27,7 @@ function validRow(row) {
 export function validatePageRequest(page, message) {
   if (['status', 'pair', 'ping'].includes(message.op)) return undefined;
   if(message.op==='files') return validFileRequest(page,message.data);
+  if(message.op==='tools') return validToolRequest(page,message.data);
   if(message.op==='chat') {
     const v=message.data;
     if(page!=='sidepanel.html' || !v || !businessViews.has(v.view) || !hex.test(v.account??'') || !hex.test(v.conversation??'') ||
@@ -56,6 +58,7 @@ export function decodeReply(message, op, sent, protocol) {
   if (message.state === 'ready') {
     const data = message.data;
     if(op==='files') return validFileReply(sent?.view,data)?{state:'ready',data}:invalid;
+    if(op==='tools') return validToolReply(sent?.view,data)?{state:'ready',data}:invalid;
     if(op==='chat') return validChatReply(sent?.view,data) ? {state:'ready',data}:invalid;
     if (op !== 'workspace' || !data) return invalid;
     if (chatViews.has(sent.view)) {
@@ -71,6 +74,7 @@ export function decodeReply(message, op, sent, protocol) {
   return { state: message.state,
     ...(message.state==='chat_error' && typeof message.error==='string' && /^[A-Z0-9_]{1,80}$/.test(message.error)?{error:message.error}:{}),
     ...(message.fileBridge===1?{fileBridge:1}:{}),
+    ...(message.quickTools===1?{quickTools:1}:{}),
     ...(message.chatHistory===true?{chatHistory:true}:{}),
     ...(message.chatBindings === true ? { chatBindings: true } : {}),
     ...(Array.isArray(message.scopes) ? { scopes: message.scopes.filter(scope => scopes.has(scope)) } : {}),

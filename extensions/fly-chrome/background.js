@@ -9,6 +9,22 @@ let port;
 let profilePromise;
 let chatPort;
 let filePort;
+let toolsPort;
+
+// Explicit selection intents live only briefly in extension session memory.
+// No page listener, all-sites permission or automatic model invocation.
+chrome.runtime.onInstalled.addListener(()=>{
+ chrome.contextMenus.removeAll(()=>{
+  for(const [id,title]of [['fly-translate','Translate selection with Fly / 翻译选中文字'],['fly-polish','Polish selection with Fly / 润色选中文字']])chrome.contextMenus.create({id,title,contexts:['selection']});
+ });
+ chrome.storage.session.setAccessLevel({accessLevel:'TRUSTED_CONTEXTS'});
+});
+chrome.contextMenus.onClicked.addListener((info,tab)=>{
+ if(!['fly-translate','fly-polish'].includes(info.menuItemId)||info.editable||!tab?.active||!Number.isInteger(tab.id)||!Number.isInteger(tab.windowId)||typeof info.selectionText!=='string'||!info.selectionText.trim()||info.selectionText.length>8000)return;
+ const opened=chrome.sidePanel.open({windowId:tab.windowId});
+ const intent={task:info.menuItemId==='fly-translate'?'translation':'writing_polish',text:info.selectionText,windowId:tab.windowId,tabId:tab.id,at:Date.now()};
+ opened.then(()=>chrome.storage.session.set({quickIntent:intent})).catch(()=>{});
+});
 
 function randomId() {
   return crypto.randomUUID().replaceAll('-', '');
@@ -30,7 +46,7 @@ function getProfile() {
 function clearPort(previous, state) {
   if (port !== previous) return;
   port = undefined;
-  chatPort=undefined;filePort=undefined;
+  chatPort=undefined;filePort=undefined;toolsPort=undefined;
   for (const request of pending.values()) request.finish({ state });
   previous.disconnect();
 }
@@ -62,6 +78,7 @@ async function send(op, data) {
     chatPort=current;
   }
   if(op==='files' && filePort!==current){const features=await send('ping');if(features.fileBridge!==1||port!==current)return {state:'version_mismatch'};filePort=current;}
+  if(op==='tools' && toolsPort!==current){const features=await send('ping');if(features.quickTools!==1||port!==current)return {state:'version_mismatch'};toolsPort=current;}
   const id = randomId();
   return new Promise(resolve => {
     function finish(result) {
@@ -70,7 +87,7 @@ async function send(op, data) {
       resolve(result);
     }
     const timer = setTimeout(() => finish({ state: 'request_timeout' }),
-      { ping: 2500, status: 6500, pair: 8000, workspace: 18000, chat:18000,files:18000 }[op]);
+      { ping: 2500, status: 6500, pair: 8000, workspace: 18000, chat:18000,files:18000,tools:18000 }[op]);
     pending.set(id, { finish, op, data });
     try {
       current.postMessage({ id, op, profile, protocol, ...(data ? { data } : {}) });

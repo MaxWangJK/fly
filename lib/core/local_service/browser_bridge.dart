@@ -33,6 +33,11 @@ const browserScopes = {
   'files.transfer',
   'files.recent.read',
   'files.favorites.write',
+  'ai.quick.read',
+  'ai.quick.invoke',
+  'ai.terms.read',
+  'phrases.read',
+  'phrases.write',
 };
 final browserProfilePattern = RegExp(r'^[0-9a-f]{32}$');
 final browserExtensionPattern = RegExp(r'^[a-p]{32}$');

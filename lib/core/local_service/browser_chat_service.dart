@@ -459,8 +459,8 @@ final class BrowserChatService {
       );
       // Also include active or failed jobs, which have not advanced any cursor.
       final active = await core.repository.rows(
-        "SELECT id AS job_id FROM ai_jobs WHERE json_extract(options_json,'\$.chat.conversationId')=?",
-        [c['id'] as String],
+        "SELECT id AS job_id FROM ai_jobs WHERE json_extract(options_json,'\$.chat.conversationId')=? OR json_extract(options_json,'\$.quick.conversationId')=?",
+        [c['id'] as String, c['id'] as String],
       );
       for (final job in {
         ...jobs.map((j) => j['job_id'] as String),

@@ -790,6 +790,9 @@ class AiCore {
                             as Json)['workflow'] !=
                         null ||
                     (jsonDecode(r['options_json'] as String) as Json)['chat'] !=
+                        null ||
+                    (jsonDecode(r['options_json'] as String)
+                            as Json)['quick'] !=
                         null,
               )
               .map((r) => r['id'])
@@ -889,7 +892,7 @@ class AiCore {
       }
       options['workflowSchema'] = workflowVersion;
     }
-    if (trusted != null) {
+    if (trusted != null && trusted.structuredOutput) {
       // Reuse the existing provider-specific JSON-mode contract. The marker is
       // inserted only by trusted in-process workflows, never browser input.
       options['workflowSchema'] = trusted.metadata['version'];
@@ -1038,7 +1041,7 @@ class AiCore {
               'business': Map<String, dynamic>.of(businessMeta)
                 ..remove('sendContext'),
             'memory': ?memoryMeta,
-            if (trusted != null) 'chat': trusted.metadata,
+            if (trusted != null) trusted.domain.name: trusted.metadata,
             if (workflowMeta != null)
               'workflow': {...workflowMeta, 'previewId': workflowPreview},
           }),
