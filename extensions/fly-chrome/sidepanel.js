@@ -1,5 +1,6 @@
 import {FilePicker} from './file-picker.js';
 import {QuickTools} from './quick-tools.js';
+import {BusinessActions} from './business-actions.js';
 import { labels as connectionLabels } from './bridge.js';
 import { initializeCopilot } from './copilot-business.js';
 import {localizeCopilot,translate} from './copilot-i18n.js';
@@ -263,3 +264,15 @@ async function consumeQuickIntent(){
 }
 chrome.storage.onChanged.addListener((changes,area)=>{if(area==='session'&&changes.quickIntent?.newValue)consumeQuickIntent();});
 consumeQuickIntent();
+
+const businessActions=new BusinessActions(document.getElementById('quick-actions'),{verifyContext:c=>stillCurrent(c.contextGeneration)});
+const captureActions=new BusinessActions(document.getElementById('capture-actions'),{capture:true});
+document.addEventListener('fly:chat-context',e=>businessActions.setContext(e.detail));
+async function consumeCaptureIntent(){
+ const {captureIntent}=await chrome.storage.session.get('captureIntent');if(!captureIntent||captureIntent.windowId!==currentWindow)return;
+ await chrome.storage.session.remove('captureIntent');if(Date.now()-captureIntent.at>60000)return;
+ const [tab]=await chrome.tabs.query({active:true,windowId:currentWindow});if(tab?.id!==captureIntent.tabId)return;
+ document.querySelector('[data-tab=customer]').click();document.getElementById('capture-details').open=true;captureActions.intent(captureIntent);
+}
+chrome.storage.onChanged.addListener((changes,area)=>{if(area==='session'&&changes.captureIntent?.newValue)consumeCaptureIntent();});consumeCaptureIntent();
+window.addEventListener('pagehide',()=>{businessActions.destroy();captureActions.destroy();},{once:true});

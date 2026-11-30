@@ -240,6 +240,123 @@ final class LocalBusinessService {
     Map<String, dynamic> body,
     String? id,
   ) async {
+    if (operation == 'customer.quick') {
+      _keys(body, {
+        'expectedVersion',
+        'note',
+        'communication',
+        'schedule',
+        'task',
+      });
+      final current = id == null ? null : await customers.readCustomer(id);
+      if (current == null || current.deletedAt != null) {
+        throw const BusinessFailure('customer_not_found', status: 404);
+      }
+      if (body['expectedVersion'] != current.version) {
+        throw const BusinessFailure('version_conflict', status: 409);
+      }
+      final result = <String, Object?>{'customerId': current.id};
+      if (body['note'] != null) {
+        final note = await customers.addNote(
+          current.id,
+          content: text(body['note'], max: 16000, required: true),
+        );
+        result['noteId'] = note.id;
+      }
+      if (body['communication'] != null) {
+        final content = text(body['communication'], max: 4000, required: true);
+        final record = await customers.addFollowUp(
+          current.id,
+          channel: 'browser',
+          content: content,
+        );
+        result['followUpId'] = record.id;
+      }
+      if (body['schedule'] != null) {
+        final schedule = (body['schedule'] as Map).cast<String, dynamic>();
+        _keys(schedule, {'date', 'nextAction'});
+        final date = DateTime.tryParse(text(schedule['date'], required: true));
+        if (date == null) throw const BusinessFailure('invalid_date');
+        final latest = (await customers.readCustomer(current.id))!;
+        await customers.saveCustomer(
+          latest.copyWith(
+            nextFollowUpDate: date,
+            nextAction: text(schedule['nextAction'] ?? '', max: 500),
+          ),
+        );
+        result['scheduledDate'] = date.toIso8601String();
+      } else {
+        // Notes/follow-up are child rows; still advance the parent version so a
+        // second stale browser preview cannot silently repeat the operation.
+        await customers.saveCustomer(
+          (await customers.readCustomer(current.id))!,
+        );
+      }
+      if (body['task'] != null) {
+        final task = (body['task'] as Map).cast<String, dynamic>();
+        _keys(task, {
+          'title',
+          'description',
+          'dueDate',
+          'importance',
+          'urgency',
+        });
+        final created = await _execute('task.create', {
+          ...task,
+          'description':
+              '${text(task['description'] ?? '', max: 4000)}\n[Fly customer: ${current.id}]',
+        }, null);
+        result['taskId'] = created['id'];
+      }
+      if (result.length == 1) throw const BusinessFailure('empty_action');
+      result['customerVersion'] = (await customers.readCustomer(current.id))!
+          .version;
+      return result;
+    }
+    if (operation == 'customer.capture') {
+      _keys(body, {
+        'name',
+        'companyName',
+        'country',
+        'website',
+        'email',
+        'phone',
+        'categoryId',
+        'statusId',
+        'source',
+        'note',
+      });
+      final created = await _execute('customer.create', {
+        for (final key in [
+          'name',
+          'country',
+          'categoryId',
+          'statusId',
+          'source',
+        ])
+          key: body[key],
+      }, null);
+      final customer = (await customers.readCustomer(created['id'] as String))!;
+      await customers.saveCustomer(
+        customer.copyWith(
+          companyName: text(body['companyName'] ?? '', max: 200),
+          website: text(body['website'] ?? '', max: 500),
+          email: text(body['email'] ?? '', max: 250),
+          phone: text(body['phone'] ?? '', max: 100),
+        ),
+      );
+      final note = body['note'] == null
+          ? null
+          : await customers.addNote(
+              customer.id,
+              content: text(body['note'], max: 6000, required: true),
+            );
+      return {
+        'customerId': customer.id,
+        if (note != null) 'noteId': note.id,
+        'customerVersion': (await customers.readCustomer(customer.id))!.version,
+      };
+    }
     if (operation == 'customer.create') {
       _keys(body, {'name', 'country', 'categoryId', 'statusId', 'source'});
       final category = optionalId(body['categoryId']);

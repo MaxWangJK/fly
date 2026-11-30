@@ -1,0 +1,38 @@
+{
+  "date": "2026-11-30",
+  "reports": [
+    {
+      "width": 390,
+      "theme": "light",
+      "screenshots": 7,
+      "errors": [],
+      "sourceRequired": true,
+      "noImplicitCompletedFollowup": true,
+      "contextInvalidation": true,
+      "duplicateChoice": "manual",
+      "writes": "synthetic; not native acceptance"
+    },
+    {
+      "width": 320,
+      "theme": "dark",
+      "screenshots": 7,
+      "errors": [],
+      "sourceRequired": true,
+      "noImplicitCompletedFollowup": true,
+      "contextInvalidation": true,
+      "duplicateChoice": "manual",
+      "writes": "synthetic; not native acceptance"
+    },
+    {
+      "width": 1100,
+      "theme": "light",
+      "screenshots": 7,
+      "errors": [],
+      "sourceRequired": true,
+      "noImplicitCompletedFollowup": true,
+      "contextInvalidation": true,
+      "duplicateChoice": "manual",
+      "writes": "synthetic; not native acceptance"
+    }
+  ]
+}

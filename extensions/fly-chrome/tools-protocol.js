@@ -1,10 +1,13 @@
-export const toolScopes=['ai.quick.read','ai.quick.invoke','ai.terms.read','phrases.read','phrases.write'];
+export const toolScopes=['ai.quick.read','ai.quick.invoke','ai.terms.read','phrases.read','phrases.write','customers.create','customers.notes.write','customers.followup.write','tasks.create'];
 const fields={
  'ai.models':[],'ai.terms':['offset','query'],
  'ai.preview':['task','input','provider','model','sourceLanguage','targetLanguage','style','instruction','termIds','context','useMemory','force'],
  'ai.start':['requestId','previewId','confirmed','confirmBudget'],'ai.job':['jobId'],'ai.cancel':['jobId'],'ai.delete':['jobId','confirmed'],'ai.history':['offset'],
  'phrases.list':['query','category','favoritesOnly','offset'],'phrases.get':['id'],'phrases.render':['id','expectedVersion','variables'],
  'phrases.mutate':['commandId','action','id','expectedVersion','draft','confirmed'],
+ 'actions.options':[],'actions.context':['context','customerId'],'actions.duplicates':['name','companyName','website'],
+ 'actions.preview':['type','context','customerId','note','communication','schedule','task','requirement','sourceIds','capture','existingCustomerId'],
+ 'actions.commit':['previewId','commandId','confirmed'],
 };
 const object=v=>v&&typeof v==='object'&&!Array.isArray(v);
 const size=v=>new TextEncoder().encode(JSON.stringify(v)).length;
@@ -27,6 +30,11 @@ export function validToolReply(view,data){
  case 'phrases.get':return typeof data.id==='string'&&typeof data.text==='string'&&Array.isArray(data.requiredVariables);
  case 'phrases.render':return Array.isArray(data.missing)&&(data.text===null||typeof data.text==='string');
  case 'phrases.mutate':return typeof data.id==='string'&&(data.deleted===true||Number.isSafeInteger(data.version));
+ case 'actions.options':return Array.isArray(data.categories)&&Array.isArray(data.statuses);
+ case 'actions.context':return object(data.customer)&&Array.isArray(data.sources)&&data.sources.length<=10&&Array.isArray(data.tasks)&&data.tasks.length<=20;
+ case 'actions.duplicates':return Array.isArray(data.items)&&data.items.length<=10;
+ case 'actions.preview':return typeof data.previewId==='string'&&Array.isArray(data.writes)&&object(data.data);
+ case 'actions.commit':return typeof data.customerId==='string'&&data.confirmed===true;
  default:return false;
  }
 }

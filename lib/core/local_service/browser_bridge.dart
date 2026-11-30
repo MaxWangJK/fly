@@ -13,6 +13,10 @@ import 'service_identity.dart';
 
 const browserBridgeVersion = 1;
 const browserScopes = {
+  'customers.create',
+  'customers.notes.write',
+  'customers.followup.write',
+  'tasks.create',
   'chat.bindings.read',
   'chat.bindings.write',
   'customers.read',

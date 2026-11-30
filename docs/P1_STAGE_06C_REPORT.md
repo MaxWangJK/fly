@@ -25,7 +25,7 @@
 - [x] M2共享File Picker及Workspace/Copilot集成，12项Node通过，三组27张合成传输Chrome真实渲染/交互通过，零溢出/脚本错误；源缩略图为明确的合成样例，未将Mock下载称为实际落盘或Native验收。目录/筛选/多选/确认/失败/换客户及文件名后缀验证，详见chrome/FILE_PICKER_DESIGN.md。
 - [x] M3下载前核对客户/实际聊天标题与人工账号确认、会话变化取消、原草稿编辑/复制及手动附件降级完善，27张Chrome夹具再验通过。直接附件注入/编辑器填入仍关闭且未实机实现；无真实账号时不伪造其可用状态，详见PLATFORM_COMPATIBILITY。
 - [x] M4独立Quick AI/Composer/术语及话术：复用原Provider/路由/Job/Usage/预算，独立权限与quick元数据，不推进聊天检查点/写Memory；来源删除擦除派生结果，数字/币种核对提示、用户编辑保护、右键选中文字及离线话术CRUD/变量预览。8项后端21秒，原聊天/AI/授权界面联合48项123秒，Node13项，全项目analyze35.4秒零问题，3组21张真实Chrome渲染合成服务截图通过。见chrome/QUICK_TRANSLATE.md、QUICK_PHRASES.md。真实Provider调用0。
-- [ ] M5受控客户/任务快捷行动、需求及网页Quick Capture。
+- [x] M5受控客户/任务快捷行动、需求及网页Quick Capture：固定操作、独立默认关闭权限、明确预览/5分钟令牌、客户绑定/版本/来源/授权复验，原Service/Repository同事务与持久幂等。完成沟通/未来日期/任务各自选择，不改Stage5桌面Action Center边界；网页主动选择、公开信息、人工重复候选，新建或仅加来源备注，不自动合并。7项后端18秒、原Service/Stage5联合33项26秒、Node14项、analyze38秒零问题；新行动21张、完整Copilot18张合成服务Chrome截图通过。初次收集目标选择器可访问名称不稳定，明确aria-label后重验通过；非真实平台账号验收。
 - [ ] M6条件性截图/视觉/语音，不能阻断P0。
 - [ ] M7文件尺寸矩阵/真实性能、全仓/静态/Native/Chrome/UI截图、备份恢复、完整Windows ZIP及最终文档/检查点。
 - [ ] 真实WhatsApp、用户原配对链路、真实Provider/账单、macOS按实际环境记录；无用户通过AI设置配置并明确预算时不调用模型。

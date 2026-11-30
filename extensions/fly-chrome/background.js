@@ -1,5 +1,6 @@
 import { validatePageRequest, decodeReply } from './bridge-protocol.js';
 import { inspectWhatsApp, installWhatsAppShortcut } from './whatsapp-adapter.js';
+import {capturePublicSelection} from './page-capture.js';
 
 const hostName = 'com.flyproduct.workspace.dev';
 const protocol = 1;
@@ -110,6 +111,10 @@ chrome.runtime.onMessage.addListener((message, sender, respond) => {
       ![...trustedPages].some(page => sender.url === chrome.runtime.getURL(page)) ||
       typeof message?.op !== 'string') return false;
   const page = new URL(sender.url).pathname.slice(1);
+  if(message.op==='capturePage'&&page==='popup.html'){
+   const windowId=message.data?.windowId;if(!Number.isInteger(windowId)||windowId<0)return false;
+   capturePage(windowId).then(respond,()=>respond({state:'page_permission'}));return true;
+  }
   if (message.op === 'installChatShortcut' && page === 'popup.html') {
     const windowId = message.data?.windowId;
     if (!Number.isInteger(windowId) || windowId < 0) return false;
@@ -136,6 +141,16 @@ async function installShortcut(windowId) {
     target: { tabId: tab.id, frameIds: [0] }, func: installWhatsAppShortcut,
   });
   return { state: result?.result === true ? 'shortcut_ready' : 'no_chat' };
+}
+
+async function capturePage(windowId){
+ const [tab]=await chrome.tabs.query({active:true,windowId});if(!tab?.id||!tab.url||!/^https?:\/\//.test(tab.url))return {state:'unsupported_page'};
+ const [shot]=await chrome.scripting.executeScript({target:{tabId:tab.id,frameIds:[0]},func:capturePublicSelection});
+ const [current]=await chrome.tabs.query({active:true,windowId});
+ if(current?.id!==tab.id||current.url!==tab.url||shot?.frameId!==0||!shot.documentId||shot.result?.state!=='capture_ready')return {state:'stale_page'};
+ const data=shot.result;if(typeof data.pageTitle!=='string'||data.pageTitle.length>250||typeof data.pageUrl!=='string'||data.pageUrl.length>1000||typeof data.selection!=='string'||data.selection.length>2000)return {state:'unsupported_page'};
+ await chrome.storage.session.set({captureIntent:{...data,tabId:tab.id,windowId,documentId:shot.documentId,at:Date.now()}});
+ return {state:'capture_ready'};
 }
 
 async function inspectChat(windowId, selection) {

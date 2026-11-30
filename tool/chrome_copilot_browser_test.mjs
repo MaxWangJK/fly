@@ -8,7 +8,7 @@ import assert from 'node:assert/strict';
 const require=createRequire(import.meta.url);
 const {chromium}=require(process.env.PLAYWRIGHT_MODULE??'playwright');
 const root=path.resolve('extensions/fly-chrome');
-const output=path.resolve('docs/chrome/screenshots');await mkdir(output,{recursive:true});
+const output=path.resolve('docs/chrome/screenshots-6c/copilot');await mkdir(output,{recursive:true});
 const server=createServer(async(req,res)=>{
   try{const name=new URL(req.url,'http://localhost').pathname.slice(1)||'sidepanel.html';
     if(name.includes('..')||!/^[-a-z0-9.]+$/.test(name))throw Error('path');
@@ -27,7 +27,7 @@ try {
     const customer={id:'synthetic-customer',name:'Harbor Materials',country:'Australia',status:'Developing',category:'B'};
     const snapshot={state:'chat_ready',label:'Harbor Materials',token:'12345678-1234-1234-1234-123456789abc',text:'PVC panels 200 mm. Target USD 15.00. Please confirm lead time.',tabId:1,documentId:'synthetic-document'};
     let saved=0;
-    globalThis.chrome={windows:{getCurrent:async()=>({id:1})},tabs:{onActivated:event,onUpdated:event,onRemoved:event},runtime:{
+    globalThis.chrome={storage:{session:{get:async()=>({}),remove:async()=>{}},onChanged:event},windows:{getCurrent:async()=>({id:1})},tabs:{onActivated:event,onUpdated:event,onRemoved:event,query:async()=>[{id:1}]},runtime:{
       sendMessage:async({op,data})=>{
         if(op==='inspectChat')return snapshot;
         if(op==='status'||op==='pair')return {state:'connected',chatBindings:true,chatHistory:true,scopes:['customers.read','chat.bindings.read','chat.bindings.write','chat.messages.read','chat.messages.write','chat.capture','chat.analysis.read','chat.analysis.invoke','memory.read','memory.confirm']};
@@ -69,7 +69,7 @@ try {
   await page.evaluate(()=>scrollTo(0,0));await page.screenshot({path:path.join(output,`${width}-${theme}-confirmation.png`),fullPage:true});
   await page.locator('#analysis-confirm').click();await page.waitForFunction(()=>document.querySelector('#analysis-result h3'));
   await page.evaluate(()=>scrollTo(0,0));await page.screenshot({path:path.join(output,`${width}-${theme}-result.png`),fullPage:true});
-  await page.locator('[data-tab="memory"]').click();await page.locator('#load-memory').click();await page.waitForFunction(()=>document.querySelector('#memory-items h3'));
+  await page.locator('[data-tab="customer"]').click();await page.locator('#customer-memory>summary').click();await page.locator('#load-memory').click();await page.waitForFunction(()=>document.querySelector('#memory-items h3'));
   await page.evaluate(()=>scrollTo(0,0));await page.screenshot({path:path.join(output,`${width}-${theme}-memory.png`),fullPage:true});
   await page.locator('[data-tab="reply"]').click();assert.ok((await page.locator('#reply-draft').inputValue()).includes('quantity'));
   assert.equal(await page.locator('[data-tab-panel]:visible').count(),1);
@@ -78,6 +78,6 @@ try {
   assert.equal(overflow,false);assert.deepEqual(errors,[]);reports.push({theme,width,language,overflow,errors,transport:'synthetic UI fixture, not end-to-end'});
   await context.close();
  }
- await writeFile('docs/verification/chrome6b_browser_ui.json',JSON.stringify({date:'2026-11-30',reports},null,2));
+ await writeFile('docs/verification/chrome6c_copilot_ui.json',JSON.stringify({date:'2026-11-30',reports},null,2));
  console.log(JSON.stringify(reports));
 } finally {await browser.close();await new Promise(r=>server.close(r));}

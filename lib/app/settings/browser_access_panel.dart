@@ -109,6 +109,22 @@ class _BrowserAccessPanelState extends State<BrowserAccessPanel> {
                         'Manually bind or unbind chats',
                       ),
                       'customers.read' => _copy('读取客户', 'Read customers'),
+                      'customers.create' => _copy(
+                        '经预览确认新建客户',
+                        'Create customers after explicit preview',
+                      ),
+                      'customers.notes.write' => _copy(
+                        '经确认添加客户备注/需求',
+                        'Add reviewed customer notes/requirements',
+                      ),
+                      'customers.followup.write' => _copy(
+                        '经确认记录沟通/安排跟进',
+                        'Record reviewed communication/schedule',
+                      ),
+                      'tasks.create' => _copy(
+                        '经预览确认创建任务',
+                        'Create tasks after explicit preview',
+                      ),
                       'customers.followups.read' => _copy(
                         '读取客户跟进正文（敏感）',
                         'Read customer follow-up text (sensitive)',

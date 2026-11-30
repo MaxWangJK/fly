@@ -334,7 +334,18 @@ final class LocalBusinessServer {
                 ? {'state': 'maintenance'}
                 : {'state': 'ready', 'sealed': sealed};
           } on BusinessFailure catch (error) {
-            result = {'state': error.code};
+            result =
+                operation == 'tools' &&
+                    !{
+                      'scope_required',
+                      'browser_unpaired',
+                      'maintenance',
+                    }.contains(error.code)
+                ? {
+                    'state': 'chat_error',
+                    'error': 'ACTION_${error.code.toUpperCase()}',
+                  }
+                : {'state': error.code};
           } on AiFailure catch (error) {
             result = {
               'state':

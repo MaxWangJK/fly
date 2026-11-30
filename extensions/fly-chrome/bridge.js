@@ -56,6 +56,13 @@ if (panel) {
     });
   });
   const shortcut = document.querySelector('#chat-shortcut');
+  document.querySelector('#capture-page')?.addEventListener('click',()=>{
+    // Keep open() in the direct gesture, before the asynchronous capture.
+    chrome.sidePanel.open({windowId:currentWindow.id}).then(async()=>{
+      const result=await chrome.runtime.sendMessage({op:'capturePage',data:{windowId:currentWindow.id}});
+      if(result?.state!=='capture_ready')state.textContent='Select public page text, click Fly, and retry / 请主动选择公开网页文字后重试';
+    }).catch(()=>state.textContent='Could not open Fly / 无法打开 Fly');
+  });
   const [tab] = await chrome.tabs.query({ active: true, windowId: currentWindow.id });
   if (shortcut && tab?.url && new URL(tab.url).origin === 'https://web.whatsapp.com') {
     shortcut.hidden = false;
