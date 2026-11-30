@@ -28,7 +28,7 @@ export class FileReceiver {
   if(!writer && file.size>smallFileLimit)throw Error('FILE_REQUIRES_STREAMING_DESTINATION');
   const chunks=[],hash=new StreamSha256();let closed=false,offset=0;
   const guard=()=>{if(this.abort.signal.aborted||!valid())throw Error('FILE_CONTEXT_CHANGED_OR_CANCELLED');};
-  const retry=async(view,body)=>{for(let i=0;;i++){guard();try{return await this.rpc(view,body);}catch(e){if(i>=2 || !['request_timeout','host_disconnected','service_unavailable'].includes(e.message))throw e;await wait(150*(i+1));}}};
+  const retry=async(view,body)=>{for(let i=0;;i++){guard();try{return await this.rpc(view,body);}catch(e){if(i>=2 || !['request_timeout','host_disconnected','service_unavailable','busy'].includes(e.message))throw e;await wait(150*(i+1));}}};
   try {
    guard();const requestId=crypto.randomUUID();let state=await retry('transfer_create',{fileId:file.id,version:file.version,requestId,confirmed:true,target,crossCustomerConfirmed});this.transferId=state.transferId;
    for(let attempt=0;state.state==='preparing';attempt++){guard();if(attempt>=600)throw Error('FILE_PREPARATION_TIMEOUT');progress({phase:'preparing',bytes:state.preparedBytes,total:file.size});await wait(100);state=await retry('transfer_status',{transferId:this.transferId});}

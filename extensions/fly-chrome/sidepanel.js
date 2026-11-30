@@ -1,3 +1,4 @@
+import {FilePicker} from './file-picker.js';
 import { labels as connectionLabels } from './bridge.js';
 import { initializeCopilot } from './copilot-business.js';
 import {localizeCopilot,translate} from './copilot-i18n.js';
@@ -242,3 +243,8 @@ chrome.tabs.onRemoved.addListener(id => {
 refreshChat();
 setInterval(() => { if (!document.hidden && current) refreshChat(); }, 1200);
 initializeCopilot({call,inspect,stillCurrent,getGeneration:()=>generation});
+
+const filePicker=new FilePicker(document.getElementById('file-picker'),{verifyTarget:expected=>stillCurrent(expected.contextGeneration)});
+document.addEventListener('fly:chat-context',e=>filePicker.setContext(e.detail));
+document.querySelector('[data-tab=files]').addEventListener('click',()=>filePicker.load(0));
+window.addEventListener('pagehide',()=>filePicker.destroy(),{once:true});

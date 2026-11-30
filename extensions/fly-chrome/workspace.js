@@ -1,3 +1,4 @@
+import {FilePicker} from './file-picker.js';
 import { labels } from './bridge.js';
 
 const config = {
@@ -23,6 +24,7 @@ const date = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' });
 let generation = 0;
 let activeView = 'home';
 let refreshRecords;
+let filePicker;
 
 function element(tag, value, className) {
   const node = document.createElement(tag);
@@ -142,6 +144,7 @@ function openView(view, container, includeHeading) {
 document.querySelector('#today-date').textContent = date.format(new Date());
 document.querySelectorAll('[data-view]').forEach(button => {
   button.addEventListener('click', () => {
+    filePicker?.destroy();filePicker=null;
     activeView = button.dataset.view;
     document.querySelector('[aria-current="page"]').removeAttribute('aria-current');
     button.setAttribute('aria-current', 'page');
@@ -153,7 +156,7 @@ document.querySelectorAll('[data-view]').forEach(button => {
     } else {
       generation++;
       dashboard.querySelectorAll('ul').forEach(list => list.replaceChildren());
-      refreshRecords = openView(activeView, records, true);
+      if(activeView==='files'){filePicker=new FilePicker(records);filePicker.load(0);refreshRecords=undefined;}else refreshRecords = openView(activeView, records, true);
     }
   });
 });

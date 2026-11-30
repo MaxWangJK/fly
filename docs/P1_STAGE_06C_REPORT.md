@@ -22,7 +22,7 @@
 
 ## 后续待验收
 
-- [ ] M2共享File Picker及真实浏览器布局/交互。
+- [x] M2共享File Picker及Workspace/Copilot集成，12项Node通过，三组27张合成传输Chrome真实渲染/交互通过，零溢出/脚本错误；源缩略图为明确的合成样例，未将Mock下载称为实际落盘或Native验收。目录/筛选/多选/确认/失败/换客户及文件名后缀验证，详见chrome/FILE_PICKER_DESIGN.md。
 - [ ] M3可靠附件手动降级与草稿/会话保护；平台未经实机验证的注入保持关闭。
 - [ ] M4独立Quick AI/Composer/术语及话术。
 - [ ] M5受控客户/任务快捷行动、需求及网页Quick Capture。

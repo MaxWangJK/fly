@@ -8,6 +8,7 @@ const pending = new Map();
 let port;
 let profilePromise;
 let chatPort;
+let filePort;
 
 function randomId() {
   return crypto.randomUUID().replaceAll('-', '');
@@ -29,7 +30,7 @@ function getProfile() {
 function clearPort(previous, state) {
   if (port !== previous) return;
   port = undefined;
-  chatPort=undefined;
+  chatPort=undefined;filePort=undefined;
   for (const request of pending.values()) request.finish({ state });
   previous.disconnect();
 }
@@ -60,6 +61,7 @@ async function send(op, data) {
     if(features.chatHistory!==true || port!==current) return {state:'version_mismatch'};
     chatPort=current;
   }
+  if(op==='files' && filePort!==current){const features=await send('ping');if(features.fileBridge!==1||port!==current)return {state:'version_mismatch'};filePort=current;}
   const id = randomId();
   return new Promise(resolve => {
     function finish(result) {
@@ -68,7 +70,7 @@ async function send(op, data) {
       resolve(result);
     }
     const timer = setTimeout(() => finish({ state: 'request_timeout' }),
-      { ping: 2500, status: 6500, pair: 8000, workspace: 18000, chat:18000 }[op]);
+      { ping: 2500, status: 6500, pair: 8000, workspace: 18000, chat:18000,files:18000 }[op]);
     pending.set(id, { finish, op, data });
     try {
       current.postMessage({ id, op, profile, protocol, ...(data ? { data } : {}) });

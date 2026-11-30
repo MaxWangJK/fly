@@ -2,7 +2,17 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createHash,webcrypto} from 'node:crypto';
 import {StreamSha256,FileReceiver,smallFileLimit} from '../file-transfer.js';
+import {validFileRequest,validFileReply} from '../file-protocol.js';
 globalThis.crypto??=webcrypto;
+test('file operations stay in trusted extension pages, with fixed payloads and bounded replies',()=>{
+ const request={view:'metadata',payload:{fileId:'a'}};
+ assert.equal(validFileRequest('sidepanel.html',request),request);
+ assert.equal(validFileRequest('workspace.html',request),request);
+ for(const page of ['popup.html','https://example.com','content-script'])assert.equal(validFileRequest(page,request),false);
+ assert.equal(validFileRequest('sidepanel.html',{view:'metadata',payload:{fileId:'a',path:'C:/secret'}}),false);
+ assert.equal(validFileRequest('sidepanel.html',{view:'executeSql',payload:{}}),false);
+ assert.equal(validFileReply('transfer_read',{transferId:'a',offset:0,chunkIndex:0,data:'a'.repeat(22000),checksum:'0'.repeat(64),endOfFile:false}),false);
+});
 test('stream SHA256 matches platform hash across empty, padding and arbitrary chunks',()=>{
  for(const length of [0,1,55,56,63,64,65,127,128,1024*1024+3]) {
   const bytes=Uint8Array.from({length},(_,i)=>i%251),hash=new StreamSha256();
