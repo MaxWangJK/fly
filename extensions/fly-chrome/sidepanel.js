@@ -68,6 +68,7 @@ function useSnapshot(snapshot) {
     ? 'Confirm both phone numbers to look up this chat’s saved binding.'
     : labels[snapshot.state] ?? 'The chat could not be detected.';
   byId('chat-status').textContent=translate(byId('chat-status').textContent);
+  if(!current) byId('chat-status').closest('details').open=true;
   byId('binding').hidden = !current;
   identity.hidden = !!bindingAvailability;
   if (bindingAvailability) byId('binding-status').textContent = bindingAvailability;

@@ -226,6 +226,77 @@ void main() {
     await call('history_save', save(99, 110));
     expect((await prepare())['selected'], 10);
   });
+  test('concurrent tabs share one paid job and durable retry aliases survive restart', () async {
+    await call('history_save', save(0, 3));
+    final plans = await Future.wait([prepare(), prepare()]);
+    final requests = [
+      for (final plan in plans)
+        <String, dynamic>{
+          'requestId': const Uuid().v4(),
+          'previewId': plan['previewId'],
+          'confirmed': true,
+          'confirmBudget': true,
+        },
+    ];
+    provider.barrier = Completer<void>();
+    final started = await Future.wait([
+      for (final body in requests) call('analysis_start', body),
+    ]);
+    expect(started[0]['jobId'], started[1]['jobId']);
+    for (var i = 0; i < 200 && provider.calls == 0; i++) {
+      await Future<void>.delayed(const Duration(milliseconds: 5));
+    }
+    expect(provider.calls, 1);
+    provider.barrier!.complete();
+    Json job = {};
+    for (var i = 0; i < 400; i++) {
+      job = await call('analysis_job', {'jobId': started[0]['jobId']});
+      if (!{'queued', 'running'}.contains(job['status'])) break;
+      await Future<void>.delayed(const Duration(milliseconds: 5));
+    }
+    expect(job['status'], 'succeeded');
+    await server.close();
+    server = await LocalBusinessServer.start(
+      root.path,
+      vault: vault,
+      aiProvider: provider,
+    );
+    for (var i = 0; i < requests.length; i++) {
+      final retry = await call('analysis_start', requests[i]);
+      expect(retry['jobId'], started[0]['jobId']);
+      expect(retry['status'], 'succeeded');
+      await expectLater(
+        call('analysis_start', {
+          ...requests[i],
+          'previewId': const Uuid().v4(),
+        }),
+        throwsA(isA<AiFailure>()),
+      );
+    }
+    expect(provider.calls, 1);
+    expect(
+      await server.ai.repository.rows('SELECT id FROM ai_jobs'),
+      hasLength(1),
+    );
+  });
+  test('a completed forced preview is idempotent but a new forced preview can regenerate', () async {
+    await call('history_save', save(0, 3));
+    final plan = await prepare({'mode': 'reanalysis'});
+    final original = await finish(plan);
+    expect(original['status'], 'succeeded');
+    final retry = await call('analysis_start', {
+      'requestId': const Uuid().v4(),
+      'previewId': plan['previewId'],
+      'confirmed': true,
+      'confirmBudget': true,
+    });
+    expect(retry['jobId'], original['id']);
+    expect(provider.calls, 1);
+    final regenerated = await finish(await prepare({'mode': 'reanalysis'}));
+    expect(regenerated['status'], 'succeeded');
+    expect(regenerated['id'], isNot(original['id']));
+    expect(provider.calls, 2);
+  });
   test('invalid model citations fail and leave all messages pending', () async {
     await call('history_save', save(0, 5));
     provider.invalid = true;

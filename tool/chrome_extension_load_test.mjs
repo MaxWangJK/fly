@@ -14,6 +14,7 @@ try {
  await page.goto(`chrome-extension://${id}/sidepanel.html`);await page.waitForTimeout(1800);
  const info=await page.evaluate(()=>({id:chrome.runtime.id,version:chrome.runtime.getManifest().version,state:document.querySelector('#state').textContent}));
  assert.equal(info.version,'0.2.0');assert.ok(info.state);assert.deepEqual(errors,[]);
+ assert.equal(await page.locator('#chat-status').isVisible(),true);
  await page.screenshot({path:'docs/chrome/screenshots/chrome-extension-loaded-disconnected.png',fullPage:true});
  await writeFile('docs/verification/chrome6b_extension_load.json',JSON.stringify({date:'2026-11-30',...info,errors,hostRegistrationChanged:false,realAccount:false},null,2));console.log(JSON.stringify(info));
 }finally{await context.close();}

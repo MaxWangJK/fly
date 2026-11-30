@@ -20,6 +20,7 @@ final class ChatAnalysis {
   ChatAnalysis(this.core) : store = ChatRepository(core.repository);
   final AiCore core;
   final ChatRepository store;
+  Future<void> _admission = Future.value();
   Json evidence(Json row) {
     final m = jsonDecode(row['json'] as String) as Json;
     return {
@@ -292,6 +293,7 @@ final class ChatAnalysis {
       'context': context,
       'controls': controls,
       'sources': sources,
+      'force': body['force'] == true || mode == 'reanalysis',
       'prior': ?prior,
     };
     metadata['cacheKey'] = chatHash(metadata);
@@ -395,15 +397,56 @@ final class ChatAnalysis {
     }
   }
 
-  Future<Json> start(Json c, Json body, Future<void> Function() check) async {
+  Future<Json> start(Json c, Json body, Future<void> Function() check) {
+    // Serialize only admission/receipts, not model execution. AiCore remains the
+    // sole model scheduler. Two tabs cannot both observe "no existing job".
+    final result = _admission.then((_) => _start(c, body, check));
+    _admission = result.then<void>(
+      (_) {},
+      onError: (Object _, StackTrace _) {},
+    );
+    return result;
+  }
+
+  Future<Json> _start(Json c, Json body, Future<void> Function() check) async {
     memoryKeys(body, {'previewId', 'requestId', 'confirmed', 'confirmBudget'});
     final id = memoryText(body['requestId'], max: 40);
+    validateAiId(id);
+    final startHash = chatHash([
+      c['id'],
+      body['previewId'],
+      body['confirmed'] == true,
+      body['confirmBudget'] == true,
+    ]);
+    final receipt = await core.repository.one(
+      'SELECT operation,request_hash,result_json FROM service_commands WHERE command_id=?',
+      [id],
+    );
+    if (receipt != null) {
+      if (receipt['operation'] != 'chat.ai.alias' ||
+          receipt['request_hash'] != startHash) {
+        throw const AiFailure('REQUEST_ID_REUSED');
+      }
+      await check();
+      final target = jsonDecode(receipt['result_json'] as String) as Json;
+      final row = await core.repository.job(target['jobId'] as String);
+      final metadata = row == null
+          ? null
+          : (jsonDecode(row['options_json'] as String) as Json)['chat']
+                as Json?;
+      if (metadata?['conversationId'] != c['id'] ||
+          metadata?['principal'] != c['principal']) {
+        throw const AiFailure('CHAT_NOT_FOUND');
+      }
+      return {'jobId': row!['id'], 'status': row['status']};
+    }
     final old = await core.repository.job(id);
     if (old != null) {
       final meta =
           (jsonDecode(old['options_json'] as String) as Json)['chat'] as Json?;
       if (meta?['conversationId'] != c['id'] ||
-          meta?['previewId'] != body['previewId']) {
+          meta?['previewId'] != body['previewId'] ||
+          meta?['startHash'] != null && meta?['startHash'] != startHash) {
         throw const AiFailure('REQUEST_ID_REUSED');
       }
       await check();
@@ -427,10 +470,32 @@ final class ChatAnalysis {
 
     await guard();
     final existing = await core.repository.one(
-      "SELECT id FROM ai_jobs WHERE status IN ('queued','running') AND json_extract(options_json,'\$.chat.cacheKey')=?",
+      "SELECT * FROM ai_jobs WHERE status IN ('queued','running','succeeded') AND json_extract(options_json,'\$.chat.cacheKey')=? ORDER BY created_at DESC LIMIT 1",
       [meta['cacheKey'] as String],
     );
-    if (existing != null) return {'jobId': existing['id'], 'status': 'running'};
+    if (existing != null) {
+      final existingMeta =
+          (jsonDecode(existing['options_json'] as String) as Json)['chat']
+              as Json;
+      final reusable =
+          existing['status'] != 'succeeded' ||
+          ((meta['force'] != true ||
+                  existingMeta['previewId'] == body['previewId']) &&
+              await valid(existing, c, context));
+      if (reusable) {
+        await core.repository.execute(
+          'INSERT INTO service_commands(command_id,request_hash,operation,result_json,created_at) VALUES(?,?,?,?,?)',
+          [
+            id,
+            startHash,
+            'chat.ai.alias',
+            jsonEncode({'jobId': existing['id']}),
+            DateTime.now().millisecondsSinceEpoch ~/ 1000,
+          ],
+        );
+        return {'jobId': existing['id'], 'status': existing['status']};
+      }
+    }
     final job = await core.start(
       {
         'requestId': id,
@@ -448,7 +513,11 @@ final class ChatAnalysis {
         },
       },
       trusted: TrustedJobContext(
-        metadata: {...meta, 'previewId': body['previewId']},
+        metadata: {
+          ...meta,
+          'previewId': body['previewId'],
+          'startHash': startHash,
+        },
         rules: chatAnalysisRules,
         authorize: guard,
         commit: (id, text, finish) => commit(c, meta, id, text, finish),

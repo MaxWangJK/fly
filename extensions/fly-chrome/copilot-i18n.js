@@ -24,6 +24,7 @@ const strings = {
  'In Fly Desktop, open Local Service and approve the matching pairing code.':'请在桌面“后台服务”核对配对码并授权。',
  'Click the Fly icon in Chrome’s toolbar on this WhatsApp tab to grant access.':'请在当前 WhatsApp 标签页点击 Chrome 工具栏的 Fly 图标，授予页面临时访问权限。',
  'Open a conversation in WhatsApp Web.':'请先打开一个 WhatsApp 聊天。','Switch to WhatsApp Web to open a chat in Fly.':'请切换到 WhatsApp Web。',
+ 'Confirm both phone numbers to look up this chat’s saved binding.':'请到客户页核对账号与联系人的国际号码，再恢复或建立客户关联。',
  'The active tab changed. Check the current chat again.':'当前标签页或会话已变化，请重新确认。',
  'Enable customer and chat binding permissions in Fly Desktop.':'请在桌面端授予客户和聊天关联权限。',
  'Pair the browser with Fly Desktop first.':'请先与 Fly 桌面配对。',
