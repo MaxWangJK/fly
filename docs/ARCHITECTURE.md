@@ -1,5 +1,13 @@
 # Fly 架构审查与目标架构
 
+## Chrome 6C（2026-11-30）
+
+- [x] Desktop2.0.35+71 / Extension0.3.0 / Service1.6.0，继续Protocol1、Schema26和固定扩展/Host身份。下方6B及更早章节为历史。
+- [x] 同一Service/executor增加BrowserFileService与BrowserTools（Quick AI、Phrases、Actions、Media），沿用原文件索引、客户/任务Repository、AiCore/Job/Usage/Memory和原生签名加密通道，无第二套数据库/模型客户端或依赖。
+- [x] 文件为受控元数据/真实缓存缩略图/私有快照及16KiB分块，不向Chrome发路径/SQL；共享FilePicker、用户下载与手动加附件，不冒称发送完成。快捷AI默认无业务上下文，单次明确出站；浏览器人工行动与原Desktop AI Action Center权限独立。
+- [x] 原生分块暴露旧512 nonce容量问题，改8192有界完整时间窗，重放仍拒绝，429繁忙与断连分开。正式AOT链路和完整文件矩阵以6C报告/证据为准，不把6B工件或UI夹具当新验收。
+- [ ] 网页截图保存、真实平台注入/模型质量/macOS未验证或未实现项保留。结束停在6C，不进入6D、不推送/部署。
+
 ## Chrome 6A-R / 6B（2026-11-30）
 
 - [x] 保留6A源码于1f486e4；Service1.5.0/schema26增加聊天仓储、受限门面及ChatAnalysis。Protocol1、固定扩展ID/Host和原OS凭据保持。

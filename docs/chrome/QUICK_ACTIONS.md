@@ -2,6 +2,7 @@
 
 - [x] Copilot 客户页内的紧凑行动面板：本次已完成沟通、备注、下次日期与内容、可选任务、原始消息/已明确关联任务、结构化已确认需求。无额外主标签、无模型自动写业务。
 - [x] 三种跟进行为独立：未来日期不代表完成沟通，不默认创建任务。今天/明天/三天后/下周使用浏览器本地日历日期、Service按本机日期解析；任务为全天任务，沿用收集箱与重要/紧急字段。
+- [x] 只设置日期而未填写下次内容时保留原内容，不会隐式清空用户已有跟进说明；此规则有回归断言。
 - [x] 原桌面AI Action Center确认边界保持；新浏览器确认只允许固定 customers.create / customers.notes.write / customers.followup.write / tasks.create 独立授权、可信Workspace/Copilot页面。默认未选。
 - [x] actions.preview显示所有即将发生的改动；5分钟短期令牌绑定principal/授权版本/客户绑定/客户版本与更新时间/原始消息版本，commit再验。用户明确确认后经原LocalBusinessService及Customer/Task Repository执行，回执和组合操作同事务；任务失败整体回滚。
 - [x] 同命令、同预览跨页面重复确认及Service重启均复用持久回执；返回真实customerId/noteId/followUpId/taskId，绝不自动发送。请求超时浏览器保留同一UUID，不盲重新创建。

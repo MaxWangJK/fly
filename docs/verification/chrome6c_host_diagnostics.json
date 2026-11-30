@@ -1,0 +1,18 @@
+{
+  "date": "2026-11-30",
+  "host": "E:\\workSpace\\fly\\build\\chrome-6c\\host-final\\bundle\\bin\\fly_chrome_host.exe",
+  "protocol": 1,
+  "checks": [
+    "multiple frame correlation and Protocol1 feature negotiation",
+    "stopped Service",
+    "mismatched discovery",
+    "missing scoped OS credential",
+    "new chat rejects old Service schema while Protocol1 remains compatible",
+    "files rejects missing 6C capability without attempting a legacy request",
+    "tools rejects missing 6C capability without attempting a legacy request",
+    "wrong extension denied",
+    "oversized frame rejected",
+    "truncated frame rejected"
+  ],
+  "registrationChanged": false
+}

@@ -1,5 +1,13 @@
 # Fly 数据库、存储与迁移设计
 
+## Chrome 6C：继续schema26，不新增表
+
+- [x] 文件读取原attachments/file_folders/tags及真实customer/order/payment/cost关联；收藏/最近复用app_settings的browser.files.v1.<principal摘要>，话术复用business.phrases.v1；无独立文件或Chrome主库。
+- [x] 文字与媒体结果持久在原ai_jobs/options_json.quick，kind=media区分媒体，普通历史不默认带入；原ai_messages/ai_attachments/ai_usage_ledger继续使用。聊天来源删除清理派生Quick正文，不动原双检查点或以模型摘要替代业务。
+- [x] service_commands记录短期确认后的客户/任务组合操作、话术、请求别名及媒体附件所有权，事务与原业务写入一致。备注/沟通/日期/任务均为既有实体，保留原ID/关联/版本/金额语义，无6C数据库迁移。
+- [x] 新增完整业务备份实际恢复到全新隔离目录，核对话术、收藏、客户、任务、AI结果/回执与关联文件；OS凭据和缓存未带入。原Schema25→26升级/失败恢复测试仍保留，不能把代码回滚当降级数据库。
+- [ ] 历史按浏览器principal隔离，迁移需保留原Chrome Profile并重新在新机授权；新Profile不会自动接管其他Profile的私有快捷历史。真实平台迁移/macOS继续未验。
+
 ## Chrome 6B：schema26 本机聊天
 
 - [x] 七张附加聊天表/索引，复用原Drift执行器、AI/Memory；原53个声明业务表/ID/关系、app_settings绑定保持，OS授权不移入普通数据库。

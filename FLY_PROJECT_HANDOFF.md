@@ -1,5 +1,17 @@
 # Fly：新电脑 / 新对话接续入口
 
+## 当前交付：Chrome 6C（2026-12-01）
+
+分支`codex/fly-2-sync`，6C基准`c888aca` / `chrome6c-baseline-20261130`；M1文件`c00f034`、M2共享Picker`037afa0`、M3手动平台降级`a9b6d2b`、M4快捷AI/话术`e4b64aa`、M5人工业务行动/网页收集`707367f`、M6独立媒体`1543699`均为本地可回滚检查点。用户授权6C覆盖旧6B停止边界，完成后停在6C、不进入6D、不推送/部署。
+
+源码版本Desktop **2.0.35+71** / Extension **0.3.0** / Service **1.6.0**，Protocol1、Schema26和固定身份不变。复用原文件索引/仓储/AI/Memory/单executor，新增权限默认关闭；文件、独立Quick AI、离线话术、人工客户行动/任务/来源需求和网页主动收集、条件性图片音频入口已实现。真实Provider调用0；网页截图保存尚未实现，平台注入关闭并提供手动复制/下载/添加。
+
+完整Windows已生成：`build/chrome-6c/Windows-Dev/fly.exe`及同级全部依赖；ZIP `build/chrome-6c/Fly-Chrome-6C-Windows-x64-2.0.35-build71.zip`，35640820字节，437文件/ZIP全条目摘要核验。生产源码f07a439、本地标签chrome6c-verified-20261201；Windows正式构建254.8秒。全仓首轮883通过/3跳过/1旧helper路径失败，修正后12项专项通过，885个不同用例闭环；静态零问题、Node14通过、最终原生100KiB至256MiB矩阵通过。未验真实平台/Provider/大文件选择器/macOS与GUI前台，见[6C报告](docs/P1_STAGE_06C_REPORT.md)及[任务清单](docs/DEVELOPMENT_TASKS.md)，不能宣称一次最终全量全绿。新机器完整复制源码含隐藏.git可保留分支/提交；构建包必须整个目录迁移，不能只带exe。
+
+请先阅读AGENTS和当前6C报告/安装说明，再检查实际Git状态。原`web/src/site.php`及独立书稿工作保留，原生产Service/注册/Profile未自动改动。用户要测试新版时先保存并通过旧设置停旧后台，再按[升级说明](docs/chrome/INSTALLATION.md)由用户Check/必要时ReplaceExisting；不要由接续代理自动改注册或杀原后台。
+
+下方6B及更早交付是历史记录，不能把其工件/测试当作6C验收。
+
 ## 当前交付：Chrome 6A-R / 6B（2026-11-30）
 
 分支`codex/fly-2-sync`。接收基准`4d032ee`，原本地6A保存为`1f486e4`；6B主体`1e010a3`，并发准入/持久幂等回执修复`e81688c`。当前版本Desktop **2.0.34+70**、Extension **0.2.0**、Service **1.5.0**、Native Messaging **Protocol1**、SQLite **26**。本阶段用户已明确授权Chrome，覆盖下方UI2的历史停止边界；本轮结束停在6B，不进入6C，不推送或部署。

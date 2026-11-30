@@ -1,0 +1,32 @@
+{
+  "windowsSubsystem": 2,
+  "coldStartupMs": 7573,
+  "date": "2026-11-30T16:17:53.584027Z",
+  "serviceVersion": "1.6.0",
+  "schema": 26,
+  "features": [
+    "ai.business.read.v1",
+    "ai.memory.v1",
+    "ai.business.workflow.v1",
+    "browser.bridge.v1",
+    "browser.chat.bindings.v1",
+    "browser.chat.history.v1",
+    "browser.files.v1",
+    "browser.quick.v1"
+  ],
+  "duplicateInstanceRejected": true,
+  "reusedAfterClientClose": true,
+  "workingSetBytes": 28090368,
+  "privateBytes": 23408640,
+  "idleSampleMs": 11345,
+  "idleCpuOneCorePercent": 0.0,
+  "recoveryMs": 2253,
+  "abnormalExitRecovered": true,
+  "persistedRecordRetained": true,
+  "memoryProfileRetainedAfterCrash": true,
+  "memoryIdentityRetained": true,
+  "discoveryRemovedAfterStop": true,
+  "platform": "windows",
+  "dart": "3.13.5",
+  "syntheticDataOnly": true
+}

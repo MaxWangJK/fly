@@ -1,5 +1,14 @@
 # Fly 本机 API v1
 
+## Chrome 6C / Service1.6.0 / schema26
+
+- [x] Protocol1保留；发现能力browserFiles=1/browserTools=1，Host协商fileBridge=1/quickTools=1。不具备新能力的旧Service明确version_mismatch，不能向旧通道猜测发送。
+- [x] POST /v1/browser/files：签名、实例、nonce、AES-GCM，与原workspace/chat一致；解密包为 `{view,payload}`，固定list/folders/metadata/thumbnail/favorites/recent/favorite及transfer_create/status/read/pause/resume/cancel/complete。正文和客户关联权限独立，禁止任意路径。
+- [x] POST /v1/browser/tools：同认证和加密、同32KB输入/40KB清晰响应/64KiB原生帧，固定ai.*、phrases.*、actions.*、media.*；详见chrome/QUICK_TRANSLATE、QUICK_PHRASES、QUICK_ACTIONS、VOICE_AND_VISION。无通用内部API代理或SQL权限。
+- [x] actions预览5分钟，业务写入另有独立scope、用户明确确认、principal/客户绑定/对象版本/来源与授权复验，固定命令及持久UUID/预览回执；AI不能执行这些用户操作。原Desktop Action Center确认契约不变。
+- [x] 文件原始块16KiB、最大256MiB、同时活动2个；媒体导入最大7MiB/单活动上传、原格式/时长校验，无录音/自动媒体抓取。费用未知仍为null，取消不承诺免计费。
+- [x] 连续认证nonce窗口有界8192项，完整有效时间窗内不提前逐出；重复nonce拒绝，容量满429→Host busy，不返回业务数据。文件可有界重试，模型请求不能自动重试。
+
 ## Chrome 6B
 
 - [x] Service1.5.0/schema26，Protocol1新增受限chat操作与Host能力协商。浏览器不使用desktop token或兼容SQL通道。

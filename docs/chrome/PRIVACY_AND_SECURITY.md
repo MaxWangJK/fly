@@ -1,5 +1,13 @@
 # Privacy and security
 
+## Stage 6C current behavior
+
+File metadata and bytes are separate explicit grants, with original-index relationships, real-path checks, bounded snapshots/chunks and checksums. A download or attachment preparation is never a send receipt. Platform injection remains disabled without live compatibility acceptance.
+
+Independent text/media tools reuse the original AiCore and OS credentials. Only explicitly selected input/files and optional separately authorized background leave for the chosen Provider after a visible preview and cost confirmation. They do not automatically read histories, capture audio, advance chat cursors or write Memory. Local templates work offline. Confirmed manual business actions have independent scopes, short-lived plans, binding/object/source/grant checks, transactional receipts and no model execution authority. Web capture reads explicit non-form selection/title and sanitized URL, with manual duplicate review.
+
+The signed nonce window remains complete and bounded at8192 entries; replay is rejected, capacity is reported as busy. The real AOT transport benchmark is separate from synthetic Chrome UI and from actual Chrome download/WhatsApp acceptance. This stage adds no dependencies, official business upload, registration replacement or real paid Provider call. Below are historical6B/6A descriptions; statements about no model calls refer to those older feature scopes.
+
 ## Stage 6B current behavior
 
 User-confirmed messages now persist in the selected Service-owned database; the Stage6A memory-only preview description below is historical. Seven local-only chat tables join the existing AI Job and Memory stores. No official Fly endpoint receives this content. Browser capture/storage, analysis read/invoke and memory read/review have separate explicit scopes; Provider/address-specific business grants and per-batch outgoing previews remain mandatory.

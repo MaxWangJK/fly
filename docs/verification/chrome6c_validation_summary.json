@@ -1,0 +1,88 @@
+{
+  "date": "2026-12-01",
+  "productionSource": "f07a439",
+  "schema": 26,
+  "paidProviderCalls": 0,
+  "fullSuite": {
+    "passed": 883,
+    "skipped": 3,
+    "failed": 1,
+    "durationSeconds": 1985,
+    "failure": "p0_desktop_service_widget_test used obsolete 2026-11-28 default Service binary",
+    "skipReason": "Three legacy integration cases require an isolated protocol backend and FLY_SYNC_TEST_URL"
+  },
+  "targetedAfterFix": {
+    "passed": 12,
+    "failed": 0,
+    "durationSeconds": 69,
+    "files": [
+      "browser_file_service_test.dart",
+      "p0_desktop_service_widget_test.dart"
+    ],
+    "newLongFilenameTestAfterFullSuite": true
+  },
+  "distinctPassingCasesAfterClosure": 885,
+  "singleFinalFullGreenRun": false,
+  "staticAnalysis": {
+    "command": "fixed SDK dart analyze",
+    "issues": 0,
+    "log": ".buildlog/chrome6c_m7_analyze_verified.log"
+  },
+  "node": {
+    "passed": 14,
+    "failed": 0
+  },
+  "chromeScreenshots": {
+    "syntheticUi": 102,
+    "actualExtensionLoadAndZoom": 3,
+    "desktopPermissionWidget": 1,
+    "total": 106,
+    "realAccount": false
+  },
+  "security": {
+    "userServiceStopped": false,
+    "nativeRegistrationChanged": false,
+    "originalChromeProfileChanged": false,
+    "productionDatabaseUsed": false
+  },
+  "limitations": [
+    "Physical browser save dialog unverified",
+    "Chrome File System Access large-file writer unverified",
+    "Real WhatsApp attachment injection and editor insertion disabled",
+    "Real Provider quality and billing unverified",
+    "macOS Native Host unimplemented",
+    "Optional webpage/region screenshot save unimplemented",
+    "Clean Windows 10 installation unverified"
+  ],
+  "windowsPackage": {
+    "appSha256": "BA0506FFAE54BC1C6C4553808E2A7A8AC4EC9B00E9F1CDE8FDEB13459BD5E7C1",
+    "zipBytes": 35640820,
+    "fileCount": 437,
+    "zip": "E:\\workSpace\\fly\\build\\chrome-6c\\Fly-Chrome-6C-Windows-x64-2.0.35-build71.zip",
+    "directory": "E:\\workSpace\\fly\\build\\chrome-6c\\Windows-Dev",
+    "version": {
+      "nativeProtocol": 1,
+      "host": "com.flyproduct.workspace.dev",
+      "service": "1.6.0",
+      "schema": 26,
+      "extension": "0.3.0",
+      "desktop": "2.0.35+71",
+      "extensionId": "aedkbfkpaakddjnknbdaehlnlcbfkeia"
+    },
+    "zipSha256": "1A0A33486C454FC82D24B7A310CA2A5E1E8CCF631FDD9028CA0003DC974196F2",
+    "exeSha256": "B37A6396DA1815F59FF7864D0976454D9FB3F404AE151D90A2C6E86992CD6456",
+    "build": {
+      "systemRegistrationChanged": false,
+      "dataIncluded": false,
+      "signed": false,
+      "builtAt": "2026-11-30T16:43:02.9600653Z",
+      "sourceCommit": "f07a4390ff01bac10d5978af53641df623cf1851",
+      "build": "formal Flutter Windows release, obfuscated"
+    }
+  },
+  "nativeMatrixBinaryHashesMatchPackage": true,
+  "noNewDependencies": true,
+  "allFilesAndZipEntriesVerified": 437,
+  "localCheckpoint": "f07a439",
+  "stoppedAt": "6C; no push or deployment"
+}

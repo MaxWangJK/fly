@@ -1,4 +1,44 @@
-# Stage 6B Windows 开发包安装与升级
+# Stage 6C Windows 完整开发包安装与升级
+
+当前：Desktop **2.0.35+71**、扩展 **0.3.0**、Service **1.6.0**、Native **Protocol1**、数据库 **26**。本轮保留固定扩展ID `aedkbfkpaakddjnknbdaehlnlcbfkeia`、Host `com.flyproduct.workspace.dev`、原Profile/配对/凭据；没有自动改用户注册、生产目录或旧后台，不推送或部署。最终构建/校验结果见 `docs/P1_STAGE_06C_REPORT.md` 与包内 VERSION_MANIFEST.json。
+
+完整目录：`E:\workSpace\fly\build\chrome-6c\Windows-Dev\`。ZIP：`E:\workSpace\fly\build\chrome-6c\Fly-Chrome-6C-Windows-x64-2.0.35-build71.zip`。解压后运行 `Windows-Dev\fly.exe`；整个目录需要一起移动，保留全部DLL、data、fly_service、native-host、chrome-extension及许可证。它是完整开发包，不是签名安装器，不能只复制exe。
+
+1. 保存工作并备份业务目录；使用旧Fly设置正常停止旧Service并退出旧窗口，保留旧完整包。不要直接杀其他进程、删数据或清空Credential Manager。
+2. 先以隔离数据目录验证新完整目录，再由用户选择原数据目录。6C没有新Schema迁移，26库保持；若从25升级仍执行已有根锁/Backup API升级前快照机制，旧25程序不能盲开26库。
+3. 保持原Chrome Profile及扩展public key。已有解压扩展先备份原加载目录、关闭Chrome，将新chrome-extension代码替换进原加载目录后重新加载；不卸载扩展、不清浏览器存储。新加载源可选完整包chrome-extension目录。
+4. 先只读检查现有Native Host：
+
+```powershell
+./chrome_native_host.ps1 -Action Check
+```
+
+文件/快捷工具需同时更新Host和Service；旧Protocol1本身相同不代表具有fileBridge/quickTools能力。确需切换时，用户关闭Chrome后明确执行：
+
+```powershell
+# 没有已有注册时
+./chrome_native_host.ps1 -Action Install -Executable ./native-host/bin/fly_chrome_host.exe
+# 已检查旧注册且明确切换到这个完整目录时
+./chrome_native_host.ps1 -Action Install -Executable ./native-host/bin/fly_chrome_host.exe -ReplaceExisting
+./chrome_native_host.ps1 -Action Check
+```
+
+替换会保存旧清单路径以便回滚；本轮测试没有替你执行Install/ReplaceExisting。必须使用实际运行Chrome的同一Windows用户，不因其他账户看不到注册就判断丢失。
+
+5. Desktop设置→后台服务→浏览器配对，启用当前业务目录发现；原Profile可继续原配对，但新文件、Quick AI、话术、客户行动和媒体权限均需逐项明确授予，默认不选。新Profile不能自动接管其他Profile私有历史。不要把Desktop SQL token给Chrome。
+6. 基础文件浏览/话术不需要AI。翻译/润色在回复工具或Workspace Tools打开；用户在已有Desktop AI设置亲自配置BYOK凭据/模型及必要业务授权，Chrome不保管Key。默认独立文本不读客户历史；可选背景、术语、附件和费用必须逐次核对。
+7. 在WhatsApp标签页点击Fly工具栏图标授权当前页，客户页人工核对账号和联系人后绑定。Service连通和页面授权是两种状态；无法核对身份时不要采集或给当前客户写入。
+8. 文件页可查找/收藏/多选，核对文件和目标后下载。≤20MiB使用有界Blob，较大文件需浏览器支持并由用户选择保存位置，否则明确提示不支持。下载/准备成功不表示发送成功；直接附件注入/草稿填入尚未通过真实平台验收，使用复制/下载后手动添加并自行发送。
+9. 客户行动中，记录已完成沟通、未来跟进日期、任务、备注各自选择；采购需求需选择原始消息。预览列出所有改动，再确认保存；超时保留同一请求，不反复新建。网页收集在工具栏弹窗主动发起，编辑公开信息、检查重复候选，选择新建或仅添加来源备注，不自动合并/开发/发送。
+10. 图片与语音支持主动选PNG/JPEG/GIF/WebP、PCM WAV/MP3，≤7MiB/音频≤5分钟。先预览并导入本机AI附件，再确认具体模型/附件/费用；已登记能力不代表真实Provider效果验收。转写后可主动进入翻译，仍需另次确认，不自动串联收费。网页/区域截图保存至客户附件尚未实现。
+
+回滚：保存/备份并停本次Service，保留新版完整目录与26数据，可回到6B基准c888aca的完整包；本轮没有新增Schema。若回到更早25程序，必须使用对应升级前快照的隔离目录，不能直接开当前26库；旧快照不含之后的新数据。Host由用户按原清单恢复，保留Profile和OS凭据，不整体清空。
+
+真实WhatsApp、真实Provider/账单、Chrome大文件保存选择器、干净Win10安装、macOS等未验证范围以报告为准。合成UI截图、AOT原生链路和真实账号是分开的验收证据。
+
+以下为6B/6A历史安装记录，版本、路径及当前支持范围以上面6C说明为准。
+
+# Stage 6B 历史安装与升级
 
 当前源码版本：Desktop2.0.34+70、扩展0.2.0、Service1.5.0、Native Protocol1、数据库26。
 

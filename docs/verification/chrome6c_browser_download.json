@@ -1,0 +1,183 @@
+{
+  "date": "2026-11-30T16:27:12.487Z",
+  "matrix": [
+    {
+      "bytes": 102400,
+      "sha256": "74588b7f0bcc354ac14d9cf199fa3a20c05f0c7293b9075b2f2e146e718de800",
+      "actualChromeDownloadsApi": true,
+      "diskVerified": true
+    },
+    {
+      "bytes": 1048576,
+      "sha256": "631b84027d6b9e52b539c4e8373622d23032dfadc64d60af87339c9037e4f769",
+      "actualChromeDownloadsApi": true,
+      "diskVerified": true
+    },
+    {
+      "bytes": 20971520,
+      "sha256": "99254018a4506cae413a471f8b9d968a1ab1771565f3247b6e1c3f927e9a572f",
+      "actualChromeDownloadsApi": true,
+      "diskVerified": true
+    }
+  ],
+  "headlessSavePolicy": true,
+  "physicalSaveDialogVerified": false,
+  "serviceToRegisteredChromeVerified": false,
+  "largeFileSystemAccessVerified": false,
+  "platformAttachmentVerified": false,
+  "hostRegistrationChanged": false,
+  "realAccount": false,
+  "paidCalls": 0,
+  "resources": {
+    "scope": "whole isolated Chrome process tree; not extension-only or large-file streaming",
+    "sampleIntervalMs": 1000,
+    "baselineWorkingSetBytes": 456110080,
+    "sampledPeakWorkingSetBytes": 519176192,
+    "samples": [
+      {
+        "at": "2026-11-30T16:27:05.915Z",
+        "processes": [
+          {
+            "Id": 2932,
+            "CPU": 0.140625,
+            "WorkingSet64": 47398912,
+            "PrivateMemorySize64": 24551424
+          },
+          {
+            "Id": 3472,
+            "CPU": 0.109375,
+            "WorkingSet64": 20713472,
+            "PrivateMemorySize64": 12500992
+          },
+          {
+            "Id": 5860,
+            "CPU": 0.234375,
+            "WorkingSet64": 70512640,
+            "PrivateMemorySize64": 31596544
+          },
+          {
+            "Id": 10424,
+            "CPU": 0.078125,
+            "WorkingSet64": 26996736,
+            "PrivateMemorySize64": 13320192
+          },
+          {
+            "Id": 13808,
+            "CPU": 0.0625,
+            "WorkingSet64": 28921856,
+            "PrivateMemorySize64": 17440768
+          },
+          {
+            "Id": 17756,
+            "CPU": 0.671875,
+            "WorkingSet64": 115535872,
+            "PrivateMemorySize64": 92237824
+          },
+          {
+            "Id": 20092,
+            "CPU": 1.28125,
+            "WorkingSet64": 146030592,
+            "PrivateMemorySize64": 68792320
+          }
+        ],
+        "workingSetBytes": 456110080
+      },
+      {
+        "at": "2026-11-30T16:27:10.127Z",
+        "processes": [
+          {
+            "Id": 2932,
+            "CPU": 0.140625,
+            "WorkingSet64": 46665728,
+            "PrivateMemorySize64": 24551424
+          },
+          {
+            "Id": 3472,
+            "CPU": 0.109375,
+            "WorkingSet64": 20701184,
+            "PrivateMemorySize64": 12500992
+          },
+          {
+            "Id": 5860,
+            "CPU": 1.75,
+            "WorkingSet64": 94474240,
+            "PrivateMemorySize64": 56639488
+          },
+          {
+            "Id": 10424,
+            "CPU": 0.09375,
+            "WorkingSet64": 29290496,
+            "PrivateMemorySize64": 13541376
+          },
+          {
+            "Id": 13808,
+            "CPU": 0.0625,
+            "WorkingSet64": 28860416,
+            "PrivateMemorySize64": 17440768
+          },
+          {
+            "Id": 17756,
+            "CPU": 0.96875,
+            "WorkingSet64": 118697984,
+            "PrivateMemorySize64": 94285824
+          },
+          {
+            "Id": 20092,
+            "CPU": 2.0625,
+            "WorkingSet64": 180486144,
+            "PrivateMemorySize64": 96428032
+          }
+        ],
+        "workingSetBytes": 519176192
+      },
+      {
+        "at": "2026-11-30T16:27:12.487Z",
+        "processes": [
+          {
+            "Id": 2932,
+            "CPU": 0.140625,
+            "WorkingSet64": 46669824,
+            "PrivateMemorySize64": 24551424
+          },
+          {
+            "Id": 3472,
+            "CPU": 0.109375,
+            "WorkingSet64": 20701184,
+            "PrivateMemorySize64": 12500992
+          },
+          {
+            "Id": 5860,
+            "CPU": 1.75,
+            "WorkingSet64": 94380032,
+            "PrivateMemorySize64": 56639488
+          },
+          {
+            "Id": 10424,
+            "CPU": 0.09375,
+            "WorkingSet64": 29310976,
+            "PrivateMemorySize64": 13545472
+          },
+          {
+            "Id": 13808,
+            "CPU": 0.0625,
+            "WorkingSet64": 28864512,
+            "PrivateMemorySize64": 17440768
+          },
+          {
+            "Id": 17756,
+            "CPU": 1,
+            "WorkingSet64": 118263808,
+            "PrivateMemorySize64": 94191616
+          },
+          {
+            "Id": 20092,
+            "CPU": 2.125,
+            "WorkingSet64": 180097024,
+            "PrivateMemorySize64": 96559104
+          }
+        ],
+        "workingSetBytes": 518287360
+      }
+    ]
+  }
+}

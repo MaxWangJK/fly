@@ -1,5 +1,14 @@
 # Fly 数据安全、权限与第三方许可
 
+## Chrome 6C（2026-11-30）
+
+- [x] 原Native固定ID/Host、Protocol1、OS vault、单executor及loopback签名加密保持；新文件/Quick/术语/话术/人工业务操作/媒体权限分别默认关闭。没有API Key、desktop token、SQL或本机路径进入Chrome普通存储/网页。
+- [x] 文件目录边界、真实路径与Windows junction拒绝；分块/快照/队列/缓存/磁盘/过期有界，完整hash和撤权/索引/绑定逐次复验。nonce记录8192完整时间窗，重放409和容量429分开，未以提前清理重放记录换取吞吐。
+- [x] 快捷文字只发主动输入和明确选择的术语；可选客户背景严格继承原业务/Provider授权及来源。文件/翻译/话术不推进聊天分析检查点或自动写Memory；媒体独立主动附件与能力/费用确认，无麦克风或历史媒体下载。
+- [x] 人工业务写入只从可信扩展页固定操作、短期预览/确认、绑定/版本/撤权、同事务/幂等，保留原Desktop Action Center边界；模型/Content Script没有这些写权限。网页收集只读主动选择与必要页面信息，避开表单，去URL查询凭据，不扫描联系人或all_urls。
+- [x] 新代码无新增依赖；许可证复用已锁定Dart/Flutter/SQLite/crypto/cryptography及原分发LICENSE/NOTICE。流式SHA为本项目实现，经平台hash向量对照，不复制不明许可库。Normal备份不含OS凭据/临时缓存。
+- [ ] 真实第三方平台注入/附件、模型语义/账单、macOS和系统DPI未验；不能把Mock或合成UI截图视为安全审计。第三方已收到的数据、旧备份和磁盘取证擦除不能由此保证。
+
 ## Chrome 6B（2026-11-30）
 
 - [x] 原Native Protocol1固定来源、OS vault、loopback签名/加密保持；chat敏感权限不由旧绑定权限继承，Provider/地址仍需单独业务授权。扩展不持久化聊天数据库或AI Key。
