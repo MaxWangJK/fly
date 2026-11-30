@@ -1,12 +1,13 @@
 {
   "date": "2026-11-30",
-  "host": "E:\\workSpace\\fly\\build\\chrome-6b\\host\\bundle\\bin\\fly_chrome_host.exe",
+  "host": "E:\\workSpace\\fly\\build\\chrome-6b\\host-final\\bundle\\bin\\fly_chrome_host.exe",
   "protocol": 1,
   "checks": [
     "multiple frame correlation and Protocol1 feature negotiation",
     "stopped Service",
     "mismatched discovery",
     "missing scoped OS credential",
+    "new chat rejects old Service schema while Protocol1 remains compatible",
     "wrong extension denied",
     "oversized frame rejected",
     "truncated frame rejected"

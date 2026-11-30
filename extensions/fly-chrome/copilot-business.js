@@ -138,7 +138,7 @@ export function initializeCopilot({call,inspect,stillCurrent,getGeneration}) {
     const expected=context;if(!await valid(expected))throw Error('CHAT_CONTEXT_CHANGED');
     const selected=[...$('preview-lines').querySelectorAll('input:checked')].map(i=>previewMessages[Number(i.dataset.index)]);
     if(!selected.length)throw Error(t('请选择消息','Select messages first'));
-    if(!confirm(t(`将 ${selected.length} 条聊天保存在当前电脑？不会保存第三方登录凭据。`,`Save ${selected.length} messages locally? Platform credentials are never collected.`)))return;
+    if(!confirm(t(`将 ${selected.length} 条聊天保存到客户 ${expected.customer.name}？请确认当前账号和联系人未切换；有疑问请取消并重新核对。`,`Save ${selected.length} messages for ${expected.customer.name}? Confirm the account and contact have not changed; cancel and reconfirm if uncertain.`)))return;
     session=new CaptureSession({tabId:expected.tabId,documentId:expected.documentId,account:expected.account,conversation:expected.conversation,customer:expected.customer.id,binding:expected.bindingVersion,generation:expected.contextGeneration});
     session.transition('identifying');session.transition('previewing');session.transition('capturing');session.read=selected.length;
     for(const messages of messageBatches(selected)) {

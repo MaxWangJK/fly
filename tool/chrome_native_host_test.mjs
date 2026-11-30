@@ -3,7 +3,7 @@ import {mkdir,writeFile,readFile} from 'node:fs/promises';
 import path from 'node:path';
 import assert from 'node:assert/strict';
 const host=path.resolve('build/chrome-6b/host-final/bundle/bin/fly_chrome_host.exe');
-const base=path.resolve('build/chrome-6b/host-diagnostics');await mkdir(base,{recursive:true});
+const base=path.resolve('build/chrome-6b/host-diagnostics',crypto.randomUUID());await mkdir(base,{recursive:true});
 const extension='aedkbfkpaakddjnknbdaehlnlcbfkeia';
 function frame(value){const text=Buffer.from(JSON.stringify(value)),header=Buffer.alloc(4);header.writeUInt32LE(text.length);return Buffer.concat([header,text]);}
 async function run(bytes,appData,args=[`chrome-extension://${extension}/`]) {
