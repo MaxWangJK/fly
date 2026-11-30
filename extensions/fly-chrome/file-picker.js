@@ -92,7 +92,9 @@ export class FilePicker {
  async details(file){const generation=this.contextGeneration;const data=await this.rpc('metadata',{fileId:file.id});if(this.disposed||generation!==this.contextGeneration)return;const d=el('dialog',undefined,'fp-dialog');d.append(el('h2',data.name),el('p',`${data.mime} · ${fileSize(data.size)}`),el('p',data.customerName??t('My library','我的文件')),this.button(t('Copy file name','复制文件名'),()=>navigator.clipboard.writeText(data.name)),this.button(t('Close','关闭'),()=>d.close()));this.dialogs.add(d);document.body.append(d);d.addEventListener('close',()=>{this.dialogs.delete(d);d.remove();},{once:true});d.showModal();}
  async confirmFiles(files){
   const context=this.context;const d=el('dialog',undefined,'fp-dialog'),list=el('ul');for(const file of files)list.append(el('li',`${file.name} · ${fileSize(file.size)}${file.customerName?` · ${file.customerName}`:''}`));
-  d.append(el('small',t('REVIEW BEFORE TRANSFER','传输前核对')),el('h2',context?t(`For ${context.customer.name}`,`目标：${context.customer.name}`):t('Download local copies','下载本地副本')),list);
+  d.append(el('small',t('REVIEW BEFORE TRANSFER','传输前核对')),el('h2',context?t(`For ${context.customer.name}`,`目标：${context.customer.name}`):t('Download local copies','下载本地副本')));
+  if(context)d.append(el('p',`WhatsApp · ${context.label??context.customer.name}`),el('p',t('Recheck your account and contact in the original chat. Preparing a download never sends it.','请再次核对原聊天中的账号和联系人，准备下载不会发送文件。')));
+  d.append(list);
   const cross=files.some(f=>f.customerId&&context&&f.customerId!==context.customer.id);
   if(cross)d.append(el('p',t('Warning: some files belong to another customer. Verify the original owner and target; do not share another customer’s quote.','警告：部分文件属于其他客户，请核对原关联客户及目标，避免误发其他客户报价。'),'fp-warning'));
   const form=el('form');form.method='dialog';const cancel=el('button',t('Cancel','取消'));cancel.value='cancel';const ok=el('button',t('Confirm selected files','确认这些文件'));ok.value='confirm';form.append(cancel,ok);d.append(form);this.dialogs.add(d);document.body.append(d);
