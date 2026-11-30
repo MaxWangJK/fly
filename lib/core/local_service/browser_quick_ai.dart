@@ -369,7 +369,9 @@ final class BrowserQuickAi {
     final meta = row == null
         ? null
         : (jsonDecode(row['options_json'] as String) as Json)['quick'] as Json?;
-    if (meta == null || meta['principal'] != principal) {
+    if (meta == null ||
+        meta['kind'] == 'media' ||
+        meta['principal'] != principal) {
       throw const AiFailure('QUICK_NOT_FOUND');
     }
     return row!;
@@ -493,7 +495,7 @@ final class BrowserQuickAi {
         throw const AiFailure('QUICK_INVALID');
       }
       final rows = await core.repository.rows(
-        "SELECT id,status,task,created_at,cost,error FROM ai_jobs WHERE json_extract(options_json,'\$.quick.principal')=? ORDER BY created_at DESC LIMIT 10 OFFSET ?",
+        "SELECT id,status,task,created_at,cost,error FROM ai_jobs WHERE json_extract(options_json,'\$.quick.principal')=? AND COALESCE(json_extract(options_json,'\$.quick.kind'),'text')!='media' ORDER BY created_at DESC LIMIT 10 OFFSET ?",
         [principal, '$offset'],
       );
       check();

@@ -109,6 +109,18 @@ class _BrowserAccessPanelState extends State<BrowserAccessPanel> {
                         'Manually bind or unbind chats',
                       ),
                       'customers.read' => _copy('读取客户', 'Read customers'),
+                      'ai.media.read' => _copy(
+                        '读取主动媒体识别结果',
+                        'Read selected-media results',
+                      ),
+                      'ai.media.invoke' => _copy(
+                        '经费用确认调用图片/语音模型',
+                        'Invoke media models after cost confirmation',
+                      ),
+                      'ai.media.attachments' => _copy(
+                        '导入用户主动选择的图片/音频',
+                        'Import explicitly selected images/audio',
+                      ),
                       'customers.create' => _copy(
                         '经预览确认新建客户',
                         'Create customers after explicit preview',

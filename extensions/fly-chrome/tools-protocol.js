@@ -1,4 +1,4 @@
-export const toolScopes=['ai.quick.read','ai.quick.invoke','ai.terms.read','phrases.read','phrases.write','customers.create','customers.notes.write','customers.followup.write','tasks.create'];
+export const toolScopes=['ai.quick.read','ai.quick.invoke','ai.terms.read','phrases.read','phrases.write','customers.create','customers.notes.write','customers.followup.write','tasks.create','ai.media.read','ai.media.invoke','ai.media.attachments'];
 const fields={
  'ai.models':[],'ai.terms':['offset','query'],
  'ai.preview':['task','input','provider','model','sourceLanguage','targetLanguage','style','instruction','termIds','context','useMemory','force'],
@@ -8,6 +8,12 @@ const fields={
  'actions.options':[],'actions.context':['context','customerId'],'actions.duplicates':['name','companyName','website'],
  'actions.preview':['type','context','customerId','note','communication','schedule','task','requirement','sourceIds','capture','existingCustomerId'],
  'actions.commit':['previewId','commandId','confirmed'],
+ 'media.models':[],'media.upload_create':['requestId','name','mime','size','checksum','confirmed'],
+ 'media.upload_chunk':['uploadId','offset','data','checksum'],'media.upload_finish':['uploadId'],'media.upload_cancel':['uploadId'],
+ 'media.preview':['assetId','provider','model','task','input'],'media.start':['previewId','requestId','confirmed','confirmBudget'],
+ 'media.job':['jobId'],'media.cancel':['jobId'],'media.delete':['jobId','confirmed'],
+ 'media.asset_delete':['assetId','confirmed'],
+ 'media.history':['offset'],
 };
 const object=v=>v&&typeof v==='object'&&!Array.isArray(v);
 const size=v=>new TextEncoder().encode(JSON.stringify(v)).length;
@@ -35,6 +41,15 @@ export function validToolReply(view,data){
  case 'actions.duplicates':return Array.isArray(data.items)&&data.items.length<=10;
  case 'actions.preview':return typeof data.previewId==='string'&&Array.isArray(data.writes)&&object(data.data);
  case 'actions.commit':return typeof data.customerId==='string'&&data.confirmed===true;
+ case 'media.models':return Array.isArray(data.models)&&data.liveVerified===false&&Number.isSafeInteger(data.maxBytes);
+ case 'media.history':return Array.isArray(data.items)&&data.items.length<=10;
+ case 'media.upload_create':case 'media.upload_chunk':return typeof data.uploadId==='string'&&Number.isSafeInteger(data.offset)&&Number.isSafeInteger(data.size);
+ case 'media.upload_finish':return typeof data.id==='string'&&typeof data.mime==='string'&&typeof data.checksum==='string';
+ case 'media.upload_cancel':return data.cancelled===true;
+ case 'media.preview':return typeof data.previewId==='string'&&object(data.asset)&&data.requests===1;
+ case 'media.start':return typeof data.jobId==='string'&&typeof data.status==='string';
+ case 'media.job':case 'media.cancel':return typeof data.id==='string'&&typeof data.status==='string'&&typeof data.valid==='boolean';
+ case 'media.delete':case 'media.asset_delete':return data.deleted===true;
  default:return false;
  }
 }

@@ -1,0 +1,32 @@
+{
+  "date": "2026-11-30",
+  "reports": [
+    {
+      "width": 390,
+      "theme": "light",
+      "screenshots": 5,
+      "errors": [],
+      "modelCalls": "1 synthetic; 0 real",
+      "localImportNotPaid": true,
+      "originalBytesVerifiedInFixture": true
+    },
+    {
+      "width": 320,
+      "theme": "dark",
+      "screenshots": 5,
+      "errors": [],
+      "modelCalls": "1 synthetic; 0 real",
+      "localImportNotPaid": true,
+      "originalBytesVerifiedInFixture": true
+    },
+    {
+      "width": 1100,
+      "theme": "light",
+      "screenshots": 5,
+      "errors": [],
+      "modelCalls": "1 synthetic; 0 real",
+      "localImportNotPaid": true,
+      "originalBytesVerifiedInFixture": true
+    }
+  ]
+}

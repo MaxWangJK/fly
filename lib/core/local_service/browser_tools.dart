@@ -5,6 +5,7 @@ import 'browser_bridge.dart';
 import 'browser_quick_ai.dart';
 import 'browser_phrases.dart';
 import 'browser_actions.dart';
+import 'browser_media.dart';
 import 'business_service.dart';
 
 /// Fixed browser tools on existing services. An op name is never SQL, a file
@@ -13,10 +14,12 @@ final class BrowserTools {
   BrowserTools(AiCore core, LocalBusinessService business, BrowserBridge bridge)
     : quick = BrowserQuickAi(core, business, bridge),
       phrases = BrowserPhrases(core.repository, bridge),
-      actions = BrowserActions(core, business, bridge);
+      actions = BrowserActions(core, business, bridge),
+      media = BrowserMedia(core, bridge);
   final BrowserQuickAi quick;
   final BrowserPhrases phrases;
   final BrowserActions actions;
+  final BrowserMedia media;
   void checkScope(Object? view, String extension, String profile) {
     if (view is! String) throw const AiFailure('TOOL_INVALID');
     final parts = view.split('.');
@@ -28,6 +31,8 @@ final class BrowserTools {
         phrases.checkScope(parts.last, extension, profile);
       case 'actions':
         actions.checkScope(parts.last, extension, profile);
+      case 'media':
+        media.checkScope(parts.last, extension, profile);
       default:
         throw const AiFailure('TOOL_INVALID');
     }
@@ -43,6 +48,8 @@ final class BrowserTools {
     };
     return parts.first == 'ai'
         ? quick.handle(body, extension, profile)
+        : parts.first == 'media'
+        ? media.handle(body, extension, profile)
         : parts.first == 'actions'
         ? actions.handle(body, extension, profile)
         : phrases.handle(body, extension, profile);

@@ -1,3 +1,4 @@
+import {MediaTools} from './media-tools.js';
 // Extension pages only. All model work remains on the authenticated Fly Service.
 export const toolsRpc=async(view,payload={})=>{
  const reply=await chrome.runtime.sendMessage({op:'tools',data:{view,payload}});
@@ -20,13 +21,14 @@ export class QuickTools{
   document.addEventListener('fly:bridge',this.bridge);
  }
  build(){
-  const modes=select([['translation','Translate · 翻译'],['writing_polish','Composer · 润色'],['business_reply','Reply · 商务回复'],['phrases','Phrases · 话术']]);
+  const modes=select([['translation','Translate · 翻译'],['writing_polish','Composer · 润色'],['business_reply','Reply · 商务回复'],['phrases','Phrases · 话术'],['media','Image & voice · 图片与语音']]);
   modes.setAttribute('aria-label','Quick tool');modes.addEventListener('change',()=>{this.invalidate();this.mode=modes.value;this.render();});this.modes=modes;
   this.body=node('div',null,'qt-body');this.status=node('p',null,'qt-status');this.status.setAttribute('role','status');
   this.root.replaceChildren(node('h2','Words that move work forward · 商务工具'),modes,this.status,this.body);this.render();
  }
  async guard(run){if(this.busy)return;this.busy=true;try{return await run();}catch(e){if(!this.destroyed)this.status.textContent=e.message;}finally{this.busy=false;}}
  invalidate(message=''){
+  this.mediaTool?.cancel();
   this.revision++;this.plan=null;this.planRevision=null;this.confirmButton&&(this.confirmButton.hidden=true);
   if(this.job&&this.running)this.rpc('ai.cancel',{jobId:this.job}).catch(()=>{});
   this.running=false;this.job=null;this.status.textContent=message;
@@ -36,7 +38,9 @@ export class QuickTools{
   if(key(value)!==key(this.context)){this.invalidate('Conversation changed; review before continuing / 会话已变化');this.context=value;this.output&&(this.output.value='');this.lastOutput=null;this.useContext&&(this.useContext.checked=false);this.useMemory&&(this.useMemory.checked=false);this.phraseDetail?.replaceChildren();}
  }
  render(){
+  this.mediaTool?.destroy();this.mediaTool=null;
   this.body.replaceChildren();this.output=null;
+  if(this.mode==='media'){this.mediaTool=new MediaTools(this.body,{rpc:this.rpc,onText:text=>{this.invalidate();this.mode=this.modes.value='translation';this.render();this.text.value=text;}});return;}
   if(this.mode==='phrases'){this.renderPhrases();return;}
   this.source=select(['auto',...languages]);this.target=select(languages);this.customLanguage=input('text',40);this.customLanguage.placeholder='Other target language / 其他目标语言';
   this.customLanguage.hidden=true;this.target.addEventListener('change',()=>this.customLanguage.hidden=this.target.value!=='Other');
@@ -142,5 +146,5 @@ export class QuickTools{
  }
  mutatePhrase(action,p,draft){return this.rpc('phrases.mutate',{commandId:crypto.randomUUID(),action,...(p?{id:p.id,expectedVersion:p.version}:{}),...(draft?{draft:Object.fromEntries(['title','category','language','sort','text','favorite'].map(k=>[k,draft[k]]))}:{}),confirmed:true});}
  intent(value){if(!value||!['translation','writing_polish'].includes(value.task)||typeof value.text!=='string'||value.text.length>8000)return;this.invalidate();this.mode=this.modes.value=value.task;this.render();this.text.value=value.text;this.status.textContent='Selected text only. Preview before sending / 仅选中文字，预览后才发送';}
- destroy(){this.invalidate();this.destroyed=true;document.removeEventListener('fly:bridge',this.bridge);this.root.replaceChildren();}
+ destroy(){this.invalidate();this.mediaTool?.destroy();this.destroyed=true;document.removeEventListener('fly:bridge',this.bridge);this.root.replaceChildren();}
 }

@@ -13,6 +13,9 @@ import 'service_identity.dart';
 
 const browserBridgeVersion = 1;
 const browserScopes = {
+  'ai.media.read',
+  'ai.media.invoke',
+  'ai.media.attachments',
   'customers.create',
   'customers.notes.write',
   'customers.followup.write',

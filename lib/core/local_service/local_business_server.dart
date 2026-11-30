@@ -116,7 +116,10 @@ final class LocalBusinessServer {
         ai,
         BrowserBridge(owner.root, credentials),
       );
-      result.browser.onGrantChanged = result.files.cancelPrincipal;
+      result.browser.onGrantChanged = (principal) {
+        result.files.cancelPrincipal(principal);
+        result.tools.media.cancelPrincipal(principal);
+      };
       result._updates = executor.tableUpdateNotifications.listen((event) {
         result.ai.memory.noteBusinessChanges(event.updates.map((e) => e.table));
         final message = jsonEncode({
@@ -657,6 +660,7 @@ final class LocalBusinessServer {
       await Future<void>.delayed(const Duration(milliseconds: 20));
     }
     await files.close();
+    tools.media.close();
     await ai.close();
     await _updates?.cancel();
     for (final socket in {..._sockets, ..._events}) {
