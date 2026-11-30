@@ -19,6 +19,14 @@ const browserScopes = {
   'tasks.read',
   'orders.read',
   'files.list',
+  'chat.messages.read',
+  'chat.messages.write',
+  'chat.capture',
+  'chat.analysis.read',
+  'chat.analysis.invoke',
+  'memory.read',
+  'memory.confirm',
+  'customers.followups.read',
 };
 final browserProfilePattern = RegExp(r'^[0-9a-f]{32}$');
 final browserExtensionPattern = RegExp(r'^[a-p]{32}$');
@@ -97,6 +105,13 @@ final class BrowserBridge {
     if (_vault.read(key) == null) _vault.write(key, browserRandom(32));
   }
 
+  String grantRevision(String extension, String profile) =>
+      jsonEncode(_grants()['$extension:$profile']);
+  bool hasScope(String extension, String profile, String scope) =>
+      ((_grants()['$extension:$profile'] as Map?)?['scopes'] as List? ??
+              const [])
+          .contains(scope);
+
   void requireScope(String extension, String profile, String scope) {
     final grant = _grants()['$extension:$profile'] as Map?;
     if (grant == null) {
@@ -120,6 +135,11 @@ final class BrowserBridge {
         enable();
       case 'list':
         if (body.isNotEmpty) throw const BusinessFailure('invalid_request');
+      case 'reject':
+        if (body.length != 1 || body['code'] is! String) {
+          throw const BusinessFailure('invalid_request');
+        }
+        _pending.remove(body['code']);
       case 'approve':
         final code = body['code'];
         final scopes = _scopes(body['scopes']);
@@ -134,7 +154,12 @@ final class BrowserBridge {
         if (grants.length >= 8 && !grants.containsKey(key)) {
           throw const BusinessFailure('browser_grant_limit', status: 409);
         }
-        grants[key] = {'scopes': scopes, 'createdAt': now.toIso8601String()};
+        grants[key] = {
+          'name': 'Chrome · ${request.profile.substring(0, 8)}',
+          'scopes': scopes,
+          'createdAt': now.toIso8601String(),
+          'revision': browserRandom(16),
+        };
         _save(grants);
         _pending.remove(code);
       case 'update':
@@ -152,12 +177,14 @@ final class BrowserBridge {
         } else {
           if (body.length != 2) throw const BusinessFailure('invalid_request');
           (grants[key] as Map)['scopes'] = _scopes(body['scopes']);
+          (grants[key] as Map)['revision'] = browserRandom(16);
         }
         _save(grants);
       default:
         throw const BusinessFailure('not_found', status: 404);
     }
     return {
+      'discoveryEnabled': _vault.read(browserVaultKey(_root)) != null,
       'pending': [
         for (final entry in _pending.entries)
           {

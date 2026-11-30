@@ -74,7 +74,7 @@ void main() {
         (await repo.watchCustomer(first.id).first)!.version,
         first.version + 1,
       );
-      expect(db.schemaVersion, 25);
+      expect(db.schemaVersion, 26);
     } finally {
       subscription.close();
       scope.dispose();

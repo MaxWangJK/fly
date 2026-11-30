@@ -7,6 +7,7 @@ const trustedPages = new Set(['popup.html', 'sidepanel.html', 'workspace.html'])
 const pending = new Map();
 let port;
 let profilePromise;
+let chatPort;
 
 function randomId() {
   return crypto.randomUUID().replaceAll('-', '');
@@ -28,6 +29,7 @@ function getProfile() {
 function clearPort(previous, state) {
   if (port !== previous) return;
   port = undefined;
+  chatPort=undefined;
   for (const request of pending.values()) request.finish({ state });
   previous.disconnect();
 }
@@ -53,6 +55,11 @@ async function send(op, data) {
   const profile = await getProfile();
   if (pending.size >= 4) return { state: 'busy' };
   const current = connect();
+  if(op==='chat' && chatPort!==current) {
+    const features=await send('ping');
+    if(features.chatHistory!==true || port!==current) return {state:'version_mismatch'};
+    chatPort=current;
+  }
   const id = randomId();
   return new Promise(resolve => {
     function finish(result) {
@@ -61,7 +68,7 @@ async function send(op, data) {
       resolve(result);
     }
     const timer = setTimeout(() => finish({ state: 'request_timeout' }),
-      { ping: 2500, status: 6500, pair: 8000, workspace: 18000 }[op]);
+      { ping: 2500, status: 6500, pair: 8000, workspace: 18000, chat:18000 }[op]);
     pending.set(id, { finish, op, data });
     try {
       current.postMessage({ id, op, profile, protocol, ...(data ? { data } : {}) });
@@ -92,7 +99,7 @@ chrome.runtime.onMessage.addListener((message, sender, respond) => {
   }
   if (message.op === 'inspectChat' && ['popup.html', 'sidepanel.html'].includes(page)) {
     const { windowId, selection } = message.data ?? {};
-    if (!Number.isInteger(windowId) || windowId < 0 || typeof selection !== 'boolean') return false;
+    if (!Number.isInteger(windowId) || windowId < 0 || ![true,false,'rendered'].includes(selection)) return false;
     inspectChat(windowId, selection).then(respond, () => respond({ state: 'page_permission' }));
     return true;
   }
@@ -128,6 +135,10 @@ async function inspectChat(windowId, selection) {
   if (result?.state !== 'chat_ready' || typeof result.label !== 'string' || result.label.length > 200 ||
       typeof result.token !== 'string' || result.token.length !== 36 ||
       typeof result.text !== 'string' || result.text.length > 12000) return { state: 'unsupported_page' };
+  if(result.messages!==undefined && (!Array.isArray(result.messages) || result.messages.length>100 ||
+    new TextEncoder().encode(JSON.stringify(result.messages)).length>32000 ||
+    result.messages.some(m=>typeof m.platformMessageId!=='string'||m.platformMessageId.length>250||typeof m.rawText!=='string'||m.rawText.length>8000)))return {state:'unsupported_page'};
   return { state: result.state, label: result.label, token: result.token, text: result.text,
+    ...(Array.isArray(result.messages)?{messages:result.messages}:{}),
     tabId: tab.id, documentId: snapshot.documentId };
 }

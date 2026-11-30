@@ -1,5 +1,7 @@
 import { labels as connectionLabels } from './bridge.js';
-import { normalizeChatPreview } from './chat-preview.js';
+import { initializeCopilot } from './copilot-business.js';
+import {localizeCopilot,translate} from './copilot-i18n.js';
+localizeCopilot();
 
 const byId = id => document.getElementById(id);
 const identity = byId('identity');
@@ -25,6 +27,7 @@ let watching = false;
 let navigation = 0;
 let canWrite = false;
 let bindingAvailability = 'Pair the browser with Fly Desktop to use customer bindings.';
+let bridgeStamp;
 const key = snap => [snap.tabId, snap.documentId, snap.token, snap.label].join('|');
 
 function clearPreview() {
@@ -34,6 +37,7 @@ function clearPreview() {
 }
 
 function resetBinding() {
+  document.dispatchEvent(new CustomEvent('fly:chat-context',{detail:null}));
   generation++;
   credentials = undefined;
   version = 0;
@@ -63,6 +67,7 @@ function useSnapshot(snapshot) {
   byId('chat-status').textContent = current
     ? 'Confirm both phone numbers to look up this chat’s saved binding.'
     : labels[snapshot.state] ?? 'The chat could not be detected.';
+  byId('chat-status').textContent=translate(byId('chat-status').textContent);
   byId('binding').hidden = !current;
   identity.hidden = !!bindingAvailability;
   if (bindingAvailability) byId('binding-status').textContent = bindingAvailability;
@@ -122,6 +127,7 @@ function showBinding(answer) {
   byId('binding-status').textContent = answer.data.missingCustomer ? labels.customer_not_found
     : customer ? 'Bound to Fly customer' : 'No customer is bound.';
   if (!customer) return;
+  document.dispatchEvent(new CustomEvent('fly:chat-context',{detail:{...current,...credentials,bindingVersion:version,customer,contextGeneration:generation}}));
   for (const [field, label] of Object.entries({ name:'Name', company_name:'Company', country:'Country',
     category:'Category', status:'Status', priority:'Priority', last_follow_up_at:'Last follow-up',
     next_follow_up_date:'Next follow-up', next_action:'Next action' })) {
@@ -197,43 +203,12 @@ byId('unbind').addEventListener('click', () => {
   if (window.confirm(`Remove the saved customer binding for ${current.label}?`)) bindingRequest('chat_unbind');
 });
 
-function renderPreview(text) {
-  const items = normalizeChatPreview(text);
-  const list = byId('preview-lines');
-  list.replaceChildren();
-  const status = byId('preview-status');
-  const update = () => {
-    const count = list.querySelectorAll('input:checked').length;
-    status.textContent = items.length ? `${count} of ${items.length} lines included. Sender and time are unverified.` : 'No text selected.';
-  };
-  items.forEach(({ content }) => {
-    const item = document.createElement('li');
-    const label = document.createElement('label');
-    const checkbox = document.createElement('input');
-    checkbox.type = 'checkbox';
-    checkbox.checked = true;
-    checkbox.addEventListener('change', update);
-    label.append(checkbox, document.createTextNode(content));
-    item.append(label);
-    list.append(item);
-  });
-  update();
-}
-
-byId('preview').addEventListener('click', async () => {
-  const active = generation;
-  if (await stillCurrent(active)) renderPreview(byId('pasted').value);
-});
-byId('selected').addEventListener('click', async () => {
-  const active = generation;
-  const snap = await inspect(true);
-  if (active !== generation) return;
-  if (snap.state !== 'chat_ready' || !current || key(snap) !== key(current)) useSnapshot(snap);
-  else renderPreview(snap.text);
-});
 byId('cancel').addEventListener('click', clearPreview);
 byId('inspect').addEventListener('click', refreshChat);
 document.addEventListener('fly:bridge', event => {
+  const stamp=JSON.stringify([event.detail?.state,event.detail?.scopes,event.detail?.chatBindings]);
+  if(stamp===bridgeStamp)return;
+  bridgeStamp=stamp;
   canWrite = event.detail?.scopes?.includes('chat.bindings.write') ?? false;
   const connected = event.detail?.state === 'connected';
   const connection = byId('connection-label');
@@ -265,3 +240,4 @@ chrome.tabs.onRemoved.addListener(id => {
 });
 refreshChat();
 setInterval(() => { if (!document.hidden && current) refreshChat(); }, 1200);
+initializeCopilot({call,inspect,stillCurrent,getGeneration:()=>generation});

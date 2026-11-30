@@ -2,7 +2,8 @@ param(
   [Parameter(Mandatory)]
   [ValidateSet('Install', 'Status', 'Check', 'Uninstall')]
   [string]$Action,
-  [string]$Executable
+  [string]$Executable,
+  [switch]$ReplaceExisting
 )
 
 $ErrorActionPreference = 'Stop'
@@ -51,8 +52,11 @@ if ($hostFile.PSIsContainer -or $hostFile.Name -ne 'fly_chrome_host.exe') {
 $manifestPath = Join-Path $hostFile.DirectoryName "$name.json"
 if (Test-Path -LiteralPath $registry) {
   $previous = (Get-Item -LiteralPath $registry).GetValue('')
-  if ($previous -ne $manifestPath) {
-    throw 'A different Fly development host is registered. Remove that registration before switching builds.'
+  if ($previous -ne $manifestPath -and -not $ReplaceExisting) {
+    throw 'A different Fly development host is registered. Check the existing registration first. Only when you intend to switch complete bundles, pass -ReplaceExisting; keep the old bundle for rollback.'
+  }
+  if ($previous -ne $manifestPath -and $ReplaceExisting) {
+    [IO.File]::WriteAllText((Join-Path $hostFile.DirectoryName 'previous-registration.txt'), $previous)
   }
 }
 $manifest = @{

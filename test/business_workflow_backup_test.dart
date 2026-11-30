@@ -178,7 +178,7 @@ void main() {
             .data
             .values
             .single,
-        25,
+        26,
       );
       expect(
         (await server.database

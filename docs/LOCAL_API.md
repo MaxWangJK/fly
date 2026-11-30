@@ -1,5 +1,21 @@
 # Fly 本机 API v1
 
+## Chrome 6B
+
+- [x] Service1.5.0/schema26，Protocol1新增受限chat操作与Host能力协商。浏览器不使用desktop token或兼容SQL通道。
+- [x] POST /v1/browser/chat沿用实例/时间窗/nonce/HMAC及AES-GCM。解密包为 `{view,account,conversation,bindingVersion,payload}`；客户由真实绑定核实，不接受任意SQL、对象范围或路径。
+
+|view|用途|
+|---|---|
+|history_status / history_messages|真实数量/双检查点/有界消息页|
+|history_save / history_delete|确认后幂等保存/本地删除及重导入抑制|
+|analysis_models / analysis_preview / analysis_start|已配置模型/出站预览/确认后异步JobID|
+|analysis_job / analysis_history / analysis_cancel / analysis_delete|原会话结果/本机历史/取消/删除|
+|chat_memories / chat_memory_update / chat_customer|绑定客户的分页记忆/来源/审核及基础档案|
+
+- [x] 新scope独立授权；Provider/HTTPS地址业务授权仍由桌面设置。固定chat_error代码不回显正文/凭据；批次≤24KB/原生帧≤64KiB，响应超限明确拒绝，缩小分页。
+- [x] Desktop internal/browser/reject补充拒绝，list含发现状态；原配对命名/凭据保持。详见chrome/NATIVE_MESSAGING.md与CLIENT_AUTHORIZATION.md。
+
 ## 第五阶段工作流接口
 
 Service1.3.0 / schema25 / ai.business.workflow.v1；configuration返回businessWorkflowVersion。全为原desktop身份，拒绝business token、Origin、未认证请求。默认仅loopback，不提供模型调用写入工具；原返回包裹/错误和请求上限继续适用。

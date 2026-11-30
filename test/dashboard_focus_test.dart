@@ -702,7 +702,7 @@ void main() {
         await db.customStatement('PRAGMA user_version=15');
         await db.close();
         db = AppDatabase(NativeDatabase(file));
-        expect(db.schemaVersion, 25);
+        expect(db.schemaVersion, 26);
         expect(
           (await db
                   .customSelect(

@@ -2,6 +2,7 @@ import '../ai_types.dart';
 
 const businessPermissions = <String, String>{
   'memory': '长期记忆与人工业务画像（需另有来源类别授权）',
+  'chats': '用户主动保存的聊天消息（敏感，需独立授权）',
   'customers': '客户基本资料与分类',
   'contacts': '客户联系方式（敏感）',
   'notes': '客户人工备注（可能含敏感信息）',

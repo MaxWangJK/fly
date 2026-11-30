@@ -1,5 +1,12 @@
 # Fly 架构审查与目标架构
 
+## Chrome 6A-R / 6B（2026-11-30）
+
+- [x] 保留6A源码于1f486e4；Service1.5.0/schema26增加聊天仓储、受限门面及ChatAnalysis。Protocol1、固定扩展ID/Host和原OS凭据保持。
+- [x] 可信扩展页→worker→Native Host→签名/加密loopback→原唯一executor。复用AiCore/Provider/Job/Usage/Memory，不新增CRM、SQL外部接口或调度器。
+- [x] 独立双检查点、主动选择/导入、事务去重/修订、来源/权限重验、有界增量及候选/草稿审核；详见chrome/CHAT_DATA_MODEL.md及chrome/CHAT_INCREMENTAL_ANALYSIS.md。
+- [ ] 真实Chrome注册/WhatsApp账号/macOS未验，实际范围见P1_STAGE_06B_REPORT.md。
+
 ## UI 2.0 Jade & Ink（2026-11-29）
 
 - [x] 保留唯一ThemeExtension和原业务Repository，新增自适应主从、受控UI比例偏好、手机独立行、惰性队列、局部动画/真实停靠Sheet。UI偏好仍在appSettings JSON，未迁移schema、未增加服务/依赖；Schema25/Service1.3.0及业务、AI、权限、财务/同步契约保持。

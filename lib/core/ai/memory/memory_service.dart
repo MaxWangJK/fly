@@ -261,7 +261,11 @@ class MemoryService {
     );
     if (disputed != null) return 'conflict';
     final origin = memory['origin'] as Json;
-    if (origin['manual'] == true) return 'current';
+    final refs = await sources(memory['id'] as String);
+    if (origin['manual'] == true &&
+        !refs.any((r) => (r['source'] as Json)['module'] == 'chat')) {
+      return 'current';
+    }
     for (final dependency
         in (origin['memoryRefs'] as List? ?? []).cast<Json>()) {
       try {
@@ -281,10 +285,25 @@ class MemoryService {
         return 'source_changed';
       }
     }
-    final refs = await sources(memory['id'] as String);
     if (refs.isEmpty) return 'source_missing';
     final results = cache ?? <String, Json>{};
     for (final binding in refs) {
+      final ref = binding['source'] as Json;
+      if (ref['module'] == 'chat') {
+        final current = await ai.one(
+          "SELECT m.revision,m.fingerprint,c.customer_id,c.workspace_id,c.user_id FROM chat_messages m JOIN chat_conversations c ON c.id=m.conversation_id WHERE m.id=? AND m.lifecycle!='deleted' AND c.blocked=0",
+          [ref['id'] as String],
+        );
+        if (current == null ||
+            current['revision'] != ref['version'] ||
+            current['fingerprint'] != ref['fingerprint'] ||
+            current['customer_id'] != memory['subject_id'] ||
+            current['workspace_id'] != memory['workspace_id'] ||
+            current['user_id'] != memory['user_id']) {
+          return 'source_changed';
+        }
+        continue;
+      }
       final call = binding['call'] as Json;
       final key = jsonEncode(call);
       Json result;
@@ -305,7 +324,6 @@ class MemoryService {
       } catch (_) {
         return 'source_unverified';
       }
-      final ref = binding['source'] as Json;
       final current = (result['sources'] as List)
           .cast<Json>()
           .where((s) => s['module'] == ref['module'] && s['id'] == ref['id'])

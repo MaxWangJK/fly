@@ -14,6 +14,7 @@ import 'ai_prompts.dart';
 import 'model_registry.dart';
 import 'provider_adapter.dart';
 import 'audio_validation.dart';
+import 'trusted_job_context.dart';
 import 'business/business_access.dart';
 import 'business/business_tools.dart';
 import 'memory/memory_engine.dart';
@@ -575,12 +576,24 @@ class AiCore {
     return {'deleted': true};
   });
 
-  Future<Json> start(Json body) => _exclusive(() async {
+  Future<Json> start(
+    Json body, {
+    TrustedJobContext? trusted,
+  }) => _exclusive(() async {
     if (_closing) throw const AiFailure('SERVICE_STOPPING');
     final id = body['requestId'] as String;
     validateAiId(id);
     final hash = sha256
-        .convert(utf8.encode(jsonEncode(_canonical(body))))
+        .convert(
+          utf8.encode(
+            jsonEncode(
+              _canonical({
+                ...body,
+                if (trusted != null) '_trusted': trusted.metadata,
+              }),
+            ),
+          ),
+        )
         .toString();
     final previous = await repository.job(id);
     if (previous != null) {
@@ -590,6 +603,7 @@ class AiCore {
       return publicJob(previous);
     }
     if (_unsaved.isNotEmpty) throw const AiFailure('LOCAL_STORAGE_ERROR');
+    await trusted?.authorize();
     final settings = await repository.settings();
     final limits = (settings['limits'] as Json?) ?? {};
     if (_active.length >= (limits['maxConcurrent'] as int? ?? 2)) {
@@ -774,6 +788,8 @@ class AiCore {
                         null ||
                     (jsonDecode(r['options_json'] as String)
                             as Json)['workflow'] !=
+                        null ||
+                    (jsonDecode(r['options_json'] as String) as Json)['chat'] !=
                         null,
               )
               .map((r) => r['id'])
@@ -873,6 +889,11 @@ class AiCore {
       }
       options['workflowSchema'] = workflowVersion;
     }
+    if (trusted != null) {
+      // Reuse the existing provider-specific JSON-mode contract. The marker is
+      // inserted only by trusted in-process workflows, never browser input.
+      options['workflowSchema'] = trusted.metadata['version'];
+    }
     final messages = [
       ...history,
       if (businessMeta != null)
@@ -931,6 +952,7 @@ class AiCore {
       prompt +=
           '\n${workflowPrompt(workflowType(workflowMeta['workflowType']), workflowMeta['controls'] as Json)}';
     }
+    if (trusted != null) prompt += '\n${trusted.rules}';
     final contextLimit = options['contextLimit'] as int? ?? model.context;
     final contextBytes =
         utf8.encode(prompt).length +
@@ -1016,6 +1038,7 @@ class AiCore {
               'business': Map<String, dynamic>.of(businessMeta)
                 ..remove('sendContext'),
             'memory': ?memoryMeta,
+            if (trusted != null) 'chat': trusted.metadata,
             if (workflowMeta != null)
               'workflow': {...workflowMeta, 'previewId': workflowPreview},
           }),
@@ -1050,6 +1073,7 @@ class AiCore {
           memoryPreview: memoryPreview,
           memoryContext: memoryContext as String?,
           workflowPreview: workflowPreview,
+          trusted: trusted,
         ).whenComplete(() {
           _active.remove(id);
           _futures.remove(work);
@@ -1141,6 +1165,7 @@ class AiCore {
     String? memoryPreview,
     String? memoryContext,
     String? workflowPreview,
+    TrustedJobContext? trusted,
   }) async {
     var content = '', status = 'succeeded';
     String? error, finish;
@@ -1149,6 +1174,7 @@ class AiCore {
     final watch = Stopwatch()..start();
     var lastSave = 0;
     try {
+      await trusted?.authorize();
       if (memoryContext != null) {
         await memory.authorizePreferences(
           memoryContext,
@@ -1232,6 +1258,26 @@ class AiCore {
     }
     try {
       await repository.database.transaction(() async {
+        if (trusted != null &&
+            (await repository.job(request.requestId))?['status'] == 'deleted') {
+          // A user erased the source while this paid request was in flight.
+          // Preserve accounting only; never resurrect erased input/output.
+          await repository.execute(
+            'UPDATE ai_jobs SET usage_json=?,cost=?,duration_ms=? WHERE id=?',
+            [
+              jsonEncode(usage.toJson()),
+              priceAiUsage(usage, price),
+              watch.elapsedMilliseconds,
+              request.requestId,
+            ],
+          );
+          await repository.recordUsage(request.requestId);
+          return;
+        }
+        if (trusted != null && status == 'succeeded') {
+          await trusted.authorize();
+          await trusted.commit(request.requestId, content, finish);
+        }
         if (workflowPreview != null && status == 'succeeded') {
           await workflows.commit(
             workflowPreview,
@@ -1286,7 +1332,9 @@ class AiCore {
       });
     } catch (failure) {
       if (failure is AiFailure &&
-          (memoryPreview != null || workflowPreview != null)) {
+          (memoryPreview != null ||
+              workflowPreview != null ||
+              trusted != null)) {
         try {
           await repository.database.transaction(() async {
             await repository.execute(

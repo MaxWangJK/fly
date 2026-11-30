@@ -17,6 +17,7 @@ import 'business_service.dart';
 import 'browser_bridge.dart';
 import 'browser_chat_bindings.dart';
 import 'browser_workspace.dart';
+import 'browser_chat_service.dart';
 import 'credential_vault.dart';
 import 'root_owner.dart';
 import 'service_identity.dart';
@@ -47,6 +48,7 @@ final class LocalBusinessServer {
   final HttpServer http;
   final AiCore ai;
   final BrowserBridge browser;
+  late final chats = BrowserChatService(ai, business, browser);
   final _browserInstance = browserRandom(16);
   final DateTime startedAt;
   final _done = Completer<void>();
@@ -251,11 +253,12 @@ final class LocalBusinessServer {
         '/v1/browser/status',
         '/v1/browser/pair',
         '/v1/browser/workspace',
+        '/v1/browser/chat',
       }.contains(path)) {
         if (request.method != 'POST' || request.uri.hasQuery) {
           throw const BusinessFailure('invalid_request');
         }
-        final body = await _body(request, maximum: 4096);
+        final body = await _body(request, maximum: 65536);
         final operation = request.uri.pathSegments.last;
         final client = browser.authenticate(
           auth,
@@ -267,7 +270,7 @@ final class LocalBusinessServer {
         Map<String, Object?> result;
         if (_maintenance) {
           result = {'state': 'maintenance'};
-        } else if (operation == 'workspace') {
+        } else if (operation == 'workspace' || operation == 'chat') {
           if (input.length != 1 || input['sealed'] is! String) {
             throw const BusinessFailure('invalid_request');
           }
@@ -279,25 +282,40 @@ final class LocalBusinessServer {
           final bindings = BrowserChatBindings(business, browser);
           final chat = BrowserChatBindings.views.contains(args['view']);
           final write =
-              args['view'] == 'chat_bind' || args['view'] == 'chat_unbind';
+              operation == 'chat' ||
+              args['view'] == 'chat_bind' ||
+              args['view'] == 'chat_unbind';
           if (write) _writes++;
           try {
             if (_maintenance) {
               throw const BusinessFailure('maintenance', status: 503);
             }
-            final rows = chat
+            final rows = operation == 'chat'
+                ? await chats.handle(args, client.extension, client.profile)
+                : chat
                 ? await bindings.handle(args, client.extension, client.profile)
                 : await workspace.read(args, client.extension, client.profile);
+            if (operation == 'chat' &&
+                utf8.encode(jsonEncode(rows)).length > 40000) {
+              throw const AiFailure('CHAT_RESPONSE_LIMIT');
+            }
             final sealed = await encryptBrowserWorkspace(client.secret, rows);
-            final check = chat ? bindings.checkScope : workspace.checkScope;
+            final check = operation == 'chat'
+                ? chats.checkScope
+                : chat
+                ? bindings.checkScope
+                : workspace.checkScope;
             check(args['view'], client.extension, client.profile);
             result = _maintenance
                 ? {'state': 'maintenance'}
                 : {'state': 'ready', 'sealed': sealed};
           } on BusinessFailure catch (error) {
             result = {'state': error.code};
-          } on AiFailure {
-            result = {'state': 'invalid_request'};
+          } on AiFailure catch (error) {
+            result = {
+              'state': operation == 'chat' ? 'chat_error' : 'invalid_request',
+              if (operation == 'chat') 'error': error.code,
+            };
           } finally {
             if (write) _writes--;
           }
@@ -310,6 +328,7 @@ final class LocalBusinessServer {
           'protocol': browserBridgeVersion,
           if (operation == 'status' || operation == 'pair')
             'chatBindings': true,
+          if (operation == 'status' || operation == 'pair') 'chatHistory': true,
         });
         return await _reply(
           request,
@@ -359,13 +378,14 @@ final class LocalBusinessServer {
           data: {
             'service': 'fly-service',
             'protocol': 1,
-            'version': '1.4.1',
+            'version': '1.5.0',
             'features': [
               'ai.business.read.v1',
               'ai.memory.v1',
               'ai.business.workflow.v1',
               'browser.bridge.v1',
               'browser.chat.bindings.v1',
+              'browser.chat.history.v1',
             ],
             'schema': database.schemaVersion,
             'status': _maintenance ? 'maintenance' : 'ready',

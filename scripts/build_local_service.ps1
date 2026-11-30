@@ -45,7 +45,13 @@ try {
     if (-not (Test-Path -LiteralPath $vswhere)) { throw 'Visual C++ vswhere is required for the hidden background image.' }
     $editbin = & $vswhere -latest -products '*' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -find 'VC/Tools/MSVC/**/bin/Hostx64/x64/editbin.exe' | Select-Object -First 1
     if (-not $editbin) { throw 'Visual C++ EDITBIN is missing.' }
-    & $editbin /NOLOGO /SUBSYSTEM:WINDOWS $serviceImage
+    # Newly generated images may still be held briefly by an OS scanner. Retry
+    # this one reversible artifact operation; never stop unrelated processes.
+    for ($imageAttempt = 0; $imageAttempt -lt 5; $imageAttempt++) {
+      & $editbin /NOLOGO /SUBSYSTEM:WINDOWS $serviceImage
+      if ($LASTEXITCODE -eq 0) { break }
+      Start-Sleep -Milliseconds (250 * [math]::Pow(2, $imageAttempt))
+    }
     if ($LASTEXITCODE -ne 0) { throw 'Could not build the console-free background image.' }
     $imageBytes = [IO.File]::ReadAllBytes($serviceImage)
     if ([BitConverter]::ToUInt16($imageBytes, $peOffset + 92) -ne 2) { throw 'Service still has a console subsystem.' }

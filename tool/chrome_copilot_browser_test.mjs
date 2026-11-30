@@ -1,0 +1,83 @@
+// Browser rendering/interaction fixture. The synthetic transport below is NOT
+// Chrome -> Native Host -> Service acceptance. Native/SQLite tests are separate.
+import {createRequire} from 'node:module';
+import {createServer} from 'node:http';
+import {readFile,mkdir,writeFile} from 'node:fs/promises';
+import path from 'node:path';
+import assert from 'node:assert/strict';
+const require=createRequire(import.meta.url);
+const {chromium}=require(process.env.PLAYWRIGHT_MODULE??'playwright');
+const root=path.resolve('extensions/fly-chrome');
+const output=path.resolve('docs/chrome/screenshots');await mkdir(output,{recursive:true});
+const server=createServer(async(req,res)=>{
+  try{const name=new URL(req.url,'http://localhost').pathname.slice(1)||'sidepanel.html';
+    if(name.includes('..')||!/^[-a-z0-9.]+$/.test(name))throw Error('path');
+    const bytes=await readFile(path.join(root,name));res.setHeader('Content-Type',name.endsWith('.js')?'text/javascript':name.endsWith('.css')?'text/css':'text/html');res.end(bytes);
+  }catch{res.writeHead(404);res.end();}
+});
+await new Promise(r=>server.listen(0,'127.0.0.1',r));
+const browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_BINARY??'C:/Program Files/Google/Chrome/Application/chrome.exe'});
+const reports=[];
+try {
+ for(const [theme,width,language] of [['light',390,'en-US'],['dark',390,'zh-CN'],['light',320,'zh-CN']]) {
+  const context=await browser.newContext({viewport:{width,height:950},colorScheme:theme,locale:language});
+  const page=await context.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));
+  await page.addInitScript(()=>{
+    const event={addListener(){}};
+    const customer={id:'synthetic-customer',name:'Harbor Materials',country:'Australia',status:'Developing',category:'B'};
+    const snapshot={state:'chat_ready',label:'Harbor Materials',token:'12345678-1234-1234-1234-123456789abc',text:'PVC panels 200 mm. Target USD 15.00. Please confirm lead time.',tabId:1,documentId:'synthetic-document'};
+    let saved=0;
+    globalThis.chrome={windows:{getCurrent:async()=>({id:1})},tabs:{onActivated:event,onUpdated:event,onRemoved:event},runtime:{
+      sendMessage:async({op,data})=>{
+        if(op==='inspectChat')return snapshot;
+        if(op==='status'||op==='pair')return {state:'connected',chatBindings:true,chatHistory:true,scopes:['customers.read','chat.bindings.read','chat.bindings.write','chat.messages.read','chat.messages.write','chat.capture','chat.analysis.read','chat.analysis.invoke','memory.read','memory.confirm']};
+        if(op==='workspace')return {state:'ready',data:{version:1,missingCustomer:false,customer}};
+        if(op==='chat') {
+          const p=data.payload;let result;
+          switch(data.view){
+            case 'history_status':result={saved,pending:saved,analysisCursors:[],captureCursor:saved?{continuity:'unknown',gap:false}:null};break;
+            case 'chat_customer':result={customer,followupsRestricted:true,ordersRestricted:true,followups:[],orders:[]};break;
+            case 'history_save':saved+=p.messages.length;result={sessionId:p.commandId,saved:p.messages.length,added:p.messages.length,gap:false};break;
+            case 'history_messages':result={items:[{id:'synthetic-message',revision:1,message:{rawText:snapshot.text,timestamp:null}}]};break;
+            case 'analysis_models':result={providers:[{id:'deepseek',enabled:true,hasKey:true}],models:[{id:'synthetic-model',provider:'deepseek',capabilities:['textGeneration']}]};break;
+            case 'analysis_preview':result={previewId:'synthetic-preview',selected:saved,pending:saved,requests:1,inputBytes:580,context:{messages:[{rawText:snapshot.text}]},sources:[]};break;
+            case 'analysis_start':result={jobId:'synthetic-job',status:'succeeded'};break;
+            case 'analysis_job':result={id:p.jobId,status:'succeeded',valid:true,cost:null,result:{summary:'Specifications received; price and delivery remain unconfirmed.',findings:[{kind:'fact',topic:'Specifications',content:'PVC panels · 200 mm. Target USD 15.00 is a request, not an agreed price.',sources:['synthetic-message']}],reply:'Thank you. Could you confirm the quantity and required delivery date?'}};break;
+            case 'analysis_history':result={items:[{id:'synthetic-job',status:'succeeded',created_at:'2026-11-30'}]};break;
+            case 'chat_memories':result={total:1,items:[{id:'synthetic-memory',version:1,title:'Panel requirements',content:'Customer asked about 200 mm panels; no order confirmed.',confirmation:'proposed',freshness:'current',sources:[{source:{id:'synthetic-message',version:1}}]}]};break;
+            default:result={id:'synthetic-result'};
+          }
+          return {state:'ready',data:result};
+        }
+        return {state:'unsupported_page'};
+      }
+    }};
+  });
+  await page.goto(`http://127.0.0.1:${server.address().port}/sidepanel.html`);
+  page.on('dialog',dialog=>dialog.accept());
+  await page.evaluate(()=>{const p=document.createElement('p');p.textContent='SYNTHETIC UI FIXTURE · No live account / no AI call';p.style.cssText='font:10px system-ui;margin:8px;color:#9f4835';document.body.prepend(p);});
+  await page.locator('[data-tab="customer"]').click();
+  await page.locator('[name="account"]').fill('+12025550111');await page.locator('[name="contact"]').fill('+61400000111');await page.locator('#identity button').click();
+  await page.waitForFunction(()=>!document.querySelector('#business').hidden);
+  await page.evaluate(()=>scrollTo(0,0));await page.screenshot({path:path.join(output,`${width}-${theme}-binding.png`),fullPage:true});
+  await page.locator('[data-tab="analysis"]').click();await page.locator('#pasted').fill('PVC panels 200 mm. Target USD 15.00. Please confirm lead time.');await page.locator('#preview').click();
+  await page.waitForFunction(()=>document.querySelector('#preview-lines input'));
+  await page.evaluate(()=>scrollTo(0,0));await page.screenshot({path:path.join(output,`${width}-${theme}-preview.png`),fullPage:true});
+  await page.locator('#save-chat').click();await page.waitForFunction(()=>document.querySelector('#hero-counts').textContent.includes('1'));
+  await page.locator('#load-models').click();await page.waitForFunction(()=>document.querySelector('#model').options.length===1);
+  await page.locator('#analyze-preview').click();await page.locator('#analysis-confirm').waitFor({state:'visible'});
+  await page.evaluate(()=>scrollTo(0,0));await page.screenshot({path:path.join(output,`${width}-${theme}-confirmation.png`),fullPage:true});
+  await page.locator('#analysis-confirm').click();await page.waitForFunction(()=>document.querySelector('#analysis-result h3'));
+  await page.evaluate(()=>scrollTo(0,0));await page.screenshot({path:path.join(output,`${width}-${theme}-result.png`),fullPage:true});
+  await page.locator('[data-tab="memory"]').click();await page.locator('#load-memory').click();await page.waitForFunction(()=>document.querySelector('#memory-items h3'));
+  await page.evaluate(()=>scrollTo(0,0));await page.screenshot({path:path.join(output,`${width}-${theme}-memory.png`),fullPage:true});
+  await page.locator('[data-tab="reply"]').click();assert.ok((await page.locator('#reply-draft').inputValue()).includes('quantity'));
+  assert.equal(await page.locator('[data-tab-panel]:visible').count(),1);
+  await page.evaluate(()=>scrollTo(0,0));await page.screenshot({path:path.join(output,`${width}-${theme}-reply.png`),fullPage:true});
+  const overflow=await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth);
+  assert.equal(overflow,false);assert.deepEqual(errors,[]);reports.push({theme,width,language,overflow,errors,transport:'synthetic UI fixture, not end-to-end'});
+  await context.close();
+ }
+ await writeFile('docs/verification/chrome6b_browser_ui.json',JSON.stringify({date:'2026-11-30',reports},null,2));
+ console.log(JSON.stringify(reports));
+} finally {await browser.close();await new Promise(r=>server.close(r));}

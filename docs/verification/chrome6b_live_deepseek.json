@@ -1,0 +1,9 @@
+{
+  "date": "2026-11-30",
+  "verified": false,
+  "providerRequests": 0,
+  "status": "not_run",
+  "reason": "Automatic approval rejected plaintext credential transport in tool input. No workaround attempted. Configure credentials directly in the app before a future live acceptance run.",
+  "productionDataAccessed": false,
+  "testCredentialWritten": false
+}

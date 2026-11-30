@@ -9,6 +9,7 @@ import 'database_connection.dart';
 import 'service_metadata.dart';
 import '../ai/ai_schema.dart';
 import '../ai/memory/memory_schema.dart';
+import '../chat/chat_schema.dart';
 
 import 'tables.dart';
 import '../../features/sync/data/sync_schema.dart';
@@ -83,7 +84,7 @@ class AppDatabase extends _$AppDatabase {
   );
 
   @override
-  int get schemaVersion => 25;
+  int get schemaVersion => 26;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -518,6 +519,7 @@ class AppDatabase extends _$AppDatabase {
     await createServiceMetadata(this);
     await createAiSchema(this);
     await createMemorySchema(this);
+    await createChatSchema(this);
     await customStatement(
       'CREATE INDEX IF NOT EXISTS family_entries_date ON family_entries(booked_date) WHERE deleted_at IS NULL',
     );

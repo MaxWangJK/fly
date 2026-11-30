@@ -1,10 +1,13 @@
 const scopes = new Set(['customers.read', 'tasks.read', 'orders.read', 'files.list',
-  'chat.bindings.read', 'chat.bindings.write']);
+  'chat.bindings.read', 'chat.bindings.write','chat.messages.read','chat.messages.write','chat.capture',
+  'chat.analysis.read','chat.analysis.invoke','memory.read','memory.confirm','customers.followups.read']);
 const states = new Set(['connected', 'unpaired', 'pending', 'maintenance', 'desktop_setup_required',
   'version_mismatch', 'service_unavailable', 'host_ready', 'ready', 'service_stopped',
   'discovery_credential_missing', 'scope_required', 'browser_unpaired', 'invalid_view',
   'invalid_page', 'invalid_query', 'invalid_request', 'binding_conflict', 'customer_not_found',
-  'pairing_busy']);
+  'pairing_busy','chat_error']);
+const businessViews = new Set(['history_status','history_messages','history_save','history_delete','analysis_models',
+  'analysis_preview','analysis_start','analysis_job','analysis_history','analysis_cancel','analysis_delete','chat_memories','chat_memory_update','chat_customer']);
 const chatViews = new Set(['chat_lookup', 'chat_bind', 'chat_unbind']);
 const listViews = new Set(['customers', 'followups', 'tasks', 'today', 'orders', 'files']);
 const hex = /^[0-9a-f]{32}$/;
@@ -21,6 +24,13 @@ function validRow(row) {
 
 export function validatePageRequest(page, message) {
   if (['status', 'pair', 'ping'].includes(message.op)) return undefined;
+  if(message.op==='chat') {
+    const v=message.data;
+    if(page!=='sidepanel.html' || !v || !businessViews.has(v.view) || !hex.test(v.account??'') || !hex.test(v.conversation??'') ||
+      !Number.isSafeInteger(v.bindingVersion) || v.bindingVersion<1 || !v.payload || typeof v.payload!=='object' || Array.isArray(v.payload) ||
+      new TextEncoder().encode(JSON.stringify(v)).length>32000 || Object.keys(v).some(k=>!['view','account','conversation','bindingVersion','payload'].includes(k))) return false;
+    return v;
+  }
   if (message.op !== 'workspace' || !['workspace.html', 'sidepanel.html'].includes(page)) return false;
   const value = message.data ?? {};
   const { view, query, offset, limit, account, conversation, version, command, confirmed, customerId } = value;
@@ -43,6 +53,7 @@ export function decodeReply(message, op, sent, protocol) {
   if (message.protocol !== protocol || !states.has(message.state)) return invalid;
   if (message.state === 'ready') {
     const data = message.data;
+    if(op==='chat') return validChatReply(sent?.view,data) ? {state:'ready',data}:invalid;
     if (op !== 'workspace' || !data) return invalid;
     if (chatViews.has(sent.view)) {
       return Number.isSafeInteger(data.version) && data.version >= 0 && typeof data.missingCustomer === 'boolean' &&
@@ -55,8 +66,27 @@ export function decodeReply(message, op, sent, protocol) {
   }
   if (message.state === 'pending' && !/^[A-F0-9]{8}$/.test(message.code)) return invalid;
   return { state: message.state,
+    ...(message.state==='chat_error' && typeof message.error==='string' && /^[A-Z0-9_]{1,80}$/.test(message.error)?{error:message.error}:{}),
+    ...(message.chatHistory===true?{chatHistory:true}:{}),
     ...(message.chatBindings === true ? { chatBindings: true } : {}),
     ...(Array.isArray(message.scopes) ? { scopes: message.scopes.filter(scope => scopes.has(scope)) } : {}),
     ...(message.state === 'pending' ? { code: message.code } : {}),
   };
+}
+
+export function validChatReply(view,data) {
+  if(!data || typeof data!=='object' || Array.isArray(data) || new TextEncoder().encode(JSON.stringify(data)).length>50000) return false;
+  switch(view) {
+    case 'history_status': return Number.isSafeInteger(data.saved)&&data.saved>=0&&Number.isSafeInteger(data.pending)&&data.pending>=0&&Array.isArray(data.analysisCursors);
+    case 'history_messages': return Array.isArray(data.items)&&data.items.length<=30&&data.items.every(m=>typeof m.id==='string'&&Number.isSafeInteger(m.revision)&&m.message&&typeof m.message.rawText==='string');
+    case 'history_save': return typeof data.sessionId==='string'&&Number.isSafeInteger(data.saved)&&Number.isSafeInteger(data.added)&&typeof data.gap==='boolean';
+    case 'analysis_models': return Array.isArray(data.providers)&&Array.isArray(data.models);
+    case 'analysis_preview': return data.cached===true?typeof data.jobId==='string':typeof data.previewId==='string'&&Number.isSafeInteger(data.selected)&&data.requests===1&&data.context&&Array.isArray(data.sources);
+    case 'analysis_start': return typeof data.jobId==='string'&&typeof data.status==='string';
+    case 'analysis_job': case 'analysis_cancel': return typeof data.id==='string'&&typeof data.status==='string'&&typeof data.valid==='boolean';
+    case 'analysis_history': return Array.isArray(data.items)&&data.items.length<=30;
+    case 'chat_memories': return Array.isArray(data.items)&&Number.isSafeInteger(data.total);
+    case 'chat_customer': return data.customer&&typeof data.customer.id==='string'&&Array.isArray(data.followups)&&Array.isArray(data.orders)&&typeof data.followupsRestricted==='boolean'&&typeof data.ordersRestricted==='boolean';
+    default: return 'deleted' in data || typeof data.id==='string';
+  }
 }

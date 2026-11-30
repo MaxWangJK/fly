@@ -81,7 +81,7 @@ class _BrowserAccessPanelState extends State<BrowserAccessPanel> {
           title: Text(
             pairing
                 ? _copy('确认浏览器配对', 'Approve browser pairing')
-                : _copy('浏览器读取权限', 'Browser read permissions'),
+                : _copy('浏览器权限', 'Browser permissions'),
           ),
           content: SingleChildScrollView(
             child: Column(
@@ -109,7 +109,36 @@ class _BrowserAccessPanelState extends State<BrowserAccessPanel> {
                         'Manually bind or unbind chats',
                       ),
                       'customers.read' => _copy('读取客户', 'Read customers'),
+                      'customers.followups.read' => _copy(
+                        '读取客户跟进正文（敏感）',
+                        'Read customer follow-up text (sensitive)',
+                      ),
                       'tasks.read' => _copy('读取任务', 'Read tasks'),
+                      'chat.messages.read' => _copy(
+                        '读取已保存聊天',
+                        'Read saved chats',
+                      ),
+                      'chat.messages.write' => _copy(
+                        '保存/删除本地聊天',
+                        'Save/delete local chats',
+                      ),
+                      'chat.capture' => _copy(
+                        '用户主动采集聊天',
+                        'Capture selected chats',
+                      ),
+                      'chat.analysis.read' => _copy(
+                        '读取聊天分析结果',
+                        'Read chat analysis',
+                      ),
+                      'chat.analysis.invoke' => _copy(
+                        '主动调用付费聊天分析',
+                        'Invoke paid chat analysis',
+                      ),
+                      'memory.read' => _copy('读取客户记忆', 'Read customer memory'),
+                      'memory.confirm' => _copy(
+                        '人工审核客户记忆',
+                        'Review customer memory',
+                      ),
                       'orders.read' => _copy(
                         '读取订单编号与状态',
                         'Read order numbers and status',
@@ -175,6 +204,18 @@ class _BrowserAccessPanelState extends State<BrowserAccessPanel> {
         ],
       ),
       if (_failure case final failure?) Text(failure),
+      if (_access != null)
+        Text(
+          _access!['discoveryEnabled'] == true
+              ? _copy(
+                  '当前目录已启用浏览器发现',
+                  'Browser discovery is enabled for this workspace',
+                )
+              : _copy(
+                  '当前目录尚未启用浏览器发现',
+                  'Browser discovery has not been enabled',
+                ),
+        ),
       for (final request
           in (_access?['pending'] as List? ?? const []).cast<Map>())
         ListTile(
@@ -182,16 +223,29 @@ class _BrowserAccessPanelState extends State<BrowserAccessPanel> {
             _copy('配对码 ${request['code']}', 'Pairing code ${request['code']}'),
           ),
           subtitle: Text(request['extension'] as String),
-          trailing: TextButton(
-            onPressed: _busy
-                ? null
-                : () => _selectScopes(request, pairing: true),
-            child: Text(_copy('核对并授权', 'Review and approve')),
+          trailing: Wrap(
+            children: [
+              TextButton(
+                onPressed: _busy
+                    ? null
+                    : () => _selectScopes(request, pairing: true),
+                child: Text(_copy('核对并授权', 'Review and approve')),
+              ),
+              TextButton(
+                onPressed: _busy
+                    ? null
+                    : () => _run('reject', {'code': request['code']}),
+                child: Text(_copy('拒绝', 'Reject')),
+              ),
+            ],
           ),
         ),
       for (final grant in (_access?['grants'] as List? ?? const []).cast<Map>())
         ListTile(
-          title: Text((grant['id'] as String).split(':').last),
+          title: Text(
+            grant['name'] as String? ??
+                'Chrome · ${(grant['id'] as String).split(':').last.substring(0, 8)}',
+          ),
           subtitle: Text(
             (grant['scopes'] as List).isEmpty
                 ? _copy('无业务权限', 'No business permissions')

@@ -10,11 +10,25 @@ export function inspectWhatsApp(includeSelection) {
   const ids = globalThis.flyConversationHeaders ??= new WeakMap();
   if (!ids.has(heading)) ids.set(heading, crypto.randomUUID());
   const selection = window.getSelection();
-  const text = includeSelection && selection?.anchorNode && selection.focusNode &&
+  const text = includeSelection===true && selection?.anchorNode && selection.focusNode &&
     selection.rangeCount === 1 && conversation.contains(selection.anchorNode) &&
     conversation.contains(selection.focusNode)
     ? selection.toString().trim().slice(0, 12000) : '';
-  return { state: 'chat_ready', label, token: ids.get(heading), text };
+  const messages=[];
+  if(includeSelection==='rendered') {
+    let bytes=0;
+    for(const node of [...conversation.querySelectorAll('[data-id]')].slice(-100)) {
+      const content=node.querySelector('.copyable-text .selectable-text');
+      const id=node.getAttribute('data-id');
+      if(!content || !id || id.length>250 || !content.textContent?.trim()) continue;
+      const rawText=content.textContent.trim().slice(0,8000);
+      const size=new TextEncoder().encode(rawText).length+500;
+      if(bytes+size>23000)break;bytes+=size;
+      messages.push({platformMessageId:id,rawText,observedOrder:messages.length,direction:'unknown',timestamp:null,timestampPrecision:'unknown'});
+      if(messages.length>=100) break;
+    }
+  }
+  return { state: 'chat_ready', label, token: ids.get(heading), text,...(includeSelection==='rendered'?{messages}: {}) };
 }
 
 export function installWhatsAppShortcut() {

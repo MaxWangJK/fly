@@ -1,3 +1,4 @@
+import {translate} from './copilot-i18n.js';
 const state = document.querySelector('#state');
 const code = document.querySelector('#code');
 const scopes = document.querySelector('#scopes');
@@ -28,7 +29,7 @@ async function run(op) {
   try {
     const result = await chrome.runtime.sendMessage({ op });
     pendingCode = result?.state === 'pending' ? result.code : undefined;
-    state.textContent = labels[result?.state] ?? labels.host_disconnected;
+    state.textContent = translate(labels[result?.state] ?? labels.host_disconnected);
     code.hidden = !pendingCode;
     code.textContent = pendingCode ?? '';
     scopes.hidden = result?.state !== 'connected' || !result.scopes?.length;
@@ -66,3 +67,4 @@ if (panel) {
   }
 }
 if (state) queueMicrotask(() => run('status'));
+if (state) setInterval(()=>{if(!document.hidden)run('status');},15000);
