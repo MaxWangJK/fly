@@ -1,0 +1,81 @@
+{
+  "date": "2026-11-30",
+  "testedRuntimeCommit": "e81688c",
+  "buildScriptCommit": "1b57f78",
+  "versions": {
+    "desktop": "2.0.34+70",
+    "extension": "0.2.0",
+    "service": "1.5.0",
+    "schema": 26,
+    "nativeProtocol": 1
+  },
+  "flutterFull": {
+    "passed": 851,
+    "skipped": 3,
+    "failed": 0,
+    "durationSeconds": 1534,
+    "frameworkResult": "All tests passed!",
+    "skippedReasons": [
+      "isolated cloud protocol backend unavailable",
+      "isolated three-device backend unavailable",
+      "isolated two-client HTTP backend unavailable"
+    ],
+    "log": ".buildlog/chrome6b_full_verified.log",
+    "logSha256": "6d5546748426b94d2e2ebe4944fad2170a7b25df5ffe4b2a5269edff72b22d30"
+  },
+  "analyze": {
+    "issues": 0,
+    "seconds": 21.6,
+    "log": ".buildlog/chrome6b_admission_analyze.log"
+  },
+  "focusedChat": {
+    "passed": 14,
+    "seconds": 23,
+    "provider": "isolated test provider",
+    "log": ".buildlog/chrome6b_admission_tests.log"
+  },
+  "extensionNode": {
+    "passed": 8,
+    "failed": 0,
+    "log": ".buildlog/chrome6b_node_final.log"
+  },
+  "nativeHostDiagnostics": {
+    "passed": 8,
+    "evidence": "chrome6b_host_diagnostics.json"
+  },
+  "nativeChatChain": {
+    "saved": 100,
+    "realSQLite": true,
+    "productionData": false,
+    "evidence": "chrome6b_native_service.json"
+  },
+  "browserUI": {
+    "syntheticScreenshots": 18,
+    "realExtensionLoad": true,
+    "realPlatformAccount": false,
+    "evidence": "chrome6b_browser_ui.json"
+  },
+  "liveProvider": {
+    "requests": 0,
+    "verified": false,
+    "reason": "Automatic approval rejected plaintext credential transport; no workaround attempted."
+  },
+  "unverified": [
+    "real WhatsApp account and original paired end-to-end flow",
+    "live model quality and billing",
+    "clean Windows 10 installation",
+    "macOS Native Host not implemented/verified"
+  ],
+  "earlierRuns": [
+    {
+      "passed": 837,
+      "failed": 7,
+      "skipped": 3,
+      "state": "obsolete schema assertions corrected; not final acceptance"
+    },
+    {
+      "passedAtInterruption": 327,
+      "state": "intentionally interrupted for concurrency fix"
+    }
+  ]
+}

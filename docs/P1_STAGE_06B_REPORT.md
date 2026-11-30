@@ -4,7 +4,7 @@
 
 ## 版本与检查点
 
-- [x] 接收基准4d032ee，原本地6A源码保存于1f486e4；新增实现继续保存独立本地检查点。官网web/src/site.php与独立书稿保留，不推送/部署。
+- [x] 接收基准4d032ee，原本地6A源码保存于1f486e4；6B主体1e010a3、最终业务修复e81688c、构建修正1b57f78分别保存本地检查点。官网web/src/site.php与独立书稿保留，不推送/部署。
 - [x] Desktop2.0.34+70，Extension0.2.0，Service1.5.0，Native Protocol1，数据库26。固定扩展ID aedkbfkpaakddjnknbdaehlnlcbfkeia / Host com.flyproduct.workspace.dev保持。
 - [x] 实际Windows用户上下文只读Check确认原Host注册有效。受限环境的注册视图曾显示未注册，不能据此删除用户连接；未执行Install/Uninstall/ReplaceExisting，原服务保持运行。
 
@@ -35,11 +35,12 @@
 |6A本地基线|4项Dart + 5项扩展测试通过，含真实1000客户分页|
 |聊天/迁移/授权界面|初步16项联合通过；最终14项聊天/权限/来源/时间/换绑/并发准入/重启回执专项23秒通过；测试使用隔离SQLite与测试Provider|
 |升级与恢复|25→26原业务/绑定/授权保留、故障注入恢复、25快照真正还原、100条聊天完整备份恢复通过|
-|首次全仓|837通过/3跳过/7失败，17分25秒；7项均是旧断言期望25，实际26。修正目标但保留全部数据完整性断言，最终全仓结果待收尾记录|
+|首次全仓|837通过/3跳过/7失败，17分25秒；7项均是旧断言期望25，实际26。修正目标但保留全部数据完整性断言|
+|最终全仓|851通过/3跳过/零失败，25分34秒。日志.buildlog/chrome6b_full_verified.log；三项既有同步后端集成因无独立测试服务器跳过，不计通过|
 |原历史失败|本轮640×480文件菜单等全部5项文件菜单场景通过；首轮全仓未复现旧Prototype/凭据/正式Desktop引导失败；不把历史云端失败当本机当前状态|
-|静态检查|并发保护补齐后No issues，21.6秒；后续最终验证另行记录|
+|静态检查|最终业务源码No issues，21.6秒；之后仅文档、工件证据与构建脚本误报修正，没有改Dart业务代码|
 |Native Host/Service|真实Host→签名加密loopback→真实SQLite保存100条、幂等回执/撤权通过；独立AOT Host诊断与Chrome注册实机是不同层级|
-|Chrome|真实Chrome126隔离Profile加载固定ID的0.2.0，无页面异常；其受限注册视图显示HostMissing。另18张UI交互截图是明确标注的合成传输夹具，非真实账号/模型联调|
+|Chrome|真实Chrome126隔离Profile加载固定ID的0.2.0，无页面异常，页面授权错误明确可见；受限环境首次为HostMissing，最终用户上下文为“浏览器尚未配对”。未配对或更改用户现有连接。另18张UI交互截图明确标注为合成传输夹具，非真实账号/模型联调|
 |真实Provider|未执行，0次请求。工具明文密钥输入被自动审批拒绝，未绕过；请用户通过新版隔离目录的AI设置配置OS凭据后再验|
 
 新配对界面专项首轮和复测因测试全局平台标志清理时序失败，改为回调结束前恢复后1项6秒通过；不是删除测试或放宽产品断言。浏览器截图曾发现hidden样式被覆盖，修正后只显示当前页并实际复测通过。一次Service PE处理遇短暂文件占用，确认无本次残留进程后采用仅针对生成工件的有界重试，未停止用户旧服务。
@@ -48,13 +49,16 @@
 
 ## 实测后台资源
 
-- [x] 最终独立Windows AOT Service1.5.0/schema26：冷启2207ms，工作集28217344字节（约26.9MiB），10.509秒空闲采样单核CPU0.0%，异常恢复2240ms。
+- [x] Windows AOT Service1.5.0/schema26初次独立实测：冷启2207ms，工作集28217344字节（约26.9MiB），10.509秒空闲采样单核CPU0.0%，异常恢复2240ms。并发准入修复后最终工件复测（同时运行全仓回归）：冷启6420ms、工作集28577792字节（约27.3MiB）、11.528秒空闲采样CPU0.0%、恢复4473ms；不以不同负载样本宣称性能改善。
 - [x] 重复实例拒绝、客户端关闭后复用、崩溃后任务/记忆/身份保留、正常停止移除发现文件、PE子系统2（无控制台）通过。原始证据docs/verification/chrome6b_service_smoke.json。
 - [ ] 不用此结果证明桌面60FPS、干净Win10安装、macOS或最大历史负载。
 
 ## Windows构建与使用
 
-- [ ] 完整正式Flutter Windows release和ZIP正在收尾，完成后填写实际清单/哈希；不以旧AOT或单exe冒充新交付。
+- [x] 正式Flutter Windows release成功（最终构建67.6秒），完整427文件开发包/ZIP逐文件及ZIP条目哈希一致；源码清单1b57f78（最终业务修复e81688c）。本次Service专用源码变化不影响桌面依赖图，Flutter合法增量复用相同Desktop AOT；已修正构建脚本按所有lib时间戳误拒有效产物的问题，不手工替换旧AOT。
+- [x] 程序：build/chrome-6b/Windows-Dev/fly.exe。完整包：build/chrome-6b/Fly-Chrome-6B-Windows-x64-2.0.34-build70.zip，35460054字节，SHA256 `C7B14B84409AE8CBC8CDB09FB5B84A90207EEB7605CAB3EBC41C0640A6CED123`。4个Native bundle文件、17个扩展源文件逐一一致；不含业务数据库或私有签名文件。
+- [x] 工件版本/哈希见verification/chrome6b_builds.json与chrome6b_package_verification.json；测试汇总见verification/chrome6b_tests.json。代码为本地检查点，未推送/发布/部署，原官网和书稿不夹带。本阶段完成当前可用环境实施及验证，停止在6B。
+- [ ] 包为未签名Windows开发目录/ZIP，本次没有安装器或APK；未启动用户生产目录中的新版Desktop，干净Win10安装/真实账号/完整原生桌面手动操作仍需用户验收。
 - [x] 启动/升级/停止/检查/手动切换Host及回滚详见chrome/INSTALLATION.md。不要覆盖正在运行的软件或数据库。原Profile与配对不清空，新增权限单独授权。
 - [x] 聊天保存在所选Fly数据目录的fly.db，由原Service管理；完整备份/恢复沿用设置中的原维护流程，普通数据库快照不等于关联文件完整备份，OS密钥不导出。
 

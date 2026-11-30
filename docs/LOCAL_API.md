@@ -14,6 +14,7 @@
 |chat_memories / chat_memory_update / chat_customer|绑定客户的分页记忆/来源/审核及基础档案|
 
 - [x] 新scope独立授权；Provider/HTTPS地址业务授权仍由桌面设置。固定chat_error代码不回显正文/凭据；批次≤24KB/原生帧≤64KiB，响应超限明确拒绝，缩小分页。
+- [x] analysis_start只返回异步jobId/status；相同有效范围的并发确认返回同一Job，不等待模型结束。requestId持久幂等，重用ID更改previewId或确认参数会被拒绝；强制重分析也需要新的明确预览。
 - [x] Desktop internal/browser/reject补充拒绝，list含发现状态；原配对命名/凭据保持。详见chrome/NATIVE_MESSAGING.md与CLIENT_AUTHORIZATION.md。
 
 ## 第五阶段工作流接口

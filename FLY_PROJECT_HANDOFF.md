@@ -1,5 +1,21 @@
 # Fly：新电脑 / 新对话接续入口
 
+## 当前交付：Chrome 6A-R / 6B（2026-11-30）
+
+分支`codex/fly-2-sync`。接收基准`4d032ee`，原本地6A保存为`1f486e4`；6B主体`1e010a3`，并发准入/持久幂等回执修复`e81688c`。当前版本Desktop **2.0.34+70**、Extension **0.2.0**、Service **1.5.0**、Native Messaging **Protocol1**、SQLite **26**。本阶段用户已明确授权Chrome，覆盖下方UI2的历史停止边界；本轮结束停在6B，不进入6C，不推送或部署。
+
+保留原客户/任务/订单/文件/AI/Memory、扩展ID `aedkbfkpaakddjnknbdaehlnlcbfkeia`、Host `com.flyproduct.workspace.dev`、Chrome Profile及原配对；新增聊天/分析/记忆权限单独授权。新增正式聊天七表、消息修订/保守去重、Capture/Analysis双检查点、主动导入/选中或已渲染范围、原AiCore异步增量/缓存/候选记忆/商务回复及Copilot四页。没有自动历史滚动、后台全联系人采集、自动发送或Chrome保管Key。
+
+完整Windows测试包：`build/chrome-6b/Fly-Chrome-6B-Windows-x64-2.0.34-build70.zip`；解压运行`Windows-Dev/fly.exe`，必须保留旁边全部依赖、`fly_service/`、`native-host/`及`chrome-extension/`，不能只复制exe。构建/逐文件哈希/测试的最终实际状态以[6B报告](docs/P1_STAGE_06B_REPORT.md)、[构建证据](docs/verification/chrome6b_builds.json)和[安装升级说明](docs/chrome/INSTALLATION.md)为准；本次无APK或安装器，不把旧UI2包当6B交付。
+
+最终验收：全量851通过/3后端依赖跳过/零失败，25分34秒；analyze零问题21.6秒；Windows构建67.6秒、完整427文件及ZIP核验通过。工件源码清单`1b57f78`，本地验收标签`chrome6b-verified-20261130`。ZIP为35460054字节，SHA256 `C7B14B84409AE8CBC8CDB09FB5B84A90207EEB7605CAB3EBC41C0640A6CED123`；不是签名安装器或已通过干净Win10安装的声明。
+
+**先保存工作并用旧版设置停止旧后台，再使用完整新版目录。** 已有扩展优先备份并替换原加载目录的代码再重新加载，不卸载扩展或清空Profile。Host先只读Check，确需切换时由用户手动执行文档中的ReplaceExisting；本轮没有改用户注册或原运行后台。
+
+Schema25→26先生成一致升级快照；代码回滚不能让旧25程序直接打开26库，应停服并在隔离目录还原旧快照，升级后的新数据不在旧快照中。真实WhatsApp账号/原配对端到端、真实模型质量/账单及干净Win10安装未验；macOS Host入口尚未实现/验证。明文密钥工具输入被自动审批拒绝，Provider请求0次，未尝试绕过；后续实测应由用户在隔离目录的AI设置亲自配置OS凭据。原官网和书稿修改保留且未夹带。
+
+以下各阶段为历史记录，当前版本、源码与停止边界以本节及6B报告为准。
+
 ## 当前交付：UI 2.0 Jade & Ink（2026-11-29）
 
 分支`codex/fly-2-sync`，基准8910e2f / `ui2-jade-ink-baseline-20261129`，生产源码`8667c17`，本地验收标签`ui2-jade-ink-verified-20261129`。新包版本**2.0.33+69**。自适应主从比例、阅读优先详情、真实Cockpit/有限预览/完整行动抽屉、独立手机列表/胶囊导航/吸顶、减少动态效果及主题已实现。Schema25/Service1.3.0及原业务、财务、AI、权限/同步不变；0收费调用，无新增依赖，不推送/部署，不进入下一阶段。
