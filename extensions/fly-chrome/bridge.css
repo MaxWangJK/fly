@@ -1,0 +1,13 @@
+:root { color-scheme: light dark; font: 15px/1.5 system-ui, sans-serif; --ink: #183b32; --paper: #f5f5f0; --jade: #bbdcc8; }
+body { margin: 0; color: var(--ink); background: var(--paper); }
+body.popup { min-inline-size: 320px; }
+main { max-inline-size: 55rem; padding: 1.5rem; margin-inline: auto; }
+h1 { margin-block: 0 .75rem; font-size: 1.5rem; letter-spacing: -.03em; }
+output { display: block; font: 700 1.25rem ui-monospace, monospace; letter-spacing: .13em; }
+[hidden] { display: none; }
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin-block-start: .75rem; }
+button, a { font: inherit; color: inherit; }
+button { border: 1px solid currentColor; border-radius: 100vw; padding: .35rem .8rem; background: transparent; cursor: pointer; }
+button:disabled { opacity: .55; cursor: wait; }
+:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+@media (prefers-color-scheme: dark) { :root { --ink: #bbdcc8; --paper: #182620; } }

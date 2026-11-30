@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Fly Copilot</title><link rel="stylesheet" href="bridge.css"><link rel="stylesheet" href="sidepanel.css"><script type="module" src="sidepanel.js"></script></head>
+<body><main class="copilot">
+  <header><h1>Fly Copilot</h1><details><summary id="connection-label">Fly Service</summary>
+    <p id="state" role="status"></p><output id="code" hidden></output><p id="scopes" hidden></p>
+    <div class="actions"><button id="pair">Pair with Fly Desktop</button><button id="refresh">Refresh connection</button></div>
+  </details></header>
+  <section class="chat-card">
+    <span>WhatsApp Web</span>
+    <h2 id="chat-title">Current chat</h2><p id="chat-status" role="status">Open Fly from Chrome's toolbar on the WhatsApp tab.</p>
+    <button id="inspect">Check current chat</button>
+  </section>
+  <section class="panel" id="binding" hidden>
+    <h2>Customer binding</h2>
+    <form id="identity">
+      <label>Your WhatsApp account number<input name="account" type="tel" autocomplete="off" required /></label>
+      <label>Contact’s WhatsApp number<input name="contact" type="tel" autocomplete="off" required /></label>
+      <p>Enter both numbers with country codes. Fly uses these identifiers to keep accounts and contacts separate.</p>
+      <button>Confirm chat identity</button>
+    </form>
+    <p id="binding-status" role="status"></p>
+    <dl id="customer-details"></dl><button id="unbind" hidden>Unbind customer</button>
+    <form id="search" hidden><label>Search Fly customers<input name="query" type="search" maxlength="120" /></label><button>Search</button></form>
+    <ul id="matches"></ul>
+  </section>
+  <section class="panel" id="preview-panel" hidden>
+    <h2>Chat preview</h2>
+    <label for="pasted">Paste the messages to preview</label>
+    <textarea id="pasted" rows="4" maxlength="12000"></textarea>
+    <div class="actions"><button id="selected">Preview selected page text</button><button id="preview">Preview pasted text</button><button id="cancel">Clear</button></div>
+    <p id="preview-status" role="status"></p><ul id="preview-lines"></ul>
+  </section>
+</main></body>
+</html>

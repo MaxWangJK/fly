@@ -1,0 +1,68 @@
+const state = document.querySelector('#state');
+const code = document.querySelector('#code');
+const scopes = document.querySelector('#scopes');
+const pair = document.querySelector('#pair');
+const refresh = document.querySelector('#refresh');
+const panel = document.querySelector('#panel');
+export const labels = {
+  connected: 'Connected to Fly Service.',
+  unpaired: 'Browser profile is ready to pair.',
+  pending: 'In Fly Desktop, open Local Service and approve the matching pairing code.',
+  desktop_setup_required: 'Open Local Service settings in Fly Desktop and enable browser discovery.',
+  discovery_credential_missing: 'In Fly Desktop, enable browser discovery again for the current workspace.',
+  service_stopped: 'Fly Service is stopped. Open Fly Desktop and start the background service.',
+  host_missing: 'Install the Fly Native Host for this extension.',
+  host_disconnected: 'The Fly Native Host disconnected.',
+  host_timeout: 'The Fly Native Host did not respond.',
+  request_timeout: 'This request timed out. Refresh to retry.',
+  service_unavailable: 'Fly Service is unavailable. Open Fly Desktop or retry the connection.',
+  maintenance: 'Fly Service is in maintenance. Try again when it finishes.',
+  version_mismatch: 'Update Fly Service and the Fly Native Host to compatible versions.',
+  busy: 'The connection is busy. Try again.',
+};
+let pendingCode;
+async function run(op) {
+  if (refresh.disabled) return;
+  state.textContent = 'Connecting to Fly…';
+  pair.disabled = refresh.disabled = true;
+  try {
+    const result = await chrome.runtime.sendMessage({ op });
+    pendingCode = result?.state === 'pending' ? result.code : undefined;
+    state.textContent = labels[result?.state] ?? labels.host_disconnected;
+    code.hidden = !pendingCode;
+    code.textContent = pendingCode ?? '';
+    scopes.hidden = result?.state !== 'connected' || !result.scopes?.length;
+    scopes.textContent = result?.state === 'connected' ? (result.scopes ?? []).join(' · ') : '';
+    pair.hidden = result?.state === 'connected';
+    document.dispatchEvent(new CustomEvent('fly:bridge', { detail: result }));
+  } catch {
+    state.textContent = labels.host_disconnected;
+    pendingCode = undefined;
+    code.hidden = scopes.hidden = true;
+    pair.hidden = false;
+    document.dispatchEvent(new CustomEvent('fly:bridge', { detail: { state: 'host_disconnected' } }));
+  } finally {
+    pair.disabled = refresh.disabled = false;
+  }
+}
+pair.addEventListener('click', () => run('pair'));
+refresh.addEventListener('click', () => run('status'));
+if (panel) {
+  const currentWindow = await chrome.windows.getCurrent();
+  panel.addEventListener('click', () => {
+    chrome.sidePanel.open({ windowId: currentWindow.id }).catch(() => {
+      state.textContent = 'Chrome could not open the side panel.';
+    });
+  });
+  const shortcut = document.querySelector('#chat-shortcut');
+  const [tab] = await chrome.tabs.query({ active: true, windowId: currentWindow.id });
+  if (shortcut && tab?.url && new URL(tab.url).origin === 'https://web.whatsapp.com') {
+    shortcut.hidden = false;
+    shortcut.addEventListener('click', async () => {
+      const result = await chrome.runtime.sendMessage({ op: 'installChatShortcut', data: { windowId: currentWindow.id } });
+      state.textContent = result?.state === 'shortcut_ready'
+        ? 'Fly shortcut added to this page.' : 'Open a WhatsApp chat, then try again.';
+    });
+  }
+}
+if (state) queueMicrotask(() => run('status'));

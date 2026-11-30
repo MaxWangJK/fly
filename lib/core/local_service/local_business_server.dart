@@ -14,6 +14,9 @@ import '../storage/data_paths.dart';
 import '../storage/database_safety.dart';
 import '../../shared/backup/backup_service.dart';
 import 'business_service.dart';
+import 'browser_bridge.dart';
+import 'browser_chat_bindings.dart';
+import 'browser_workspace.dart';
 import 'credential_vault.dart';
 import 'root_owner.dart';
 import 'service_identity.dart';
@@ -33,6 +36,7 @@ final class LocalBusinessServer {
     this.database,
     this.http,
     this.ai,
+    this.browser,
   ) : business = LocalBusinessService(database),
       startedAt = DateTime.now().toUtc();
   final RootOwner owner;
@@ -42,6 +46,8 @@ final class LocalBusinessServer {
   final LocalBusinessService business;
   final HttpServer http;
   final AiCore ai;
+  final BrowserBridge browser;
+  final _browserInstance = browserRandom(16);
   final DateTime startedAt;
   final _done = Completer<void>();
   final _sockets = <WebSocket>{};
@@ -68,10 +74,8 @@ final class LocalBusinessServer {
     sqlite.Database? native;
     String? upgradeSnapshot;
     try {
-      final identity = ServiceIdentity.loadOrCreate(
-        owner.root,
-        vault ?? CredentialVault.system(),
-      );
+      final credentials = vault ?? CredentialVault.system();
+      final identity = ServiceIdentity.loadOrCreate(owner.root, credentials);
       native = sqlite.sqlite3.open(DataPaths(owner.root).database);
       native.execute('PRAGMA busy_timeout=2000');
       native.execute('PRAGMA locking_mode=EXCLUSIVE');
@@ -93,10 +97,7 @@ final class LocalBusinessServer {
       final ai = AiCore(
         provider: aiProvider,
         repository: AiRepository(database),
-        credentials: AiCredentialManager(
-          vault ?? CredentialVault.system(),
-          owner.root,
-        ),
+        credentials: AiCredentialManager(credentials, owner.root),
         root: owner.root,
       );
       await ai.initialize();
@@ -107,6 +108,7 @@ final class LocalBusinessServer {
         database,
         http,
         ai,
+        BrowserBridge(owner.root, credentials),
       );
       result._updates = executor.tableUpdateNotifications.listen((event) {
         result.ai.memory.noteBusinessChanges(event.updates.map((e) => e.table));
@@ -132,6 +134,7 @@ final class LocalBusinessServer {
           'pid': pid,
           'endpoint': result.endpoint.toString(),
           'startedAt': result.startedAt.toIso8601String(),
+          'browserInstance': result._browserInstance,
         }),
         flush: true,
       );
@@ -243,13 +246,107 @@ final class LocalBusinessServer {
       }
       final authorization = request.headers[HttpHeaders.authorizationHeader];
       final auth = authorization?.length == 1 ? authorization!.single : null;
+      final path = request.uri.path;
+      if ({
+        '/v1/browser/status',
+        '/v1/browser/pair',
+        '/v1/browser/workspace',
+      }.contains(path)) {
+        if (request.method != 'POST' || request.uri.hasQuery) {
+          throw const BusinessFailure('invalid_request');
+        }
+        final body = await _body(request, maximum: 4096);
+        final operation = request.uri.pathSegments.last;
+        final client = browser.authenticate(
+          auth,
+          body,
+          _browserInstance,
+          operation,
+        );
+        final input = body['data'] as Map<String, dynamic>;
+        Map<String, Object?> result;
+        if (_maintenance) {
+          result = {'state': 'maintenance'};
+        } else if (operation == 'workspace') {
+          if (input.length != 1 || input['sealed'] is! String) {
+            throw const BusinessFailure('invalid_request');
+          }
+          final args = await decryptBrowserWorkspace(
+            client.secret,
+            input['sealed'] as String,
+          );
+          final workspace = BrowserWorkspace(business, browser);
+          final bindings = BrowserChatBindings(business, browser);
+          final chat = BrowserChatBindings.views.contains(args['view']);
+          final write =
+              args['view'] == 'chat_bind' || args['view'] == 'chat_unbind';
+          if (write) _writes++;
+          try {
+            if (_maintenance) {
+              throw const BusinessFailure('maintenance', status: 503);
+            }
+            final rows = chat
+                ? await bindings.handle(args, client.extension, client.profile)
+                : await workspace.read(args, client.extension, client.profile);
+            final sealed = await encryptBrowserWorkspace(client.secret, rows);
+            final check = chat ? bindings.checkScope : workspace.checkScope;
+            check(args['view'], client.extension, client.profile);
+            result = _maintenance
+                ? {'state': 'maintenance'}
+                : {'state': 'ready', 'sealed': sealed};
+          } on BusinessFailure catch (error) {
+            result = {'state': error.code};
+          } on AiFailure {
+            result = {'state': 'invalid_request'};
+          } finally {
+            if (write) _writes--;
+          }
+        } else {
+          if (input.isNotEmpty) throw const BusinessFailure('invalid_request');
+          result = browser.native(operation, client.extension, client.profile);
+        }
+        final payload = jsonEncode({
+          ...result,
+          'protocol': browserBridgeVersion,
+          if (operation == 'status' || operation == 'pair')
+            'chatBindings': true,
+        });
+        return await _reply(
+          request,
+          200,
+          data: {
+            'payload': payload,
+            'proof': browserProof(client.secret, [
+              _browserInstance,
+              client.nonce,
+              payload,
+            ]),
+          },
+        );
+      }
       final desktop = ServiceIdentity.matches(auth, identity.desktop);
       if (!desktop && !ServiceIdentity.matches(auth, identity.business)) {
         return await _reply(request, 401, error: 'unauthorized');
       }
-      final path = request.uri.path;
       if (_maintenance && path != '/v1/status') {
         return await _reply(request, 503, error: 'maintenance');
+      }
+      if (path.startsWith('/internal/browser/')) {
+        if (!desktop) throw const BusinessFailure('desktop_only', status: 403);
+        if (request.method != 'POST' ||
+            request.uri.hasQuery ||
+            request.uri.pathSegments.length != 3) {
+          throw const BusinessFailure('invalid_request');
+        }
+        final body = await _body(request, maximum: 4096);
+        if (_maintenance) {
+          throw const BusinessFailure('maintenance', status: 503);
+        }
+        return await _reply(
+          request,
+          200,
+          data: browser.desktop(request.uri.pathSegments.last, body),
+        );
       }
       if (request.method == 'GET' &&
           {'/v1/health', '/v1/version', '/v1/status'}.contains(path)) {
@@ -262,11 +359,13 @@ final class LocalBusinessServer {
           data: {
             'service': 'fly-service',
             'protocol': 1,
-            'version': '1.3.0',
+            'version': '1.4.1',
             'features': [
               'ai.business.read.v1',
               'ai.memory.v1',
               'ai.business.workflow.v1',
+              'browser.bridge.v1',
+              'browser.chat.bindings.v1',
             ],
             'schema': database.schemaVersion,
             'status': _maintenance ? 'maintenance' : 'ready',

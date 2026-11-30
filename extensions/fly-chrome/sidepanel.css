@@ -1,0 +1,20 @@
+.copilot { display: grid; gap: .9rem; padding: 1rem; }
+.copilot h1, .copilot h2, .copilot p { margin: 0; }
+.copilot header, .panel, .chat-card { display: grid; gap: .6rem; }
+.copilot h2 { font-size: 1.15rem; letter-spacing: -.02em; }
+.copilot details { padding: .3rem 0; }
+.copilot summary { cursor: pointer; font-weight: 600; }
+.chat-card, .panel { border-radius: 1rem; padding: 1rem; }
+.chat-card { color: #f5f5f0; background: #183b32; }
+.chat-card > span, .chat-card > p { color: #bbdcc8; font-size: .85rem; }
+.panel { background: light-dark(#fff, #202824); border: 1px solid light-dark(#dde4dc,#39473d); }
+.copilot :is(form,label) { display: grid; gap: .4rem; }
+.copilot :is(input,textarea) { width: 100%; box-sizing: border-box; font: inherit; color: inherit; background: var(--paper); border: 1px solid light-dark(#b8c7bb,#82958a); border-radius: .5rem; padding: .4rem; }
+.copilot button { justify-self: start; }
+.copilot ul { list-style: none; padding: 0; margin: 0; display: grid; gap: .45rem; overflow-wrap: anywhere; }
+.copilot ul button { text-align: start; }
+.copilot li > label { display: flex; align-items: start; }
+.copilot li input { width: auto; }
+.copilot dl { margin: 0; display: grid; grid-template-columns: max-content minmax(0,1fr); gap: .35rem .65rem; }
+.copilot dd { margin: 0; overflow-wrap: anywhere; }
+.copilot [hidden] { display: none; }

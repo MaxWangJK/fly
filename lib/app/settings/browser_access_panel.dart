@@ -1,0 +1,219 @@
+import 'dart:io';
+
+import 'package:flutter/material.dart';
+
+import '../../core/local_service/browser_bridge.dart';
+import '../../core/local_service/service_client.dart';
+
+class BrowserAccessPanel extends StatefulWidget {
+  const BrowserAccessPanel({required this.client, super.key});
+  final ServiceClient client;
+
+  @override
+  State<BrowserAccessPanel> createState() => _BrowserAccessPanelState();
+}
+
+class _BrowserAccessPanelState extends State<BrowserAccessPanel> {
+  Map<String, dynamic>? _access;
+  bool _busy = false;
+  String? _failure;
+
+  String _copy(String zh, String en) =>
+      Localizations.localeOf(context).languageCode == 'zh' ? zh : en;
+
+  Future<void> _run(
+    String operation, [
+    Map<String, Object?> body = const {},
+  ]) async {
+    setState(() => _busy = true);
+    var configuringLocator = false;
+    try {
+      final access = await widget.client
+          .request('POST', '/internal/browser/$operation', body: body)
+          .timeout(const Duration(seconds: 5));
+      if (operation == 'enable') {
+        configuringLocator = true;
+        final appData = Platform.environment['APPDATA'];
+        if (appData == null) throw StateError('browser_locator_unavailable');
+        final file = browserLocator(appData);
+        await file.parent.create(recursive: true);
+        final temporary = File('${file.path}.${browserRandom(8)}.tmp');
+        try {
+          await temporary.writeAsString(widget.client.root, flush: true);
+          await temporary.rename(file.path);
+        } finally {
+          if (await temporary.exists()) await temporary.delete();
+        }
+      }
+      if (mounted) {
+        setState(() {
+          _access = access;
+          _failure = null;
+        });
+      }
+    } on Object catch (error) {
+      if (mounted) {
+        setState(
+          () => _failure = configuringLocator
+              ? _copy(
+                  '无法保存浏览器发现配置，请检查当前 Windows 用户的 AppData 权限。',
+                  'Could not save browser discovery. Check this Windows user’s AppData permissions.',
+                )
+              : _copy(
+                  '后台操作失败（$error）。请检查后台版本和配对码。',
+                  'Service operation failed ($error). Check the service version and pairing code.',
+                ),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _selectScopes(Map request, {required bool pairing}) async {
+    final selected = {
+      ...(request['scopes'] as List? ?? const []).cast<String>(),
+    };
+    final accepted = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (dialogContext, redraw) => AlertDialog(
+          title: Text(
+            pairing
+                ? _copy('确认浏览器配对', 'Approve browser pairing')
+                : _copy('浏览器读取权限', 'Browser read permissions'),
+          ),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (pairing) ...[
+                  Text(
+                    _copy('请核对 Chrome 显示的配对码。', 'Match this code in Chrome.'),
+                  ),
+                  SelectableText(request['code'] as String),
+                  SelectableText(request['extension'] as String),
+                  SelectableText(request['profile'] as String),
+                ],
+                for (final scope in browserScopes)
+                  CheckboxListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: Text(switch (scope) {
+                      'chat.bindings.read' => _copy(
+                        '读取聊天客户关联',
+                        'Read chat-to-customer bindings',
+                      ),
+                      'chat.bindings.write' => _copy(
+                        '手动建立或解除聊天关联',
+                        'Manually bind or unbind chats',
+                      ),
+                      'customers.read' => _copy('读取客户', 'Read customers'),
+                      'tasks.read' => _copy('读取任务', 'Read tasks'),
+                      'orders.read' => _copy(
+                        '读取订单编号与状态',
+                        'Read order numbers and status',
+                      ),
+                      _ => _copy('读取素材库文件列表', 'Read file library listing'),
+                    }),
+                    value: selected.contains(scope),
+                    onChanged: (value) => redraw(() {
+                      if (value == true) {
+                        selected.add(scope);
+                      } else {
+                        selected.remove(scope);
+                      }
+                    }),
+                  ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext, false),
+              child: Text(_copy('取消', 'Cancel')),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(dialogContext, true),
+              child: Text(_copy('确认', 'Confirm')),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (accepted != true || !mounted) return;
+    await _run(pairing ? 'approve' : 'update', {
+      if (pairing) 'code': request['code'] else 'id': request['id'],
+      'scopes': selected.toList(),
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) => ExpansionTile(
+    tilePadding: EdgeInsets.zero,
+    title: Text(_copy('Chrome 浏览器配对', 'Chrome browser access')),
+    onExpansionChanged: (open) {
+      if (open && !_busy) _run('list');
+    },
+    children: [
+      Wrap(
+        spacing: 8,
+        children: [
+          OutlinedButton(
+            onPressed: _busy ? null : () => _run('enable'),
+            child: Text(
+              _copy(
+                '启用当前目录的浏览器连接',
+                'Enable browser discovery for this workspace',
+              ),
+            ),
+          ),
+          TextButton(
+            onPressed: _busy ? null : () => _run('list'),
+            child: Text(_copy('刷新配对请求', 'Refresh pairing requests')),
+          ),
+        ],
+      ),
+      if (_failure case final failure?) Text(failure),
+      for (final request
+          in (_access?['pending'] as List? ?? const []).cast<Map>())
+        ListTile(
+          title: Text(
+            _copy('配对码 ${request['code']}', 'Pairing code ${request['code']}'),
+          ),
+          subtitle: Text(request['extension'] as String),
+          trailing: TextButton(
+            onPressed: _busy
+                ? null
+                : () => _selectScopes(request, pairing: true),
+            child: Text(_copy('核对并授权', 'Review and approve')),
+          ),
+        ),
+      for (final grant in (_access?['grants'] as List? ?? const []).cast<Map>())
+        ListTile(
+          title: Text((grant['id'] as String).split(':').last),
+          subtitle: Text(
+            (grant['scopes'] as List).isEmpty
+                ? _copy('无业务权限', 'No business permissions')
+                : (grant['scopes'] as List).join(' · '),
+          ),
+          trailing: Wrap(
+            children: [
+              TextButton(
+                onPressed: _busy
+                    ? null
+                    : () => _selectScopes(grant, pairing: false),
+                child: Text(_copy('权限', 'Permissions')),
+              ),
+              TextButton(
+                onPressed: _busy
+                    ? null
+                    : () => _run('revoke', {'id': grant['id']}),
+                child: Text(_copy('撤销', 'Revoke')),
+              ),
+            ],
+          ),
+        ),
+    ],
+  );
+}

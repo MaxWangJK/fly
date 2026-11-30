@@ -1,0 +1,204 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+import 'dart:typed_data';
+
+import 'package:fly/core/local_service/browser_bridge.dart';
+import 'package:fly/core/local_service/credential_vault.dart';
+import 'package:fly/core/local_service/service_identity.dart';
+import 'package:fly/core/storage/data_paths.dart';
+
+// Each build accepts one stable extension ID. Production builds use their
+// own public ID and a separate registration from the unpacked development build.
+const extensionId = String.fromEnvironment(
+  'FLY_CHROME_EXTENSION_ID',
+  defaultValue: 'aedkbfkpaakddjnknbdaehlnlcbfkeia',
+);
+const _maximumFrame = 64 * 1024;
+
+Future<void> main(List<String> args) async {
+  if (!Platform.isWindows ||
+      !browserExtensionPattern.hasMatch(extensionId) ||
+      args.isEmpty ||
+      args.first != 'chrome-extension://$extensionId/') {
+    exitCode = 64;
+    return;
+  }
+  try {
+    await for (final request in _frames(stdin)) {
+      final id = request['id'];
+      final op = request['op'];
+      final profile = request['profile'];
+      final data = request['data'];
+      if (id is! String ||
+          !browserProfilePattern.hasMatch(id) ||
+          request.length != (op == 'workspace' ? 5 : 4) ||
+          request['protocol'] != browserBridgeVersion ||
+          profile is! String ||
+          !browserProfilePattern.hasMatch(profile) ||
+          !{'ping', 'status', 'pair', 'workspace'}.contains(op) ||
+          (op == 'workspace' &&
+              (data is! Map<String, dynamic> ||
+                  jsonEncode(data).length > 512))) {
+        throw const FormatException('invalid_native_request');
+      }
+      Map<String, dynamic> result;
+      try {
+        result = op == 'ping'
+            ? {'state': 'host_ready', 'protocol': browserBridgeVersion}
+            : await _callService(op as String, profile, data);
+      } on Object {
+        result = {'state': 'service_unavailable'};
+      }
+      final bytes = utf8.encode(
+        jsonEncode({'id': id, 'protocol': browserBridgeVersion, ...result}),
+      );
+      if (bytes.length > _maximumFrame) {
+        throw const FormatException('long_response');
+      }
+      final header = ByteData(4)..setUint32(0, bytes.length, Endian.host);
+      stdout.add(header.buffer.asUint8List());
+      stdout.add(bytes);
+      await stdout.flush().timeout(const Duration(seconds: 5));
+    }
+  } on Object {
+    exitCode = 65;
+  }
+}
+
+Stream<Map<String, dynamic>> _frames(Stream<List<int>> input) async* {
+  final buffer = Uint8List(_maximumFrame);
+  final header = ByteData(4);
+  var headerBytes = 0;
+  var length = 0;
+  var written = 0;
+  await for (final chunk in input) {
+    var offset = 0;
+    while (offset < chunk.length) {
+      if (length == 0) {
+        header.setUint8(headerBytes++, chunk[offset++]);
+        if (headerBytes < 4) continue;
+        length = header.getUint32(0, Endian.host);
+        if (length < 2 || length > _maximumFrame) {
+          throw const FormatException('invalid_frame_length');
+        }
+      }
+      final remaining = chunk.length - offset;
+      final need = length - written;
+      final count = remaining < need ? remaining : need;
+      buffer.setRange(written, written + count, chunk, offset);
+      written += count;
+      offset += count;
+      if (written == length) {
+        yield jsonDecode(utf8.decode(Uint8List.sublistView(buffer, 0, length)))
+            as Map<String, dynamic>;
+        length = headerBytes = written = 0;
+      }
+    }
+  }
+  if (headerBytes != 0) throw const FormatException('truncated_frame');
+}
+
+Future<Map<String, dynamic>> _callService(
+  String op,
+  String profile,
+  Object? data,
+) async {
+  final appData = Platform.environment['APPDATA'];
+  if (appData == null) return {'state': 'service_unavailable'};
+  final locator = browserLocator(appData);
+  if (!await locator.exists()) return {'state': 'desktop_setup_required'};
+  if (await locator.length() > 4096) return {'state': 'service_unavailable'};
+  final configured = await locator.readAsString();
+  final root = await Directory(configured).resolveSymbolicLinks();
+  final discovery = File(DataPaths(root).discovery);
+  if (!await discovery.exists()) return {'state': 'service_stopped'};
+  if (await discovery.length() > 4096) return {'state': 'service_unavailable'};
+  final info =
+      jsonDecode(await discovery.readAsString()) as Map<String, dynamic>;
+  final instance = info['browserInstance'];
+  if (info['protocol'] != 1 ||
+      instance is! String ||
+      !browserProfilePattern.hasMatch(instance)) {
+    return {'state': 'version_mismatch'};
+  }
+  final endpoint = Uri.parse(info['endpoint'] as String);
+  if (endpoint.scheme != 'http' ||
+      endpoint.host != '127.0.0.1' ||
+      !endpoint.hasPort ||
+      endpoint.userInfo.isNotEmpty ||
+      endpoint.path.isNotEmpty ||
+      endpoint.hasQuery ||
+      endpoint.hasFragment) {
+    return {'state': 'service_unavailable'};
+  }
+  final secret = CredentialVault.system().read(browserVaultKey(root));
+  if (secret == null) return {'state': 'discovery_credential_missing'};
+  final time = DateTime.now().millisecondsSinceEpoch;
+  final nonce = browserRandom(16);
+  final wireData = op == 'workspace'
+      ? {'sealed': await encryptBrowserWorkspace(secret, data!)}
+      : <String, String>{};
+  final body = utf8.encode(
+    jsonEncode({
+      'extension': extensionId,
+      'profile': profile,
+      'nonce': nonce,
+      'time': time,
+      'data': wireData,
+    }),
+  );
+  final client = HttpClient()
+    ..findProxy = ((_) => 'DIRECT')
+    ..connectionTimeout = const Duration(seconds: 2);
+  try {
+    return await (() async {
+      final request = await client.postUrl(
+        endpoint.replace(path: '/v1/browser/$op'),
+      );
+      request
+        ..followRedirects = false
+        ..persistentConnection = false
+        ..contentLength = body.length;
+      request.headers
+        ..contentType = ContentType.json
+        ..set(
+          HttpHeaders.authorizationHeader,
+          'Bearer ${browserProof(secret, [instance, op, extensionId, profile, nonce, '$time', jsonEncode(wireData)])}',
+        );
+      request.add(body);
+      final response = await request.close();
+      if (response.statusCode != 200) {
+        return <String, dynamic>{'state': 'service_unavailable'};
+      }
+      final bytes = <int>[];
+      await for (final chunk in response) {
+        if (bytes.length + chunk.length > _maximumFrame) {
+          throw const FormatException('long_service_response');
+        }
+        bytes.addAll(chunk);
+      }
+      final data = (jsonDecode(utf8.decode(bytes)) as Map)['data'] as Map;
+      final payload = data['payload'] as String;
+      if (!ServiceIdentity.matches(
+        'Bearer ${data['proof']}',
+        browserProof(secret, [instance, nonce, payload]),
+      )) {
+        return <String, dynamic>{'state': 'service_unavailable'};
+      }
+      final result = jsonDecode(payload) as Map<String, dynamic>;
+      if (result['state'] == 'ready') {
+        if (op != 'workspace') {
+          throw const FormatException('unexpected_workspace_result');
+        }
+        result['data'] = await decryptBrowserWorkspace(
+          secret,
+          result.remove('sealed') as String,
+        );
+      }
+      return result;
+    })().timeout(const Duration(seconds: 4));
+  } finally {
+    client.close(force: true);
+  }
+}

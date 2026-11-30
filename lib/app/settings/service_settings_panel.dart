@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import '../../l10n/fly_localizations.dart';
 
 import 'package:flutter/material.dart';
@@ -6,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/local_service/desktop_service_controller.dart';
 import '../../core/storage/data_paths.dart';
 import '../../core/storage/data_root_providers.dart';
+import 'browser_access_panel.dart';
 
 class ServiceSettingsPanel extends ConsumerStatefulWidget {
   const ServiceSettingsPanel({super.key});
@@ -141,6 +144,7 @@ class _ServiceSettingsPanelState extends ConsumerState<ServiceSettingsPanel> {
                   }),
             child: Text(context.systemCopy('检查数据库完整性')),
           ),
+          if (Platform.isWindows) BrowserAccessPanel(client: controller.client),
           const Divider(),
           Text(
             context.systemCopy('当前业务数据位置'),
