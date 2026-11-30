@@ -40,7 +40,10 @@ try {
   foreach($part in @('fly.exe','flutter_windows.dll','data/app.so','data/icudtl.dat','fly_service/bin/fly_service.exe','native-host/bin/fly_chrome_host.exe','chrome-extension/manifest.json')) {
     if(-not(Test-Path -LiteralPath (Join-Path $target $part) -PathType Leaf)){throw "Missing required package file: $part"}
   }
-  if((Get-Item (Join-Path $target 'data/app.so')).Length -lt 1MB -or (Get-Item (Join-Path $target 'data/app.so')).LastWriteTimeUtc -lt $sourceTime){throw 'Invalid or stale Desktop AOT.'}
+  # Flutter's successful build above validates its actual dependency graph.
+  # Service-only Dart changes need not relink the Desktop AOT; comparing its
+  # timestamp to every file under lib would reject a valid incremental build.
+  if((Get-Item (Join-Path $target 'data/app.so')).Length -lt 1MB){throw 'Invalid Desktop AOT.'}
   $manifest=@{desktop=$version;extension='0.2.0';service='1.5.0';schema=26;nativeProtocol=1;extensionId='aedkbfkpaakddjnknbdaehlnlcbfkeia';host='com.flyproduct.workspace.dev'}
   [IO.File]::WriteAllText((Join-Path $target 'VERSION_MANIFEST.json'),($manifest | ConvertTo-Json))
   $info=@{builtAt=[DateTime]::UtcNow.ToString('o');sourceCommit=(& git rev-parse HEAD);build='formal Flutter Windows release, obfuscated';signed=$false;systemRegistrationChanged=$false;dataIncluded=$false}
