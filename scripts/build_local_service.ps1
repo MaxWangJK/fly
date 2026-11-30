@@ -35,24 +35,35 @@ try {
   # Dart CLI emits a console image. A Run login entry would allocate a console
   # even though normal desktop launches use DETACHED_PROCESS. Retain the existing
   # entrypoint and mark our own unsigned image as WINDOWS before signing/hashing.
-  # EDITBIN ships with the Visual C++ build tools already required by Flutter.
+  # Only this generated unsigned image is changed; installed files are untouched.
   $serviceImage = Join-Path $bundle 'bin/fly_service.exe'
   $imageBytes = [IO.File]::ReadAllBytes($serviceImage)
   $peOffset = [BitConverter]::ToInt32($imageBytes, 0x3c)
   if ($peOffset -lt 64 -or ($peOffset + 94) -gt $imageBytes.Length -or [BitConverter]::ToUInt32($imageBytes, $peOffset) -ne 0x4550) { throw 'Invalid Service PE image.' }
   if ([BitConverter]::ToUInt16($imageBytes, $peOffset + 92) -ne 2) {
-    $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio/Installer/vswhere.exe'
-    if (-not (Test-Path -LiteralPath $vswhere)) { throw 'Visual C++ vswhere is required for the hidden background image.' }
-    $editbin = & $vswhere -latest -products '*' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -find 'VC/Tools/MSVC/**/bin/Hostx64/x64/editbin.exe' | Select-Object -First 1
-    if (-not $editbin) { throw 'Visual C++ EDITBIN is missing.' }
-    # Newly generated images may still be held briefly by an OS scanner. Retry
-    # this one reversible artifact operation; never stop unrelated processes.
+    # This is our own unsigned, just-built PE image under the checked build
+    # directory. Patch only its validated subsystem field in place. EDITBIN's
+    # temporary rename/backup can lose the output during an OS file-share race.
+    # Never disable scanning, edit an installed binary or stop another process.
+    $patched = $false
     for ($imageAttempt = 0; $imageAttempt -lt 5; $imageAttempt++) {
-      & $editbin /NOLOGO /SUBSYSTEM:WINDOWS $serviceImage
-      if ($LASTEXITCODE -eq 0) { break }
+      $serviceImageStream = $null
+      try {
+        $serviceImageStream = [IO.FileStream]::new($serviceImage,[IO.FileMode]::Open,[IO.FileAccess]::ReadWrite,[IO.FileShare]::Read)
+        $serviceImageStream.Position = $peOffset + 92
+        $serviceImageStream.Write([byte[]](2,0),0,2)
+        $serviceImageStream.Flush($true)
+        $patched = $true
+        break
+      } catch {
+        if (-not ($_.Exception -is [IO.IOException]) -and -not ($_.Exception.InnerException -is [IO.IOException])) { throw }
+        if ($imageAttempt -eq 4) { throw }
+      } finally {
+        if ($serviceImageStream) { $serviceImageStream.Dispose() }
+      }
       Start-Sleep -Milliseconds (250 * [math]::Pow(2, $imageAttempt))
     }
-    if ($LASTEXITCODE -ne 0) { throw 'Could not build the console-free background image.' }
+    if (-not $patched) { throw 'Could not build the console-free background image.' }
     $imageBytes = [IO.File]::ReadAllBytes($serviceImage)
     if ([BitConverter]::ToUInt16($imageBytes, $peOffset + 92) -ne 2) { throw 'Service still has a console subsystem.' }
   }

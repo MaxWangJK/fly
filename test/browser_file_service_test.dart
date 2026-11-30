@@ -100,6 +100,24 @@ void main() {
     await server.close();
     await root.delete(recursive: true);
   });
+  test('transport-bounded long names preserve extension and valid Unicode at both ends', () async {
+    for (final name in [
+      '${'产品' * 100}最终目录.pdf',
+      '${'a' * 149}😀${'b' * 60}😀安装图.png',
+      '${'x' * 190}😀${'b' * 22}.pdf',
+    ]) {
+      final id = await file(
+        name: name,
+        relative: 'files/long-${const Uuid().v4()}.bin',
+      );
+      final meta = await call('metadata', {'fileId': id}),
+          short = meta['name'] as String;
+      expect(short.length, lessThanOrEqualTo(180));
+      expect(short, contains('...'));
+      expect(short.endsWith(name.endsWith('.pdf') ? '.pdf' : '.png'), true);
+      expect(utf8.decode(utf8.encode(short)), short);
+    }
+  });
 
   test(
     'list grant never grants content, metadata, customer files or previews',

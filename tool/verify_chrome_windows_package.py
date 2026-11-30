@@ -5,9 +5,9 @@ from pathlib import Path
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
-BASE = ROOT / 'build/chrome-6b'
+BASE = ROOT / 'build/chrome-6c'
 TARGET = BASE / 'Windows-Dev'
-ZIP = BASE / 'Fly-Chrome-6B-Windows-x64-2.0.34-build70.zip'
+ZIP = BASE / 'Fly-Chrome-6C-Windows-x64-2.0.35-build71.zip'
 
 
 def digest(data):
@@ -48,7 +48,7 @@ def main():
                 'extensionId': extension_id, 'noDatabaseOrPrivateSigningKey': True,
                 'zipSha256': digest(ZIP.read_bytes()), 'zipBytes': ZIP.stat().st_size,
                 'windowsLaunched': False, 'realAccountVerified': False}
-    (ROOT / 'docs/verification/chrome6b_package_verification.json').write_text(json.dumps(evidence, indent=2), encoding='utf-8')
+    (ROOT / 'docs/verification/chrome6c_package_verification.json').write_text(json.dumps(evidence, indent=2), encoding='utf-8')
     print(json.dumps(evidence))
 
 

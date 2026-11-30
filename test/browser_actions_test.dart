@@ -71,6 +71,18 @@ void main() {
     await root.delete(recursive: true);
   });
   test('scheduling does not record a completed communication or create an unrequested task', () async {
+    final original = (await server.business.customers.readCustomer(customer))!;
+    await server.business.customers.saveCustomer(
+      original.copyWith(nextAction: 'Keep this existing instruction'),
+    );
+    final dateOnly = await preview({
+      'schedule': {'date': '2026-12-02'},
+    });
+    await commit(dateOnly);
+    expect(
+      (await server.business.customers.readCustomer(customer))!.nextAction,
+      'Keep this existing instruction',
+    );
     final p = await preview({
       'schedule': {'date': '2026-12-03', 'nextAction': 'Confirm specification'},
     });

@@ -195,6 +195,7 @@ Future<Map<String, dynamic>> _callService(
         );
       request.add(body);
       final response = await request.close();
+      if (response.statusCode == 429) return <String, dynamic>{'state': 'busy'};
       if (response.statusCode != 200) {
         return <String, dynamic>{'state': 'service_unavailable'};
       }

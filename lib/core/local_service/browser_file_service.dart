@@ -150,9 +150,24 @@ final class BrowserFileService {
     final cleaned = name
         .replaceAll(RegExp(r'[\x00-\x1f<>:"/\\|?*]'), '_')
         .replaceAll(RegExp(r'[. ]+$'), '');
-    return cleaned.isEmpty
-        ? 'file'
-        : cleaned.substring(0, cleaned.length.clamp(0, 180));
+    if (cleaned.isEmpty) {
+      return 'file';
+    }
+    if (cleaned.length <= 180) {
+      return cleaned;
+    }
+    // Keep the extension and both ends even at the transport name bound. Do
+    // not split a UTF-16 surrogate pair when an imported name contains emoji.
+    var head = 150, tail = cleaned.length - 27;
+    if (cleaned.codeUnitAt(head - 1) >= 0xd800 &&
+        cleaned.codeUnitAt(head - 1) <= 0xdbff) {
+      head--;
+    }
+    if (cleaned.codeUnitAt(tail) >= 0xdc00 &&
+        cleaned.codeUnitAt(tail) <= 0xdfff) {
+      tail++;
+    }
+    return '${cleaned.substring(0, head)}...${cleaned.substring(tail)}';
   }
 
   String _version(Json row) => sha256

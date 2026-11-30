@@ -23,7 +23,7 @@ class _RealHttpOverrides extends HttpOverrides {}
 void main() {
   final binary = File(
     Platform.environment['FLY_SERVICE_TEST_BINARY'] ??
-        'build/fly_service/bundle/bin/fly_service.exe',
+        'build/windows/x64/runner/Release/fly_service/bin/fly_service.exe',
   ).absolute.path;
   testWidgets(
     'real desktop bootstrap reuses service, renders customer/task writes, backs up and reopens',

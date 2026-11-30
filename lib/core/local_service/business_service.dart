@@ -281,7 +281,10 @@ final class LocalBusinessService {
         await customers.saveCustomer(
           latest.copyWith(
             nextFollowUpDate: date,
-            nextAction: text(schedule['nextAction'] ?? '', max: 500),
+            nextAction:
+                text(schedule['nextAction'] ?? '', max: 500).trim().isEmpty
+                ? latest.nextAction
+                : text(schedule['nextAction'], max: 500),
           ),
         );
         result['scheduledDate'] = date.toIso8601String();

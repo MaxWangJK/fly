@@ -25,6 +25,51 @@ void main() {
   final extension = 'a' * 32;
   final profile = '1' * 32;
 
+  test('file-rate nonce window exceeds legacy ceiling but remains bounded and rejects replay', () {
+    var now = DateTime.utc(2026, 11, 30, 12);
+    final vault = _Vault(),
+        bridge = BrowserBridge(
+          'synthetic-window-root',
+          vault,
+          clock: () => now,
+        );
+    bridge.enable();
+    final secret = vault.read(browserVaultKey('synthetic-window-root'))!;
+    void request(int i) {
+      final nonce = i.toRadixString(16).padLeft(32, '0'),
+          time = now.millisecondsSinceEpoch;
+      final data = <String, dynamic>{};
+      bridge.authenticate(
+        'Bearer ${browserProof(secret, ['instance', 'files', extension, profile, nonce, '$time', jsonEncode(data)])}',
+        {
+          'extension': extension,
+          'profile': profile,
+          'nonce': nonce,
+          'time': time,
+          'data': data,
+        },
+        'instance',
+        'files',
+      );
+    }
+
+    for (var i = 0; i < 8192; i++) {
+      request(i);
+    }
+    expect(
+      () => request(0),
+      throwsA(isA<BusinessFailure>().having((e) => e.status, 'replay', 409)),
+    );
+    expect(
+      () => request(8192),
+      throwsA(
+        isA<BusinessFailure>().having((e) => e.status, 'bounded busy', 429),
+      ),
+    );
+    now = now.add(const Duration(seconds: 31));
+    request(8192);
+  });
+
   test(
     'workspace pages the actual Service projection beyond 100 customers',
     () async {

@@ -12,4 +12,5 @@ test('quick tools use fixed trusted-page routes and bounded payloads without inh
  assert.equal(decodeReply({protocol:1,state:'ready',data:{items:Array(21).fill({})}},'tools',{view:'phrases.list'},1).state,'version_mismatch');
  assert.equal(decodeReply({protocol:1,state:'connected',quickTools:1,scopes:['ai.quick.read','sql','phrases.write']},'status',null,1).quickTools,1);
  assert.deepEqual(decodeReply({protocol:1,state:'connected',scopes:['ai.quick.read','sql','phrases.write']},'status',null,1).scopes,['ai.quick.read','phrases.write']);
+ assert.equal(decodeReply({protocol:1,state:'busy'},'files',{view:'transfer_read'},1).state,'busy');
 });

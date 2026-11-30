@@ -274,8 +274,14 @@ final class BrowserBridge {
       throw const BusinessFailure('unauthorized', status: 401);
     }
     _nonces.removeWhere((_, expires) => expires.isBefore(now));
-    if (_nonces.length >= 512 || _nonces.containsKey(nonce)) {
+    if (_nonces.containsKey(nonce)) {
       throw const BusinessFailure('bridge_replay_or_busy', status: 409);
+    }
+    // Metadata-only traffic used a 512-entry ceiling. Native file chunks can
+    // legitimately consume that in seconds. Keep the entire timestamp window
+    // (no early eviction/replay hole), bounded to roughly 2 MiB of metadata.
+    if (_nonces.length >= 8192) {
+      throw const BusinessFailure('bridge_busy', status: 429);
     }
     _nonces[nonce] = DateTime.fromMillisecondsSinceEpoch(
       timestamp + 30001,
