@@ -32,15 +32,23 @@ Future<void> main(List<String> args) async {
       final data = request['data'];
       if (id is! String ||
           !browserProfilePattern.hasMatch(id) ||
-          request.length != ({'workspace', 'chat'}.contains(op) ? 5 : 4) ||
+          request.length !=
+              ({'workspace', 'chat', 'files'}.contains(op) ? 5 : 4) ||
           request['protocol'] != browserBridgeVersion ||
           profile is! String ||
           !browserProfilePattern.hasMatch(profile) ||
-          !{'ping', 'status', 'pair', 'workspace', 'chat'}.contains(op) ||
-          ({'workspace', 'chat'}.contains(op) &&
+          !{
+            'ping',
+            'status',
+            'pair',
+            'workspace',
+            'chat',
+            'files',
+          }.contains(op) ||
+          ({'workspace', 'chat', 'files'}.contains(op) &&
               (data is! Map<String, dynamic> ||
                   utf8.encode(jsonEncode(data)).length >
-                      (op == 'chat' ? 32000 : 512)))) {
+                      (op == 'chat' || op == 'files' ? 32000 : 512)))) {
         throw const FormatException('invalid_native_request');
       }
       Map<String, dynamic> result;
@@ -50,6 +58,7 @@ Future<void> main(List<String> args) async {
                 'state': 'host_ready',
                 'protocol': browserBridgeVersion,
                 'chatHistory': true,
+                'fileBridge': 1,
               }
             : await _callService(op as String, profile, data);
       } on Object {
@@ -127,6 +136,9 @@ Future<Map<String, dynamic>> _callService(
       !browserProfilePattern.hasMatch(instance)) {
     return {'state': 'version_mismatch'};
   }
+  if (op == 'files' && info['browserFiles'] != 1) {
+    return {'state': 'version_mismatch'};
+  }
   if (op == 'chat' && info['schema'] != 26) {
     return {'state': 'version_mismatch'};
   }
@@ -144,7 +156,7 @@ Future<Map<String, dynamic>> _callService(
   if (secret == null) return {'state': 'discovery_credential_missing'};
   final time = DateTime.now().millisecondsSinceEpoch;
   final nonce = browserRandom(16);
-  final wireData = {'workspace', 'chat'}.contains(op)
+  final wireData = {'workspace', 'chat', 'files'}.contains(op)
       ? {'sealed': await encryptBrowserWorkspace(secret, data!)}
       : <String, String>{};
   final body = utf8.encode(
@@ -196,7 +208,7 @@ Future<Map<String, dynamic>> _callService(
       }
       final result = jsonDecode(payload) as Map<String, dynamic>;
       if (result['state'] == 'ready') {
-        if (op != 'workspace' && op != 'chat') {
+        if (op != 'workspace' && op != 'chat' && op != 'files') {
           throw const FormatException('unexpected_workspace_result');
         }
         result['data'] = await decryptBrowserWorkspace(

@@ -27,6 +27,12 @@ const browserScopes = {
   'memory.read',
   'memory.confirm',
   'customers.followups.read',
+  'files.metadata.read',
+  'files.customer.read',
+  'files.preview',
+  'files.transfer',
+  'files.recent.read',
+  'files.favorites.write',
 };
 final browserProfilePattern = RegExp(r'^[0-9a-f]{32}$');
 final browserExtensionPattern = RegExp(r'^[a-p]{32}$');
@@ -89,6 +95,7 @@ final class BrowserBridge {
   final String _root;
   final CredentialVault _vault;
   final DateTime Function() _clock;
+  void Function(String principal)? onGrantChanged;
   final _nonces = <String, DateTime>{};
   final _pending =
       <String, ({String extension, String profile, DateTime time})>{};
@@ -161,6 +168,7 @@ final class BrowserBridge {
           'revision': browserRandom(16),
         };
         _save(grants);
+        onGrantChanged?.call(key);
         _pending.remove(code);
       case 'update':
       case 'revoke':
@@ -180,6 +188,7 @@ final class BrowserBridge {
           (grants[key] as Map)['revision'] = browserRandom(16);
         }
         _save(grants);
+        onGrantChanged?.call(key);
       default:
         throw const BusinessFailure('not_found', status: 404);
     }

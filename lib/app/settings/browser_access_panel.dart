@@ -143,6 +143,30 @@ class _BrowserAccessPanelState extends State<BrowserAccessPanel> {
                         '读取订单编号与状态',
                         'Read order numbers and status',
                       ),
+                      'files.metadata.read' => _copy(
+                        '读取文件详细信息',
+                        'Read file metadata',
+                      ),
+                      'files.customer.read' => _copy(
+                        '读取客户及订单文件（敏感）',
+                        'Read customer/order files (sensitive)',
+                      ),
+                      'files.preview' => _copy(
+                        '读取安全图片缩略图',
+                        'Read safe image thumbnails',
+                      ),
+                      'files.transfer' => _copy(
+                        '用户确认后下载文件内容',
+                        'Transfer explicitly selected files',
+                      ),
+                      'files.recent.read' => _copy(
+                        '读取最近文件使用记录',
+                        'Read recent file use',
+                      ),
+                      'files.favorites.write' => _copy(
+                        '管理文件收藏',
+                        'Manage file favorites',
+                      ),
                       _ => _copy('读取素材库文件列表', 'Read file library listing'),
                     }),
                     value: selected.contains(scope),

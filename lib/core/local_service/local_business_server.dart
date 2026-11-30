@@ -18,6 +18,7 @@ import 'browser_bridge.dart';
 import 'browser_chat_bindings.dart';
 import 'browser_workspace.dart';
 import 'browser_chat_service.dart';
+import 'browser_file_service.dart';
 import 'credential_vault.dart';
 import 'root_owner.dart';
 import 'service_identity.dart';
@@ -49,6 +50,7 @@ final class LocalBusinessServer {
   final AiCore ai;
   final BrowserBridge browser;
   late final chats = BrowserChatService(ai, business, browser);
+  late final files = BrowserFileService(business, browser, owner.root);
   final _browserInstance = browserRandom(16);
   final DateTime startedAt;
   final _done = Completer<void>();
@@ -112,6 +114,7 @@ final class LocalBusinessServer {
         ai,
         BrowserBridge(owner.root, credentials),
       );
+      result.browser.onGrantChanged = result.files.cancelPrincipal;
       result._updates = executor.tableUpdateNotifications.listen((event) {
         result.ai.memory.noteBusinessChanges(event.updates.map((e) => e.table));
         final message = jsonEncode({
@@ -137,6 +140,7 @@ final class LocalBusinessServer {
           'endpoint': result.endpoint.toString(),
           'startedAt': result.startedAt.toIso8601String(),
           'browserInstance': result._browserInstance,
+          'browserFiles': 1,
         }),
         flush: true,
       );
@@ -254,6 +258,7 @@ final class LocalBusinessServer {
         '/v1/browser/pair',
         '/v1/browser/workspace',
         '/v1/browser/chat',
+        '/v1/browser/files',
       }.contains(path)) {
         if (request.method != 'POST' || request.uri.hasQuery) {
           throw const BusinessFailure('invalid_request');
@@ -270,7 +275,9 @@ final class LocalBusinessServer {
         Map<String, Object?> result;
         if (_maintenance) {
           result = {'state': 'maintenance'};
-        } else if (operation == 'workspace' || operation == 'chat') {
+        } else if (operation == 'workspace' ||
+            operation == 'chat' ||
+            operation == 'files') {
           if (input.length != 1 || input['sealed'] is! String) {
             throw const BusinessFailure('invalid_request');
           }
@@ -283,6 +290,7 @@ final class LocalBusinessServer {
           final chat = BrowserChatBindings.views.contains(args['view']);
           final write =
               operation == 'chat' ||
+              operation == 'files' ||
               args['view'] == 'chat_bind' ||
               args['view'] == 'chat_unbind';
           if (write) _writes++;
@@ -290,17 +298,21 @@ final class LocalBusinessServer {
             if (_maintenance) {
               throw const BusinessFailure('maintenance', status: 503);
             }
-            final rows = operation == 'chat'
+            final rows = operation == 'files'
+                ? await files.handle(args, client.extension, client.profile)
+                : operation == 'chat'
                 ? await chats.handle(args, client.extension, client.profile)
                 : chat
                 ? await bindings.handle(args, client.extension, client.profile)
                 : await workspace.read(args, client.extension, client.profile);
-            if (operation == 'chat' &&
+            if ((operation == 'chat' || operation == 'files') &&
                 utf8.encode(jsonEncode(rows)).length > 40000) {
               throw const AiFailure('CHAT_RESPONSE_LIMIT');
             }
             final sealed = await encryptBrowserWorkspace(client.secret, rows);
-            final check = operation == 'chat'
+            final check = operation == 'files'
+                ? files.checkScope
+                : operation == 'chat'
                 ? chats.checkScope
                 : chat
                 ? bindings.checkScope
@@ -313,8 +325,11 @@ final class LocalBusinessServer {
             result = {'state': error.code};
           } on AiFailure catch (error) {
             result = {
-              'state': operation == 'chat' ? 'chat_error' : 'invalid_request',
-              if (operation == 'chat') 'error': error.code,
+              'state': operation == 'chat' || operation == 'files'
+                  ? 'chat_error'
+                  : 'invalid_request',
+              if (operation == 'chat' || operation == 'files')
+                'error': error.code,
             };
           } finally {
             if (write) _writes--;
@@ -329,6 +344,7 @@ final class LocalBusinessServer {
           if (operation == 'status' || operation == 'pair')
             'chatBindings': true,
           if (operation == 'status' || operation == 'pair') 'chatHistory': true,
+          if (operation == 'status' || operation == 'pair') 'fileBridge': 1,
         });
         return await _reply(
           request,
@@ -378,7 +394,7 @@ final class LocalBusinessServer {
           data: {
             'service': 'fly-service',
             'protocol': 1,
-            'version': '1.5.0',
+            'version': '1.6.0',
             'features': [
               'ai.business.read.v1',
               'ai.memory.v1',
@@ -386,6 +402,7 @@ final class LocalBusinessServer {
               'browser.bridge.v1',
               'browser.chat.bindings.v1',
               'browser.chat.history.v1',
+              'browser.files.v1',
             ],
             'schema': database.schemaVersion,
             'status': _maintenance ? 'maintenance' : 'ready',
@@ -609,6 +626,7 @@ final class LocalBusinessServer {
     while (_requests > 0) {
       await Future<void>.delayed(const Duration(milliseconds: 20));
     }
+    await files.close();
     await ai.close();
     await _updates?.cancel();
     for (final socket in {..._sockets, ..._events}) {
