@@ -31,3 +31,19 @@
 - [ ] M6新全量/静态/专项/完整Windows及最终独立扩展包、哈希、文档/回滚。
 
 官方依据：[Chrome权限](https://developer.chrome.com/docs/extensions/reference/api/permissions)、[Side Panel](https://developer.chrome.com/docs/extensions/reference/api/sidePanel)、[Action](https://developer.chrome.com/docs/extensions/reference/api/action)、[WhatsApp条款](https://www.whatsapp.com/legal/terms-of-service)。Chrome网站许可不替代平台自动收集许可，自动历史滚动/内部Store/私有接口/自动发送关闭。
+
+## M1–M4 本地验证
+
+四平台身份参与绑定键和会话 ID，省略 platform 的旧请求仍归 WhatsApp。Service1.7.0 在 status 声明 chatPlatforms；扩展在缺少平台能力时拒绝新平台，不误用旧 WhatsApp。Schema26 不变。人工导入明确不表示识别真实账号；Meta 多聊天需先聚焦，候选结构未匹配则返回结构错误。
+
+联合 chat_history/browser_actions/browser_quick_tools/browser_file 共40项通过（154秒）；新增跨平台3项最终通过，涵盖同摘要平台隔离、双检查点、候选不共享/确认后共享、跨渠道来源复验、重绑定/删除/撤权。首轮2项测试假设错误：记忆候选变更使原预览失效、删除必须 all:true，修正后3项通过。Node18通过。均为合成隔离库/DOM，不调用Provider，不是原生Chrome或真实账号验收。
+
+## M5 截图与通信边界（实现）
+
+工具栏 Popup 用户点击截图，以 activeTab 调用 captureVisibleTab；内容只驻留有界 worker 内存60秒，session 仅时间戳。侧栏预览、数字裁剪、命名、文件夹或当前已绑定客户、最终确认后，以16KiB哈希分块导入原 ManagedFileStorage/Repository。新增 files.screenshots.write 默认不授予；不复用 AI 媒体权限、不创建 AI Job。客户目标在保存事务前重新检查绑定版本；撤权、换客户、删除目标会拒绝。7MiB/8192边长/24MP上限、5分钟上传TTL、一份有界上传、事务和幂等回执，Schema不变。
+
+cross_file0.3.5+5由既有间接依赖改为锁定直接依赖，BSD-3-Clause许可证随工件复制；移除纯IO存储文件对Flutter file_selector导出的依赖，CLI复用同一导入组件，不另建文件库。
+
+截图+跨平台专项首轮4通过2失败：实际发现XFile.fromData的IO实现忽略name，改为同时指定已验证的path；另一个是测试对同步scope_required未包装Future。修复后6项通过。Node20通过。后续全量需再次验证最新幂等增强。
+
+文件传输暂保留6C的16KiB帧、每块权限/文件/绑定检查、流式落盘；将实测AOT分阶段采样，优化留到6E，避免在本轮扩大帧或缓存跨撤权句柄。此处不能声称文件吞吐已经提升。草稿/附件注入仍关闭，只允许复制、下载及平台原生手动附件。

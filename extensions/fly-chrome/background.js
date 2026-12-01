@@ -72,6 +72,10 @@ function connect() {
 }
 
 async function send(op, data) {
+  const platform=data?.platform??data?.payload?.context?.platform??data?.payload?.target?.platform;
+  if(platform&&platform!=='whatsapp'){
+    const status=await send('status');if(!status.chatPlatforms?.includes(platform))return {state:'version_mismatch'};
+  }
   const profile = await getProfile();
   if (pending.size >= 4) return { state: 'busy' };
   const current = connect();
@@ -113,6 +117,15 @@ chrome.runtime.onMessage.addListener((message, sender, respond) => {
       ![...trustedPages].some(page => sender.url === chrome.runtime.getURL(page)) ||
       typeof message?.op !== 'string') return false;
   const page = new URL(sender.url).pathname.slice(1);
+  if(message.op==='captureScreenshot'&&page==='popup.html'){
+    const windowId=message.data?.windowId;if(!Number.isInteger(windowId)||windowId<0)return false;
+    captureScreenshot(windowId).then(respond,()=>respond({state:'screenshot_permission_required'}));return true;
+  }
+  if(message.op==='takeScreenshot'&&page==='sidepanel.html'){
+    const windowId=message.data?.windowId, item=screenshotIntents.get(windowId);
+    screenshotIntents.delete(windowId);
+    respond(item&&Date.now()-item.at<60000?{state:'screenshot_ready',...item}:{state:'screenshot_expired'});return false;
+  }
   if(message.op==='diagnosePage'&&['popup.html','sidepanel.html'].includes(page)){
     const windowId=message.data?.windowId;if(!Number.isInteger(windowId)||windowId<0)return false;
     diagnosePage(windowId).then(respond,()=>respond({state:'failed',error:'DIAGNOSTIC_UNAVAILABLE'}));return true;
@@ -138,6 +151,22 @@ chrome.runtime.onMessage.addListener((message, sender, respond) => {
   send(message.op, input).then(respond, () => respond({ state: 'host_disconnected' }));
   return true;
 });
+// Content stays in bounded worker memory; session storage receives only a timestamp.
+const screenshotIntents=new Map();
+async function captureScreenshot(windowId){
+ const [tab]=await chrome.tabs.query({active:true,windowId});
+ if(!Number.isInteger(tab?.id)||!/^https?:\/\//.test(tab.url??''))return {state:'unsupported_page'};
+ const image=await chrome.tabs.captureVisibleTab(windowId,{format:'png'});
+ const [current]=await chrome.tabs.query({active:true,windowId});
+ if(current?.id!==tab.id||current?.url!==tab.url)return {state:'stale_page'};
+ if(typeof image!=='string'||!image.startsWith('data:image/png;base64,')||image.length>9800000)return {state:'screenshot_too_large'};
+ screenshotIntents.set(windowId,{image,at:Date.now(),tabId:tab.id});
+ while(screenshotIntents.size>2)screenshotIntents.delete(screenshotIntents.keys().next().value);
+ setTimeout(()=>{const value=screenshotIntents.get(windowId);if(value&&Date.now()-value.at>=60000)screenshotIntents.delete(windowId);},61000);
+ await chrome.storage.session.set({screenshotIntent:{windowId,at:Date.now()}});
+ return {state:'screenshot_ready'};
+}
+
 async function installShortcut(windowId) {
   const [tab] = await chrome.tabs.query({ active: true, windowId });
   if (tab?.id === undefined || !tab.url || new URL(tab.url).origin !== 'https://web.whatsapp.com') {
@@ -188,7 +217,7 @@ async function diagnosePage(windowId){
   platform,supported:!!platform,siteGranted:platform?await chrome.permissions.contains({origins:[platforms[platform].origin]}):false,
   state:snapshot.state,adapterVersion:snapshot.adapterVersion??null,headerFound:!!snapshot.hasHeader,
   messageRegionFound:!!snapshot.hasMessageRegion,editorFound:!!snapshot.hasEditor,identityConfirmed:false,
-  serviceConnection:bridge.state,nativeCapabilities:{protocol:1,fileBridge:features.fileBridge??null,quickTools:features.quickTools??null},
+  serviceConnection:bridge.state,serviceVersion:bridge.serviceVersion??null,nativeCapabilities:{protocol:1,fileBridge:features.fileBridge??null,quickTools:features.quickTools??null},
   permissionsSeparate:true,redacted:true};
 }
 async function updatePanel(tab){

@@ -1,6 +1,6 @@
 import {CaptureSession,parseChatImport,messageBatches} from './chat-capture.js';
 
-export function initializeCopilot({call,inspect,stillCurrent,getGeneration}) {
+export function initializeCopilot({call,inspect,stillCurrent,getGeneration,crossPlatform=()=>false}) {
   const $=id=>document.getElementById(id);
   const zh=navigator.language.startsWith('zh');
   const t=(a,b)=>zh?a:b;
@@ -31,11 +31,11 @@ export function initializeCopilot({call,inspect,stillCurrent,getGeneration}) {
   $('capture-range').after(rangeMode,rangeValue);
   const restoreDeleted=document.createElement('input');restoreDeleted.type='checkbox';
   const restoreLabel=document.createElement('label');restoreLabel.className='check';restoreLabel.append(restoreDeleted,document.createTextNode(t('明确允许重新导入曾删除的本地记录','Explicitly allow reimport of deleted local messages')));$('save-chat').before(restoreLabel);
-  const identityKey=c=>c?[c.tabId,c.documentId,c.token,c.account,c.conversation,c.customer.id,c.bindingVersion,c.contextGeneration].join('|'):'';
+  const identityKey=c=>c?[c.platform,c.tabId,c.documentId,c.token,c.account,c.conversation,c.customer.id,c.bindingVersion,c.contextGeneration].join('|'):'';
   const valid=async expected=>context && identityKey(context)===identityKey(expected) && await stillCurrent(expected.contextGeneration);
   async function rpc(view,payload={},expected=context) {
     if(!expected) throw Error(t('请先确认会话并绑定客户','Confirm identity and bind a customer first'));
-    const result=await call('chat',{view,account:expected.account,conversation:expected.conversation,bindingVersion:expected.bindingVersion,payload});
+    const result=await call('chat',{view,...(expected.platform&&expected.platform!=='whatsapp'?{platform:expected.platform}:{}),account:expected.account,conversation:expected.conversation,bindingVersion:expected.bindingVersion,payload});
     if(identityKey(context)!==identityKey(expected)) throw Error('CHAT_CONTEXT_CHANGED');
     if(result.state!=='ready') {
       if(['scope_required','browser_unpaired'].includes(result.state))clear();
@@ -76,8 +76,8 @@ export function initializeCopilot({call,inspect,stillCurrent,getGeneration}) {
       if(!box.open||body.childNodes.length)return;
       try {
         for(let offset=0;offset<ids.length;offset+=3) {
-          const result=await rpc('history_messages',{ids:ids.slice(offset,offset+3)});
-          for(const item of result.items){const p=document.createElement('p');p.textContent=`${item.message.timestamp??t('时间未知','Time unknown')} · ${item.message.rawText}`;body.append(p);}
+          const result=await rpc(crossPlatform()?'chat_sources':'history_messages',{ids:ids.slice(offset,offset+3)});
+          for(const item of result.items){const p=document.createElement('p');p.textContent=`${item.platform??context?.platform??'WhatsApp'} · ${item.message.timestamp??t('时间未知','Time unknown')} · ${item.message.rawText}`;body.append(p);}
         }
       }catch(error){body.textContent=error.message;}
     });return box;
@@ -139,12 +139,12 @@ export function initializeCopilot({call,inspect,stillCurrent,getGeneration}) {
     const selected=[...$('preview-lines').querySelectorAll('input:checked')].map(i=>previewMessages[Number(i.dataset.index)]);
     if(!selected.length)throw Error(t('请选择消息','Select messages first'));
     if(!confirm(t(`将 ${selected.length} 条聊天保存到客户 ${expected.customer.name}？请确认当前账号和联系人未切换；有疑问请取消并重新核对。`,`Save ${selected.length} messages for ${expected.customer.name}? Confirm the account and contact have not changed; cancel and reconfirm if uncertain.`)))return;
-    session=new CaptureSession({tabId:expected.tabId,documentId:expected.documentId,account:expected.account,conversation:expected.conversation,customer:expected.customer.id,binding:expected.bindingVersion,generation:expected.contextGeneration});
+    session=new CaptureSession({platform:expected.platform,tabId:expected.tabId,documentId:expected.documentId,account:expected.account,conversation:expected.conversation,customer:expected.customer.id,binding:expected.bindingVersion,generation:expected.contextGeneration});
     session.transition('identifying');session.transition('previewing');session.transition('capturing');session.read=selected.length;
     for(const messages of messageBatches(selected)) {
       if(stopped || !await valid(expected)){session.stop('interrupted');break;}
       session.transition('saving_batch');
-      const result=await rpc('history_save',{commandId:crypto.randomUUID(),confirmed:true,sourceType,adapterVersion:'wa-visible-v2',
+      const result=await rpc('history_save',{commandId:crypto.randomUUID(),confirmed:true,sourceType,adapterVersion:expected.adapterVersion??'manual-import-v1',
         range:`${$('capture-range').value} · ${rangeMode.value} ${rangeValue.value}`,messages,restoreDeleted:restoreDeleted.checked},expected);
       session.saved+=result.saved;session.transition('checking_boundary');
       state(t(`已读取 ${session.read} · 已保存 ${session.saved} · ${result.gap?'发现历史缺口':'范围不保证完整'}`,`Read ${session.read} · Saved ${session.saved} · ${result.gap?'History gap':'Partial history'}`));

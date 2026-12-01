@@ -53,8 +53,26 @@ class ManagedFileRepository {
     String? folderId,
     DuplicateFileAction? duplicateAction,
     String? noteId,
+    String? customerId,
   }) => db.transaction(() async {
     await _folder(folderId);
+    if (customerId != null) {
+      if (noteId != null ||
+          folderId != null ||
+          await (db.select(db.customers)..where(
+                    (r) => r.id.equals(customerId) & r.deletedAt.isNull(),
+                  ))
+                  .getSingleOrNull() ==
+              null) {
+        throw StateError('客户不存在或附件归属无效');
+      }
+    }
+    final ownerType = customerId != null
+        ? 'customer'
+        : noteId == null
+        ? 'library'
+        : 'note';
+    final ownerId = customerId ?? noteId;
     if (noteId != null &&
         await (db.select(db.workspaceNotes)
                   ..where((r) => r.id.equals(noteId) & r.deletedAt.isNull()))
@@ -65,10 +83,10 @@ class ManagedFileRepository {
     final existing =
         await (db.select(db.attachments)..where(
               (r) =>
-                  r.ownerType.equals(noteId == null ? 'library' : 'note') &
-                  (noteId == null
+                  r.ownerType.equals(ownerType) &
+                  (ownerId == null
                       ? const Constant(true)
-                      : r.ownerId.equals(noteId)) &
+                      : r.ownerId.equals(ownerId)) &
                   r.deletedAt.isNull() &
                   r.sha256.equals(file.sha256) &
                   (folderId == null
@@ -89,8 +107,8 @@ class ManagedFileRepository {
         .insert(
           AttachmentsCompanion.insert(
             id: file.id,
-            ownerType: noteId == null ? 'library' : 'note',
-            ownerId: noteId ?? file.id,
+            ownerType: ownerType,
+            ownerId: ownerId ?? file.id,
             fileName: p.basename(file.relativePath),
             originalName: file.name,
             displayName: Value(file.name),

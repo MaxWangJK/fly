@@ -1,0 +1,35 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {inspectPlatform} from '../platform-runtime.js';
+
+// Bounded DOM/API fixture, not proof of a third-party site's live selectors.
+function node(text='',attrs={}){return {textContent:text,isConnected:true,queries:new Map(),getClientRects:()=>[{}],getAttribute:k=>attrs[k]??null,querySelector(s){return this.queries.get(s)?.[0]??null;},querySelectorAll(s){return this.queries.get(s)??[];},contains(n){return this===n||n?.parent===this;},closest(){return null;}};}
+function setup(host='web.whatsapp.com'){
+ const root=node(),header=node(),heading=node('Synthetic customer',{title:'Synthetic customer'}),region=node(),editor=node();
+ root.queries.set('header',[header]);header.queries.set('span[title], [role="heading"]',[heading]);
+ root.queries.set('[contenteditable="true"][role="textbox"]',[editor]);root.queries.set('[role="log"],[data-pagelet="MWMessageList"],[role="grid"]',[region]);
+ globalThis.location={protocol:'https:',hostname:host,pathname:'/'};globalThis.getComputedStyle=()=>({visibility:'visible'});
+ globalThis.document={readyState:'complete',activeElement:null,querySelectorAll:s=>s==='#main'?[root]:[],querySelector:()=>null};
+ globalThis.chrome={runtime:{id:'fixture',onMessage:{addListener(){},removeListener(){}}}};globalThis.window={getSelection:()=>null};
+ delete globalThis.__flyPlatformRuntime;
+ return {root,header,heading,region,editor};
+}
+test('WhatsApp heading reuse, selected scope and explicit rendered read do not guess historical coverage',()=>{
+ const f=setup(),first=inspectPlatform(false);assert.equal(first.state,'chat_ready');assert.equal(first.text,'');assert.equal(first.messages,undefined);
+ f.heading.textContent='Next customer';f.heading.getAttribute=()=>null;assert.notEqual(inspectPlatform(false).token,first.token);
+ const outside=node();window.getSelection=()=>({rangeCount:1,anchorNode:outside,focusNode:outside,toString:()=> 'private unrelated text'});assert.equal(inspectPlatform(true).text,'');
+ const inside={parent:f.root,parentElement:null};window.getSelection=()=>({rangeCount:1,anchorNode:inside,focusNode:inside,toString:()=> 'User selected older message'});assert.equal(inspectPlatform(true).text,'User selected older message');
+ const message=node('',{'data-id':'visible-message'}),body=node('Original visible text');message.queries.set('.copyable-text .selectable-text',[body]);f.root.queries.set('[data-id]',[message]);
+ const rendered=inspectPlatform('rendered');assert.equal(rendered.messages.length,1);assert.equal(rendered.visibleHistoryOnly,true);assert.equal(rendered.continuity,'unknown');assert.equal(rendered.messages[0].timestamp,null);
+ assert.equal(rendered.capabilities.draftInsertion,false);assert.equal(rendered.capabilities.attachmentInsertion,false);
+});
+test('Meta multiple chat dialogs require explicit focus; no arbitrary first chat or feed scan',()=>{
+ const f=setup('www.facebook.com'),second=node();
+ f.root.querySelector=s=>s==='[contenteditable="true"][role="textbox"]'?f.editor:s==='header,[role="banner"],h1,h2,[role="heading"]'?f.header:s==='[role="log"],[data-pagelet="MWMessageList"],[role="grid"]'?f.region:null;
+ f.header.querySelector=()=>f.heading;second.querySelector=()=>f.editor;
+ document.querySelectorAll=s=>s==='[role="dialog"]'?[f.root,second]:[];
+ assert.equal(inspectPlatform(false).state,'ambiguous_conversation');
+ document.activeElement={parent:f.root};assert.equal(inspectPlatform(false).state,'chat_ready');
+ document.querySelectorAll=()=>[];assert.equal(inspectPlatform(false).state,'platform_structure_changed');
+ location.hostname='business.facebook.com';location.pathname='/latest/home';assert.equal(inspectPlatform(false).state,'unsupported_page');
+});

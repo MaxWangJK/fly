@@ -109,6 +109,10 @@ class _BrowserAccessPanelState extends State<BrowserAccessPanel> {
                         'Manually bind or unbind chats',
                       ),
                       'customers.read' => _copy('读取客户', 'Read customers'),
+                      'files.screenshots.write' => _copy(
+                        'Save confirmed webpage screenshots locally (no AI upload)',
+                        '保存确认的网页截图到本地（不发送 AI）',
+                      ),
                       'ai.media.read' => _copy(
                         '读取主动媒体识别结果',
                         'Read selected-media results',

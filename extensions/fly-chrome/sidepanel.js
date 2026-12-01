@@ -1,4 +1,5 @@
 import {mountSiteConnections,siteMessages} from './site-permissions.js';
+import {ScreenshotEditor} from './screenshot-editor.js';
 import {platforms} from './platform-registry.js';
 import {FilePicker} from './file-picker.js';
 import {QuickTools} from './quick-tools.js';
@@ -33,6 +34,7 @@ let navigation = 0;
 let canWrite = false;
 let bindingAvailability = 'Pair the browser with Fly Desktop to use customer bindings.';
 let bridgeStamp;
+let servicePlatforms=[];
 const key = snap => [snap.platform,snap.documentGeneration,snap.tabId, snap.documentId, snap.token, snap.label].join('|');
 
 function clearPreview() {
@@ -73,17 +75,24 @@ function useSnapshot(snapshot) {
   byId('hero-name').textContent=current?.label??translate('Connect a chat');
   byId('hero-binding').textContent=current?translate('Confirm identity'):translate('Local first · manual control');
   byId('chat-status').textContent = current
-    ? 'Confirm both phone numbers to look up this chat’s saved binding.'
+    ? (current.platform==='whatsapp'?'Confirm both phone numbers to look up this chat’s saved binding.':translate('Confirm the platform account and contact identifier manually.'))
     : siteMessages[snapshot.state] ?? labels[snapshot.state] ?? translate('The chat could not be detected.');
   byId('chat-status').textContent=translate(byId('chat-status').textContent);
   if(!current) byId('chat-status').closest('details').open=true;
   byId('binding').hidden = !current;
-  identity.hidden = !!bindingAvailability;
+  for(const input of identity.querySelectorAll('input')){input.type=current?.platform==='whatsapp'?'tel':'text';input.placeholder=translate(current?.platform==='whatsapp'?'International phone number':'Manually verified account / thread identifier');}
+  byId('account-label').textContent=translate(current?.platform==='whatsapp'?'Your WhatsApp account number':'Your verified platform account');
+  byId('contact-label').textContent=translate(current?.platform==='whatsapp'?"Contact’s international number":'Verified contact / thread identifier');
+  byId('identity-help').textContent=translate('Verify the account and contact yourself. Chat titles alone never establish identity.');
+  identity.hidden = !!bindingAvailability || (!!current?.platform&&current.platform!=='whatsapp'&&!servicePlatforms.includes(current.platform));
   if (bindingAvailability) byId('binding-status').textContent = bindingAvailability;
+  else if(identity.hidden)byId('binding-status').textContent=translate('Upgrade Fly Service to 1.7.0 for this platform.');
+  byId('selected').disabled=byId('rendered').disabled=!!current?.manual;
   byId('preview-panel').hidden = !current;
 }
 
 async function refreshChat() {
+  if(current?.manual)return;
   if (watching) return;
   watching = true;
   const request = navigation;
@@ -112,6 +121,7 @@ function phone(value) {
 }
 
 async function stillCurrent(expected) {
+  if(current?.manual)return generation===expected;
   const checked = await inspect();
   if (generation !== expected) return false;
   if (!current || checked.state !== 'chat_ready' || key(checked) !== key(current)) {
@@ -136,6 +146,14 @@ function showBinding(answer) {
   byId('binding-status').textContent = answer.data.missingCustomer ? labels.customer_not_found
     : customer ? 'Bound to Fly customer' : 'No customer is bound.';
   if (!customer) return;
+  siteConnections.details.open=false;
+  if(servicePlatforms.length){const expected=generation,expectedVersion=version;
+    call('chat',{view:'chat_channels',...credentials,bindingVersion:version,payload:{}}).then(answer=>{
+      if(generation!==expected||version!==expectedVersion||answer.state!=='ready')return;
+      const label=document.createElement('dt'),channels=document.createElement('dd');label.textContent=translate('Linked channels');
+      channels.textContent=[...new Set(answer.data.items.map(c=>platforms[c.platform]?.name??c.platform))].join(' · ');details.append(label,channels);
+    });
+  }
   document.dispatchEvent(new CustomEvent('fly:chat-context',{detail:{...current,...credentials,bindingVersion:version,customer,contextGeneration:generation}}));
   for (const [field, label] of Object.entries({ name:'Name', company_name:'Company', country:'Country',
     category:'Category', status:'Status', priority:'Priority', last_follow_up_at:'Last follow-up',
@@ -166,19 +184,20 @@ async function bindingRequest(view, parameters = {}) {
 identity.addEventListener('submit', async event => {
   event.preventDefault();
   const inputs = new FormData(identity);
-  const account = phone(inputs.get('account'));
-  const contact = phone(inputs.get('contact'));
-  if (!account || !contact) {
-    byId('binding-status').textContent = 'Enter two valid international phone numbers.';
+  const platform=current?.platform??'whatsapp';
+  const account=platform==='whatsapp'?phone(inputs.get('account')):String(inputs.get('account')??'').trim();
+  const contact=platform==='whatsapp'?phone(inputs.get('contact')):String(inputs.get('contact')??'').trim();
+  if (!account || !contact || account.length>200 || contact.length>200) {
+    byId('binding-status').textContent = translate(platform==='whatsapp'?'Enter two valid international phone numbers.':'Enter your verified account and contact identifiers (up to 200 characters).');
     return;
   }
   resetBinding();
   const active = generation;
   const [accountHash, conversation] = await Promise.all([
-    fingerprint('fly-wa-account:' + account), fingerprint('fly-wa-contact:' + account + ':' + contact),
+    fingerprint((platform==='whatsapp'?'fly-wa-account:':`fly-${platform}-account:`) + account), fingerprint((platform==='whatsapp'?'fly-wa-contact:':`fly-${platform}-contact:`) + account + ':' + contact),
   ]);
   if (active !== generation) return;
-  credentials = { account: accountHash, conversation };
+  credentials = { ...(platform!=='whatsapp'?{platform}:{}),account: accountHash, conversation };
   await bindingRequest('chat_lookup');
 });
 
@@ -218,19 +237,22 @@ document.addEventListener('fly:bridge', event => {
   const stamp=JSON.stringify([event.detail?.state,event.detail?.scopes,event.detail?.chatBindings]);
   if(stamp===bridgeStamp)return;
   bridgeStamp=stamp;
+  servicePlatforms=event.detail?.chatPlatforms??[];
   canWrite = event.detail?.scopes?.includes('chat.bindings.write') ?? false;
   const connected = event.detail?.state === 'connected';
   const connection = byId('connection-label');
-  connection.textContent = connected ? 'Fly connected' : 'Fly Service setup';
+  connection.textContent = translate(connected ? 'Fly connected' : 'Fly Service setup');
   if (!connected) connection.closest('details').open = true;
   bindingAvailability = !connected ? (labels[event.detail?.state] ?? labels.browser_unpaired)
     : !event.detail.chatBindings ? 'Update Fly Desktop and Service to Stage 6A to enable chat bindings.'
     : !event.detail.scopes?.includes('chat.bindings.read') || !event.detail.scopes.includes('customers.read') ? labels.scope_required
     : '';
-  identity.hidden = !!bindingAvailability;
+  identity.hidden = !!bindingAvailability || (!!current?.platform&&current.platform!=='whatsapp'&&!servicePlatforms.includes(current.platform));
   if (bindingAvailability) {
     resetBinding();
     byId('binding-status').textContent = bindingAvailability;
+  } else if (identity.hidden) {
+    byId('binding-status').textContent=translate('Upgrade Fly Service to 1.7.0 for this platform.');
   } else if (credentials) {
     bindingRequest('chat_lookup');
   } else {
@@ -251,10 +273,10 @@ const siteConnections=mountSiteConnections(byId('site-connections'),{refresh:tab
 window.addEventListener('pagehide',()=>siteConnections.destroy(),{once:true});
 refreshChat();
 setInterval(() => { if (!document.hidden) refreshChat(); }, 5000);
-initializeCopilot({call,inspect,stillCurrent,getGeneration:()=>generation});
+initializeCopilot({call,inspect,stillCurrent,getGeneration:()=>generation,crossPlatform:()=>servicePlatforms.length>0});
 
 const filePicker=new FilePicker(document.getElementById('file-picker'),{verifyTarget:expected=>stillCurrent(expected.contextGeneration)});
-document.addEventListener('fly:chat-context',e=>filePicker.setContext(e.detail));
+document.addEventListener('fly:chat-context',e=>filePicker.setContext(e.detail?.manual?null:e.detail));
 document.querySelector('[data-tab=files]').addEventListener('click',()=>filePicker.load(0));
 window.addEventListener('pagehide',()=>filePicker.destroy(),{once:true});
 
@@ -283,3 +305,23 @@ async function consumeCaptureIntent(){
 }
 chrome.storage.onChanged.addListener((changes,area)=>{if(area==='session'&&changes.captureIntent?.newValue)consumeCaptureIntent();});consumeCaptureIntent();
 window.addEventListener('pagehide',()=>{businessActions.destroy();captureActions.destroy();},{once:true});
+
+byId('manual-start').addEventListener('click',()=>{
+ const platform=byId('manual-platform').value;if(!platforms[platform])return;
+ navigation++;useSnapshot({state:'chat_ready',platform,manual:true,label:translate('Manual imported conversation'),token:crypto.randomUUID(),tabId:0,documentId:'manual-'+crypto.randomUUID(),text:'',adapterVersion:'manual-import-v1'});
+ document.querySelector('[data-tab=customer]').click();
+ byId('chat-status').textContent=translate('Manual mode: verify account and contact, then bind a customer before importing.');
+});
+byId('manual-exit').addEventListener('click',()=>tabChanged());
+
+const screenshotEditor=new ScreenshotEditor(byId('screenshot-editor'));
+document.addEventListener('fly:chat-context',event=>screenshotEditor.setContext(event.detail));
+async function consumeScreenshot(){
+ const {screenshotIntent}=await chrome.storage.session.get('screenshotIntent');
+ if(!screenshotIntent||screenshotIntent.windowId!==currentWindow)return;
+ await chrome.storage.session.remove('screenshotIntent');
+ const value=await call('takeScreenshot',{windowId:currentWindow});
+ if(value?.state==='screenshot_ready')screenshotEditor.open(value.image);
+}
+chrome.storage.onChanged.addListener((changes,area)=>{if(area==='session'&&changes.screenshotIntent?.newValue)consumeScreenshot();});consumeScreenshot();
+window.addEventListener('pagehide',()=>screenshotEditor.clear(),{once:true});

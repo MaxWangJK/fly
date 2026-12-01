@@ -16,7 +16,7 @@ export class BusinessActions{
  }
  async safe(run){if(this.busy)return;this.busy=true;try{await run();}catch(e){this.status.textContent=e.message;}finally{this.busy=false;}}
  invalidate(message=''){this.generation++;this.plan=null;this.confirm&&(this.confirm.hidden=true);this.preview&&(this.preview.textContent='');this.status.textContent=message;}
- setContext(value){const key=c=>JSON.stringify([c?.account,c?.conversation,c?.bindingVersion,c?.contextGeneration,c?.customer?.id]);if(key(value)!==key(this.context)){this.invalidate('Customer changed. Review before saving / 客户已变化，请重新核对');this.context=value;if(!this.capture)this.renderCustomer();}}
+ setContext(value){const key=c=>JSON.stringify([c?.platform,c?.account,c?.conversation,c?.bindingVersion,c?.contextGeneration,c?.customer?.id]);if(key(value)!==key(this.context)){this.invalidate('Customer changed. Review before saving / 客户已变化，请重新核对');this.context=value;if(!this.capture)this.renderCustomer();}}
  reviewControls(){
   this.preview=n('pre');this.preview.className='qt-preview';this.confirm=b('Confirm these changes / 确认以上改动',()=>this.safe(()=>this.commit()));this.confirm.className='qt-primary';this.confirm.hidden=true;
   this.body.append(this.preview,this.confirm,b('Reject / 取消',()=>this.invalidate('Discarded; no business data changed / 已取消，未修改业务数据')));
@@ -32,7 +32,7 @@ export class BusinessActions{
   this.watchEdits();
  }
  watchEdits(){for(const e of this.body.querySelectorAll('input,textarea,select'))e.addEventListener('input',()=>this.invalidate());}
- async checkedContext(){const c=this.context;if(!c?.customer||!await this.verifyContext(c))throw Error('ACTION_VERIFY_CURRENT_CUSTOMER');return {context:{account:c.account,conversation:c.conversation,bindingVersion:c.bindingVersion},customerId:c.customer.id};}
+ async checkedContext(){const c=this.context;if(!c?.customer||!await this.verifyContext(c))throw Error('ACTION_VERIFY_CURRENT_CUSTOMER');return {context:{...(c.platform&&c.platform!=='whatsapp'?{platform:c.platform}:{}),account:c.account,conversation:c.conversation,bindingVersion:c.bindingVersion},customerId:c.customer.id};}
  async loadContext(){
   const run=this.generation,ctx=await this.checkedContext(),data=await this.rpc('actions.context',ctx);if(run!==this.generation)return;
   this.sources.replaceChildren(n('h3','Original chat evidence / 原始聊天来源'));for(const s of data.sources){const box=input('checkbox');box.value=s.id;box.addEventListener('change',()=>this.invalidate());this.sources.append(label(s.excerpt,box));}

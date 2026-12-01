@@ -55,6 +55,9 @@ if (panel) {
       state.textContent = 'Chrome could not open the side panel.';
     });
   });
+  document.querySelector('#capture-screenshot')?.addEventListener('click',()=>{
+    chrome.sidePanel.open({windowId:currentWindow.id}).then(async()=>{const result=await chrome.runtime.sendMessage({op:'captureScreenshot',data:{windowId:currentWindow.id}});state.textContent=result?.state==='screenshot_ready'?translate('Review and crop in Fly before saving.'):translate('Click the Fly toolbar icon on the page and retry the screenshot.');}).catch(()=>{state.textContent=translate('Could not open Fly.');});
+  });
   const shortcut = document.querySelector('#chat-shortcut');
   document.querySelector('#capture-page')?.addEventListener('click',()=>{
     // Keep open() in the direct gesture, before the asynchronous capture.

@@ -13,6 +13,7 @@ import 'service_identity.dart';
 
 const browserBridgeVersion = 1;
 const browserScopes = {
+  'files.screenshots.write',
   'ai.media.read',
   'ai.media.invoke',
   'ai.media.attachments',

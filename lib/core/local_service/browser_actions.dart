@@ -1,3 +1,5 @@
+import '../chat/chat_platform.dart';
+
 import 'dart:convert';
 
 import 'package:uuid/uuid.dart';
@@ -158,7 +160,7 @@ final class BrowserActions {
       throw const AiFailure('ACTION_INVALID');
     }
     final ctx = _object(value['context']);
-    memoryKeys(ctx, {'account', 'conversation', 'bindingVersion'});
+    memoryKeys(ctx, {'platform', 'account', 'conversation', 'bindingVersion'});
     final result = <String, dynamic>{
       'type': type,
       'context': ctx,
@@ -259,6 +261,7 @@ final class BrowserActions {
       final bound = await BrowserChatBindings(business, bridge).handle(
         {
           'view': 'chat_lookup',
+          'platform': chatPlatform(context['platform']),
           'account': context['account'],
           'conversation': context['conversation'],
         },
@@ -283,12 +286,13 @@ final class BrowserActions {
       for (final source in spec['sourceIds'] as List) {
         final m = await core.repository.one(
           '''SELECT m.id,m.revision,m.fingerprint,m.json FROM chat_messages m JOIN chat_conversations c ON c.id=m.conversation_id
-          WHERE m.id=? AND m.lifecycle!='deleted' AND c.workspace_id=? AND c.user_id=? AND c.principal=? AND c.account_scope=? AND c.identity=? AND c.customer_id=?''',
+          WHERE m.id=? AND m.lifecycle!='deleted' AND c.workspace_id=? AND c.user_id=? AND c.principal=? AND c.platform=? AND c.account_scope=? AND c.identity=? AND c.customer_id=?''',
           [
             source,
             who['workspace'],
             who['user'],
             '$extension:$profile',
+            chatPlatform(ctx['platform']),
             ctx['account'],
             ctx['conversation'],
             id,
@@ -385,6 +389,7 @@ final class BrowserActions {
       final bound = await BrowserChatBindings(business, bridge).handle(
         {
           'view': 'chat_lookup',
+          'platform': chatPlatform(ctx['platform']),
           'account': ctx['account'],
           'conversation': ctx['conversation'],
         },
@@ -406,11 +411,12 @@ final class BrowserActions {
         final who = await core.memory.identity();
         sources.addAll(
           await core.repository.rows(
-            '''SELECT m.id,m.revision,substr(json_extract(m.json,'\$.rawText'),1,240) AS excerpt FROM chat_messages m JOIN chat_conversations c ON c.id=m.conversation_id WHERE m.lifecycle!='deleted' AND c.workspace_id=? AND c.user_id=? AND c.principal=? AND c.account_scope=? AND c.identity=? AND c.customer_id=? ORDER BY m.rowid DESC LIMIT 10''',
+            '''SELECT m.id,m.revision,substr(json_extract(m.json,'\$.rawText'),1,240) AS excerpt FROM chat_messages m JOIN chat_conversations c ON c.id=m.conversation_id WHERE m.lifecycle!='deleted' AND c.workspace_id=? AND c.user_id=? AND c.principal=? AND c.platform=? AND c.account_scope=? AND c.identity=? AND c.customer_id=? ORDER BY m.rowid DESC LIMIT 10''',
             [
               who['workspace'],
               who['user'],
               principal,
+              chatPlatform(ctx['platform']),
               ctx['account'],
               ctx['conversation'],
               c.id,
@@ -524,6 +530,7 @@ final class BrowserActions {
           final bound = await BrowserChatBindings(business, bridge).handle(
             {
               'view': 'chat_lookup',
+              'platform': chatPlatform(ctx['platform']),
               'account': ctx['account'],
               'conversation': ctx['conversation'],
             },

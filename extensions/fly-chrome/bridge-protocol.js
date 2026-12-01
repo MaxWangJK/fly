@@ -1,3 +1,4 @@
+const chatPlatforms=new Set(['whatsapp','messenger','facebook','facebook_business']);
 import {fileScopes,validFileRequest,validFileReply} from './file-protocol.js';
 import {toolScopes,validToolRequest,validToolReply} from './tools-protocol.js';
 const scopes = new Set(['customers.read', 'tasks.read', 'orders.read', 'files.list',
@@ -8,7 +9,7 @@ const states = new Set(['connected', 'unpaired', 'pending', 'maintenance', 'desk
   'discovery_credential_missing', 'scope_required', 'browser_unpaired', 'invalid_view',
   'invalid_page', 'invalid_query', 'invalid_request', 'binding_conflict', 'customer_not_found',
   'pairing_busy','busy','chat_error']);
-const businessViews = new Set(['history_status','history_messages','history_save','history_delete','analysis_models',
+const businessViews = new Set(['chat_sources','chat_channels','history_status','history_messages','history_save','history_delete','analysis_models',
   'analysis_preview','analysis_start','analysis_job','analysis_history','analysis_cancel','analysis_delete','chat_memories','chat_memory_update','chat_customer']);
 const chatViews = new Set(['chat_lookup', 'chat_bind', 'chat_unbind']);
 const listViews = new Set(['customers', 'followups', 'tasks', 'today', 'orders', 'files']);
@@ -30,21 +31,23 @@ export function validatePageRequest(page, message) {
   if(message.op==='tools') return validToolRequest(page,message.data);
   if(message.op==='chat') {
     const v=message.data;
-    if(page!=='sidepanel.html' || !v || !businessViews.has(v.view) || !hex.test(v.account??'') || !hex.test(v.conversation??'') ||
+    if(page!=='sidepanel.html' || !v || !businessViews.has(v.view) || (v.platform!==undefined&&!chatPlatforms.has(v.platform)) || !hex.test(v.account??'') || !hex.test(v.conversation??'') ||
       !Number.isSafeInteger(v.bindingVersion) || v.bindingVersion<1 || !v.payload || typeof v.payload!=='object' || Array.isArray(v.payload) ||
-      new TextEncoder().encode(JSON.stringify(v)).length>32000 || Object.keys(v).some(k=>!['view','account','conversation','bindingVersion','payload'].includes(k))) return false;
+      new TextEncoder().encode(JSON.stringify(v)).length>32000 || Object.keys(v).some(k=>!['view','platform','account','conversation','bindingVersion','payload'].includes(k))) return false;
     return v;
   }
   if (message.op !== 'workspace' || !['workspace.html', 'sidepanel.html'].includes(page)) return false;
   const value = message.data ?? {};
   const { view, query, offset, limit, account, conversation, version, command, confirmed, customerId } = value;
   if (chatViews.has(view)) {
+    if(value.platform!==undefined&&!chatPlatforms.has(value.platform))return false;
+    const platform=value.platform===undefined?{}:{platform:value.platform};
     if (page !== 'sidepanel.html' || typeof account !== 'string' || typeof conversation !== 'string' ||
         !hex.test(account) || !hex.test(conversation)) return false;
-    if (view === 'chat_lookup') return { view, account, conversation };
+    if (view === 'chat_lookup') return { view, ...platform, account, conversation };
     if (typeof command !== 'string' || !hex.test(command) || !Number.isSafeInteger(version) || version < 0 || confirmed !== true) return false;
     if (view === 'chat_bind' && (typeof customerId !== 'string' || !customerId || customerId.length > 128)) return false;
-    return { view, account, conversation, version, command, confirmed, ...(view === 'chat_bind' ? { customerId } : {}) };
+    return { view, ...platform, account, conversation, version, command, confirmed, ...(view === 'chat_bind' ? { customerId } : {}) };
   }
   if (!listViews.has(view) || (page === 'sidepanel.html' && view !== 'customers') ||
       typeof query !== 'string' || query.length > 120 || !Number.isSafeInteger(offset) ||
@@ -75,6 +78,8 @@ export function decodeReply(message, op, sent, protocol) {
     ...(message.state==='chat_error' && typeof message.error==='string' && /^[A-Z0-9_]{1,80}$/.test(message.error)?{error:message.error}:{}),
     ...(message.fileBridge===1?{fileBridge:1}:{}),
     ...(message.quickTools===1?{quickTools:1}:{}),
+    ...(Array.isArray(message.chatPlatforms)?{chatPlatforms:message.chatPlatforms.filter(p=>chatPlatforms.has(p))}:{}),
+    ...(typeof message.serviceVersion==='string'&&/^\d+\.\d+\.\d+$/.test(message.serviceVersion)?{serviceVersion:message.serviceVersion}:{}),
     ...(message.chatHistory===true?{chatHistory:true}:{}),
     ...(message.chatBindings === true ? { chatBindings: true } : {}),
     ...(Array.isArray(message.scopes) ? { scopes: message.scopes.filter(scope => scopes.has(scope)) } : {}),
@@ -85,8 +90,9 @@ export function decodeReply(message, op, sent, protocol) {
 export function validChatReply(view,data) {
   if(!data || typeof data!=='object' || Array.isArray(data) || new TextEncoder().encode(JSON.stringify(data)).length>50000) return false;
   switch(view) {
+    case 'chat_channels': return Array.isArray(data.items)&&data.items.length<=20&&data.items.every(c=>chatPlatforms.has(c.platform)&&Number.isSafeInteger(c.bindingVersion));
     case 'history_status': return Number.isSafeInteger(data.saved)&&data.saved>=0&&Number.isSafeInteger(data.pending)&&data.pending>=0&&Array.isArray(data.analysisCursors);
-    case 'history_messages': return Array.isArray(data.items)&&data.items.length<=30&&data.items.every(m=>typeof m.id==='string'&&Number.isSafeInteger(m.revision)&&m.message&&typeof m.message.rawText==='string');
+    case 'chat_sources': case 'history_messages': return Array.isArray(data.items)&&data.items.length<=30&&data.items.every(m=>typeof m.id==='string'&&Number.isSafeInteger(m.revision)&&m.message&&typeof m.message.rawText==='string');
     case 'history_save': return typeof data.sessionId==='string'&&Number.isSafeInteger(data.saved)&&Number.isSafeInteger(data.added)&&typeof data.gap==='boolean';
     case 'analysis_models': return Array.isArray(data.providers)&&Array.isArray(data.models);
     case 'analysis_preview': return data.cached===true?typeof data.jobId==='string':typeof data.previewId==='string'&&Number.isSafeInteger(data.selected)&&data.requests===1&&data.context&&Array.isArray(data.sources);

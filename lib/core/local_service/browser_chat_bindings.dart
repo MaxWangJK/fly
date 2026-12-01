@@ -1,3 +1,5 @@
+import '../chat/chat_platform.dart';
+
 import 'dart:convert';
 
 import 'package:crypto/crypto.dart';
@@ -27,6 +29,7 @@ final class BrowserChatBindings {
     String extension,
     String profile,
   ) async {
+    final platform = chatPlatform(args['platform']);
     final view = args['view'];
     if (!views.contains(view)) throw const BusinessFailure('invalid_view');
     checkScope(view, extension, profile);
@@ -34,6 +37,7 @@ final class BrowserChatBindings {
     final bind = view == 'chat_bind';
     final keys = {
       'view',
+      if (args.containsKey('platform')) 'platform',
       'account',
       'conversation',
       if (mutate) ...['version', 'command', 'confirmed'],
@@ -66,7 +70,7 @@ final class BrowserChatBindings {
         : null;
     final db = business.database;
     final hash = sha256.convert(
-      utf8.encode(jsonEncode(['whatsapp', account, conversation])),
+      utf8.encode(jsonEncode([platform, account, conversation])),
     );
     final key = 'browser.chatBinding.v1.$hash';
     return db.transaction(() async {
@@ -108,6 +112,10 @@ final class BrowserChatBindings {
                   key: key,
                   updatedAt: DateTime.now(),
                   value: jsonEncode({
+                    'platform': platform,
+                    'account': account,
+                    'conversation': conversation,
+                    'principal': '$extension:$profile',
                     'version': version,
                     'customerId': target,
                     'command': command,
@@ -120,6 +128,7 @@ final class BrowserChatBindings {
       final customer = customerId == null ? null : await _customer(customerId);
       checkScope(view, extension, profile);
       return {
+        'platform': platform,
         'version': version,
         'missingCustomer': customerId != null && customer == null,
         'customer': customer,

@@ -1,5 +1,7 @@
-export const toolScopes=['ai.quick.read','ai.quick.invoke','ai.terms.read','phrases.read','phrases.write','customers.create','customers.notes.write','customers.followup.write','tasks.create','ai.media.read','ai.media.invoke','ai.media.attachments'];
+export const toolScopes=['files.screenshots.write','ai.quick.read','ai.quick.invoke','ai.terms.read','phrases.read','phrases.write','customers.create','customers.notes.write','customers.followup.write','tasks.create','ai.media.read','ai.media.invoke','ai.media.attachments'];
 const fields={
+ 'screenshots.begin':['requestId','name','size','checksum','folderId','customerId','target','confirmed'],
+ 'screenshots.chunk':['uploadId','offset','data','checksum'],'screenshots.save':['uploadId','confirmed'],'screenshots.cancel':['uploadId'],
  'ai.models':[],'ai.terms':['offset','query'],
  'ai.preview':['task','input','provider','model','sourceLanguage','targetLanguage','style','instruction','termIds','context','useMemory','force'],
  'ai.start':['requestId','previewId','confirmed','confirmBudget'],'ai.job':['jobId'],'ai.cancel':['jobId'],'ai.delete':['jobId','confirmed'],'ai.history':['offset'],
@@ -25,6 +27,9 @@ export function validToolRequest(page,value){
 export function validToolReply(view,data){
  if(!object(data)||size(data)>40000)return false;
  switch(view){
+ case 'screenshots.begin':case 'screenshots.chunk':return typeof data.uploadId==='string'&&Number.isSafeInteger(data.offset)&&Number.isSafeInteger(data.size);
+ case 'screenshots.save':return typeof data.id==='string'&&data.saved===true;
+ case 'screenshots.cancel':return data.cancelled===true;
  case 'ai.models':return Array.isArray(data.models)&&Array.isArray(data.providers);
  case 'ai.terms':return Array.isArray(data.items)&&data.items.length<=20;
  case 'ai.preview':return data.cached===true?typeof data.jobId==='string'&&data.requests===0:typeof data.previewId==='string'&&data.requests===1&&object(data.outgoing);

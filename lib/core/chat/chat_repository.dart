@@ -1,3 +1,5 @@
+import 'chat_platform.dart';
+
 import 'dart:convert';
 
 import 'package:crypto/crypto.dart';
@@ -102,6 +104,7 @@ final class ChatRepository {
   final AiRepository ai;
 
   Future<Json> conversation({
+    String platform = 'whatsapp',
     required String workspace,
     required String user,
     required String principal,
@@ -110,11 +113,12 @@ final class ChatRepository {
     required String customer,
     required int binding,
   }) async {
+    platform = chatPlatform(platform);
     final id = chatHash([
       workspace,
       user,
       principal,
-      'whatsapp',
+      platform,
       account,
       identity,
       customer,
@@ -131,7 +135,7 @@ final class ChatRepository {
           workspace,
           user,
           principal,
-          'whatsapp',
+          platform,
           account,
           identity,
           customer,

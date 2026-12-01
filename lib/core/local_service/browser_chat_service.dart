@@ -1,3 +1,5 @@
+import '../chat/chat_platform.dart';
+
 import 'dart:convert';
 
 import 'package:uuid/uuid.dart';
@@ -23,6 +25,8 @@ final class BrowserChatService {
   final ChatRepository store;
   final ChatAnalysis analysis;
   static const views = {
+    'chat_sources',
+    'chat_channels',
     'history_status',
     'history_messages',
     'history_save',
@@ -75,15 +79,18 @@ final class BrowserChatService {
   Future<Json> handle(Json args, String extension, String profile) async {
     memoryKeys(args, {
       'view',
+      'platform',
       'account',
       'conversation',
       'bindingVersion',
       'payload',
     });
+    final platform = chatPlatform(args['platform']);
     final view = args['view'];
     if (!views.contains(view)) throw const AiFailure('CHAT_INVALID');
     checkScope(view, extension, profile);
     final identities = {
+      'platform': platform,
       'account': args['account'],
       'conversation': args['conversation'],
     };
@@ -111,6 +118,7 @@ final class BrowserChatService {
 
     final who = await core.memory.identity();
     final c = await store.conversation(
+      platform: platform,
       workspace: who['workspace'] as String,
       user: who['user'] as String,
       principal: '$extension:$profile',
@@ -122,6 +130,85 @@ final class BrowserChatService {
     final body = chatJson(args['payload'] ?? <String, dynamic>{});
     Json result;
     switch (view) {
+      case 'chat_sources':
+        memoryKeys(body, {'ids'});
+        final ids = body['ids'];
+        if (ids is! List ||
+            ids.isEmpty ||
+            ids.length > 3 ||
+            ids.any((id) => id is! String || id.length > 128)) {
+          throw const AiFailure('CHAT_INVALID');
+        }
+        final sources = <Json>[];
+        for (final id in ids) {
+          final row = await core.repository.one(
+            "SELECT m.id,m.revision,m.json,c.platform,c.account_scope,c.identity FROM chat_messages m JOIN chat_conversations c ON c.id=m.conversation_id WHERE m.id=? AND m.lifecycle!='deleted' AND c.blocked=0 AND c.workspace_id=? AND c.user_id=? AND c.principal=? AND c.customer_id=?",
+            [
+              id,
+              who['workspace'],
+              who['user'],
+              '$extension:$profile',
+              customer['id'],
+            ],
+          );
+          if (row == null) continue;
+          final sourceBinding = await BrowserChatBindings(business, bridge)
+              .handle(
+                {
+                  'view': 'chat_lookup',
+                  'platform': row['platform'],
+                  'account': row['account_scope'],
+                  'conversation': row['identity'],
+                },
+                extension,
+                profile,
+              );
+          if ((sourceBinding['customer'] as Json?)?['id'] != customer['id']) {
+            continue;
+          }
+          sources.add({
+            'id': row['id'],
+            'revision': row['revision'],
+            'platform': row['platform'],
+            'message': jsonDecode(row['json'] as String),
+          });
+        }
+        await check();
+        result = {'items': sources};
+      case 'chat_channels':
+        memoryKeys(body, {});
+        final rows = await core.repository.rows(
+          'SELECT DISTINCT platform,account_scope,identity FROM chat_conversations WHERE workspace_id=? AND user_id=? AND principal=? AND customer_id=? LIMIT 50',
+          [
+            who['workspace'],
+            who['user'],
+            '$extension:$profile',
+            customer['id'],
+          ],
+        );
+        final channels = <Json>[];
+        for (final row in rows) {
+          final boundChannel = await BrowserChatBindings(business, bridge)
+              .handle(
+                {
+                  'view': 'chat_lookup',
+                  'platform': row['platform'],
+                  'account': row['account_scope'],
+                  'conversation': row['identity'],
+                },
+                extension,
+                profile,
+              );
+          if ((boundChannel['customer'] as Json?)?['id'] == customer['id']) {
+            channels.add({
+              'platform': row['platform'],
+              'bindingVersion': boundChannel['version'],
+            });
+          }
+          if (channels.length == 20) break;
+        }
+        await check();
+        result = {'items': channels};
       case 'history_status':
         memoryKeys(body, {});
         result = {

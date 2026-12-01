@@ -119,6 +119,7 @@ final class LocalBusinessServer {
       result.browser.onGrantChanged = (principal) {
         result.files.cancelPrincipal(principal);
         result.tools.media.cancelPrincipal(principal);
+        result.tools.screenshots.cancelPrincipal(principal);
       };
       result._updates = executor.tableUpdateNotifications.listen((event) {
         result.ai.memory.noteBusinessChanges(event.updates.map((e) => e.table));
@@ -147,6 +148,7 @@ final class LocalBusinessServer {
           'browserInstance': result._browserInstance,
           'browserFiles': 1,
           'browserTools': 1,
+          'browserPlatforms': 1,
         }),
         flush: true,
       );
@@ -377,6 +379,15 @@ final class LocalBusinessServer {
           if (operation == 'status' || operation == 'pair') 'chatHistory': true,
           if (operation == 'status' || operation == 'pair') 'fileBridge': 1,
           if (operation == 'status' || operation == 'pair') 'quickTools': 1,
+          if (operation == 'status' || operation == 'pair')
+            'chatPlatforms': [
+              'whatsapp',
+              'messenger',
+              'facebook',
+              'facebook_business',
+            ],
+          if (operation == 'status' || operation == 'pair')
+            'serviceVersion': '1.7.0',
         });
         return await _reply(
           request,
@@ -426,7 +437,7 @@ final class LocalBusinessServer {
           data: {
             'service': 'fly-service',
             'protocol': 1,
-            'version': '1.6.0',
+            'version': '1.7.0',
             'features': [
               'ai.business.read.v1',
               'ai.memory.v1',
@@ -661,6 +672,7 @@ final class LocalBusinessServer {
     }
     await files.close();
     tools.media.close();
+    tools.screenshots.close();
     await ai.close();
     await _updates?.cancel();
     for (final socket in {..._sockets, ..._events}) {

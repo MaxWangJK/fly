@@ -114,7 +114,7 @@ export class FilePicker {
   if(!confirmation.confirmed||generation!==this.contextGeneration){if(writer)await writer.abort();return;}
   if(context&&!await this.verifyTarget(context)){if(writer)await writer.abort();return this.status(t('The target chat changed. Confirm it again.','目标聊天已改变，请重新确认。'));}
   this.running=true;this.queueStopped=false;this.queue.replaceChildren();this.renderSelection();
-  const target=context?{account:context.account,conversation:context.conversation,bindingVersion:context.bindingVersion,customerId:context.customer.id,contextGeneration:context.contextGeneration,tabId:context.tabId,documentId:context.documentId}:null;
+  const target=context?{...(context.platform&&context.platform!=='whatsapp'?{platform:context.platform}:{}),account:context.account,conversation:context.conversation,bindingVersion:context.bindingVersion,customerId:context.customer.id,contextGeneration:context.contextGeneration,tabId:context.tabId,documentId:context.documentId}:null;
   try{
    for(const file of files){if(this.queueStopped||generation!==this.contextGeneration)break;const item=el('li',file.name);this.queue.append(item);const receiver=new FileReceiver(this.rpc);this.receiver=receiver;
     try{await receiver.receive(file,{target,crossCustomerConfirmed:confirmation.cross,writer,

@@ -79,7 +79,7 @@ export class QuickTools{
   if(this.running)throw Error('Cancel the active request first / 请先取消当前调用');
   this.invalidate();if(!this.models.value)throw Error('Load and select a configured model / 请先选择模型');
   const revision=this.revision,spec={...JSON.parse(this.models.value),task:this.mode,input:this.text.value,sourceLanguage:this.source.value,targetLanguage:this.target.value==='Other'?this.customLanguage.value:this.target.value,style:this.style.value,instruction:this.instruction.value,termIds:[...this.terms.querySelectorAll('input:checked')].map(i=>i.value),force:this.force.checked};
-  if(this.useContext.checked){const c=this.context;if(!c?.customer||!await this.verifyContext(c))throw Error('Verify the current customer first / 请先核对当前客户');spec.context={account:c.account,conversation:c.conversation,bindingVersion:c.bindingVersion};spec.useMemory=this.useMemory.checked;}
+  if(this.useContext.checked){const c=this.context;if(!c?.customer||!await this.verifyContext(c))throw Error('Verify the current customer first / 请先核对当前客户');spec.context={...(c.platform&&c.platform!=='whatsapp'?{platform:c.platform}:{}),account:c.account,conversation:c.conversation,bindingVersion:c.bindingVersion};spec.useMemory=this.useMemory.checked;}
   if(revision!==this.revision)return;
   const data=await this.rpc('ai.preview',spec);if(revision!==this.revision)return;
   if(data.cached){this.status.textContent='Reused a valid local result · 0 new requests / 已复用本机有效结果';await this.showJob(data.jobId,revision);return;}

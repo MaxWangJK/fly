@@ -1,3 +1,5 @@
+import '../chat/chat_platform.dart';
+
 import 'dart:convert';
 
 import 'package:uuid/uuid.dart';
@@ -112,6 +114,7 @@ final class BrowserQuickAi {
       final bound = await BrowserChatBindings(business, bridge).handle(
         {
           'view': 'chat_lookup',
+          'platform': chatPlatform(target['platform']),
           'account': target['account'],
           'conversation': target['conversation'],
         },
@@ -150,11 +153,12 @@ final class BrowserQuickAi {
         'version': version?['version'],
       };
       final c = await core.repository.one(
-        '''SELECT id FROM chat_conversations WHERE workspace_id=? AND user_id=? AND principal=? AND account_scope=? AND identity=? AND customer_id=?''',
+        '''SELECT id FROM chat_conversations WHERE workspace_id=? AND user_id=? AND principal=? AND platform=? AND account_scope=? AND identity=? AND customer_id=?''',
         [
           who['workspace'] as String,
           who['user'] as String,
           '$extension:$profile',
+          chatPlatform(target['platform']),
           target['account'] as String,
           target['conversation'] as String,
           customer['id'] as String,
@@ -275,7 +279,12 @@ final class BrowserQuickAi {
     }
     final context = (body['context'] as Map?)?.cast<String, dynamic>();
     if (context != null) {
-      memoryKeys(context, {'account', 'conversation', 'bindingVersion'});
+      memoryKeys(context, {
+        'platform',
+        'account',
+        'conversation',
+        'bindingVersion',
+      });
     }
     return {
       'task': task,

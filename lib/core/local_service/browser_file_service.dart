@@ -1,3 +1,5 @@
+import '../chat/chat_platform.dart';
+
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
@@ -237,6 +239,7 @@ final class BrowserFileService {
   ) async {
     if (target == null) return;
     memoryKeys(target, {
+      'platform',
       'account',
       'conversation',
       'bindingVersion',
@@ -248,6 +251,7 @@ final class BrowserFileService {
     final bound = await BrowserChatBindings(business, bridge).handle(
       {
         'view': 'chat_lookup',
+        'platform': chatPlatform(target['platform']),
         'account': target['account'],
         'conversation': target['conversation'],
       },

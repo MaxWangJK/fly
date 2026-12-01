@@ -1,5 +1,21 @@
 const zh = navigator.language.startsWith('zh');
 const strings = {
+ 'Verify the account and contact yourself. Chat titles alone never establish identity.':'请人工核对账号和联系人，聊天标题不能单独证明身份。',
+ 'Review and crop in Fly before saving.':'请在 Fly 中预览、裁剪并确认保存。',
+ 'Click the Fly toolbar icon on the page and retry the screenshot.':'请在目标网页点击工具栏 Fly 图标，再重试截图。',
+ 'Could not open Fly.':'无法打开 Fly。',
+ 'Screenshot & save locally / 截图并保存到本机':'截图并保存到本机',
+
+ 'Linked channels':'已关联渠道',
+
+ 'Manual identity & import · 手动身份与导入':'手动身份与导入','Platform / 平台':'平台','Use manual import / 使用手动导入':'使用手动导入','Return to current page / 返回当前网页':'返回当前网页',
+ 'For unsupported pages or exported chats. Confirm the platform account and contact yourself; this does not identify the live page.':'用于未兼容页面或导出的聊天。请人工核对平台账号和联系人，此模式不表示已识别真实网页。',
+ 'Your verified platform account':'你已核对的平台账号','Verified contact / thread identifier':'已核对的联系人或会话标识','International phone number':'国际号码',
+ 'Manually verified account / thread identifier':'人工核对的公开账号或会话标识','Confirm the platform account and contact identifier manually.':'请人工核对当前平台账号及联系人标识，不能仅凭显示名称匹配。',
+ 'Enter two valid international phone numbers.':'请输入两个有效国际号码。','Enter your verified account and contact identifiers (up to 200 characters).':'请输入已核对的账号和联系人标识（各不超过200字）。',
+ 'Upgrade Fly Service to 1.7.0 for this platform.':'此平台需升级至Fly Service 1.7.0。',
+ 'Manual imported conversation':'手动导入会话','Manual mode: verify account and contact, then bind a customer before importing.':'手动模式：先核对账号及联系人，并绑定客户，然后导入。',
+
  'Files':'文件','Current chat':'当前聊天','Website connections':'网站连接','Connect a chat':'连接聊天','Confirm identity':'确认身份','Local first · manual control':'本地优先 · 由你控制','Refresh connection':'刷新连接','Fly connected':'Fly已连接','Fly Service setup':'Fly服务连接','The chat could not be detected.':'尚未识别聊天','Manual reply studio · 手动草稿':'手动回复草稿','Customer actions · 客户行动':'客户行动','Collect a business lead · 收集客户':'收集客户','Open workspace':'打开工作台','Open side panel':'打开侧边栏','Refresh':'刷新','Files for your next conversation':'让资料随沟通而来',
  'Analysis':'分析','Reply':'回复','Memory':'记忆','Customer':'客户','Current conversation':'当前会话','Current chat':'当前聊天',
  'Customer binding':'客户关联','Your WhatsApp account number':'您的 WhatsApp 账号国际号码','Contact’s international number':'联系人的国际号码',
