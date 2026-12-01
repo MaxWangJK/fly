@@ -1,3 +1,5 @@
+import {mountSiteConnections,siteMessages} from './site-permissions.js';
+import {platforms} from './platform-registry.js';
 import {FilePicker} from './file-picker.js';
 import {QuickTools} from './quick-tools.js';
 import {BusinessActions} from './business-actions.js';
@@ -31,7 +33,7 @@ let navigation = 0;
 let canWrite = false;
 let bindingAvailability = 'Pair the browser with Fly Desktop to use customer bindings.';
 let bridgeStamp;
-const key = snap => [snap.tabId, snap.documentId, snap.token, snap.label].join('|');
+const key = snap => [snap.platform,snap.documentGeneration,snap.tabId, snap.documentId, snap.token, snap.label].join('|');
 
 function clearPreview() {
   byId('pasted').value = '';
@@ -66,10 +68,13 @@ function useSnapshot(snapshot) {
   if (snapshot.state === 'chat_ready' && current && key(current) === key(snapshot)) return;
   resetBinding();
   current = snapshot.state === 'chat_ready' ? snapshot : undefined;
-  byId('chat-title').textContent = current?.label ?? 'Current chat';
+  byId('chat-title').textContent = current?.label ?? translate('Current chat');
+  byId('platform-name').textContent=platforms[snapshot.platform]?.name??translate('Website connections');
+  byId('hero-name').textContent=current?.label??translate('Connect a chat');
+  byId('hero-binding').textContent=current?translate('Confirm identity'):translate('Local first · manual control');
   byId('chat-status').textContent = current
     ? 'Confirm both phone numbers to look up this chat’s saved binding.'
-    : labels[snapshot.state] ?? 'The chat could not be detected.';
+    : siteMessages[snapshot.state] ?? labels[snapshot.state] ?? translate('The chat could not be detected.');
   byId('chat-status').textContent=translate(byId('chat-status').textContent);
   if(!current) byId('chat-status').closest('details').open=true;
   byId('binding').hidden = !current;
@@ -242,8 +247,10 @@ chrome.tabs.onUpdated.addListener((id, info, tab) => {
 chrome.tabs.onRemoved.addListener(id => {
   if (id === current?.tabId) tabChanged();
 });
+const siteConnections=mountSiteConnections(byId('site-connections'),{refresh:tabChanged});
+window.addEventListener('pagehide',()=>siteConnections.destroy(),{once:true});
 refreshChat();
-setInterval(() => { if (!document.hidden && current) refreshChat(); }, 1200);
+setInterval(() => { if (!document.hidden) refreshChat(); }, 5000);
 initializeCopilot({call,inspect,stillCurrent,getGeneration:()=>generation});
 
 const filePicker=new FilePicker(document.getElementById('file-picker'),{verifyTarget:expected=>stillCurrent(expected.contextGeneration)});

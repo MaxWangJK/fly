@@ -78,6 +78,8 @@ test('a timed-out workspace request does not disconnect or cancel its sibling', 
   };
   chrome.runtime.onInstalled={addListener:()=>{}};
   chrome.contextMenus={onClicked:{addListener:()=>{}}};
+  chrome.tabs={onUpdated:{addListener:()=>{}},onActivated:{addListener:()=>{}},onRemoved:{addListener:()=>{}}};
+  chrome.permissions={onRemoved:{addListener:()=>{}}};
   await import('../background.js');
   const realSet = globalThis.setTimeout, realClear = globalThis.clearTimeout;
   let timerId = 0;

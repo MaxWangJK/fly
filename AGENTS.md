@@ -1,5 +1,12 @@
 # Fly 长期开发约束
 
+## 当前授权：Chrome 6D（2026-12-01）
+
+- 用户授权网站权限/WhatsApp运行修复、统一Messenger/Facebook/Business Inbox适配、原聊天/跨渠道记忆复用、沟通文件工具及完整Windows和独立扩展包；覆盖6C停止边界，结束停在6D，不推送/发布/部署。
+- 基准bb5b278 / chrome6d-baseline-20261201，原官网/书稿/安装/服务/注册/Profile/凭据/ID保留。用户最新要求暂停真实WhatsApp读取和Chrome操作，先本地开发交由用户测试；不再操作真实浏览器或真实平台账号。
+- Chrome optional_host_permissions逐站由用户点击可信扩展页请求，平台/Service/Provider三层权限独立；仅ISOLATED可见页面、无内部Store/cookie/反检测/自动滚动/发送。适配能力与真实验收分级，未实机验证的草稿/附件注入保持关闭，可靠复制/下载降级。
+- 复用同一Service/executor/Schema26七表/双检查点/AiCore/Memory；平台严格枚举且保留原WhatsApp绑定，不以显示名合并客户。跨平台来源/权限/绑定变化重验，不自动调用收费模型。每模块测试和本地检查点后再继续。
+
 ## 当前授权：Chrome 6C（2026-11-30）
 
 - 用户正式授权File Bridge/Picker、安全分块传输及手动附件降级、独立Quick AI/话术、受控客户与任务快捷操作、条件性截图/视觉/语音、完整Windows开发包；覆盖6B停止边界。结束停在6C，不进入6D，不推送/部署。

@@ -1,5 +1,6 @@
 const zh = navigator.language.startsWith('zh');
 const strings = {
+ 'Files':'文件','Current chat':'当前聊天','Website connections':'网站连接','Connect a chat':'连接聊天','Confirm identity':'确认身份','Local first · manual control':'本地优先 · 由你控制','Refresh connection':'刷新连接','Fly connected':'Fly已连接','Fly Service setup':'Fly服务连接','The chat could not be detected.':'尚未识别聊天','Manual reply studio · 手动草稿':'手动回复草稿','Customer actions · 客户行动':'客户行动','Collect a business lead · 收集客户':'收集客户','Open workspace':'打开工作台','Open side panel':'打开侧边栏','Refresh':'刷新','Files for your next conversation':'让资料随沟通而来',
  'Analysis':'分析','Reply':'回复','Memory':'记忆','Customer':'客户','Current conversation':'当前会话','Current chat':'当前聊天',
  'Customer binding':'客户关联','Your WhatsApp account number':'您的 WhatsApp 账号国际号码','Contact’s international number':'联系人的国际号码',
  'Confirm both numbers. Chat titles alone never establish identity.':'请人工核对双方号码，不能仅凭聊天名称识别客户。',

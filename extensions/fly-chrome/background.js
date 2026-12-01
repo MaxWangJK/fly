@@ -1,3 +1,5 @@
+import {detectPlatform,platforms} from './platform-registry.js';
+import {inspectPlatform} from './platform-runtime.js';
 import { validatePageRequest, decodeReply } from './bridge-protocol.js';
 import { inspectWhatsApp, installWhatsAppShortcut } from './whatsapp-adapter.js';
 import {capturePublicSelection} from './page-capture.js';
@@ -100,7 +102,7 @@ async function send(op, data) {
 
 chrome.runtime.onMessage.addListener((message, sender, respond) => {
   if (message?.op === 'openCopilot') {
-    if (sender.id !== chrome.runtime.id || sender.origin !== 'https://web.whatsapp.com' ||
+    if (sender.id !== chrome.runtime.id || !detectPlatform(sender.url) ||
         !sender.documentId || sender.frameId !== 0 || !sender.tab?.active ||
         !sender.url || new URL(sender.url).origin !== sender.origin) return false;
     chrome.sidePanel.open({ windowId: sender.tab.windowId }).then(
@@ -111,6 +113,10 @@ chrome.runtime.onMessage.addListener((message, sender, respond) => {
       ![...trustedPages].some(page => sender.url === chrome.runtime.getURL(page)) ||
       typeof message?.op !== 'string') return false;
   const page = new URL(sender.url).pathname.slice(1);
+  if(message.op==='diagnosePage'&&['popup.html','sidepanel.html'].includes(page)){
+    const windowId=message.data?.windowId;if(!Number.isInteger(windowId)||windowId<0)return false;
+    diagnosePage(windowId).then(respond,()=>respond({state:'failed',error:'DIAGNOSTIC_UNAVAILABLE'}));return true;
+  }
   if(message.op==='capturePage'&&page==='popup.html'){
    const windowId=message.data?.windowId;if(!Number.isInteger(windowId)||windowId<0)return false;
    capturePage(windowId).then(respond,()=>respond({state:'page_permission'}));return true;
@@ -154,25 +160,58 @@ async function capturePage(windowId){
 }
 
 async function inspectChat(windowId, selection) {
-  const [tab] = await chrome.tabs.query({ active: true, windowId });
-  if (tab?.id === undefined) return { state: 'no_chat' };
-  if (!tab.url) return { state: 'page_permission' };
-  if (new URL(tab.url).origin !== 'https://web.whatsapp.com') return { state: 'unsupported_page' };
-  const [snapshot] = await chrome.scripting.executeScript({
-    target: { tabId: tab.id, frameIds: [0] }, func: inspectWhatsApp, args: [selection],
-  });
-  const [current] = await chrome.tabs.query({ active: true, windowId });
-  if (current?.id !== tab.id || current.url !== tab.url || !snapshot?.documentId ||
-      snapshot.frameId !== 0) return { state: 'stale_chat' };
-  const result = snapshot.result;
-  if (result?.state === 'no_chat') return { state: 'no_chat' };
-  if (result?.state !== 'chat_ready' || typeof result.label !== 'string' || result.label.length > 200 ||
-      typeof result.token !== 'string' || result.token.length !== 36 ||
-      typeof result.text !== 'string' || result.text.length > 12000) return { state: 'unsupported_page' };
-  if(result.messages!==undefined && (!Array.isArray(result.messages) || result.messages.length>100 ||
-    new TextEncoder().encode(JSON.stringify(result.messages)).length>32000 ||
-    result.messages.some(m=>typeof m.platformMessageId!=='string'||m.platformMessageId.length>250||typeof m.rawText!=='string'||m.rawText.length>8000)))return {state:'unsupported_page'};
-  return { state: result.state, label: result.label, token: result.token, text: result.text,
-    ...(Array.isArray(result.messages)?{messages:result.messages}:{}),
-    tabId: tab.id, documentId: snapshot.documentId };
+  const [tab]=await chrome.tabs.query({active:true,windowId});
+  const platform=detectPlatform(tab?.url);if(!platform)return {state:'unsupported_page'};
+  const allowed=await chrome.permissions.contains({origins:[platforms[platform].origin]});
+  if(!allowed)return {state:'site_permission_required',platform};
+  try{
+    let handshake;
+    try{handshake=await chrome.tabs.sendMessage(tab.id,{op:'flyPlatformHandshake'},{frameId:0});}catch{}
+    const [snapshot]=await chrome.scripting.executeScript({target:{tabId:tab.id,frameIds:[0]},world:'ISOLATED',func:inspectPlatform,args:[selection]});
+    const [current]=await chrome.tabs.query({active:true,windowId});
+    if(current?.id!==tab.id||current.url!==tab.url||snapshot?.frameId!==0||!snapshot.documentId)return {state:'stale_chat'};
+    if(!await chrome.permissions.contains({origins:[platforms[platform].origin]}))return {state:'site_permission_required',platform};
+    await rememberSite(tab.id,platform,snapshot.documentId);
+    const result=snapshot.result;
+    if(!result||result.platform!==platform)return {state:'adapter_unavailable',platform};
+    if(result.state!=='chat_ready')return {state:result.state,platform,adapterVersion:result.adapterVersion,hasHeader:result.hasHeader,hasEditor:result.hasEditor,hasMessageRegion:result.hasMessageRegion};
+    if(typeof result.label!=='string'||result.label.length>200||typeof result.token!=='string'||result.token.length!==36||typeof result.text!=='string'||result.text.length>12000)return {state:'adapter_unavailable',platform};
+    if(result.messages!==undefined&&(!Array.isArray(result.messages)||result.messages.length>100||new TextEncoder().encode(JSON.stringify(result.messages)).length>32000||result.messages.some(m=>typeof m.rawText!=='string'||m.rawText.length>8000)))return {state:'adapter_unavailable',platform};
+    return {...result,tabId:tab.id,documentId:snapshot.documentId,handshakeRestored:!!handshake};
+  }catch(error){return {state:/cannot access|permission|policy|denied/i.test(error?.message??'')?'site_permission_restricted':'adapter_unavailable',platform};}
 }
+async function diagnosePage(windowId){
+ const [tab]=await chrome.tabs.query({active:true,windowId}),platform=detectPlatform(tab?.url);
+ const snapshot=await inspectChat(windowId,false),bridge=await send('status'),features=await send('ping');
+ // Deliberately omit URL path/query, title, account/contact and message contents.
+ return {extensionVersion:chrome.runtime.getManifest().version,domain:platform?new URL(tab.url).hostname:null,
+  platform,supported:!!platform,siteGranted:platform?await chrome.permissions.contains({origins:[platforms[platform].origin]}):false,
+  state:snapshot.state,adapterVersion:snapshot.adapterVersion??null,headerFound:!!snapshot.hasHeader,
+  messageRegionFound:!!snapshot.hasMessageRegion,editorFound:!!snapshot.hasEditor,identityConfirmed:false,
+  serviceConnection:bridge.state,nativeCapabilities:{protocol:1,fileBridge:features.fileBridge??null,quickTools:features.quickTools??null},
+  permissionsSeparate:true,redacted:true};
+}
+async function updatePanel(tab){
+ if(!Number.isInteger(tab?.id))return;
+ try{await chrome.sidePanel.setOptions({tabId:tab.id,path:'sidepanel.html',enabled:!!detectPlatform(tab.url)});}catch{}
+}
+chrome.tabs.onUpdated.addListener((id,info,tab)=>{if(info.status==='complete'||info.url)updatePanel(tab);});
+chrome.tabs.onActivated.addListener(async({tabId})=>{try{await updatePanel(await chrome.tabs.get(tabId));}catch{}});
+let siteRecordQueue=Promise.resolve();
+function rememberSite(tabId,platform,documentId){
+ const write=siteRecordQueue.then(async()=>{const old=(await chrome.storage.session.get('siteDocuments')).siteDocuments??[];
+  const valid=old.filter(r=>Number.isInteger(r.tabId)&&platforms[r.platform]&&r.tabId!==tabId).slice(-63);
+  valid.push({tabId,platform,documentId});await chrome.storage.session.set({siteDocuments:valid});});
+ siteRecordQueue=write.catch(()=>{});return write;
+}
+chrome.permissions.onRemoved.addListener(async removed=>{
+ await siteRecordQueue;
+ const origins=removed.origins??[],saved=(await chrome.storage.session.get('siteDocuments')).siteDocuments??[];
+ const revoked=saved.filter(r=>platforms[r.platform]&&origins.includes(platforms[r.platform].origin));
+ for(const record of revoked){try{await chrome.tabs.sendMessage(record.tabId,{op:'flyDisposePlatform'},{frameId:0});}catch{}}
+ await chrome.storage.session.set({siteDocuments:saved.filter(r=>!revoked.includes(r))});
+});
+chrome.tabs.onRemoved.addListener(id=>{siteRecordQueue=siteRecordQueue.then(async()=>{
+ const saved=(await chrome.storage.session.get('siteDocuments')).siteDocuments??[];
+ await chrome.storage.session.set({siteDocuments:saved.filter(r=>r.tabId!==id)});
+}).catch(()=>{});});
