@@ -50,18 +50,23 @@ pair.addEventListener('click', () => run('pair'));
 refresh.addEventListener('click', () => run('status'));
 if (panel) {
   const currentWindow = await chrome.windows.getCurrent();
+  // Opening the toolbar popup is an explicit user action. Prepare this tab
+  // before the next click; ordinary tabs remain hidden on navigation/activation.
+  const [popupTab]=await chrome.tabs.query({active:true,windowId:currentWindow.id});
+  if(Number.isInteger(popupTab?.id))await chrome.sidePanel.setOptions({tabId:popupTab.id,path:'sidepanel.html',enabled:true}).catch(()=>{});
+  const panelTarget=Number.isInteger(popupTab?.id)?{tabId:popupTab.id}:{windowId:currentWindow.id};
   panel.addEventListener('click', () => {
-    chrome.sidePanel.open({ windowId: currentWindow.id }).catch(() => {
+    chrome.sidePanel.open(panelTarget).catch(() => {
       state.textContent = 'Chrome could not open the side panel.';
     });
   });
   document.querySelector('#capture-screenshot')?.addEventListener('click',()=>{
-    chrome.sidePanel.open({windowId:currentWindow.id}).then(async()=>{const result=await chrome.runtime.sendMessage({op:'captureScreenshot',data:{windowId:currentWindow.id}});state.textContent=result?.state==='screenshot_ready'?translate('Review and crop in Fly before saving.'):translate('Click the Fly toolbar icon on the page and retry the screenshot.');}).catch(()=>{state.textContent=translate('Could not open Fly.');});
+    chrome.sidePanel.open(panelTarget).then(async()=>{const result=await chrome.runtime.sendMessage({op:'captureScreenshot',data:{windowId:currentWindow.id}});state.textContent=result?.state==='screenshot_ready'?translate('Review and crop in Fly before saving.'):translate('Click the Fly toolbar icon on the page and retry the screenshot.');}).catch(()=>{state.textContent=translate('Could not open Fly.');});
   });
   const shortcut = document.querySelector('#chat-shortcut');
   document.querySelector('#capture-page')?.addEventListener('click',()=>{
     // Keep open() in the direct gesture, before the asynchronous capture.
-    chrome.sidePanel.open({windowId:currentWindow.id}).then(async()=>{
+    chrome.sidePanel.open(panelTarget).then(async()=>{
       const result=await chrome.runtime.sendMessage({op:'capturePage',data:{windowId:currentWindow.id}});
       if(result?.state!=='capture_ready')state.textContent='Select public page text, click Fly, and retry / 请主动选择公开网页文字后重试';
     }).catch(()=>state.textContent='Could not open Fly / 无法打开 Fly');

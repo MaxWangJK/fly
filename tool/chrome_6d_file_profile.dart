@@ -43,6 +43,7 @@ Future<void> main(List<String> args) async {
     'actualChromeDownloadToDisk': false,
     'paidCalls': 0,
     'profilingOnly': true,
+    'complete': false,
     'fileTransportOptimization':
         'deferred: existing checks and 16KiB contract retained',
     'matrix': <Map<String, dynamic>>[],
@@ -203,6 +204,8 @@ Future<void> main(List<String> args) async {
         (await sha256.bind(File(args[0]).openRead()).first).toString();
     report['hostSha256'] = (await sha256.bind(File(args[1]).openRead()).first)
         .toString();
+    await File('${root.path}/.fly-6d-native-profile')
+        .writeAsString('Fly isolated Stage6D file benchmark');
     final cold = Stopwatch()..start();
     client = await ServiceClient.connect(
       root.path,
@@ -383,6 +386,10 @@ Future<void> main(List<String> args) async {
       };
       (report['matrix'] as List).add(measurement);
       stdout.writeln(jsonEncode(measurement));
+      await File(args[2]).writeAsString(
+        const JsonEncoder.withIndent('  ').convert(report),
+        flush: true,
+      );
       await output.delete();
       await File(record['path'] as String).delete();
     }
@@ -425,6 +432,7 @@ Future<void> main(List<String> args) async {
     await client.stop();
     client.dispose();
     client = null;
+    report['complete'] = true;
     await File(args[2]).writeAsString(
       const JsonEncoder.withIndent('  ').convert(report),
       flush: true,

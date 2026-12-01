@@ -24,7 +24,9 @@ chrome.runtime.onInstalled.addListener(()=>{
 });
 chrome.contextMenus.onClicked.addListener((info,tab)=>{
  if(!['fly-translate','fly-polish'].includes(info.menuItemId)||info.editable||!tab?.active||!Number.isInteger(tab.id)||!Number.isInteger(tab.windowId)||typeof info.selectionText!=='string'||!info.selectionText.trim()||info.selectionText.length>8000)return;
- const opened=chrome.sidePanel.open({windowId:tab.windowId});
+ const configured=chrome.sidePanel.setOptions({tabId:tab.id,path:'sidepanel.html',enabled:true});
+ const opened=chrome.sidePanel.open({tabId:tab.id});
+ configured.catch(()=>{});
  const intent={task:info.menuItemId==='fly-translate'?'translation':'writing_polish',text:info.selectionText,windowId:tab.windowId,tabId:tab.id,at:Date.now()};
  opened.then(()=>chrome.storage.session.set({quickIntent:intent})).catch(()=>{});
 });
@@ -143,7 +145,7 @@ chrome.runtime.onMessage.addListener((message, sender, respond) => {
   if (message.op === 'inspectChat' && ['popup.html', 'sidepanel.html'].includes(page)) {
     const { windowId, selection } = message.data ?? {};
     if (!Number.isInteger(windowId) || windowId < 0 || ![true,false,'rendered'].includes(selection)) return false;
-    inspectChat(windowId, selection).then(respond, () => respond({ state: 'page_permission' }));
+    inspectChat(windowId, selection).then(respond, () => respond({ state: 'adapter_unavailable' }));
     return true;
   }
   const input = validatePageRequest(page, message);
@@ -217,7 +219,7 @@ async function diagnosePage(windowId){
   platform,supported:!!platform,siteGranted:platform?await chrome.permissions.contains({origins:[platforms[platform].origin]}):false,
   state:snapshot.state,adapterInitialized:!!snapshot.adapterVersion,handshakeRestored:!!snapshot.handshakeRestored,adapterVersion:snapshot.adapterVersion??null,headerFound:!!snapshot.hasHeader,
   messageRegionFound:!!snapshot.hasMessageRegion,editorFound:!!snapshot.hasEditor,identityConfirmed:false,
-  serviceConnection:bridge.state,serviceVersion:bridge.serviceVersion??null,nativeCapabilities:{protocol:1,fileBridge:features.fileBridge??null,quickTools:features.quickTools??null},
+  serviceConnection:bridge.state,serviceVersion:bridge.serviceVersion??null,nativeCapabilities:{protocol:features.state==='host_ready'?1:null,state:features.state,fileBridge:features.fileBridge??null,quickTools:features.quickTools??null},
   permissionsSeparate:true,redacted:true};
 }
 async function updatePanel(tab){
