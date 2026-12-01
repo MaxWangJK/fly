@@ -1,5 +1,12 @@
 # Fly 架构审查与目标架构
 
+## Chrome 6D 当前实现（2026-12-01）
+
+- [x] 逐站optional权限/ISOLATED可诊断运行时，严格四平台上下文及人工导入；旧WhatsApp兼容，同一原Service/executor/聊天七表、Memory/Job/Usage、文件和业务行动复用。新接口不暴露SQL/任意路径。
+- [x] Service1.7.0 / Desktop2.0.36+72 / Extension0.4.0，Schema26/Protocol1与固定身份不变。screenshots.*复用受控Native tools和ManagedFileStorage/Repository，独立默认关闭scope，无AI上传。
+- [ ] 原生Chrome和真实平台按用户要求暂停，注入关闭。文件吞吐优化保留到6E，本轮只测量，不降低每块安全检查。以P1_STAGE_06D_REPORT.md为准，以下旧阶段停止边界已被6D授权覆盖。
+
+
 ## Chrome 6C（2026-11-30）
 
 - [x] Desktop2.0.35+71 / Extension0.3.0 / Service1.6.0，继续Protocol1、Schema26和固定扩展/Host身份。下方6B及更早章节为历史。

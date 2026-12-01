@@ -18,23 +18,23 @@ export function mountSiteConnections(parent,{refresh=async()=>{}}={}){
  const details=document.createElement('details');details.className='site-connections';details.open=true;
  const title=document.createElement('summary');title.textContent=t('Website connections','网站连接');details.append(title);
  const note=document.createElement('p');note.textContent=t('Website access, Fly business permissions and AI permissions are separate. Messages are read only on request.','网站访问、Fly业务权限、AI授权相互独立。只在你主动操作时读取消息。');details.append(note);
- const rows=[];
+ const rows=[];let observed;
  const error=document.createElement('p');error.setAttribute('role','status');
  for(const [id,spec]of Object.entries(platforms)){
   const row=document.createElement('div');row.className='site-row';const label=document.createElement('strong');label.textContent=spec.name;
   const status=document.createElement('small');const grant=document.createElement('button'),revoke=document.createElement('button'),open=document.createElement('button');
-  grant.textContent=t('Allow access','授权访问');grant.setAttribute('aria-label',t(`Allow ${spec.name}`,`授权访问${spec.name}`));revoke.textContent=t('Revoke','撤销');open.textContent=t('Open website','打开网站');
+  grant.textContent=t(`Allow ${spec.name}`,`授权访问${spec.name}`);grant.setAttribute('aria-label',t(`Allow ${spec.name}`,`授权访问${spec.name}`));revoke.textContent=t('Revoke','撤销');open.textContent=t('Open website','打开网站');
   // request() is invoked synchronously inside the real click, before any await.
   grant.addEventListener('click',()=>{const request=chrome.permissions.request({origins:[spec.origin]});request.then(async allowed=>{error.textContent=allowed?'':siteMessages.site_permission_denied;await update();await refresh();}).catch(()=>{error.textContent=siteMessages.site_permission_restricted;});});
   revoke.addEventListener('click',()=>{if(!confirm(t(`Revoke Fly access to ${spec.name}? Existing local records remain.`,`撤销Fly对${spec.name}的访问？已有本地记录保留。`)))return;chrome.permissions.remove({origins:[spec.origin]}).then(async()=>{await update();await refresh();}).catch(()=>{error.textContent=siteMessages.site_permission_restricted;});});
-  open.addEventListener('click',()=>chrome.tabs.create({url:spec.url}));row.append(label,status,grant,revoke,open);details.append(row);rows.push({spec,status,grant,revoke});
+  open.addEventListener('click',()=>chrome.tabs.create({url:spec.url}).catch(()=>{error.textContent=t('Chrome could not open this website.','Chrome无法打开该网站。');}));row.append(label,status,grant,revoke,open);details.append(row);rows.push({id,spec,status,grant,revoke});
  }
  const diagnose=document.createElement('button'),copy=document.createElement('button'),report=document.createElement('pre');
  diagnose.textContent=t('Diagnose current page','诊断当前网页');copy.textContent=t('Copy redacted diagnosis','复制脱敏诊断');let last;
  diagnose.addEventListener('click',async()=>{const {id}=await chrome.windows.getCurrent();last=await chrome.runtime.sendMessage({op:'diagnosePage',data:{windowId:id}});report.textContent=JSON.stringify(last,null,2);});
  copy.addEventListener('click',()=>{if(last)navigator.clipboard.writeText(JSON.stringify(last,null,2));});
  details.append(error,diagnose,copy,report);parent.append(details);
- async function update(){for(const r of rows){const allowed=await chrome.permissions.contains({origins:[r.spec.origin]});r.status.textContent=allowed?t('Website access granted','网站已授权'):t('Website access not granted','网站未授权');r.grant.hidden=allowed;r.revoke.hidden=!allowed;}}
+ async function update(){for(const r of rows){const allowed=await chrome.permissions.contains({origins:[r.spec.origin]});r.status.textContent=allowed?t('Website access granted','网站已授权'):t('Website access not granted','网站未授权');if(observed?.platform===r.id)r.status.textContent+=' · '+(observed.state==='chat_ready'?t('Chat detected; identity needs your confirmation','聊天已识别，身份仍需人工核对'):siteMessages[observed.state]??observed.state);r.grant.hidden=allowed;r.revoke.hidden=!allowed;}}
  const changed=()=>{update().catch(()=>{});refresh();};chrome.permissions.onAdded.addListener(changed);chrome.permissions.onRemoved.addListener(changed);update().catch(()=>{});
- return {details,update,destroy(){chrome.permissions.onAdded.removeListener(changed);chrome.permissions.onRemoved.removeListener(changed);details.remove();}};
+ return {details,update,observe(snapshot){observed=snapshot;update().catch(()=>{});},destroy(){chrome.permissions.onAdded.removeListener(changed);chrome.permissions.onRemoved.removeListener(changed);details.remove();}};
 }

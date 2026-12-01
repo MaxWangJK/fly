@@ -1,3 +1,13 @@
+# Stage 6D privacy increment
+
+Per-site Chrome grants, Fly business scopes and Provider outbound consent are independent. Exact HTTPS origins, ISOLATED runtime, bounded explicit selection/rendered ranges and manual identities; no account credential extraction, internal Store, history auto-scroll or automatic sending. Cross-platform customer memory only reuses confirmed, still-authorized sources. Redacted diagnosis omits titles, phone numbers, messages and secrets.
+
+Screenshots remain in bounded worker memory for60seconds and explicit local preview; only metadata timestamps enter session storage. Cropped PNGs require files.screenshots.write and final confirmation, use original managed files and receipts, do not create AI jobs or automatically upload. User must inspect private content before saving. Native browser/account acceptance is pending at user request. Platform collection permission and Chrome permission differ; no account-safety guarantee.
+
+Official references: [Chrome user data](https://developer.chrome.com/docs/webstore/program-policies/user-data-faq), [Meta scraping explanation](https://about.fb.com/news/2021/04/how-we-combat-scraping/), [WhatsApp terms](https://www.whatsapp.com/legal/terms-of-service). Distribution still requires an accurate privacy policy and fresh platform/store review.
+
+Below is historical6C/6B behavior:
+
 # Privacy and security
 
 ## Stage 6C current behavior

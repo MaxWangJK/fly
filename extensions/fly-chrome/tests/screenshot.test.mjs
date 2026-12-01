@@ -15,3 +15,10 @@ test('screenshot RPC accepts actual ready envelope and fails closed for other st
  const previous=globalThis.chrome;globalThis.chrome={runtime:{sendMessage:async()=>({state:'ready',data:{saved:true}})}};
  try{const editor=new ScreenshotEditor({});assert.deepEqual(await editor.rpc('save',{}),{saved:true});globalThis.chrome.runtime.sendMessage=async()=>({state:'scope_required'});await assert.rejects(editor.rpc('save',{}),/scope_required/);}finally{globalThis.chrome=previous;}
 });
+
+test('static UI localization does not rewrite business strings',async()=>{
+ const {ui}=await import('../ui-language.js');
+ assert.equal(ui('USD 15.00 / product A'),'USD 15.00 / product A');
+ assert.equal(ui('whatsapp'),'whatsapp');assert.equal(ui('14 / 20'),'14 / 20');
+ assert.ok(['Preview','预览'].includes(ui('Preview / 预览')));
+});

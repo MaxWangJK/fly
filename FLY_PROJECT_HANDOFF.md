@@ -1,5 +1,14 @@
 # Fly：新电脑 / 新对话接续入口
 
+## 当前实施：Chrome 6D（2026-12-01）
+
+用户要求完成6D本地开发交其测试，暂停真实WhatsApp读取和Chrome操作；不推送/部署、不进入6E。基准bb5b278及chrome6d-baseline-20261201；M0为2a6d259，跨平台/截图检查点847c87a。Desktop2.0.36+72 / Extension0.4.0 / Service1.7.0，Schema26/Protocol1/固定ID及原配对不变。
+
+已实现逐站可选权限、ISOLATED握手/精确窗口与页面、脱敏诊断、四平台候选和人工身份/导入、独立原始消息/检查点及共享已确认客户记忆、截图裁剪后本机导入。真实平台未验，草稿/附件注入关闭；文件性能优化延后6E，不冒称吞吐提高。最新专项10通过、Node21通过、analyze零问题；第一次全量/矩阵被中断，不能算通过，正在重跑。以docs/P1_STAGE_06D_REPORT.md更新为准。完整包目标build/chrome-6d/Windows-Dev及独立chrome-extension，安装步骤见docs/chrome/INSTALLATION.md。
+
+原web/src/site.php与独立书稿保留；用户原Service/Chrome Profile/Native注册/凭据不自动修改。后续6C段落是历史证据，不当6D最终验收。
+
+
 ## 当前交付：Chrome 6C（2026-12-01）
 
 分支`codex/fly-2-sync`，6C基准`c888aca` / `chrome6c-baseline-20261130`；M1文件`c00f034`、M2共享Picker`037afa0`、M3手动平台降级`a9b6d2b`、M4快捷AI/话术`e4b64aa`、M5人工业务行动/网页收集`707367f`、M6独立媒体`1543699`均为本地可回滚检查点。用户授权6C覆盖旧6B停止边界，完成后停在6C、不进入6D、不推送/部署。

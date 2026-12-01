@@ -19,8 +19,13 @@ import 'business_service.dart';
 import '../chat/chat_platform.dart';
 
 final class _ScreenshotUpload {
-  _ScreenshotUpload(this.principal, this.grant, this.spec);
-  final String principal, grant;
+  _ScreenshotUpload(
+    this.principal,
+    this.grant,
+    this.spec,
+    this.destinationVersion,
+  );
+  final String principal, grant, destinationVersion;
   final Json spec;
   final bytes = BytesBuilder(copy: false);
   final expires = DateTime.now().add(const Duration(minutes: 5));
@@ -115,6 +120,19 @@ final class BrowserScreenshots {
     }
   }
 
+  Future<String> _destinationVersion(Json spec) async {
+    final customer = spec['customerId'], folder = spec['folderId'];
+    if (customer == null && folder == null) return 'library-root';
+    final row = await core.repository.one(
+      customer != null
+          ? 'SELECT updated_at FROM customers WHERE id=? AND deleted_at IS NULL'
+          : 'SELECT updated_at FROM file_folders WHERE id=? AND deleted_at IS NULL',
+      [(customer ?? folder) as String],
+    );
+    if (row == null) throw const AiFailure('SCREENSHOT_DESTINATION_CHANGED');
+    return jsonEncode(row);
+  }
+
   Future<void> _safeDirectory(String? folder) async {
     var path = p.normalize(p.absolute(core.root));
     if (await FileSystemEntity.type(path, followLinks: false) !=
@@ -207,7 +225,12 @@ final class BrowserScreenshots {
         };
       }
       if (_uploads.isNotEmpty) throw const AiFailure('SCREENSHOT_BUSY');
-      _uploads[id] = _ScreenshotUpload(principal, grant, body);
+      _uploads[id] = _ScreenshotUpload(
+        principal,
+        grant,
+        body,
+        await _destinationVersion(body),
+      );
       _timer ??= Timer.periodic(const Duration(seconds: 30), (_) => _trim());
       return {'uploadId': id, 'offset': 0, 'size': body['size']};
     }
@@ -293,6 +316,9 @@ final class BrowserScreenshots {
       throw const AiFailure('SCREENSHOT_PNG_INVALID');
     }
     await _destination(u.spec, ext, profile);
+    if (await _destinationVersion(u.spec) != u.destinationVersion) {
+      throw const AiFailure('SCREENSHOT_DESTINATION_CHANGED');
+    }
     await _safeDirectory(u.spec['folderId'] as String?);
     check();
     final storage = ManagedFileStorage(core.root);
@@ -308,6 +334,9 @@ final class BrowserScreenshots {
     try {
       final result = await core.repository.database.transaction(() async {
         await _destination(u.spec, ext, profile);
+        if (await _destinationVersion(u.spec) != u.destinationVersion) {
+          throw const AiFailure('SCREENSHOT_DESTINATION_CHANGED');
+        }
         check();
         await ManagedFileRepository(
           core.repository.database,

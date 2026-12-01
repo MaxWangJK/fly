@@ -23,6 +23,7 @@ const labels = {
   binding_conflict: 'The binding changed. Confirm the current chat identity again.',
   customer_not_found: 'This Fly customer has been deleted or is unavailable.',
 };
+let sitesView;
 let currentWindow;
 let current;
 let credentials;
@@ -67,6 +68,7 @@ async function inspect(selection = false) {
 }
 
 function useSnapshot(snapshot) {
+  sitesView?.observe(snapshot);
   if (snapshot.state === 'chat_ready' && current && key(current) === key(snapshot)) return;
   resetBinding();
   current = snapshot.state === 'chat_ready' ? snapshot : undefined;
@@ -144,7 +146,7 @@ function showBinding(answer) {
   search.hidden = !canWrite;
   byId('unbind').hidden = !canWrite || (!customer && !answer.data.missingCustomer);
   byId('binding-status').textContent = answer.data.missingCustomer ? labels.customer_not_found
-    : customer ? 'Bound to Fly customer' : 'No customer is bound.';
+    : customer ? translate('Bound to Fly customer') : translate('No customer is bound.');
   if (!customer) return;
   siteConnections.details.open=false;
   if(servicePlatforms.length){const expected=generation,expectedVersion=version;
@@ -162,7 +164,7 @@ function showBinding(answer) {
     if (value == null || value === '') continue;
     const dt = document.createElement('dt');
     const dd = document.createElement('dd');
-    dt.textContent = label;
+    dt.textContent = translate(label);
     dd.textContent = typeof value === 'number' ? new Date(value * 1000).toLocaleDateString() : value;
     details.append(dt, dd);
   }
@@ -269,7 +271,7 @@ chrome.tabs.onUpdated.addListener((id, info, tab) => {
 chrome.tabs.onRemoved.addListener(id => {
   if (id === current?.tabId) tabChanged();
 });
-const siteConnections=mountSiteConnections(byId('site-connections'),{refresh:tabChanged});
+const siteConnections=mountSiteConnections(byId('site-connections'),{refresh:tabChanged});sitesView=siteConnections;
 window.addEventListener('pagehide',()=>siteConnections.destroy(),{once:true});
 refreshChat();
 setInterval(() => { if (!document.hidden) refreshChat(); }, 5000);

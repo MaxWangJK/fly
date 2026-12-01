@@ -1,5 +1,13 @@
 # Fly 数据安全、权限与第三方许可
 
+## Chrome 6D 增量安全边界
+
+- [x] 网站/业务/Provider三层许可独立；四optional origins，精确HTTPS与Business路径运行边界，可信手势请求/真实contains，不扩大all_urls。内容脚本无业务token，MAIN world/内部Store/自动历史滚动/自动发送/反检测关闭。
+- [x] 严格平台身份与principal隔离、同客户来源逐条重验；网页标题不是账号认证。诊断默认脱敏；聊天不可信正文不作为系统指令。
+- [x] 截图仅主动可见页→本机预览裁剪确认→独立scope→原文件导入；有界内存/分块/哈希/目标重验/路径边界/事务/幂等；不发送AI。cross_file0.3.5+5原依赖改直接锁定，BSD-3-Clause及原许可清单随工件。
+- [ ] Chrome原生弹窗/真实账号及macOS未验，平台和商店要求另行核对，浏览器授权不是平台自动数据收集许可。无“不会被检测/封禁”承诺。官方依据见chrome/*_COMPATIBILITY及SITE_PERMISSIONS。
+
+
 ## Chrome 6C（2026-11-30）
 
 - [x] 原Native固定ID/Host、Protocol1、OS vault、单executor及loopback签名加密保持；新文件/Quick/术语/话术/人工业务操作/媒体权限分别默认关闭。没有API Key、desktop token、SQL或本机路径进入Chrome普通存储/网页。

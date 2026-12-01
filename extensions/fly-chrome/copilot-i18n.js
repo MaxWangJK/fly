@@ -1,5 +1,7 @@
+import {ui} from './ui-language.js';
 const zh = navigator.language.startsWith('zh');
 const strings = {
+ 'Bound to Fly customer':'已关联 Fly 客户','No customer is bound.':'尚未关联客户。','Name':'名称','Company':'公司','Country':'国家','Category':'级别','Status':'状态','Priority':'优先级','Last follow-up':'最近跟进','Next follow-up':'下次跟进','Next action':'下一步',
  'Verify the account and contact yourself. Chat titles alone never establish identity.':'请人工核对账号和联系人，聊天标题不能单独证明身份。',
  'Review and crop in Fly before saving.':'请在 Fly 中预览、裁剪并确认保存。',
  'Click the Fly toolbar icon on the page and retry the screenshot.':'请在目标网页点击工具栏 Fly 图标，再重试截图。',
@@ -46,9 +48,9 @@ const strings = {
  'Enable customer and chat binding permissions in Fly Desktop.':'请在桌面端授予客户和聊天关联权限。',
  'Pair the browser with Fly Desktop first.':'请先与 Fly 桌面配对。',
 };
-export function translate(text) {return zh ? strings[text]??text : text;}
+export function translate(text) {return zh ? strings[text]??ui(text) : ui(text);}
 export function localizeCopilot() {
  document.documentElement.lang=zh?'zh-CN':'en';
  const walk=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);
- let node;while((node=walk.nextNode())) {const s=node.nodeValue.trim();if(strings[s])node.nodeValue=node.nodeValue.replace(s,translate(s));}
+ let node;while((node=walk.nextNode())) {const s=node.nodeValue.trim();if(strings[s]||(/ \/ | · /.test(s)&&/[\u3400-\u9fff]/.test(s)))node.nodeValue=node.nodeValue.replace(s,translate(s));}
 }

@@ -3,6 +3,10 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart';
+import 'package:drift/native.dart';
+import 'package:fly/core/database/app_database.dart';
+import 'package:fly/core/local_service/service_client.dart';
+import 'package:fly/shared/backup/backup_service.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:uuid/uuid.dart';
 import 'package:fly/core/ai/ai_types.dart';
@@ -15,6 +19,7 @@ import 'business_workflow_test.dart' show TestWorkflowVault;
 void main() {
   late Directory root;
   late LocalBusinessServer server;
+  late TestWorkflowVault vault;
   const ext = 'aedkbfkpaakddjnknbdaehlnlcbfkeia';
   final profile = '1' * 32;
   final png = base64Decode(
@@ -43,7 +48,7 @@ void main() {
     root = await Directory.systemTemp.createTemp('fly-6d-screenshot-');
     server = await LocalBusinessServer.start(
       root.path,
-      vault: TestWorkflowVault(),
+      vault: vault = TestWorkflowVault(),
     );
     server.browser.enable();
     final code = server.browser.native('pair', ext, profile)['code'];
@@ -211,5 +216,106 @@ void main() {
     );
     expect(row!['owner_type'], 'customer');
     expect(row['owner_id'], b);
+  });
+  test('customer version changes during upload reject commit', () async {
+    final customer = (await server.business.customers.createCustomer(
+      name: 'Synthetic version',
+    )).id;
+    final identity = {'account': '6' * 32, 'conversation': '7' * 32};
+    await BrowserChatBindings(server.business, server.browser).handle(
+      {
+        'view': 'chat_bind',
+        ...identity,
+        'command': '8' * 32,
+        'version': 0,
+        'confirmed': true,
+        'customerId': customer,
+      },
+      ext,
+      profile,
+    );
+    final u = await begin(
+      extra: {
+        'customerId': customer,
+        'target': {...identity, 'bindingVersion': 1},
+      },
+    );
+    await chunk(u);
+    await server.ai.repository.execute(
+      'UPDATE customers SET updated_at=updated_at+1 WHERE id=?',
+      [customer],
+    );
+    await expectLater(
+      call('save', {'uploadId': u['uploadId'], 'confirmed': true}),
+      throwsA(
+        isA<AiFailure>().having(
+          (e) => e.code,
+          'code',
+          'SCREENSHOT_DESTINATION_CHANGED',
+        ),
+      ),
+    );
+    expect(
+      await server.ai.repository.rows('SELECT id FROM attachments'),
+      isEmpty,
+    );
+  });
+  test('saved screenshot survives complete backup and actual restore to another root', () async {
+    final u = await begin();
+    await chunk(u);
+    final saved = await call('save', {
+      'uploadId': u['uploadId'],
+      'confirmed': true,
+    });
+    final client = await ServiceClient.connect(
+      root.path,
+      vault: vault,
+      launch: false,
+    );
+    late String archive;
+    try {
+      archive =
+          (await client.request('POST', '/internal/backup', body: {}))['path']
+              as String;
+    } finally {
+      client.dispose();
+    }
+    final restored = await Directory.systemTemp.createTemp(
+      'fly6d-screenshot-restored-',
+    );
+    LocalBusinessServer? reopened;
+    try {
+      final db = AppDatabase(NativeDatabase.memory());
+      await db.ensureBuiltInData();
+      try {
+        final backups = FlyBackupService(
+          database: db,
+          dataRootPath: restored.path,
+        );
+        await backups.commitRestore(await backups.prepareRestore(archive));
+      } finally {
+        await db.close();
+      }
+      reopened = await LocalBusinessServer.start(
+        restored.path,
+        vault: TestWorkflowVault(),
+      );
+      final row = await reopened.ai.repository.one(
+        'SELECT * FROM attachments WHERE id=?',
+        [saved['id'] as String],
+      );
+      expect(row!['original_name'], '截图 test.png');
+      expect(
+        await File('${restored.path}/${row['relative_path']}').readAsBytes(),
+        png,
+      );
+      expect(
+        await reopened.ai.repository.rows('SELECT * FROM ai_jobs'),
+        isEmpty,
+      );
+    } finally {
+      await reopened?.close();
+      await restored.delete(recursive: true);
+    }
   });
 }

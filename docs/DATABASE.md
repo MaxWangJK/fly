@@ -1,5 +1,13 @@
 # Fly 数据库、存储与迁移设计
 
+## Chrome 6D：Schema26保持
+
+- [x] 原chat_conversations.platform启用严格四值；省略platform缺省whatsapp。既有绑定app_settings键加入对应平台但旧WhatsApp算法不变。原主键/七表/双检查点/关系保留。
+- [x] chat_channels与chat_sources仅受控来源投影，无表或Schema迁移。共享Memory必须同客户及权限/来源有效，候选不自动确认。
+- [x] 截图复用attachments、file_folders及service_commands幂等回执；owner_type library/customer，实体仍files/相对路径。新截图不创建ai_attachments或AI Job，普通完整备份按既有附件清单携带，临时内存/OS密钥不入备份。
+- [ ] 真实平台数据和跨电脑迁移未验。回滚旧Schema26程序不需降级，但不具备新平台能力；不可用Schema25程序打开。
+
+
 ## Chrome 6C：继续schema26，不新增表
 
 - [x] 文件读取原attachments/file_folders/tags及真实customer/order/payment/cost关联；收藏/最近复用app_settings的browser.files.v1.<principal摘要>，话术复用business.phrases.v1；无独立文件或Chrome主库。

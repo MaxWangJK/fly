@@ -215,7 +215,7 @@ async function diagnosePage(windowId){
  // Deliberately omit URL path/query, title, account/contact and message contents.
  return {extensionVersion:chrome.runtime.getManifest().version,domain:platform?new URL(tab.url).hostname:null,
   platform,supported:!!platform,siteGranted:platform?await chrome.permissions.contains({origins:[platforms[platform].origin]}):false,
-  state:snapshot.state,adapterVersion:snapshot.adapterVersion??null,headerFound:!!snapshot.hasHeader,
+  state:snapshot.state,adapterInitialized:!!snapshot.adapterVersion,handshakeRestored:!!snapshot.handshakeRestored,adapterVersion:snapshot.adapterVersion??null,headerFound:!!snapshot.hasHeader,
   messageRegionFound:!!snapshot.hasMessageRegion,editorFound:!!snapshot.hasEditor,identityConfirmed:false,
   serviceConnection:bridge.state,serviceVersion:bridge.serviceVersion??null,nativeCapabilities:{protocol:1,fileBridge:features.fileBridge??null,quickTools:features.quickTools??null},
   permissionsSeparate:true,redacted:true};

@@ -199,6 +199,7 @@ void main() {
         'confirmed': true,
       });
       expect(removed, {
+        'platform': 'whatsapp',
         'version': 2,
         'customer': null,
         'missingCustomer': false,

@@ -1,5 +1,12 @@
 # Fly 本机 API v1
 
+## Chrome 6D / Service1.7.0
+
+- [x] 原/v1/browser/workspace、chat、files、tools签名加密和Protocol1保持；status/pair新增serviceVersion及chatPlatforms。发现browserPlatforms=1。原Host可透传字段，旧WhatsApp请求继续兼容。
+- [x] 绑定/聊天顶层可选platform，文件target、Quick/Actions context携带严格平台值；chat_channels返回当前客户有效绑定渠道，chat_sources显式1–3来源并复验每条所属平台/绑定。缺能力拒绝新渠道。
+- [x] tools固定screenshots.begin/chunk/save/cancel：begin传requestId/name/size/checksum/confirmed及folderId或customerId+target；target为platform/account/conversation/bindingVersion。chunk每块≤16384字节Base64及SHA256/顺序offset；save须再次confirmed。files.screenshots.write独立默认关闭，客户还需customers.read/chat.bindings.read。上限7MiB，内存TTL5分钟，幂等回执及同事务索引。无通用路径/SQL、AI调用或任意文件写入。
+
+
 ## Chrome 6C / Service1.6.0 / schema26
 
 - [x] Protocol1保留；发现能力browserFiles=1/browserTools=1，Host协商fileBridge=1/quickTools=1。不具备新能力的旧Service明确version_mismatch，不能向旧通道猜测发送。
