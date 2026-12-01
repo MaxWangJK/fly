@@ -1,0 +1,46 @@
+{
+  "date": "2026-12-01",
+  "full": {
+    "log": "chrome6d_full_test_final.log",
+    "elapsed": "35:01",
+    "passed": 890,
+    "skipped": 3,
+    "failed": 3,
+    "result": "Some tests failed."
+  },
+  "fileScreenshotAndFixtures": {
+    "log": "chrome6d_m6_retest.log",
+    "elapsed": "03:46",
+    "passed": 53,
+    "skipped": 0,
+    "failed": 0,
+    "result": "All tests passed!"
+  },
+  "chatToolsAndMigration": {
+    "log": "chrome6d_memory_binding_retest.log",
+    "elapsed": "01:50",
+    "passed": 36,
+    "skipped": 0,
+    "failed": 0,
+    "result": "All tests passed!"
+  },
+  "memoryAll": {
+    "log": "chrome6d_memory_full_retest.log",
+    "elapsed": "00:42",
+    "passed": 28,
+    "skipped": 0,
+    "failed": 0,
+    "result": "All tests passed!"
+  },
+  "nodeTests": 23,
+  "nodeLog": "chrome6d_node_handshake_final.log",
+  "analyzer": "No issues found!",
+  "analyzerLog": "chrome6d_analyze_ship.log",
+  "paidProviderCalls": 0,
+  "realChromeOperationsAfterPause": false,
+  "realPlatformEndToEnd": false,
+  "notASingleFinalGreenFullRun": true,
+  "knownDistinctCasesClosed": 895,
+  "dependencySkipped": 3,
+  "closedCountExplanation": "890 full passes + 3 repaired full failures + 2 newly added regression cases; focused run counts overlap and are not added."
+}

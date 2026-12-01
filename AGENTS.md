@@ -9,6 +9,8 @@
 
 - 6D收尾约束：聊天派生Memory使用统一chatBindingKey校验当前来源客户/绑定版本；同名标题不是会话身份，缺锚点降级手动，注入后须指定documentId再次握手。文件仅有效推进续15分钟空闲期限，创建起1小时硬上限，重复块/轮询不保活；不能为提速跳过逐块权限/源检查。
 
+- 6D可用Windows环境验证完成：生产源码005debc，本地标签chrome6d-verified-20261201，Desktop2.0.36+72/Extension0.4.0/Service1.7.0/Schema26。全量890通过/3跳过/3失败，53项专项闭环原失败，另聊天36/Memory28及Node23通过，analyze零问题；895不同用例闭环，不是一次最终全量全绿。443文件完整Windows ZIP及33文件独立扩展核验；最终AOT100KiB至256MiB矩阵/落盘/暂停/Host重启/撤权/清理通过。真实Chrome/平台/GUI/macOS未验，注入关闭，收费调用0；按docs/P1_STAGE_06D_REPORT.md与安装文档交用户测试，停在6D、不推送。
+
 ## 当前授权：Chrome 6C（2026-11-30）
 
 - 用户正式授权File Bridge/Picker、安全分块传输及手动附件降级、独立Quick AI/话术、受控客户与任务快捷操作、条件性截图/视觉/语音、完整Windows开发包；覆盖6B停止边界。结束停在6C，不进入6D，不推送/部署。

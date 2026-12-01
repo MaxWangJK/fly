@@ -23,12 +23,12 @@
 
 ## 后续清单
 
-- [ ] M1 WhatsApp识别/人工身份/手动导入/切换及原工具回归。
-- [ ] M2统一平台上下文、严格平台枚举、旧WhatsApp兼容。
-- [ ] M3 Messenger/Facebook/Business候选适配与多窗口歧义保护、人工身份关联。
-- [ ] M4独立平台原始记录/双检查点及授权内共享已确认客户记忆、来源与撤权测试。
-- [ ] M5沟通与文件复用、性能分析、主动截图保存；真实注入未验时保持关闭。
-- [ ] M6新全量/静态/专项/完整Windows及最终独立扩展包、哈希、文档/回滚。
+- [x] M1 WhatsApp候选识别/人工身份/手动导入/切换及原工具本地回归；真实网页待用户验收。
+- [x] M2统一平台上下文、严格平台枚举、旧WhatsApp兼容。
+- [x] M3 Messenger/Facebook/Business候选适配与多窗口歧义保护、人工身份关联；真实DOM兼容未验证。
+- [x] M4独立平台原始记录/双检查点及授权内共享已确认客户记忆、来源与撤权测试。
+- [x] M5沟通与文件复用、性能分析工具、主动截图保存；真实注入未验时保持关闭。
+- [x] M6全量与专项失败闭环、最终静态检查、完整Windows及独立扩展包、哈希、原生文件矩阵、文档/回滚；真实平台另列未验。
 
 官方依据：[Chrome权限](https://developer.chrome.com/docs/extensions/reference/api/permissions)、[Side Panel](https://developer.chrome.com/docs/extensions/reference/api/sidePanel)、[Action](https://developer.chrome.com/docs/extensions/reference/api/action)、[WhatsApp条款](https://www.whatsapp.com/legal/terms-of-service)。Chrome网站许可不替代平台自动收集许可，自动历史滚动/内部Store/私有接口/自动发送关闭。
 
@@ -69,10 +69,45 @@ cross_file0.3.5+5由既有间接依赖改为锁定直接依赖，BSD-3-Clause许
 - [x] 新增无冲突记忆来源换绑回归先复现freshness仍current。修复后聊天/快捷工具/行动/聊天备份迁移36通过（1:50），Memory服务/增量引擎/完整备份/界面28通过（0:42）。现在MemoryService按统一chatBindingKey复验来源渠道当前客户和绑定版本，来源换绑后失效，不改原消息/已确认事实正文，不自动AI。
 - [x] Node23通过，增加旧扩展上下文监听器失效恢复、注入后指定documentId再握手、同名会话及无锚点拒绝。真实Chrome/平台仍未验。
 - [x] 首轮完整文件压力采样的100MiB在持续推进中因原固定15分钟期限失败，已保留独立before_ttl_fix证据。修补为15分钟无有效推进超时＋从创建起1小时硬上限，仅成功推进的块续期，重复块/状态轮询不能无限保活；原2活动/256MiB/16KiB/每块授权和源验证保持。假时钟加真实文件回归覆盖20分钟推进可继续、空闲及硬上限过期。
-- [ ] 最终CLI/Windows重新构建、最终AOT大文件矩阵和哈希需以修补后结果补齐。前一完整443文件包确实构建/全条目核验，但不是本段修补后的最终工件。
+- [x] 最终源码005debc重新构建Service/Host及正式Windows Release，完整443文件/ZIP全条目核验；独立扩展33文件逐项匹配。最终AOT大文件矩阵结果单列，不复用修补前证据。
 
 原3项全量失败已在专项闭环，另新增活动TTL和来源换绑2个不同用例；闭环895个不同用例/3依赖跳过，是集合覆盖说明，不能冒称单次全量895通过。最后源码变化按专项/构建/原生矩阵验证，没有再次重复35分钟全仓运行。
 
 ### 记忆来源复验最终证据
 
 新增单独无冲突事实反例，修补前实际freshness=current，修补后source_changed且另一渠道出站预览不含旧事实。首次追加到已有冲突事实用例时返回conflict，这是合法优先状态，已改独立无冲突用例而未修改冲突规则。最终聊天/工具/迁移备份36通过，完整Memory四组28通过。原已确认正文/锁定事实/原始消息不改写，无Schema变化、无收费调用。
+
+## 最终工件（源码005debc）
+
+- [x] Desktop2.0.36+72 / Extension0.4.0 / Service1.7.0 / Schema26 / NativeProtocol1；扩展ID、Host名、原配对不变。正式Flutter Windows Release增量构建45.0秒通过，analyze零问题。未签名便携开发包，不是干净Win10安装认证。
+- [x] 完整目录build/chrome-6d/Windows-Dev；Windows ZIP为Fly-Chrome-6D-Windows-x64-2.0.36-build72.zip，35,685,146字节，SHA256 `434D5B77E14E6218D09C86F9CC27D18944A1DFD910D412168FAB081520292581`。443个文件及全部ZIP条目核验，4个原生包文件与33个扩展源文件匹配，无用户数据库或私钥。
+- [x] 独立扩展Fly-Chrome-Extension-0.4.0-final.zip，89,533字节，SHA256 `890e665390370e6c5c3b58f752bd35cfabb52fa31188cfa2d4c8b0af8626e015`；33文件与源码/独立目录/ZIP匹配。
+- [x] 安装/保留原Profile及配对/手动Host Check与必要升级/真实平台测试清单/回滚，见chrome/INSTALLATION.md。必须解压完整目录运行fly.exe，不能单独复制exe。
+- [ ] Windows GUI、干净Win10、真实Chrome授权/DOM/配对/截图/下载、真实模型质量/账单及macOS尚未验证。用户要求暂停浏览器操作；草稿/附件注入关闭，人工复制/下载/平台原生附件可供用户验收。不推送、发布、部署或进入6E。
+
+工件与测试机器可读证据：verification/chrome6d_builds.json、chrome6d_extension_package.json、chrome6d_package_verification.json、chrome6d_tests.json。原始构建/测试日志在本机.buildlog/chrome6d_*，不将临时数据或安装包提交Git。
+
+## 最终AOT文件矩阵与资源（已完成）
+
+- [x] 使用最终005debc工件的真实AOT Host→加密Service→真实文件/快照→16KiB原生帧→磁盘流式写入→独立整文件摘要，全部7档通过；Service/Host哈希与交付包一致。进程退出0，complete=true，stderr无错误。
+- [x] 5MiB实际暂停/恢复及Host重启后恢复通过；取消保留源文件、撤权拒绝通过，剩余临时快照0。共27,826响应帧，最大22,119字节，没有放大16KiB有效载荷或跳过逐块验证。
+
+| 大小 | 总耗时（秒） | MiB/s | 摘要及落盘 |
+| --- | ---: | ---: | --- |
+| 100KiB | 0.562 | 0.174 | 通过 |
+| 1MiB | 3.284 | 0.304 | 通过 |
+| 5MiB | 17.684 | 0.283 | 通过 |
+| 20MiB | 54.409 | 0.368 | 通过 |
+| 50MiB | 131.280 | 0.381 | 通过 |
+| 100MiB | 264.782 | 0.378 | 通过 |
+| 256MiB | 708.931 | 0.361 | 通过 |
+
+冷启动2.146秒；10.655秒空闲采样Host/Service单核CPU均0.0%，工作集约13.1/27.5MiB；传输期间采样峰值Host约46.7MiB、Service约46.4MiB。这是隔离测试进程的短窗口采样，不是整机/桌面GUI长期性能承诺。256MiB总耗时708.931秒，其中Native往返664.468秒，是主要瓶颈；保留逐块安全检查，吞吐优化延期，不宣称本轮提速。
+
+这不是Chrome下载/原生保存选择器/WhatsApp发送测试。真实Chrome按用户要求暂停，macOS、GUI前台卡顿及真实多平台兼容仍待验。证据为verification/chrome6d_native_file_profile.json；修补前100MiB期限失败证据单独保留before_ttl_fix文件，不能与最终成功混淆。
+
+## 交接与停止边界
+
+- [x] 生产源码005debc，本地验收标签chrome6d-verified-20261201指向该代码；最终文档/证据另行本地提交，不推送。基准chrome6d-baseline-20261201及中间检查点保留。
+- [x] 无Schema变化；代码回滚、完整旧工件、备份和限制见chrome/INSTALLATION.md。旧6C缺少来源换绑保护，回滚后暂停聊天派生记忆分析/复用，不用旧Schema25程序打开26库。
+- [x] 原用户Service/Host/注册/Profile/凭据及官网/独立书稿未改动；测试使用隔离根/临时凭据并清理，收费Provider调用0。阶段结束，不自动开始6E。

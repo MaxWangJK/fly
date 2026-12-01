@@ -1,0 +1,13 @@
+{
+  "date": "2026-12-01",
+  "allFilesHashVerified": 443,
+  "zipEntriesVerified": 443,
+  "nativeBundleFilesCompared": 4,
+  "extensionFilesCompared": 33,
+  "extensionId": "aedkbfkpaakddjnknbdaehlnlcbfkeia",
+  "noDatabaseOrPrivateSigningKey": true,
+  "zipSha256": "434D5B77E14E6218D09C86F9CC27D18944A1DFD910D412168FAB081520292581",
+  "zipBytes": 35685146,
+  "windowsLaunched": false,
+  "realAccountVerified": false
+}

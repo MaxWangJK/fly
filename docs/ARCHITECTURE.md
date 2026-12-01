@@ -4,6 +4,7 @@
 
 - [x] 逐站optional权限/ISOLATED可诊断运行时，严格四平台上下文及人工导入；旧WhatsApp兼容，同一原Service/executor/聊天七表、Memory/Job/Usage、文件和业务行动复用。新接口不暴露SQL/任意路径。
 - [x] Service1.7.0 / Desktop2.0.36+72 / Extension0.4.0，Schema26/Protocol1与固定身份不变。screenshots.*复用受控Native tools和ManagedFileStorage/Repository，独立默认关闭scope，无AI上传。
+- [x] 生产检查点005debc；Memory复验当前来源客户/绑定版本，同名会话需公开DOM锚点，精确documentId注入后再握手；文件15分钟有效推进空闲期限及1小时硬上限。完整Windows443文件和独立扩展33文件与源码核验，测试闭环及资源证据见阶段报告。
 - [ ] 原生Chrome和真实平台按用户要求暂停，注入关闭。文件吞吐优化保留到6E，本轮只测量，不降低每块安全检查。以P1_STAGE_06D_REPORT.md为准，以下旧阶段停止边界已被6D授权覆盖。
 
 

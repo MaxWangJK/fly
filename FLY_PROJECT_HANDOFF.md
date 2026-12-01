@@ -1,13 +1,16 @@
 # Fly：新电脑 / 新对话接续入口
 
-## 当前实施：Chrome 6D（2026-12-01）
+## 当前交付：Chrome 6D（2026-12-01）
 
-用户要求完成6D本地开发交其测试，暂停真实WhatsApp读取和Chrome操作；不推送/部署、不进入6E。基准bb5b278及chrome6d-baseline-20261201；M0为2a6d259，跨平台/截图检查点847c87a。Desktop2.0.36+72 / Extension0.4.0 / Service1.7.0，Schema26/Protocol1/固定ID及原配对不变。
+用户要求完成6D本地开发交其测试，暂停真实WhatsApp读取和Chrome操作；不推送/部署、不进入6E。基准bb5b278及chrome6d-baseline-20261201；最终生产源码005debc，Desktop2.0.36+72 / Extension0.4.0 / Service1.7.0，Schema26/Protocol1/固定ID及原配对不变。
 
-已实现逐站可选权限、ISOLATED握手/精确窗口与页面、脱敏诊断、四平台候选和人工身份/导入、独立原始消息/检查点及共享已确认客户记忆、截图裁剪后本机导入。真实平台未验，草稿/附件注入关闭；文件性能优化延后6E，不冒称吞吐提高。最新专项10通过、Node21通过、analyze零问题；第一次全量/矩阵被中断，不能算通过，正在重跑。以docs/P1_STAGE_06D_REPORT.md更新为准。完整包目标build/chrome-6d/Windows-Dev及独立chrome-extension，安装步骤见docs/chrome/INSTALLATION.md。
+已实现逐站可选权限、ISOLATED双握手/精确窗口与页面、脱敏诊断、四平台候选和人工身份/导入、独立原始消息/检查点及共享已确认客户记忆、截图裁剪后本机导入。同名会话缺可靠锚点降级手动；来源换绑使派生记忆失效；文件按有效推进续期并设硬上限。真实平台未验，草稿/附件注入关闭；文件吞吐优化延后6E，不冒称速度提高。
 
-原web/src/site.php与独立书稿保留；用户原Service/Chrome Profile/Native注册/凭据不自动修改。后续6C段落是历史证据，不当6D最终验收。
+全量890通过/3依赖跳过/3失败，三项已在串行53项专项修复闭环；新增记忆换绑及相关聊天36项、Memory28项通过，Node23通过，最终analyze零问题。895个不同用例闭环是集合覆盖，不是一次最终全量全绿。最终AOT七档100KiB至256MiB矩阵、暂停/Host重启恢复、撤权/清理通过；256MiB耗时708.931秒，吞吐仍待优化。资源结果见docs/P1_STAGE_06D_REPORT.md及docs/verification/chrome6d_native_file_profile.json。本地验收标签chrome6d-verified-20261201指向005debc。
 
+完整Windows ZIP：build/chrome-6d/Fly-Chrome-6D-Windows-x64-2.0.36-build72.zip（35,685,146字节，443文件/ZIP全条目核验）；独立扩展build/chrome-6d/Fly-Chrome-Extension-0.4.0-final.zip（89,533字节，33文件匹配）。完整目录Windows-Dev必须整体解压，不能只复制fly.exe。工件哈希及源码见docs/verification/chrome6d_builds.json和chrome6d_extension_package.json。安装/用户真实平台验收/回滚见docs/chrome/INSTALLATION.md；未启动新版GUI，不宣称干净Win10/macOS/真实Chrome验收通过。
+
+原web/src/site.php与独立书稿保留；用户原Service/Chrome Profile/Native注册/凭据未自动修改。后续6C段落是历史证据，不当6D最终验收。旧6C缺少本轮来源换绑失效保护，回滚后暂停派生记忆分析/复用；停服、备份后由用户按安装说明恢复完整旧目录。
 
 ## 当前交付：Chrome 6C（2026-12-01）
 
