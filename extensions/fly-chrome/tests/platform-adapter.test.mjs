@@ -6,6 +6,7 @@ import {inspectPlatform} from '../platform-runtime.js';
 function node(text='',attrs={}){return {textContent:text,isConnected:true,queries:new Map(),getClientRects:()=>[{}],getAttribute:k=>attrs[k]??null,querySelector(s){return this.queries.get(s)?.[0]??null;},querySelectorAll(s){return this.queries.get(s)??[];},contains(n){return this===n||n?.parent===this;},closest(){return null;}};}
 function setup(host='web.whatsapp.com'){
  const root=node(),header=node(),heading=node('Synthetic customer',{title:'Synthetic customer'}),region=node(),editor=node();
+ root.queries.set('[data-id]',[node('',{'data-id':'false_100@c.us_seed'})]);region.queries.set('[data-message-id],[role="row"]',[node('',{'data-message-id':'meta-seed'})]);
  root.queries.set('header',[header]);header.queries.set('span[title], [role="heading"]',[heading]);
  root.queries.set('[contenteditable="true"][role="textbox"]',[editor]);root.queries.set('[role="log"],[data-pagelet="MWMessageList"],[role="grid"]',[region]);
  globalThis.location={protocol:'https:',hostname:host,pathname:'/'};globalThis.getComputedStyle=()=>({visibility:'visible'});
@@ -32,4 +33,13 @@ test('Meta multiple chat dialogs require explicit focus; no arbitrary first chat
  document.activeElement={parent:f.root};assert.equal(inspectPlatform(false).state,'chat_ready');
  document.querySelectorAll=()=>[];assert.equal(inspectPlatform(false).state,'platform_structure_changed');
  location.hostname='business.facebook.com';location.pathname='/latest/home';assert.equal(inspectPlatform(false).state,'unsupported_page');
+});
+
+test('same-name chats and unidentifiable empty regions cannot silently reuse a binding token',()=>{
+ const f=setup(),one=inspectPlatform(false);assert.equal(one.state,'chat_ready');
+ f.root.queries.set('[data-id]',[node('',{'data-id':'false_200@c.us_next'})]);
+ const two=inspectPlatform(false);assert.equal(two.label,one.label);assert.notEqual(two.token,one.token);
+ // A new message in the same independently anchored conversation is stable.
+ f.root.queries.set('[data-id]',[node('',{'data-id':'true_200@c.us_another-message'})]);assert.equal(inspectPlatform(false).token,two.token);
+ f.root.queries.set('[data-id]',[]);assert.equal(inspectPlatform(false).state,'platform_structure_changed');
 });

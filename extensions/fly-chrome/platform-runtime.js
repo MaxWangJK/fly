@@ -1,7 +1,7 @@
 // Serialized into Chrome's ISOLATED world. No imports, MAIN-world store access,
 // private APIs or automatic message capture. Only explicit read modes read text.
 export function inspectPlatform(mode=false,choice=null){
- const version='6d.1';
+ const version='6d.2';
  const host=location.hostname;
  const platform=location.protocol!=='https:'?null:host==='web.whatsapp.com'?'whatsapp':host==='www.messenger.com'?'messenger':host==='www.facebook.com'?'facebook':host==='business.facebook.com'&&/^\/latest\/inbox(?:\/|$)/.test(location.pathname)?'facebook_business':null;
  if(!platform)return {state:'unsupported_page'};
@@ -39,8 +39,16 @@ export function inspectPlatform(mode=false,choice=null){
  const diagnostics={hasHeader:!!header,hasMessageRegion:!!region,hasEditor:!!editor,identityConfirmed:false};
  if(!label||!region)return {...base,...diagnostics,state:'platform_structure_changed'};
  if(root.querySelector('[data-id*="@g.us"]'))return {...base,...diagnostics,state:'group_unsupported'};
+ // A reused display-name node is not a conversation identity. Compare only
+ // public DOM metadata locally; never return phone/thread hints to the worker.
+ const first=region.querySelector(platform==='whatsapp'?'[data-id]':'[data-message-id],[role="row"]');
+ const messageKey=first?.getAttribute(platform==='whatsapp'?'data-id':'data-message-id')??first?.getAttribute('id');
+ const contactKey=platform==='whatsapp'&&messageKey?.match(/^(?:true|false)_([^_]+@[^_]+)_/)?.[1];
+ const route=platform==='messenger'&&/^\/t\/[^/]+/.test(location.pathname)?location.pathname:null;
+ const scope=root.getAttribute('data-thread-id')||contactKey||route||messageKey;
+ if(!scope||scope.length>2000)return {...base,...diagnostics,hasConversationAnchor:false,state:'platform_structure_changed'};
  const stamp=runtime.headings.get(heading);
- if(!stamp||stamp.label!==label)runtime.headings.set(heading,{label,token:crypto.randomUUID()});
+ if(!stamp||stamp.label!==label||stamp.scope!==scope||stamp.editor!==editor||stamp.region!==region)runtime.headings.set(heading,{label,scope,editor,region,token:crypto.randomUUID()});
  const selection=window.getSelection();let text='';
  if(mode===true&&selection?.rangeCount===1&&root.contains(selection.anchorNode)&&root.contains(selection.focusNode)&&!selection.anchorNode?.parentElement?.closest('input,textarea,[contenteditable="true"]'))text=selection.toString().trim().slice(0,12000);
  const messages=[];
@@ -58,6 +66,6 @@ export function inspectPlatform(mode=false,choice=null){
    messages.push({...(platformMessageId?{platformMessageId}:{}),rawText,observedOrder:messages.length,direction,timestamp:reliable?datetime:null,timestampPrecision:reliable?'second':'unknown'});
   }
  }
- return {...base,...diagnostics,state:'chat_ready',label,token:runtime.headings.get(heading).token,text,...(mode==='rendered'?{messages}:{}),
+ return {...base,...diagnostics,state:'chat_ready',hasConversationAnchor:true,label,token:runtime.headings.get(heading).token,text,...(mode==='rendered'?{messages}:{}),
   visibleHistoryOnly:true,continuity:'unknown'};
 }
