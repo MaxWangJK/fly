@@ -19,7 +19,7 @@ test('pagination can read beyond 100 and rejects malformed server data', () => {
     const nextOffset = total === 1000 ? 120 : null;
     const data = { total, items: total > 100 ? [{ id: 'a', name: 'Test' }] : [], nextOffset };
     assert.deepEqual(decodeReply({ protocol: 1, state: 'ready', data }, 'workspace', sent, 1), { state: 'ready', data });
-    assert.equal(decodeReply({ protocol: 1, state: 'ready', data: { ...data, nextOffset: 20 } }, 'workspace', sent, 1).state, 'version_mismatch');
+    assert.equal(decodeReply({ protocol: 1, state: 'ready', data: { ...data, nextOffset: 20 } }, 'workspace', sent, 1).state, 'invalid_response');
   }
 });
 
@@ -105,4 +105,11 @@ test('a timed-out workspace request does not disconnect or cancel its sibling', 
     globalThis.setTimeout = realSet;
     globalThis.clearTimeout = realClear;
   }
+});
+
+test('component capability failures, protocol incompatibility and invalid data remain distinct',()=>{
+ assert.equal(decodeReply({protocol:2,state:'host_ready'},'ping',null,1).state,'version_mismatch');
+ assert.equal(decodeReply({protocol:1,state:'service_update_required'},'files',{},1).state,'service_update_required');
+ assert.equal(decodeReply({protocol:1,state:'host_ready',nativeHostVersion:'1.1.0',fileBridge:1},'ping',null,1).nativeHostVersion,'1.1.0');
+ assert.equal(decodeReply({protocol:1,state:'scope_required'},'files',{},1).state,'scope_required');
 });

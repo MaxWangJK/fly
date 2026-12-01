@@ -1,0 +1,13 @@
+{
+  "phase": "M1",
+  "version": "0.5.0",
+  "sourceFilesCompared": 33,
+  "zipBytes": 91308,
+  "sha256": "d3569d581edaa77ff652803d877018233d518d1d42234e3f0f49741ac33705e9",
+  "nodePassed": 26,
+  "analyzeIssues": 0,
+  "realChromeVerified": false,
+  "registrationChanged": false,
+  "requiresHostFileBridge": 1,
+  "serviceMinimum": "1.7.0"
+}

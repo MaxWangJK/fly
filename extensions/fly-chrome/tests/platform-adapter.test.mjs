@@ -41,11 +41,24 @@ test('same-name chats and unidentifiable empty regions cannot silently reuse a b
  const two=inspectPlatform(false);assert.equal(two.label,one.label);assert.notEqual(two.token,one.token);
  // A new message in the same independently anchored conversation is stable.
  f.root.queries.set('[data-id]',[node('',{'data-id':'true_200@c.us_another-message'})]);assert.equal(inspectPlatform(false).token,two.token);
- f.root.queries.set('[data-id]',[]);assert.equal(inspectPlatform(false).state,'platform_structure_changed');
+ f.root.queries.set('[data-id]',[]);assert.equal(inspectPlatform(false).state,'chat_unverified');
 });
 
 test('invalidated old extension context is replaced while a healthy page handshake survives worker checks',()=>{
  setup();const first=inspectPlatform(false);assert.equal(inspectPlatform(false).documentGeneration,first.documentGeneration);
  const old=globalThis.__flyPlatformRuntime;old.dispose=()=>{throw Error('Extension context invalidated');};chrome.runtime.onMessage.hasListener=()=>false;
  const fresh=inspectPlatform(false);assert.equal(fresh.state,'chat_ready');assert.notEqual(fresh.documentGeneration,first.documentGeneration);
+});
+
+test('visible heading without identity anchor is display-only and cannot supply a binding token',()=>{
+ const f=setup();f.root.queries.set('[data-id]',[]);
+ const result=inspectPlatform(false);assert.equal(result.state,'chat_unverified');assert.equal(result.label,'Synthetic customer');assert.equal(result.token,undefined);assert.equal(result.identityConfirmed,false);
+ assert.equal(result.structure.rejection,'identity_anchor_missing');assert.equal(JSON.stringify(result.structure).includes('Synthetic customer'),false);
+});
+test('semantic conversation panel and header title fallback stay bounded to its own editor',()=>{
+ const f=setup();document.querySelectorAll=s=>s==='[data-testid="conversation-panel-wrapper"],main,[role="main"]'?[f.root]:[];
+ f.root.queries.set('footer [contenteditable="true"], [contenteditable="true"][role="textbox"]',[f.editor]);
+ f.header.queries.delete('span[title], [role="heading"]');f.header.queries.set('[data-testid="conversation-info-header-chat-title"],h1,h2,[dir="auto"]',[f.heading]);
+ assert.equal(inspectPlatform(false).state,'chat_ready');
+ f.root.queries.delete('footer [contenteditable="true"], [contenteditable="true"][role="textbox"]');assert.equal(inspectPlatform(false).state,'no_active_conversation');
 });

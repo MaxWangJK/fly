@@ -1,0 +1,19 @@
+{
+  "registeredHost": "E:\\workSpace\\fly\\build\\chrome-m1\\host\\bundle\\bin\\fly_chrome_host.exe",
+  "readOnlyPing": {
+    "protocol": 1,
+    "state": "host_ready"
+  },
+  "exitCode": 0,
+  "stderrEmpty": true,
+  "hostSha256": "d4429da4cabfc77669f5ec61f0aa47d03e4f8956e6fc94d5e5859a390b342b17",
+  "runningDesktop": "E:/workSpace/Windows-Dev/fly.exe",
+  "runningService": "E:/workSpace/Windows-Dev/fly_service/bin/fly_service.exe",
+  "registrationChanged": false,
+  "productionStopped": false,
+  "chromeProfileRead": false,
+  "runningServiceSha256": "74d7cde57b0cc1050c4234bbd5b36810b86ee4e029fb0206c2a67e94f486c985",
+  "runningServiceMatches6DFinal": true,
+  "runningDesktopSha256": "830e97e0ea3580376e9ea2214a93202a3461638c062b3d115596dd6ebc547ba4",
+  "runningDesktopMatches6DFinal": true
+}

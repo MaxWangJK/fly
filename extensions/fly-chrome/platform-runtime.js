@@ -1,7 +1,7 @@
 // Serialized into Chrome's ISOLATED world. No imports, MAIN-world store access,
 // private APIs or automatic message capture. Only explicit read modes read text.
 export function inspectPlatform(mode=false,choice=null){
- const version='6d.3';
+ const version='6e.1';
  const host=location.hostname;
  const platform=location.protocol!=='https:'?null:host==='web.whatsapp.com'?'whatsapp':host==='www.messenger.com'?'messenger':host==='www.facebook.com'?'facebook':host==='business.facebook.com'&&/^\/latest\/inbox(?:\/|$)/.test(location.pathname)?'facebook_business':null;
  if(!platform)return {state:'unsupported_page'};
@@ -21,7 +21,16 @@ export function inspectPlatform(mode=false,choice=null){
   capabilities:{selectedText:true,renderedMessageRead:true,historicalLoading:false,manualImport:true,accountIdentification:false,draftInsertion:false,attachmentInsertion:false,liveVerified:false}};
  if(document.readyState==='loading')return {...base,state:'page_loading'};
  let roots=[];
- if(platform==='whatsapp')roots=[...document.querySelectorAll('#main')].filter(visible);
+ if(platform==='whatsapp'){
+  roots=[...document.querySelectorAll('#main')].filter(visible);
+  // Semantic fallback stays inside a conversation panel containing its own
+  // editor and header. Never promote the page body or a contact/search list.
+  if(!roots.length){
+   const panels=[...document.querySelectorAll('[data-testid="conversation-panel-wrapper"],main,[role="main"]')];
+   roots=panels.filter(n=>visible(n)&&n.querySelector('header')&&n.querySelector('footer [contenteditable="true"], [contenteditable="true"][role="textbox"]'));
+   roots=roots.filter(n=>!roots.some(other=>other!==n&&n.contains(other)));
+  }
+ }
  else{
   roots=[...document.querySelectorAll('[role="dialog"]')].filter(n=>visible(n)&&n.querySelector('[contenteditable="true"][role="textbox"]'));
   if(!roots.length)roots=[...document.querySelectorAll('[role="main"]')].filter(n=>visible(n)&&n.querySelector('[role="log"], [role="grid"], [data-pagelet="MWMessageList"]')&&n.querySelector('[contenteditable="true"][role="textbox"]'));
@@ -33,12 +42,13 @@ export function inspectPlatform(mode=false,choice=null){
  else if(Number.isInteger(choice)&&choice>=0&&choice<roots.length)root=roots[choice];
  else{const focused=roots.filter(n=>n.contains(document.activeElement));if(focused.length===1)root=focused[0];else return {...base,state:'ambiguous_conversation',candidateCount:Math.min(roots.length,10)};}
  const header=platform==='whatsapp'?root.querySelector('header'):root.querySelector('header,[role="banner"],h1,h2,[role="heading"]');
- const heading=platform==='whatsapp'?header?.querySelector('span[title], [role="heading"]'):header?.querySelector('h1,h2,[role="heading"],a[role="link"]')??header;
+ const heading=platform==='whatsapp'?(header?.querySelector('span[title], [role="heading"]')??header?.querySelector('[data-testid="conversation-info-header-chat-title"],h1,h2,[dir="auto"]')):header?.querySelector('h1,h2,[role="heading"],a[role="link"]')??header;
  const label=(heading?.getAttribute('title')||heading?.textContent||'').trim().slice(0,200);
  const editor=[...root.querySelectorAll('[contenteditable="true"][role="textbox"]')].find(n=>visible(n)&&!n.closest('[role="search"]'));
  const region=platform==='whatsapp'?root:root.querySelector('[role="log"],[data-pagelet="MWMessageList"],[role="grid"]');
- const diagnostics={hasHeader:!!header,hasMessageRegion:!!region,hasEditor:!!editor,identityConfirmed:false};
- if(!label||!region)return {...base,...diagnostics,state:'platform_structure_changed'};
+ const structural={rootCandidates:Math.min(roots.length,10),headingTag:/^[A-Z0-9]{1,16}$/.test(heading?.tagName??'')?heading.tagName:null,headingRole:['heading','button','link'].includes(heading?.getAttribute('role'))?heading.getAttribute('role'):null,messageContainers:Math.min(region?.querySelectorAll(platform==='whatsapp'?'[data-id]':'[data-message-id],[role="row"]').length??0,1000),editorCandidates:Math.min(root.querySelectorAll('[contenteditable="true"][role="textbox"]').length,10)};
+ const diagnostics={hasHeader:!!header,hasMessageRegion:!!region,hasEditor:!!editor,identityConfirmed:false,structure:structural};
+ if(!label||!region)return {...base,...diagnostics,state:'platform_structure_changed',structure:{...structural,rejection:!label?'heading_missing':'message_region_missing'}};
  if(root.querySelector('[data-id*="@g.us"]'))return {...base,...diagnostics,state:'group_unsupported'};
  // A reused display-name node is not a conversation identity. Compare only
  // public DOM metadata locally; never return phone/thread hints to the worker.
@@ -47,9 +57,9 @@ export function inspectPlatform(mode=false,choice=null){
  const contactKey=platform==='whatsapp'&&messageKey?.match(/^(?:true|false)_([^_]+@[^_]+)_/)?.[1];
  const route=platform==='messenger'&&/^\/t\/[^/]+/.test(location.pathname)?location.pathname:null;
  const scope=root.getAttribute('data-thread-id')||contactKey||route||messageKey;
- if(!scope||scope.length>2000)return {...base,...diagnostics,hasConversationAnchor:false,state:'platform_structure_changed'};
+ const anchored=!!scope&&scope.length<=2000;
  const stamp=runtime.headings.get(heading);
- if(!stamp||stamp.label!==label||stamp.scope!==scope||stamp.editor!==editor||stamp.region!==region)runtime.headings.set(heading,{label,scope,editor,region,token:crypto.randomUUID()});
+ if(anchored&&(!stamp||stamp.label!==label||stamp.scope!==scope||stamp.editor!==editor||stamp.region!==region))runtime.headings.set(heading,{label,scope,editor,region,token:crypto.randomUUID()});
  const selection=window.getSelection();let text='';
  if(mode===true&&selection?.rangeCount===1&&root.contains(selection.anchorNode)&&root.contains(selection.focusNode)&&!selection.anchorNode?.parentElement?.closest('input,textarea,[contenteditable="true"]'))text=selection.toString().trim().slice(0,12000);
  const messages=[];
@@ -57,7 +67,7 @@ export function inspectPlatform(mode=false,choice=null){
   const nodes=platform==='whatsapp'?[...region.querySelectorAll('[data-id]')]:[...region.querySelectorAll('[data-message-id],[role="row"]')];let bytes=0;
   for(const node of nodes.slice(-100)){
    if(node.closest('header,footer,[role="search"]')||node.querySelector('[contenteditable="true"]'))continue;
-   const content=node.querySelector(platform==='whatsapp'?'.copyable-text .selectable-text':'[data-message-text],[dir="auto"]');
+   const content=node.querySelector(platform==='whatsapp'?'.copyable-text .selectable-text':'[data-message-text],[dir="auto"]')??(platform==='whatsapp'?node.querySelector('[data-testid="msg-text"], [data-pre-plain-text] .selectable-text'):null);
    const rawText=content?.textContent?.trim().slice(0,8000);if(!rawText)continue;
    const platformMessageId=node.getAttribute(platform==='whatsapp'?'data-id':'data-message-id');
    if(platformMessageId?.length>250)continue;
@@ -67,6 +77,6 @@ export function inspectPlatform(mode=false,choice=null){
    messages.push({...(platformMessageId?{platformMessageId}:{}),rawText,observedOrder:messages.length,direction,timestamp:reliable?datetime:null,timestampPrecision:reliable?'second':'unknown'});
   }
  }
- return {...base,...diagnostics,state:'chat_ready',hasConversationAnchor:true,label,token:runtime.headings.get(heading).token,text,...(mode==='rendered'?{messages}:{}),
+ return {...base,...diagnostics,state:anchored?'chat_ready':'chat_unverified',hasConversationAnchor:anchored,label,...(anchored?{token:runtime.headings.get(heading).token}:{}),structure:{...structural,rejection:anchored?null:'identity_anchor_missing'},text,...(mode==='rendered'?{messages}:{}),
   visibleHistoryOnly:true,continuity:'unknown'};
 }

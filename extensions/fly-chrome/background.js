@@ -86,8 +86,8 @@ async function send(op, data) {
     if(features.chatHistory!==true || port!==current) return {state:'version_mismatch'};
     chatPort=current;
   }
-  if(op==='files' && filePort!==current){const features=await send('ping');if(features.fileBridge!==1||port!==current)return {state:'version_mismatch'};filePort=current;}
-  if(op==='tools' && toolsPort!==current){const features=await send('ping');if(features.quickTools!==1||port!==current)return {state:'version_mismatch'};toolsPort=current;}
+  if(op==='files' && filePort!==current){const features=await send('ping');if(port!==current)return {state:'host_disconnected'};if(features.state!=='host_ready')return features;if(features.fileBridge!==1)return {state:'host_update_required'};filePort=current;}
+  if(op==='tools' && toolsPort!==current){const features=await send('ping');if(port!==current)return {state:'host_disconnected'};if(features.state!=='host_ready')return features;if(features.quickTools!==1)return {state:'host_update_required'};toolsPort=current;}
   const id = randomId();
   return new Promise(resolve => {
     function finish(result) {
@@ -209,8 +209,8 @@ async function inspectChat(windowId, selection) {
     if(confirmation?.adapterVersion!==result.adapterVersion||confirmation?.documentGeneration!==result.documentGeneration||confirmation?.platform!==platform)return {state:'adapter_unavailable',platform};
     const [confirmedTab]=await chrome.tabs.query({active:true,windowId});
     if(confirmedTab?.id!==tab.id||confirmedTab.url!==tab.url)return {state:'stale_chat'};
-    if(result.state!=='chat_ready')return {state:result.state,platform,handshakeReady:true,adapterVersion:result.adapterVersion,hasHeader:result.hasHeader,hasEditor:result.hasEditor,hasMessageRegion:result.hasMessageRegion,hasConversationAnchor:result.hasConversationAnchor};
-    if(typeof result.label!=='string'||result.label.length>200||typeof result.token!=='string'||result.token.length!==36||typeof result.text!=='string'||result.text.length>12000)return {state:'adapter_unavailable',platform};
+    if(!['chat_ready','chat_unverified'].includes(result.state))return {state:result.state,platform,handshakeReady:true,adapterVersion:result.adapterVersion,hasHeader:result.hasHeader,hasEditor:result.hasEditor,hasMessageRegion:result.hasMessageRegion,hasConversationAnchor:result.hasConversationAnchor,structure:result.structure};
+    if(typeof result.label!=='string'||result.label.length>200||(result.state==='chat_ready'&&(typeof result.token!=='string'||result.token.length!==36))||typeof result.text!=='string'||result.text.length>12000)return {state:'adapter_unavailable',platform};
     if(result.messages!==undefined&&(!Array.isArray(result.messages)||result.messages.length>100||new TextEncoder().encode(JSON.stringify(result.messages)).length>32000||result.messages.some(m=>typeof m.rawText!=='string'||m.rawText.length>8000)))return {state:'adapter_unavailable',platform};
     return {...result,tabId:tab.id,documentId:snapshot.documentId,handshakeReady:true,handshakeRestored:handshake?.adapterVersion===result.adapterVersion&&handshake?.documentGeneration===result.documentGeneration};
   }catch(error){return {state:/cannot access|permission|policy|denied/i.test(error?.message??'')?'site_permission_restricted':'adapter_unavailable',platform};}
@@ -223,7 +223,7 @@ async function diagnosePage(windowId){
   platform,supported:!!platform,siteGranted:platform?await chrome.permissions.contains({origins:[platforms[platform].origin]}):false,
   state:snapshot.state,adapterInitialized:!!snapshot.adapterVersion,handshakeReady:!!snapshot.handshakeReady,handshakeRestored:!!snapshot.handshakeRestored,adapterVersion:snapshot.adapterVersion??null,headerFound:!!snapshot.hasHeader,
   messageRegionFound:!!snapshot.hasMessageRegion,conversationAnchorFound:!!snapshot.hasConversationAnchor,editorFound:!!snapshot.hasEditor,identityConfirmed:false,
-  serviceConnection:bridge.state,serviceVersion:bridge.serviceVersion??null,nativeCapabilities:{protocol:features.state==='host_ready'?1:null,state:features.state,fileBridge:features.fileBridge??null,quickTools:features.quickTools??null},
+  serviceConnection:bridge.state,serviceVersion:bridge.serviceVersion??null,nativeHostVersion:features.nativeHostVersion??null,structure:snapshot.structure??null,nativeCapabilities:{protocol:features.state==='host_ready'?1:null,state:features.state,fileBridge:features.fileBridge??null,quickTools:features.quickTools??null},
   permissionsSeparate:true,redacted:true};
 }
 async function updatePanel(tab){

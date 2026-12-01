@@ -59,6 +59,7 @@ Future<void> main(List<String> args) async {
         result = op == 'ping'
             ? {
                 'state': 'host_ready',
+                'nativeHostVersion': '1.1.0',
                 'protocol': browserBridgeVersion,
                 'chatHistory': true,
                 'fileBridge': 1,
@@ -141,10 +142,10 @@ Future<Map<String, dynamic>> _callService(
     return {'state': 'version_mismatch'};
   }
   if (op == 'files' && info['browserFiles'] != 1) {
-    return {'state': 'version_mismatch'};
+    return {'state': 'service_update_required'};
   }
   if (op == 'tools' && info['browserTools'] != 1) {
-    return {'state': 'version_mismatch'};
+    return {'state': 'service_update_required'};
   }
   if (op == 'chat' && info['schema'] != 26) {
     return {'state': 'version_mismatch'};

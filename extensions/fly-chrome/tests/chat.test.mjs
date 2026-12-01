@@ -24,6 +24,6 @@ test('chat operations stay in trusted side panel; response shape and protocol ch
   assert.equal(validatePageRequest('workspace.html',{op:'chat',data}),false);
   assert.equal(validatePageRequest('sidepanel.html',{op:'chat',data:{...data,sql:'DROP'}}),false);
   assert.deepEqual(validatePageRequest('sidepanel.html',{op:'chat',data}),data);
-  assert.equal(decodeReply({protocol:1,state:'ready',data:{saved:'100'}},'chat',{view:'history_status'},1).state,'version_mismatch');
+  assert.equal(decodeReply({protocol:1,state:'ready',data:{saved:'100'}},'chat',{view:'history_status'},1).state,'invalid_response');
   assert.deepEqual(decodeReply({protocol:1,state:'chat_error',error:'CHAT_SOURCE_CHANGED'},'chat',{},1),{state:'chat_error',error:'CHAT_SOURCE_CHANGED'});
 });

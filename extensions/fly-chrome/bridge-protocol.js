@@ -8,7 +8,7 @@ const states = new Set(['connected', 'unpaired', 'pending', 'maintenance', 'desk
   'version_mismatch', 'service_unavailable', 'host_ready', 'ready', 'service_stopped',
   'discovery_credential_missing', 'scope_required', 'browser_unpaired', 'invalid_view',
   'invalid_page', 'invalid_query', 'invalid_request', 'binding_conflict', 'customer_not_found',
-  'pairing_busy','busy','chat_error']);
+  'pairing_busy','busy','chat_error','host_update_required','service_update_required','invalid_response']);
 const businessViews = new Set(['chat_sources','chat_channels','history_status','history_messages','history_save','history_delete','analysis_models',
   'analysis_preview','analysis_start','analysis_job','analysis_history','analysis_cancel','analysis_delete','chat_memories','chat_memory_update','chat_customer']);
 const chatViews = new Set(['chat_lookup', 'chat_bind', 'chat_unbind']);
@@ -56,8 +56,9 @@ export function validatePageRequest(page, message) {
 }
 
 export function decodeReply(message, op, sent, protocol) {
-  const invalid = { state: 'version_mismatch' };
-  if (message.protocol !== protocol || !states.has(message.state)) return invalid;
+  const invalid = { state: 'invalid_response' };
+  if (message.protocol !== protocol) return {state:'version_mismatch'};
+  if (!states.has(message.state)) return invalid;
   if (message.state === 'ready') {
     const data = message.data;
     if(op==='files') return validFileReply(sent?.view,data)?{state:'ready',data}:invalid;
@@ -76,6 +77,7 @@ export function decodeReply(message, op, sent, protocol) {
   if (message.state === 'pending' && !/^[A-F0-9]{8}$/.test(message.code)) return invalid;
   return { state: message.state,
     ...(message.state==='chat_error' && typeof message.error==='string' && /^[A-Z0-9_]{1,80}$/.test(message.error)?{error:message.error}:{}),
+    ...(typeof message.nativeHostVersion==='string'&&/^\d+\.\d+\.\d+$/.test(message.nativeHostVersion)?{nativeHostVersion:message.nativeHostVersion}:{}),
     ...(message.fileBridge===1?{fileBridge:1}:{}),
     ...(message.quickTools===1?{quickTools:1}:{}),
     ...(Array.isArray(message.chatPlatforms)?{chatPlatforms:message.chatPlatforms.filter(p=>chatPlatforms.has(p))}:{}),

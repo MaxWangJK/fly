@@ -20,6 +20,9 @@ export const labels = {
   maintenance: 'Fly Service is in maintenance. Try again when it finishes.',
   version_mismatch: 'Update Fly Service and the Fly Native Host to compatible versions.',
   busy: 'The connection is busy. Try again.',
+  host_update_required: 'The registered Native Host is too old. Use the Fly component upgrade tool.',
+  service_update_required: 'The running Fly Service lacks this capability. Save work and use the complete new Fly package.',
+  invalid_response: 'Fly returned an invalid response. Recheck the connection; see component diagnostics.',
 };
 let pendingCode;
 async function run(op) {

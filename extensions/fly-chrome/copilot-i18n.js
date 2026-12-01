@@ -1,6 +1,11 @@
 import {ui} from './ui-language.js';
 const zh = navigator.language.startsWith('zh');
 const strings = {
+ 'Chat title detected. Confirm identity through manual import before saving.':'已识别聊天标题；身份尚未确认，保存前请使用手动导入核对。',
+ 'The registered Native Host is too old. Use the Fly component upgrade tool.':'当前注册的浏览器桥接版本过旧，请使用 Fly 配套组件升级入口。',
+ 'The running Fly Service lacks this capability. Save work and use the complete new Fly package.':'正在运行的 Fly 后台缺少此功能，请保存工作后使用完整新版。',
+ 'Fly returned an invalid response. Recheck the connection; see component diagnostics.':'Fly 响应校验失败，请重新检测连接或查看组件诊断。',
+
  'Bound to Fly customer':'已关联 Fly 客户','No customer is bound.':'尚未关联客户。','Name':'名称','Company':'公司','Country':'国家','Category':'级别','Status':'状态','Priority':'优先级','Last follow-up':'最近跟进','Next follow-up':'下次跟进','Next action':'下一步',
  'Verify the account and contact yourself. Chat titles alone never establish identity.':'请人工核对账号和联系人，聊天标题不能单独证明身份。',
  'Review and crop in Fly before saving.':'请在 Fly 中预览、裁剪并确认保存。',

@@ -67,6 +67,25 @@ async function inspect(selection = false) {
   return call('inspectChat', { windowId: currentWindow, selection });
 }
 
+
+// Display/preview without an identity anchor never creates a business context,
+// writes chat history or accesses Memory/AI. Content stays in this panel only.
+const temporaryPreview=document.createElement('section');temporaryPreview.className='panel';temporaryPreview.hidden=true;
+byId('site-connections').after(temporaryPreview);
+function showTemporaryPreview(snapshot){
+ temporaryPreview.replaceChildren();temporaryPreview.hidden=snapshot.state!=='chat_unverified';
+ if(temporaryPreview.hidden)return;
+ const note=document.createElement('p');note.textContent=translate('Chat title detected. Confirm identity through manual import before saving.');
+ const button=document.createElement('button');button.textContent=navigator.language.startsWith('zh')?'临时预览当前可见消息':'Preview visible messages only';
+ const text=document.createElement('pre');text.style.whiteSpace='pre-wrap';
+ button.addEventListener('click',async()=>{button.disabled=true;try{
+  const active=navigation,checked=await inspect('rendered');
+  if(active!==navigation||checked.documentId!==snapshot.documentId||checked.tabId!==snapshot.tabId||checked.label!==snapshot.label||!['chat_unverified','chat_ready'].includes(checked.state))return;
+  text.textContent=checked.messages?.map(m=>m.rawText).join('\n\n')||(navigator.language.startsWith('zh')?'没有可识别文字，请使用手动导入。':'No readable messages; use manual import.');
+ }finally{button.disabled=false;}});
+ temporaryPreview.append(note,button,text);
+}
+
 function useSnapshot(snapshot) {
   sitesView?.observe(snapshot);
   if (snapshot.state === 'chat_ready' && current && key(current) === key(snapshot)) return;
@@ -74,7 +93,8 @@ function useSnapshot(snapshot) {
   current = snapshot.state === 'chat_ready' ? snapshot : undefined;
   byId('chat-title').textContent = current?.label ?? translate('Current chat');
   byId('platform-name').textContent=platforms[snapshot.platform]?.name??translate('Website connections');
-  byId('hero-name').textContent=current?.label??translate('Connect a chat');
+  byId('hero-name').textContent=current?.label??snapshot.label??translate('Connect a chat');
+  showTemporaryPreview(snapshot);
   byId('hero-binding').textContent=current?translate('Confirm identity'):translate('Local first · manual control');
   byId('chat-status').textContent = current
     ? (current.platform==='whatsapp'?'Confirm both phone numbers to look up this chat’s saved binding.':translate('Confirm the platform account and contact identifier manually.'))
