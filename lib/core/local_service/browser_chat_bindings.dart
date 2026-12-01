@@ -69,10 +69,7 @@ final class BrowserChatBindings {
           )
         : null;
     final db = business.database;
-    final hash = sha256.convert(
-      utf8.encode(jsonEncode([platform, account, conversation])),
-    );
-    final key = 'browser.chatBinding.v1.$hash';
+    final key = chatBindingKey(platform, account, conversation);
     return db.transaction(() async {
       checkScope(view, extension, profile);
       final row = await (db.select(

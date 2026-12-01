@@ -65,15 +65,23 @@ Future<void> _name(WidgetTester tester, String text) async {
   await ui.settle(tester);
 }
 
-Future<void> _finishPaste(WidgetTester tester) async {
-  for (var i = 0; i < 40; i++) {
+Future<void> _finishPaste(
+  WidgetTester tester, {
+  Future<bool> Function()? until,
+  bool dialog = false,
+}) async {
+  final deadline = DateTime.now().add(const Duration(seconds: 30));
+  while (DateTime.now().isBefore(deadline)) {
     await ui.settle(tester);
-    if (find.byType(AlertDialog).evaluate().isNotEmpty ||
-        find.byType(LinearProgressIndicator).evaluate().isEmpty) {
-      return;
-    }
+    if (dialog && find.byType(AlertDialog).evaluate().isNotEmpty) return;
+    if (until != null && await tester.runAsync(until) == true) return;
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 20)),
+    );
   }
-  fail('The isolated clipboard import did not finish');
+  fail(
+    'The isolated clipboard import did not reach the expected persisted state',
+  );
 }
 
 void main() {
@@ -337,7 +345,11 @@ void main() {
             isEmpty,
           );
           await tester.tap(find.byKey(const ValueKey('files-context-paste')));
-          await _finishPaste(tester);
+          await _finishPaste(
+            tester,
+            until: () async =>
+                (await _inFolder(container, child.id)).length == 1,
+          );
           final imported = (await tester.runAsync(
             () => _inFolder(container, child.id),
           ))!.single;
@@ -366,10 +378,14 @@ void main() {
           clipboard.paths = [source.path];
           await _context(tester);
           await tester.tap(find.byKey(const ValueKey('files-context-paste')));
-          await _finishPaste(tester);
+          await _finishPaste(tester, dialog: true);
           expect(find.byType(AlertDialog), findsOneWidget);
           await tester.tap(find.widgetWithText(TextButton, '保留副本'));
-          await _finishPaste(tester);
+          await _finishPaste(
+            tester,
+            until: () async =>
+                (await _inFolder(container, child.id)).length == 2,
+          );
           expect(
             (await tester.runAsync(() => _inFolder(container, child.id)))!,
             hasLength(2),

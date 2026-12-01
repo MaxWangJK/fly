@@ -1,3 +1,11 @@
+# Stage 6D 活动传输续期
+
+- [x] 真实AOT压力测试发现旧固定15分钟期限会截断仍在推进的慢速大文件；已改15分钟无推进超时，成功推进数据块才刷新期限，创建起最多1小时。重复块、状态查询不能延长；暂停仍受空闲/硬上限约束。
+- [x] 维持原2个活动、最多256MiB、16KiB帧、逐块/整体哈希、每块权限/绑定/源文件与真实路径复验；没有为性能放宽安全校验或缓存文件句柄。
+- [x] 假时钟＋真实文件回归通过；最终原生数据见../P1_STAGE_06D_REPORT.md及verification/chrome6d_native_file_profile.json。传输原始吞吐优化仍留6E，不能把期限修补当作吞吐提升。
+
+以下是6C历史机制/测量，不当本次最终矩阵：
+
 # Stage 6C 受控文件传输
 
 - [x] 已核对[Chrome Native Messaging规范](https://developer.chrome.com/docs/extensions/develop/concepts/native-messaging)：Host单条输出上限1 MiB。本项目保留64 KiB帧上限，原始分块16 KiB，考虑Base64及AES封装再次Base64的体积，解密响应上限40KB，不一次编码整文件。

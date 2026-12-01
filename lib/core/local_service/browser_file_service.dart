@@ -651,8 +651,12 @@ final class BrowserFileService {
               throw const AiFailure('FILE_SNAPSHOT_CHANGED');
             }
             await _verify(t, extension, profile);
+            final advanced = offset + bytes.length > t.offset;
             t.lastOffset = offset;
             t.offset = offset + bytes.length;
+            if (advanced) {
+              t.touch(clock());
+            }
             t.state = 'transferring';
             t.chunk = {
               'transferId': t.id,
@@ -914,12 +918,13 @@ final class _FileTransfer {
     this.cross,
     this.stat,
     this.source,
-  );
+  ) : hardExpires = expires.add(const Duration(minutes: 45));
   final String id, principal, request, requestHash, grant, source;
   final Json row;
   final Json? target;
   final bool cross;
-  final DateTime expires;
+  DateTime expires;
+  final DateTime hardExpires;
   final FileStat stat;
   String state = 'preparing';
   String? checksum, snapshot, error, completedPurpose;
@@ -927,6 +932,11 @@ final class _FileTransfer {
   Future<void>? preparation;
   Json? chunk;
   Future<void> _queue = Future.value();
+  void touch(DateTime now) {
+    final next = now.add(const Duration(minutes: 15));
+    expires = next.isBefore(hardExpires) ? next : hardExpires;
+  }
+
   bool get terminal =>
       {'completed', 'cancelled', 'expired', 'failed'}.contains(state);
   Future<void> exclusive(Future<void> Function() work) {

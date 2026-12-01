@@ -1,19 +1,20 @@
 // Serialized into Chrome's ISOLATED world. No imports, MAIN-world store access,
 // private APIs or automatic message capture. Only explicit read modes read text.
 export function inspectPlatform(mode=false,choice=null){
- const version='6d.2';
+ const version='6d.3';
  const host=location.hostname;
  const platform=location.protocol!=='https:'?null:host==='web.whatsapp.com'?'whatsapp':host==='www.messenger.com'?'messenger':host==='www.facebook.com'?'facebook':host==='business.facebook.com'&&/^\/latest\/inbox(?:\/|$)/.test(location.pathname)?'facebook_business':null;
  if(!platform)return {state:'unsupported_page'};
  const visible=n=>!!n&&n.isConnected&&n.getClientRects().length>0&&getComputedStyle(n).visibility!=='hidden';
  const old=globalThis.__flyPlatformRuntime;
- if(old?.version!==version){old?.dispose?.();const runtime={version,generation:crypto.randomUUID(),headings:new WeakMap()};
+ let listenerAlive=false;try{listenerAlive=!!old?.receive&&chrome.runtime.onMessage.hasListener(old.receive);}catch{}
+ if(old?.version!==version||!listenerAlive){try{old?.dispose?.();}catch{document.querySelectorAll('[data-fly-copilot-shortcut]').forEach(n=>n.remove());}const runtime={version,generation:crypto.randomUUID(),headings:new WeakMap()};
   const receive=(message,sender,respond)=>{if(sender.id!==chrome.runtime.id)return;
    if(message?.op==='flyDisposePlatform'){runtime.dispose();respond({disposed:true});}
    if(message?.op==='flyPlatformHandshake')respond({adapterVersion:version,platform,documentGeneration:runtime.generation,readyState:document.readyState});
   };
   runtime.dispose=()=>{chrome.runtime.onMessage.removeListener(receive);document.querySelectorAll('[data-fly-copilot-shortcut]').forEach(n=>n.remove());if(globalThis.__flyPlatformRuntime===runtime)delete globalThis.__flyPlatformRuntime;};
-  chrome.runtime.onMessage.addListener(receive);globalThis.__flyPlatformRuntime=runtime;
+  runtime.receive=receive;chrome.runtime.onMessage.addListener(receive);globalThis.__flyPlatformRuntime=runtime;
  }
  const runtime=globalThis.__flyPlatformRuntime;
  const base={platform,adapterVersion:version,documentGeneration:runtime.generation,readyState:document.readyState,

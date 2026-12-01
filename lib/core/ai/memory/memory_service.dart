@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:uuid/uuid.dart';
 
 import '../../local_service/business_read_repository.dart';
+import '../../chat/chat_platform.dart';
 import '../ai_repository.dart';
 import '../ai_types.dart';
 import '../business/business_access.dart';
@@ -291,7 +292,7 @@ class MemoryService {
       final ref = binding['source'] as Json;
       if (ref['module'] == 'chat') {
         final current = await ai.one(
-          "SELECT m.revision,m.fingerprint,c.customer_id,c.workspace_id,c.user_id FROM chat_messages m JOIN chat_conversations c ON c.id=m.conversation_id WHERE m.id=? AND m.lifecycle!='deleted' AND c.blocked=0",
+          "SELECT m.revision,m.fingerprint,c.customer_id,c.workspace_id,c.user_id,c.platform,c.account_scope,c.identity,c.binding_version FROM chat_messages m JOIN chat_conversations c ON c.id=m.conversation_id WHERE m.id=? AND m.lifecycle!='deleted' AND c.blocked=0",
           [ref['id'] as String],
         );
         if (current == null ||
@@ -300,6 +301,27 @@ class MemoryService {
             current['customer_id'] != memory['subject_id'] ||
             current['workspace_id'] != memory['workspace_id'] ||
             current['user_id'] != memory['user_id']) {
+          return 'source_changed';
+        }
+        try {
+          final key = chatBindingKey(
+            current['platform'],
+            current['account_scope'] as String,
+            current['identity'] as String,
+          );
+          final row = await ai.one(
+            'SELECT value FROM app_settings WHERE key=?',
+            [key],
+          );
+          if (row == null) {
+            return 'source_changed';
+          }
+          final bound = jsonDecode(row['value'] as String) as Json;
+          if (bound['customerId'] != current['customer_id'] ||
+              bound['version'] != current['binding_version']) {
+            return 'source_changed';
+          }
+        } catch (_) {
           return 'source_changed';
         }
         continue;

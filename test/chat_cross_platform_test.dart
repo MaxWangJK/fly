@@ -214,6 +214,54 @@ void main() {
       true,
     );
   });
+  test('rebinding a source channel invalidates an otherwise current confirmed memory in another channel', () async {
+    for (final p in ['whatsapp', 'messenger']) {
+      await binding(p, view: 'chat_bind', target: customer);
+      await save(p, 'Synthetic $p request');
+    }
+    expect(
+      (await finish(
+        'whatsapp',
+        await preview('whatsapp', memory: true),
+      ))['status'],
+      'succeeded',
+    );
+    final candidate =
+        ((await call('whatsapp', 'chat_memories'))['items'] as List).first
+            as Json;
+    await call('whatsapp', 'chat_memory_update', {
+      'id': candidate['id'],
+      'action': 'confirm',
+      'expectedVersion': candidate['version'],
+      'commandId': const Uuid().v4(),
+      'confirmed': true,
+    });
+    expect(
+      ((await preview('messenger', memory: true))['context']
+          as Json)['memories'],
+      hasLength(1),
+    );
+    final other = (await server.business.customers.createCustomer(
+      name: 'Rebound customer',
+    )).id;
+    await binding('whatsapp', view: 'chat_bind', target: other, version: 1);
+    final state = await server.ai.memory.list({
+      'subjectType': 'customer',
+      'subjectId': customer,
+      'confirmation': 'confirmed',
+      'lifecycle': 'active',
+      'limit': 20,
+    });
+    expect(
+      ((state['items'] as List).single as Json)['freshness'],
+      'source_changed',
+    );
+    expect(
+      ((await preview('messenger', memory: true))['context']
+          as Json)['memories'],
+      isEmpty,
+    );
+  });
   test('source deletion and browser revocation prevent cross-platform resurrection', () async {
     for (final p in ['whatsapp', 'messenger']) {
       await binding(p, view: 'chat_bind', target: customer);

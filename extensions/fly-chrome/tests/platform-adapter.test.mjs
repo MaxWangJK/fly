@@ -11,7 +11,7 @@ function setup(host='web.whatsapp.com'){
  root.queries.set('[contenteditable="true"][role="textbox"]',[editor]);root.queries.set('[role="log"],[data-pagelet="MWMessageList"],[role="grid"]',[region]);
  globalThis.location={protocol:'https:',hostname:host,pathname:'/'};globalThis.getComputedStyle=()=>({visibility:'visible'});
  globalThis.document={readyState:'complete',activeElement:null,querySelectorAll:s=>s==='#main'?[root]:[],querySelector:()=>null};
- globalThis.chrome={runtime:{id:'fixture',onMessage:{addListener(){},removeListener(){}}}};globalThis.window={getSelection:()=>null};
+ const listeners=new Set();globalThis.chrome={runtime:{id:'fixture',onMessage:{addListener:f=>listeners.add(f),removeListener:f=>listeners.delete(f),hasListener:f=>listeners.has(f)}}};globalThis.window={getSelection:()=>null};
  delete globalThis.__flyPlatformRuntime;
  return {root,header,heading,region,editor};
 }
@@ -42,4 +42,10 @@ test('same-name chats and unidentifiable empty regions cannot silently reuse a b
  // A new message in the same independently anchored conversation is stable.
  f.root.queries.set('[data-id]',[node('',{'data-id':'true_200@c.us_another-message'})]);assert.equal(inspectPlatform(false).token,two.token);
  f.root.queries.set('[data-id]',[]);assert.equal(inspectPlatform(false).state,'platform_structure_changed');
+});
+
+test('invalidated old extension context is replaced while a healthy page handshake survives worker checks',()=>{
+ setup();const first=inspectPlatform(false);assert.equal(inspectPlatform(false).documentGeneration,first.documentGeneration);
+ const old=globalThis.__flyPlatformRuntime;old.dispose=()=>{throw Error('Extension context invalidated');};chrome.runtime.onMessage.hasListener=()=>false;
+ const fresh=inspectPlatform(false);assert.equal(fresh.state,'chat_ready');assert.notEqual(fresh.documentGeneration,first.documentGeneration);
 });

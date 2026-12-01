@@ -7,6 +7,8 @@
 - Chrome optional_host_permissions逐站由用户点击可信扩展页请求，平台/Service/Provider三层权限独立；仅ISOLATED可见页面、无内部Store/cookie/反检测/自动滚动/发送。适配能力与真实验收分级，未实机验证的草稿/附件注入保持关闭，可靠复制/下载降级。
 - 复用同一Service/executor/Schema26七表/双检查点/AiCore/Memory；平台严格枚举且保留原WhatsApp绑定，不以显示名合并客户。跨平台来源/权限/绑定变化重验，不自动调用收费模型。每模块测试和本地检查点后再继续。
 
+- 6D收尾约束：聊天派生Memory使用统一chatBindingKey校验当前来源客户/绑定版本；同名标题不是会话身份，缺锚点降级手动，注入后须指定documentId再次握手。文件仅有效推进续15分钟空闲期限，创建起1小时硬上限，重复块/轮询不保活；不能为提速跳过逐块权限/源检查。
+
 ## 当前授权：Chrome 6C（2026-11-30）
 
 - 用户正式授权File Bridge/Picker、安全分块传输及手动附件降级、独立Quick AI/话术、受控客户与任务快捷操作、条件性截图/视觉/语音、完整Windows开发包；覆盖6B停止边界。结束停在6C，不进入6D，不推送/部署。

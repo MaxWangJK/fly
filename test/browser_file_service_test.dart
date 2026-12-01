@@ -288,6 +288,82 @@ void main() {
     );
     expect((await call('recent'))['items'], isEmpty);
   });
+  test('active progress renews idle TTL while duplicates, idle time and hard cap cannot retain snapshots forever', () async {
+    final id = await file();
+    final meta = await call('metadata', {'fileId': id});
+    var now = DateTime.now();
+    final other = BrowserFileService(
+      server.business,
+      server.browser,
+      root.path,
+      clock: () => now,
+    );
+    Future<Json> request(String view, Json payload) =>
+        other.handle({'view': view, 'payload': payload}, extension, profile);
+    Future<String> start() async {
+      final result = await request('transfer_create', {
+        'fileId': id,
+        'version': meta['version'],
+        'requestId': const Uuid().v4(),
+        'confirmed': true,
+      });
+      for (var i = 0; i < 500; i++) {
+        final status = await request('transfer_status', {
+          'transferId': result['transferId'],
+        });
+        if (status['state'] == 'authorized') {
+          return result['transferId'] as String;
+        }
+        await Future<void>.delayed(const Duration(milliseconds: 5));
+      }
+      throw StateError('preparation timeout');
+    }
+
+    try {
+      final a = await start();
+      now = now.add(const Duration(minutes: 10));
+      await request('transfer_read', {'transferId': a, 'offset': 0});
+      now = now.add(const Duration(minutes: 10));
+      await request('transfer_read', {'transferId': a, 'offset': 16384});
+      now = now.add(const Duration(minutes: 10));
+      await request('transfer_read', {'transferId': a, 'offset': 16384});
+      now = now.add(const Duration(minutes: 6));
+      await expectLater(
+        request('transfer_read', {'transferId': a, 'offset': 32768}),
+        throwsA(
+          isA<AiFailure>().having(
+            (e) => e.code,
+            'code',
+            'FILE_TRANSFER_EXPIRED',
+          ),
+        ),
+      );
+      final b = await start();
+      for (var i = 0; i < 4; i++) {
+        now = now.add(const Duration(minutes: 14));
+        await request('transfer_read', {'transferId': b, 'offset': i * 16384});
+      }
+      now = now.add(const Duration(minutes: 5));
+      await expectLater(
+        request('transfer_read', {'transferId': b, 'offset': 65536}),
+        throwsA(
+          isA<AiFailure>().having(
+            (e) => e.code,
+            'code',
+            'FILE_TRANSFER_EXPIRED',
+          ),
+        ),
+      );
+      expect(
+        (await server.database.select(server.database.attachments).get())
+            .length,
+        1,
+      );
+    } finally {
+      await other.close();
+    }
+  });
+
   test(
     'zero bytes and expiry are explicit and do not alter analysis checkpoints',
     () async {

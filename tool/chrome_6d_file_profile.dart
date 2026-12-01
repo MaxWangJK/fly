@@ -44,8 +44,7 @@ Future<void> main(List<String> args) async {
     'paidCalls': 0,
     'profilingOnly': true,
     'complete': false,
-    'fileTransportOptimization':
-        'deferred: existing checks and 16KiB contract retained',
+    'fileTransportOptimization': 'active-progress idle TTL fixed; raw throughput optimization deferred; checks and 16KiB contract retained',
     'matrix': <Map<String, dynamic>>[],
   };
   Future<void> startHost() async {

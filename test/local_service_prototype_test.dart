@@ -417,13 +417,13 @@ void main() {
     );
     final errors = process.stderr.transform(utf8.decoder).join();
     try {
+      // Give the Dart compiler startup headroom; expiry is still an absolute
+      // deadline, and the parent pipe remains open throughout the assertion.
+      final expiresAt = DateTime.now().toUtc().add(const Duration(seconds: 15));
       process.stdin.writeln(
         jsonEncode({
           'token': ServiceSession.generateToken(),
-          'expiresAt': DateTime.now()
-              .toUtc()
-              .add(const Duration(seconds: 2))
-              .toIso8601String(),
+          'expiresAt': expiresAt.toIso8601String(),
         }),
       );
       await process.stdin.flush();
@@ -432,7 +432,13 @@ void main() {
         isTrue,
       );
       expect((jsonDecode(lines.current) as Map)['type'], 'ready');
-      expect(await process.exitCode.timeout(const Duration(seconds: 6)), 0);
+      expect(await process.exitCode.timeout(const Duration(seconds: 20)), 0);
+      expect(
+        DateTime.now().toUtc().isBefore(
+          expiresAt.subtract(const Duration(milliseconds: 100)),
+        ),
+        isFalse,
+      );
       expect(await errors, isEmpty);
     } finally {
       process.kill();

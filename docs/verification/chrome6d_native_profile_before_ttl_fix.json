@@ -1,0 +1,176 @@
+{
+  "date": "2026-12-01T10:56:57.026566Z",
+  "realAotService": true,
+  "realAotHost": true,
+  "realFilesAndDisk": true,
+  "chromeNativeRegistrationChanged": false,
+  "actualChromeDownloadToDisk": false,
+  "paidCalls": 0,
+  "profilingOnly": true,
+  "complete": false,
+  "fileTransportOptimization": "deferred: existing checks and 16KiB contract retained",
+  "matrix": [
+    {
+      "bytes": 102400,
+      "elapsedMs": 928,
+      "prepareAndSnapshotMs": 381,
+      "nativeReadRoundTripsMs": 468.712,
+      "decodeAndChunkHashMs": 11.958,
+      "diskWritesMs": 5.612,
+      "MiBPerSecond": 0.10515167144386132,
+      "chunks": 7,
+      "checksumVerified": true,
+      "diskVerified": true,
+      "pausedResumed": false,
+      "hostRestartResumed": false,
+      "resources": [
+        {
+          "pid": 18328,
+          "cpuSecondsDuringTransfer": 0.171875,
+          "workingSetBytes": 17674240,
+          "sampledPeakWorkingSetBytes": 17674240
+        },
+        {
+          "pid": 5336,
+          "cpuSecondsDuringTransfer": 0.21875,
+          "workingSetBytes": 29552640,
+          "sampledPeakWorkingSetBytes": 29552640
+        }
+      ]
+    },
+    {
+      "bytes": 1048576,
+      "elapsedMs": 5740,
+      "prepareAndSnapshotMs": 438,
+      "nativeReadRoundTripsMs": 5045.896,
+      "decodeAndChunkHashMs": 64.165,
+      "diskWritesMs": 44.841,
+      "MiBPerSecond": 0.17420403996589084,
+      "chunks": 64,
+      "checksumVerified": true,
+      "diskVerified": true,
+      "pausedResumed": false,
+      "hostRestartResumed": false,
+      "resources": [
+        {
+          "pid": 18328,
+          "cpuSecondsDuringTransfer": 0.921875,
+          "workingSetBytes": 35946496,
+          "sampledPeakWorkingSetBytes": 35946496
+        },
+        {
+          "pid": 5336,
+          "cpuSecondsDuringTransfer": 1.109375,
+          "workingSetBytes": 30593024,
+          "sampledPeakWorkingSetBytes": 30593024
+        }
+      ]
+    },
+    {
+      "bytes": 5242880,
+      "elapsedMs": 26057,
+      "prepareAndSnapshotMs": 470,
+      "nativeReadRoundTripsMs": 24445.659,
+      "decodeAndChunkHashMs": 208.911,
+      "diskWritesMs": 275.045,
+      "MiBPerSecond": 0.19188026425903498,
+      "chunks": 320,
+      "checksumVerified": true,
+      "diskVerified": true,
+      "pausedResumed": true,
+      "hostRestartResumed": true,
+      "resources": [
+        {
+          "pid": 22312,
+          "cpuSecondsDuringTransfer": null,
+          "workingSetBytes": 17764352,
+          "sampledPeakWorkingSetBytes": 49512448
+        },
+        {
+          "pid": 5336,
+          "cpuSecondsDuringTransfer": 5.6875,
+          "workingSetBytes": 30953472,
+          "sampledPeakWorkingSetBytes": 30953472
+        }
+      ]
+    },
+    {
+      "bytes": 20971520,
+      "elapsedMs": 76658,
+      "prepareAndSnapshotMs": 1564,
+      "nativeReadRoundTripsMs": 71607.523,
+      "decodeAndChunkHashMs": 812.895,
+      "diskWritesMs": 923.502,
+      "MiBPerSecond": 0.2608984387341719,
+      "chunks": 1280,
+      "checksumVerified": true,
+      "diskVerified": true,
+      "pausedResumed": false,
+      "hostRestartResumed": false,
+      "resources": [
+        {
+          "pid": 22312,
+          "cpuSecondsDuringTransfer": 15.9375,
+          "workingSetBytes": 17776640,
+          "sampledPeakWorkingSetBytes": 19779584
+        },
+        {
+          "pid": 5336,
+          "cpuSecondsDuringTransfer": 21.828125,
+          "workingSetBytes": 34009088,
+          "sampledPeakWorkingSetBytes": 34009088
+        }
+      ]
+    },
+    {
+      "bytes": 52428800,
+      "elapsedMs": 275177,
+      "prepareAndSnapshotMs": 3906,
+      "nativeReadRoundTripsMs": 261345.271,
+      "decodeAndChunkHashMs": 1727.412,
+      "diskWritesMs": 2627.793,
+      "MiBPerSecond": 0.18170089620224014,
+      "chunks": 3200,
+      "checksumVerified": true,
+      "diskVerified": true,
+      "pausedResumed": false,
+      "hostRestartResumed": false,
+      "resources": [
+        {
+          "pid": 22312,
+          "cpuSecondsDuringTransfer": 38.828125,
+          "workingSetBytes": 17879040,
+          "sampledPeakWorkingSetBytes": 20148224
+        },
+        {
+          "pid": 5336,
+          "cpuSecondsDuringTransfer": 52.59375,
+          "workingSetBytes": 27783168,
+          "sampledPeakWorkingSetBytes": 33984512
+        }
+      ]
+    }
+  ],
+  "serviceSha256": "f2060aeaa338b6f9b2419a44e3589901105e40e49209e0c4c1e609c051453efc",
+  "hostSha256": "3f58320a74eb643baeea3e4b99094d923b3b63df3ec610c762156cd7adf60d1f",
+  "coldStartMs": 4430,
+  "serviceVersion": "1.7.0",
+  "schema": 26,
+  "idleSampleMs": 12154,
+  "idleCpuOneCorePercent": [
+    {
+      "pid": 18328,
+      "percent": 0.0,
+      "workingSetBytes": 13635584
+    },
+    {
+      "pid": 5336,
+      "percent": 0.0,
+      "workingSetBytes": 28966912
+    }
+  ],
+  "failureCode": "FILE_TRANSFER_EXPIRED",
+  "failedSizeBytes": 104857600,
+  "finallyCleanupCompleted": true,
+  "note": "Pre idle-TTL fix, concurrent Windows build and full regression load. Five completed rows are not a complete matrix."
+}

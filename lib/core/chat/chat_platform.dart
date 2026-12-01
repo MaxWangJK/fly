@@ -1,3 +1,7 @@
+import 'dart:convert';
+
+import 'package:crypto/crypto.dart';
+
 import '../ai/ai_types.dart';
 
 const chatPlatforms = {
@@ -15,3 +19,8 @@ String chatPlatform(Object? value) {
   }
   return platform;
 }
+
+/// One canonical key shared by bindings and derived-memory source validation.
+/// The legacy WhatsApp byte representation is deliberately unchanged.
+String chatBindingKey(Object? platform, String account, String conversation) =>
+    'browser.chatBinding.v1.${sha256.convert(utf8.encode(jsonEncode([chatPlatform(platform), account, conversation])))}';
