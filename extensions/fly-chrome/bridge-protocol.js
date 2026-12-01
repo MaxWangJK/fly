@@ -8,7 +8,7 @@ const states = new Set(['connected', 'unpaired', 'pending', 'maintenance', 'desk
   'version_mismatch', 'service_unavailable', 'host_ready', 'ready', 'service_stopped',
   'discovery_credential_missing', 'scope_required', 'browser_unpaired', 'invalid_view',
   'invalid_page', 'invalid_query', 'invalid_request', 'binding_conflict', 'customer_not_found',
-  'pairing_busy','busy','chat_error','host_update_required','service_update_required','invalid_response']);
+  'pairing_busy','busy','chat_error','host_update_required','service_update_required','invalid_response','authentication_failed','disabled_by_user']);
 const businessViews = new Set(['chat_sources','chat_channels','history_status','history_messages','history_save','history_delete','analysis_models',
   'analysis_preview','analysis_start','analysis_job','analysis_history','analysis_cancel','analysis_delete','chat_memories','chat_memory_update','chat_customer']);
 const chatViews = new Set(['chat_lookup', 'chat_bind', 'chat_unbind']);

@@ -1,6 +1,8 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:crypto/crypto.dart';
+import 'package:path/path.dart' as p;
 
 import '../../core/local_service/browser_bridge.dart';
 import '../../core/local_service/service_client.dart';
@@ -31,7 +33,7 @@ class _BrowserAccessPanelState extends State<BrowserAccessPanel> {
       final access = await widget.client
           .request('POST', '/internal/browser/$operation', body: body)
           .timeout(const Duration(seconds: 5));
-      if (operation == 'enable') {
+      if (operation == 'enable' || operation == 'trust_enable') {
         configuringLocator = true;
         final appData = Platform.environment['APPDATA'];
         if (appData == null) throw StateError('browser_locator_unavailable');
@@ -67,6 +69,116 @@ class _BrowserAccessPanelState extends State<BrowserAccessPanel> {
       }
     } finally {
       if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _openWorkspace() async {
+    try {
+      final result = await Process.run('powershell.exe', [
+        '-NoProfile',
+        '-NonInteractive',
+        '-WindowStyle',
+        'Hidden',
+        '-Command',
+        "Start-Process -FilePath 'chrome.exe' -ArgumentList '--new-tab', 'chrome-extension://$trustedBrowserExtension/workspace.html'",
+      ]).timeout(const Duration(seconds: 5));
+      if (result.exitCode != 0) throw StateError('chrome_unavailable');
+    } on Object {
+      if (mounted) {
+        setState(
+          () => _failure = _copy(
+            '无法打开 Chrome，请在浏览器工具栏 Fly 中打开工作台。',
+            'Could not open Chrome. Open Workspace from the Fly toolbar button.',
+          ),
+        );
+      }
+    }
+  }
+
+  Future<void> _toggleTrusted(bool enabled) async {
+    var migrate = true;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (context, redraw) => AlertDialog(
+          title: Text(
+            _copy(
+              enabled ? '允许 Fly 浏览器自动连接' : '停用自动连接',
+              enabled
+                  ? 'Allow automatic Fly browser connection'
+                  : 'Disable automatic connection',
+            ),
+          ),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                _copy(
+                  enabled
+                      ? '仅允许此安装配套的 Fly Chrome 通过本机桥接访问客户、任务、订单、文件和聊天业务。AI 出站和费用仍需单独确认；不会授予数据库、凭据或家庭财务权限。'
+                      : '立即撤销所有自动连接客户端的业务访问。原手动配对不受此开关控制。',
+                  enabled
+                      ? 'Allow this installation’s Fly Chrome through the local bridge for customers, tasks, orders, files and chats. AI disclosure and charges still need consent; no SQL, credentials or family finance access.'
+                      : 'Revoke all automatically trusted clients now. Existing manual grants are managed separately.',
+                ),
+              ),
+              if (enabled)
+                CheckboxListTile(
+                  value: migrate,
+                  onChanged: (value) => redraw(() => migrate = value ?? false),
+                  title: Text(
+                    _copy(
+                      '同时迁移已有 Fly Chrome 手动授权',
+                      'Migrate existing Fly Chrome grants',
+                    ),
+                  ),
+                ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext, false),
+              child: Text(_copy('取消', 'Cancel')),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(dialogContext, true),
+              child: Text(_copy('确认', 'Confirm')),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    if (!enabled) {
+      await _run('trust_disable', {'confirmed': true});
+      return;
+    }
+    try {
+      final install = await Directory(p.dirname(Platform.resolvedExecutable))
+          .resolveSymbolicLinks();
+      final host = File(
+        p.join(install, 'native-host', 'bin', 'fly_chrome_host.exe'),
+      );
+      final resolved = await host.resolveSymbolicLinks();
+      if (!p.isWithin(install, resolved)) {
+        throw StateError('untrusted_host_location');
+      }
+      final hash = (await sha256.bind(File(resolved).openRead()).first)
+          .toString();
+      await _run('trust_enable', {
+        'confirmed': true,
+        'hostSha256': hash,
+        'migrateExisting': migrate,
+      });
+    } on Object {
+      if (mounted) {
+        setState(
+          () => _failure = _copy(
+            '未找到此安装配套的浏览器桥接，请使用完整新版 Fly 目录及统一升级工具。',
+            'The matching browser bridge is missing. Use the complete Fly bundle and its upgrade tool.',
+          ),
+        );
+      }
     }
   }
 
@@ -256,94 +368,144 @@ class _BrowserAccessPanelState extends State<BrowserAccessPanel> {
   @override
   Widget build(BuildContext context) => ExpansionTile(
     tilePadding: EdgeInsets.zero,
-    title: Text(_copy('Chrome 浏览器配对', 'Chrome browser access')),
+    title: Text(_copy('Chrome 浏览器助手', 'Chrome browser assistant')),
     onExpansionChanged: (open) {
       if (open && !_busy) _run('list');
     },
     children: [
-      Wrap(
-        spacing: 8,
-        children: [
-          OutlinedButton(
-            onPressed: _busy ? null : () => _run('enable'),
-            child: Text(
-              _copy(
-                '启用当前目录的浏览器连接',
-                'Enable browser discovery for this workspace',
-              ),
-            ),
+      SwitchListTile(
+        contentPadding: EdgeInsets.zero,
+        title: Text(_copy('允许自动连接', 'Allow automatic connection')),
+        subtitle: Text(
+          _copy(
+            '仅本机可信 Fly 浏览器客户端；AI 费用单独确认',
+            'Trusted local Fly browser only; AI charges need separate consent',
           ),
-          TextButton(
-            onPressed: _busy ? null : () => _run('list'),
-            child: Text(_copy('刷新配对请求', 'Refresh pairing requests')),
-          ),
-        ],
+        ),
+        value: _access?['trustedAutoEnabled'] == true,
+        onChanged: _busy ? null : _toggleTrusted,
+      ),
+      TextButton(
+        onPressed: _openWorkspace,
+        child: Text(_copy('打开浏览器工作台', 'Open browser workspace')),
+      ),
+      Text(
+        _copy(
+          '最近90秒内连接：${(_access?['grants'] as List? ?? []).where((g) => g['recentlyConnected'] == true).length}',
+          'Connected within 90 seconds: ${(_access?['grants'] as List? ?? []).where((g) => g['recentlyConnected'] == true).length}',
+        ),
+      ),
+      TextButton(
+        onPressed: _busy ? null : () => _run('list'),
+        child: Text(_copy('重新检测', 'Recheck connection')),
       ),
       if (_failure case final failure?) Text(failure),
-      if (_access != null)
-        Text(
-          _access!['discoveryEnabled'] == true
-              ? _copy(
-                  '当前目录已启用浏览器发现',
-                  'Browser discovery is enabled for this workspace',
-                )
-              : _copy(
-                  '当前目录尚未启用浏览器发现',
-                  'Browser discovery has not been enabled',
+      ExpansionTile(
+        title: Text(_copy('手动配对与高级设置', 'Manual pairing and advanced settings')),
+        children: [
+          Wrap(
+            spacing: 8,
+            children: [
+              OutlinedButton(
+                onPressed: _busy ? null : () => _run('enable'),
+                child: Text(
+                  _copy(
+                    '启用当前目录的浏览器连接',
+                    'Enable browser discovery for this workspace',
+                  ),
                 ),
-        ),
-      for (final request
-          in (_access?['pending'] as List? ?? const []).cast<Map>())
-        ListTile(
-          title: Text(
-            _copy('配对码 ${request['code']}', 'Pairing code ${request['code']}'),
-          ),
-          subtitle: Text(request['extension'] as String),
-          trailing: Wrap(
-            children: [
-              TextButton(
-                onPressed: _busy
-                    ? null
-                    : () => _selectScopes(request, pairing: true),
-                child: Text(_copy('核对并授权', 'Review and approve')),
               ),
               TextButton(
-                onPressed: _busy
-                    ? null
-                    : () => _run('reject', {'code': request['code']}),
-                child: Text(_copy('拒绝', 'Reject')),
+                onPressed: _busy ? null : () => _run('list'),
+                child: Text(_copy('刷新配对请求', 'Refresh pairing requests')),
               ),
             ],
           ),
-        ),
-      for (final grant in (_access?['grants'] as List? ?? const []).cast<Map>())
-        ListTile(
-          title: Text(
-            grant['name'] as String? ??
-                'Chrome · ${(grant['id'] as String).split(':').last.substring(0, 8)}',
-          ),
-          subtitle: Text(
-            (grant['scopes'] as List).isEmpty
-                ? _copy('无业务权限', 'No business permissions')
-                : (grant['scopes'] as List).join(' · '),
-          ),
-          trailing: Wrap(
-            children: [
-              TextButton(
+          if (_failure case final failure?) Text(failure),
+          if (_access != null)
+            Text(
+              _access!['discoveryEnabled'] == true
+                  ? _copy(
+                      '当前目录已启用浏览器发现',
+                      'Browser discovery is enabled for this workspace',
+                    )
+                  : _copy(
+                      '当前目录尚未启用浏览器发现',
+                      'Browser discovery has not been enabled',
+                    ),
+            ),
+          for (final id
+              in (_access?['revokedTrustedClients'] as List? ?? [])
+                  .cast<String>())
+            ListTile(
+              title: Text(_copy('已撤销的浏览器', 'Revoked browser')),
+              subtitle: Text(id.split(':').last.substring(0, 8)),
+              trailing: TextButton(
                 onPressed: _busy
                     ? null
-                    : () => _selectScopes(grant, pairing: false),
-                child: Text(_copy('权限', 'Permissions')),
+                    : () =>
+                          _run('trust_restore', {'id': id, 'confirmed': true}),
+                child: Text(_copy('恢复自动连接', 'Restore automatic connection')),
               ),
-              TextButton(
-                onPressed: _busy
-                    ? null
-                    : () => _run('revoke', {'id': grant['id']}),
-                child: Text(_copy('撤销', 'Revoke')),
+            ),
+          for (final request
+              in (_access?['pending'] as List? ?? const []).cast<Map>())
+            ListTile(
+              title: Text(
+                _copy(
+                  '配对码 ${request['code']}',
+                  'Pairing code ${request['code']}',
+                ),
               ),
-            ],
-          ),
-        ),
+              subtitle: Text(request['extension'] as String),
+              trailing: Wrap(
+                children: [
+                  TextButton(
+                    onPressed: _busy
+                        ? null
+                        : () => _selectScopes(request, pairing: true),
+                    child: Text(_copy('核对并授权', 'Review and approve')),
+                  ),
+                  TextButton(
+                    onPressed: _busy
+                        ? null
+                        : () => _run('reject', {'code': request['code']}),
+                    child: Text(_copy('拒绝', 'Reject')),
+                  ),
+                ],
+              ),
+            ),
+          for (final grant
+              in (_access?['grants'] as List? ?? const []).cast<Map>())
+            ListTile(
+              title: Text(
+                grant['name'] as String? ??
+                    'Chrome · ${(grant['id'] as String).split(':').last.substring(0, 8)}',
+              ),
+              subtitle: Text(
+                (grant['scopes'] as List).isEmpty
+                    ? _copy('无业务权限', 'No business permissions')
+                    : (grant['scopes'] as List).join(' · '),
+              ),
+              trailing: Wrap(
+                children: [
+                  TextButton(
+                    onPressed: _busy
+                        ? null
+                        : () => _selectScopes(grant, pairing: false),
+                    child: Text(_copy('权限', 'Permissions')),
+                  ),
+                  TextButton(
+                    onPressed: _busy
+                        ? null
+                        : () => _run('revoke', {'id': grant['id']}),
+                    child: Text(_copy('撤销', 'Revoke')),
+                  ),
+                ],
+              ),
+            ),
+        ],
+      ),
     ],
   );
 }

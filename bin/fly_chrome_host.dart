@@ -4,6 +4,7 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:fly/core/local_service/browser_bridge.dart';
+import 'package:fly/core/local_service/native_host_identity.dart';
 import 'package:fly/core/local_service/credential_vault.dart';
 import 'package:fly/core/local_service/service_identity.dart';
 import 'package:fly/core/storage/data_paths.dart';
@@ -15,6 +16,7 @@ const extensionId = String.fromEnvironment(
   defaultValue: 'aedkbfkpaakddjnknbdaehlnlcbfkeia',
 );
 const _maximumFrame = 64 * 1024;
+Future<Map<String, Object>>? _hostIdentity;
 
 Future<void> main(List<String> args) async {
   if (!Platform.isWindows ||
@@ -165,8 +167,15 @@ Future<Map<String, dynamic>> _callService(
   final time = DateTime.now().millisecondsSinceEpoch;
   final nonce = browserRandom(16);
   final wireData = {'workspace', 'chat', 'files', 'tools'}.contains(op)
-      ? {'sealed': await encryptBrowserWorkspace(secret, data!)}
-      : <String, String>{};
+      ? {
+          'sealed': await encryptBrowserWorkspace(secret, data!),
+          if (info['browserTrustedClient'] == 1)
+            'host': await (_hostIdentity ??= nativeHostIdentity()),
+        }
+      : {
+          if (info['browserTrustedClient'] == 1)
+            'host': await (_hostIdentity ??= nativeHostIdentity()),
+        };
   final body = utf8.encode(
     jsonEncode({
       'extension': extensionId,
@@ -196,6 +205,9 @@ Future<Map<String, dynamic>> _callService(
         );
       request.add(body);
       final response = await request.close();
+      if (response.statusCode == 403) {
+        return <String, dynamic>{'state': 'authentication_failed'};
+      }
       if (response.statusCode == 429) return <String, dynamic>{'state': 'busy'};
       if (response.statusCode != 200) {
         return <String, dynamic>{'state': 'service_unavailable'};

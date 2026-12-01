@@ -2,7 +2,7 @@
 
 - [x] M0核实Git8bec5e5与生产005debc，保存本地基准标签；原官网/书稿未动。只读确认原Desktop/Service在Windows-Dev、注册及运行Host在chrome-m1；该Host实际ping只有Protocol1，无文件/工具能力，见verification/chrome6e_runtime_baseline.json。
 - [x] M1区分组件/权限/响应错误、限定语义聊天候选与脱敏结构诊断、无身份锚点仅临时预览，Node26通过/analyze零问题；独立0.5.0-M1修复包已生成。真实DOM仍未验，统一升级入口随M2继续。
-- [ ] M2受信安装与客户端自动认证、权限预设/迁移、撤销及重连、Desktop简化。
+- [x] M2源码与本地安全验证：OS Vault固定权限预设、Host摘要/签名Chrome父进程/逐请求签名元数据、显式迁移/禁用/撤销、Desktop简化、有限退避；最终15项通过（含真实Windows Vault与加密loopback），Node28、analyze零问题。升级工具完整包WhatIf及4异常路径拒绝通过；真实Chrome/实际注册升级与回滚仍未验，留M7。
 - [ ] M3紧凑Copilot、当前平台授权、绑定/分析流程及设置收纳。
 - [ ] M4启动工作台去重、可选New Tab真实方案、逐tab助手/轻量入口偏好。
 - [ ] M5Workspace2.0、受控业务读写/布局偏好/导航与抽屉。

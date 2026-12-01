@@ -96,7 +96,7 @@ async function send(op, data) {
       resolve(result);
     }
     const timer = setTimeout(() => finish({ state: 'request_timeout' }),
-      { ping: 2500, status: 6500, pair: 8000, workspace: 18000, chat:18000,files:18000,tools:18000 }[op]);
+      { ping: 2500, status: 12000, pair: 8000, workspace: 18000, chat:18000,files:18000,tools:18000 }[op]);
     pending.set(id, { finish, op, data });
     try {
       current.postMessage({ id, op, profile, protocol, ...(data ? { data } : {}) });

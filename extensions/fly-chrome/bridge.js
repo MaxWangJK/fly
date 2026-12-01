@@ -1,3 +1,4 @@
+import {ConnectionMonitor} from './connection-monitor.js';
 import {translate} from './copilot-i18n.js';
 const state = document.querySelector('#state');
 const code = document.querySelector('#code');
@@ -20,6 +21,8 @@ export const labels = {
   maintenance: 'Fly Service is in maintenance. Try again when it finishes.',
   version_mismatch: 'Update Fly Service and the Fly Native Host to compatible versions.',
   busy: 'The connection is busy. Try again.',
+  authentication_failed: 'The browser installation could not be verified. Check the Fly components or use manual pairing.',
+  disabled_by_user: 'This browser connection was revoked. Enable it again in Fly Desktop.',
   host_update_required: 'The registered Native Host is too old. Use the Fly component upgrade tool.',
   service_update_required: 'The running Fly Service lacks this capability. Save work and use the complete new Fly package.',
   invalid_response: 'Fly returned an invalid response. Recheck the connection; see component diagnostics.',
@@ -39,18 +42,23 @@ async function run(op) {
     scopes.textContent = result?.state === 'connected' ? (result.scopes ?? []).join(' · ') : '';
     pair.hidden = result?.state === 'connected';
     document.dispatchEvent(new CustomEvent('fly:bridge', { detail: result }));
+    return result;
   } catch {
     state.textContent = labels.host_disconnected;
     pendingCode = undefined;
     code.hidden = scopes.hidden = true;
     pair.hidden = false;
     document.dispatchEvent(new CustomEvent('fly:bridge', { detail: { state: 'host_disconnected' } }));
+    return {state:'host_disconnected'};
   } finally {
     pair.disabled = refresh.disabled = false;
   }
 }
 pair.addEventListener('click', () => run('pair'));
-refresh.addEventListener('click', () => run('status'));
+const monitor=new ConnectionMonitor(()=>run('status'),{visible:()=>!document.hidden});
+refresh.addEventListener('click', () => monitor.refresh(true));
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)monitor.refresh(true);});
+window.addEventListener('pagehide',()=>monitor.dispose(),{once:true});
 if (panel) {
   const currentWindow = await chrome.windows.getCurrent();
   // Opening the toolbar popup is an explicit user action. Prepare this tab
@@ -84,5 +92,4 @@ if (panel) {
     });
   }
 }
-if (state) queueMicrotask(() => run('status'));
-if (state) setInterval(()=>{if(!document.hidden)run('status');},15000);
+if (state) queueMicrotask(() => monitor.refresh());

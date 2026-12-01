@@ -17,3 +17,26 @@
 - [ ] 原生Chrome权限/DOM/临时预览UI实测、升级脚本与完整Windows尚未完成。本阶段继续M2–M7，不能将M1包标成6E最终交付。
 
 运行证据：verification/chrome6e_runtime_baseline.json。真实Provider调用0。
+
+## 用户提供的真实脱敏诊断
+
+用户在本轮主动提供0.4.0/6d.3诊断：WhatsApp supported/siteGranted/adapterInitialized/handshakeReady为true，header/messageRegion/editor为true，state=platform_structure_changed且conversationAnchorFound=false；Service connected/1.7.0；Host fileBridge/quickTools为null。与本机只读Host ping一致。
+
+这证实不是网站权限或Service连接失败；按6d.3源码可能为标题提取为空或稳定身份锚点缺失，旧诊断不能进一步区分，不能仅凭headerFound宣称真实标题读取成功。6e.1补具体rejection/结构计数与显示/正式绑定分层；真实修复效果仍需用户加载0.5.0再主动诊断/预览。
+
+## M2 验证记录（持续补齐）
+
+- [x] 可信授权、配套Host摘要/Chrome父进程校验、固定预设、逐请求签名元数据、旧手动模式兼容、禁用/撤销tombstone、Desktop简化及有限退避源码已接入原单一Service。
+- [x] 首轮11通过/1迁移类型错误，修补后12通过；新增Windows凭据紧凑容量及真实OS Vault读回后14通过。Node28通过；初轮9项括号规范提示修正后analyze零问题17.3秒。新增真实loopback逐请求安装元数据/Origin/重放专项的最终结果另列。
+- [x] 统一组件升级脚本对完整6D包443摘要预演通过，不操作实际注册；新版Host仅在Service声明browserTrustedClient时发送元数据，旧1.7手动配对保持兼容。
+- [ ] 实际受信Chrome启动Host/自动连接及升级/回滚尚待隔离原生验收；当前原用户Host/Service/注册/Profile继续不动，不能将单元构造的Host元数据称为实际签名Chrome认证通过。
+
+设计/限制见chrome/TRUSTED_CLIENT.md、AUTO_CONNECTION.md。Service源码版本1.8.0，Host1.1.0，数据库仍26，NativeProtocol仍1；未构建成最终交付，不把源码版本当当前用户运行版本。
+
+### M2 最终本地检查点证据
+
+- [x] 最新三文件专项15通过，12秒，日志chrome6e_m2_wire_fixed.log；包括8个Profile在真实Windows Vault写入/读回/精确key清理，真实加密HTTP读取同一数据库客户，逐请求Host元数据缺失/换摘要拒绝、Origin拒绝、重放拒绝、禁用后无法读取。
+- [x] 新真实HTTP测试最初因夹具没有Content-Length被413拒绝，未放宽服务；第一次修补所在命令自动审批超时未执行，允许重试时尚未实际应用修改，故重复失败。单独落盘修改后15项全部通过，不把审批超时算测试结果。
+- [x] Node28通过（1.15秒），含有限退避/显式恢复/隐藏不唤醒与并发去重；analyze零问题16.1秒。未因迁移授权而自动调用Provider。
+- [x] 统一升级脚本完整旧包443文件WhatIf通过；另4种越界/ADS/绝对路径被实际拒绝，见verification/chrome6e_upgrade_preflight.json。真实注册未改，不冒称实际升级/回滚已验。
+- [ ] 真实签名Chrome→Host→Service自动认证、服务/浏览器重启及端口变化的原生链路、实际稳定安装及回滚仍待M7。当前测试中的Host证明元数据为合成，不能当原生Chrome验收。

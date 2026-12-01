@@ -1,0 +1,23 @@
+{
+  "complete6DHashPreflight": true,
+  "unsafePaths": [
+    {
+      "path": "../outside.txt",
+      "rejected": true
+    },
+    {
+      "path": "native-host/../fly.exe",
+      "rejected": true
+    },
+    {
+      "path": "native-host/bin/file.txt:stream",
+      "rejected": true
+    },
+    {
+      "path": "C:/outside.exe",
+      "rejected": true
+    }
+  ],
+  "actualRegistrationChanged": false,
+  "actualInstallTested": false
+}

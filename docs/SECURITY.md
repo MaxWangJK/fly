@@ -1,5 +1,10 @@
 # Fly 数据安全、权限与第三方许可
 
+## Chrome 6E 可信客户端
+
+显式Desktop启用、当前workspace OS Vault策略/Host摘要固定、受信Chrome父进程核验、固定allowed_origins、逐请求签名安装元数据及scope复验共同使用；关闭/撤销不静默恢复。预设不含SQL/Key/任意路径/Shell/家庭财务，不等于AI费用许可。父进程证明不是硬件证明，无法防御已能读Vault/篡改安装的同一OS账号恶意程序；真实Chrome端到端尚未验。详见chrome/TRUSTED_CLIENT.md。
+
+
 ## Chrome 6D 增量安全边界
 
 - [x] 网站/业务/Provider三层许可独立；四optional origins，精确HTTPS与Business路径运行边界，可信手势请求/真实contains，不扩大all_urls。内容脚本无业务token，MAIN world/内部Store/自动历史滚动/自动发送/反检测关闭。

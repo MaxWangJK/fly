@@ -1,5 +1,12 @@
 # Fly 本机 API v1
 
+## Chrome 6E / Service1.8.0（源码，尚待最终工件验证）
+
+- Desktop专属POST /internal/browser/trust_enable（confirmed、hostSha256、migrateExisting）、trust_disable（confirmed）、trust_restore（confirmed、id）；list返回trustedAutoEnabled及revokedTrustedClients。原手动配对不替换。
+- 发现声明browserTrustedClient=1；新Host1.1.0仅对该能力发送签名data.host={trustedClient:1,hostSha256,nativeHostVersion,chromeParentVerified}。status可按明确策略创建固定预设；所有自动授权业务请求须再次校验host及当前策略，sealed正文/nonce/HMAC/loopback保持。
+- 冻结预设不自动涵盖新高风险scope；Provider出站/预算/确认不被替代。Schema26/Protocol1不变，详见chrome/TRUSTED_CLIENT.md。
+
+
 ## Chrome 6D / Service1.7.0
 
 - [x] 原/v1/browser/workspace、chat、files、tools签名加密和Protocol1保持；status/pair新增serviceVersion及chatPlatforms。发现browserPlatforms=1。原Host可透传字段，旧WhatsApp请求继续兼容。

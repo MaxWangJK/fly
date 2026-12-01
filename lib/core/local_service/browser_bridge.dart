@@ -47,6 +47,40 @@ const browserScopes = {
   'phrases.read',
   'phrases.write',
 };
+// Versioned allowlist, deliberately not an alias of browserScopes: new risky
+// capabilities are never inherited merely by adding a new scope elsewhere.
+const trustedBrowserExtension = 'aedkbfkpaakddjnknbdaehlnlcbfkeia';
+const trustedBrowserWorkspaceScopes = {
+  'customers.read',
+  'customers.create',
+  'customers.notes.write',
+  'customers.followup.write',
+  'customers.followups.read',
+  'tasks.read',
+  'tasks.create',
+  'orders.read',
+  'files.list',
+  'files.metadata.read',
+  'files.customer.read',
+  'files.preview',
+  'files.transfer',
+  'files.recent.read',
+  'files.favorites.write',
+  'chat.bindings.read',
+  'chat.bindings.write',
+  'chat.messages.read',
+  'chat.messages.write',
+  'chat.capture',
+  'chat.analysis.read',
+  'chat.analysis.invoke',
+  'memory.read',
+  'memory.confirm',
+  'ai.quick.read',
+  'ai.quick.invoke',
+  'ai.terms.read',
+  'phrases.read',
+  'phrases.write',
+};
 final browserProfilePattern = RegExp(r'^[0-9a-f]{32}$');
 final browserExtensionPattern = RegExp(r'^[a-p]{32}$');
 
@@ -110,15 +144,100 @@ final class BrowserBridge {
   final DateTime Function() _clock;
   void Function(String principal)? onGrantChanged;
   final _nonces = <String, DateTime>{};
+  final _lastSeen = <String, DateTime>{};
   final _pending =
       <String, ({String extension, String profile, DateTime time})>{};
   Map<String, dynamic> _grants() {
     final record = _vault.read('${browserVaultKey(_root)}.Grants');
-    return record == null ? {} : (jsonDecode(record) as Map<String, dynamic>);
+    final grants = record == null
+        ? <String, dynamic>{}
+        : (jsonDecode(record) as Map<String, dynamic>);
+    // Store a frozen preset identifier rather than 29 duplicated scope strings
+    // per profile, keeping the existing Windows generic credential bounded.
+    for (final grant in grants.values.cast<Map<String, dynamic>>()) {
+      if (grant['mode'] == 'trusted_browser_workspace') {
+        grant['scopes'] =
+            grant['presetVersion'] == 1 && _trust()['enabled'] == true
+            ? trustedBrowserWorkspaceScopes.toList()
+            : <String>[];
+      }
+    }
+    return grants;
   }
 
-  void _save(Map<String, dynamic> grants) =>
-      _vault.write('${browserVaultKey(_root)}.Grants', jsonEncode(grants));
+  void _save(Map<String, dynamic> grants) {
+    final stored = <String, dynamic>{};
+    for (final entry in grants.entries) {
+      final value = Map<String, dynamic>.from(entry.value as Map);
+      if (value['mode'] == 'trusted_browser_workspace') {
+        value['scopes'] = <String>[];
+        value['presetVersion'] = 1;
+      }
+      stored[entry.key] = value;
+    }
+    _vault.write('${browserVaultKey(_root)}.Grants', jsonEncode(stored));
+  }
+
+  Map<String, dynamic> _trust() {
+    final value = _vault.read('${browserVaultKey(_root)}.Trust');
+    return value == null ? {} : jsonDecode(value) as Map<String, dynamic>;
+  }
+
+  void _saveTrust(Map<String, dynamic> value) =>
+      _vault.write('${browserVaultKey(_root)}.Trust', jsonEncode(value));
+
+  bool _trustedHost(Map<String, dynamic> host) {
+    final policy = _trust();
+    return policy['enabled'] == true &&
+        host.length == 4 &&
+        host['trustedClient'] == 1 &&
+        host['chromeParentVerified'] == true &&
+        host['hostSha256'] == policy['hostSha256'] &&
+        host['nativeHostVersion'] == '1.1.0';
+  }
+
+  void checkTrustedHost(String extension, String profile, Object? host) {
+    final grant = _grants()['$extension:$profile'] as Map?;
+    if (grant?['mode'] == 'trusted_browser_workspace' &&
+        (extension != trustedBrowserExtension ||
+            host is! Map<String, dynamic> ||
+            !_trustedHost(host))) {
+      throw const BusinessFailure('authentication_failed', status: 403);
+    }
+  }
+
+  bool _autoConnect(
+    String extension,
+    String profile,
+    Map<String, dynamic> host,
+  ) {
+    final policy = _trust();
+    final principal = '$extension:$profile';
+    if (policy['enabled'] != true ||
+        extension != trustedBrowserExtension ||
+        (policy['revoked'] as List? ?? []).contains(principal) ||
+        !_trustedHost(host)) {
+      return false;
+    }
+    final grants = _grants();
+    if (grants.containsKey(principal)) return false;
+    if (grants.length >= 8) {
+      throw const BusinessFailure('browser_grant_limit', status: 409);
+    }
+    grants[principal] = {
+      'name': 'Fly Chrome · ${profile.substring(0, 8)}',
+      'scopes': trustedBrowserWorkspaceScopes.toList(),
+      'createdAt': _clock().toUtc().toIso8601String(),
+      'revision': browserRandom(16),
+      'mode': 'trusted_browser_workspace',
+    };
+    _save(grants);
+    _pending.removeWhere(
+      (_, value) => value.extension == extension && value.profile == profile,
+    );
+    onGrantChanged?.call(principal);
+    return true;
+  }
 
   void enable() {
     final key = browserVaultKey(_root);
@@ -150,6 +269,70 @@ final class BrowserBridge {
     );
     final grants = _grants();
     switch (operation) {
+      case 'trust_enable':
+        final hash = body['hostSha256'];
+        if (body.length != 3 ||
+            body['confirmed'] != true ||
+            body['migrateExisting'] is! bool ||
+            hash is! String ||
+            !RegExp(r'^[0-9a-f]{64}$').hasMatch(hash)) {
+          throw const BusinessFailure('invalid_request');
+        }
+        enable();
+        final policy = _trust();
+        policy.addAll({
+          'enabled': true,
+          'hostSha256': hash,
+          'presetVersion': 1,
+        });
+        _saveTrust(policy);
+        if (body['migrateExisting'] == true) {
+          final changed = <String>[];
+          for (final entry in grants.entries) {
+            if (entry.key.startsWith('$trustedBrowserExtension:') &&
+                !(policy['revoked'] as List? ?? []).contains(entry.key)) {
+              (entry.value as Map<String, dynamic>).addAll({
+                'scopes': trustedBrowserWorkspaceScopes.toList(),
+                'mode': 'trusted_browser_workspace',
+                'revision': browserRandom(16),
+              });
+              changed.add(entry.key);
+            }
+          }
+          _save(grants);
+          for (final id in changed) {
+            onGrantChanged?.call(id);
+          }
+        }
+      case 'trust_disable':
+        if (body.length != 1 || body['confirmed'] != true) {
+          throw const BusinessFailure('invalid_request');
+        }
+        _saveTrust({..._trust(), 'enabled': false});
+        final removed = grants.entries
+            .where(
+              (e) => (e.value as Map)['mode'] == 'trusted_browser_workspace',
+            )
+            .map((e) => e.key)
+            .toList();
+        for (final id in removed) {
+          grants.remove(id);
+        }
+        _save(grants);
+        for (final id in removed) {
+          onGrantChanged?.call(id);
+        }
+      case 'trust_restore':
+        final id = body['id'];
+        if (body.length != 2 ||
+            body['confirmed'] != true ||
+            id is! String ||
+            !RegExp(r'^[a-p]{32}:[0-9a-f]{32}$').hasMatch(id)) {
+          throw const BusinessFailure('invalid_request');
+        }
+        final policy = _trust();
+        final revoked = [...(policy['revoked'] as List? ?? [])]..remove(id);
+        _saveTrust({...policy, 'revoked': revoked});
       case 'enable':
         if (body.isNotEmpty) throw const BusinessFailure('invalid_request');
         enable();
@@ -191,12 +374,22 @@ final class BrowserBridge {
         }
         if (operation == 'revoke') {
           if (body.length != 1) throw const BusinessFailure('invalid_request');
+          if (key.startsWith('$trustedBrowserExtension:') &&
+              _trust()['enabled'] == true) {
+            final policy = _trust();
+            final revoked = {...(policy['revoked'] as List? ?? []), key};
+            if (revoked.length > 32) {
+              throw const BusinessFailure('browser_revoke_limit', status: 409);
+            }
+            _saveTrust({...policy, 'revoked': revoked.toList()});
+          }
           grants.remove(key);
           _pending.removeWhere(
             (_, request) => '${request.extension}:${request.profile}' == key,
           );
         } else {
           if (body.length != 2) throw const BusinessFailure('invalid_request');
+          (grants[key] as Map)['mode'] = 'manual';
           (grants[key] as Map)['scopes'] = _scopes(body['scopes']);
           (grants[key] as Map)['revision'] = browserRandom(16);
         }
@@ -206,6 +399,9 @@ final class BrowserBridge {
         throw const BusinessFailure('not_found', status: 404);
     }
     return {
+      'trustedAutoEnabled': _trust()['enabled'] == true,
+      'trustedPresetVersion': 1,
+      'revokedTrustedClients': _trust()['revoked'] ?? [],
       'discoveryEnabled': _vault.read(browserVaultKey(_root)) != null,
       'pending': [
         for (final entry in _pending.entries)
@@ -218,7 +414,14 @@ final class BrowserBridge {
       ],
       'grants': [
         for (final entry in grants.entries)
-          {'id': entry.key, ...(entry.value as Map<String, dynamic>)},
+          {
+            'id': entry.key,
+            ...(entry.value as Map<String, dynamic>),
+            'recentlyConnected':
+                _lastSeen[entry.key] != null &&
+                now.difference(_lastSeen[entry.key]!) <
+                    const Duration(seconds: 90),
+          },
       ],
     };
   }
@@ -299,14 +502,24 @@ final class BrowserBridge {
   Map<String, dynamic> native(
     String operation,
     String extension,
-    String profile,
-  ) {
+    String profile, [
+    Map<String, dynamic> host = const {},
+  ]) {
+    if (operation == 'status' && host.isNotEmpty) {
+      _autoConnect(extension, profile, host);
+    }
+    checkTrustedHost(extension, profile, host);
     final grant = _grants()['$extension:$profile'] as Map<String, dynamic>?;
     final now = _clock().toUtc();
     _pending.removeWhere(
       (_, request) =>
           now.difference(request.time) >= const Duration(minutes: 5),
     );
+    if (grant == null &&
+        operation == 'status' &&
+        (_trust()['revoked'] as List? ?? []).contains('$extension:$profile')) {
+      return {'state': 'disabled_by_user'};
+    }
     if (grant == null) {
       for (final entry in _pending.entries) {
         if (entry.value.extension == extension &&
@@ -326,6 +539,7 @@ final class BrowserBridge {
       _pending[code] = (extension: extension, profile: profile, time: now);
       return {'state': 'pending', 'code': code};
     }
+    if (grant != null) _lastSeen['$extension:$profile'] = now;
     return {
       'state': grant == null ? 'unpaired' : 'connected',
       'scopes': grant?['scopes'] ?? <String>[],

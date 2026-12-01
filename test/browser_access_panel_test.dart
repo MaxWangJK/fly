@@ -51,7 +51,9 @@ void main() {
             ),
           ),
         );
-        await tester.tap(find.text('Chrome 浏览器配对'));
+        await tester.tap(find.text('Chrome 浏览器助手'));
+        await fixture.settle(tester);
+        await tester.tap(find.text('手动配对与高级设置'));
         await fixture.settle(tester);
         await tester.runAsync(
           () => Future<void>.delayed(const Duration(milliseconds: 100)),
@@ -76,7 +78,7 @@ void main() {
             final bytes = await image.toByteData(
               format: ui.ImageByteFormat.png,
             );
-            await File('docs/chrome/screenshots/desktop-browser-access.png')
+            await File('build/chrome-6e/desktop-manual-pairing.png')
                 .writeAsBytes(bytes!.buffer.asUint8List());
           } finally {
             image.dispose();

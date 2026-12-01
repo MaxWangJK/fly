@@ -146,6 +146,7 @@ final class LocalBusinessServer {
           'endpoint': result.endpoint.toString(),
           'startedAt': result.startedAt.toIso8601String(),
           'browserInstance': result._browserInstance,
+          'browserTrustedClient': 1,
           'browserFiles': 1,
           'browserTools': 1,
           'browserPlatforms': 1,
@@ -282,13 +283,19 @@ final class LocalBusinessServer {
         );
         final input = body['data'] as Map<String, dynamic>;
         Map<String, Object?> result;
+        browser.checkTrustedHost(
+          client.extension,
+          client.profile,
+          input['host'],
+        );
         if (_maintenance) {
           result = {'state': 'maintenance'};
         } else if (operation == 'workspace' ||
             operation == 'chat' ||
             operation == 'files' ||
             operation == 'tools') {
-          if (input.length != 1 || input['sealed'] is! String) {
+          if (input.keys.any((key) => key != 'sealed' && key != 'host') ||
+              input['sealed'] is! String) {
             throw const BusinessFailure('invalid_request');
           }
           final args = await decryptBrowserWorkspace(
@@ -368,8 +375,17 @@ final class LocalBusinessServer {
             if (write) _writes--;
           }
         } else {
-          if (input.isNotEmpty) throw const BusinessFailure('invalid_request');
-          result = browser.native(operation, client.extension, client.profile);
+          if (input.keys.any((key) => key != 'host') ||
+              (input.containsKey('host') &&
+                  input['host'] is! Map<String, dynamic>)) {
+            throw const BusinessFailure('invalid_request');
+          }
+          result = browser.native(
+            operation,
+            client.extension,
+            client.profile,
+            (input['host'] as Map<String, dynamic>?) ?? const {},
+          );
         }
         final payload = jsonEncode({
           ...result,
@@ -387,7 +403,7 @@ final class LocalBusinessServer {
               'facebook_business',
             ],
           if (operation == 'status' || operation == 'pair')
-            'serviceVersion': '1.7.0',
+            'serviceVersion': '1.8.0',
         });
         return await _reply(
           request,
@@ -437,7 +453,7 @@ final class LocalBusinessServer {
           data: {
             'service': 'fly-service',
             'protocol': 1,
-            'version': '1.7.0',
+            'version': '1.8.0',
             'features': [
               'ai.business.read.v1',
               'ai.memory.v1',
