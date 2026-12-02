@@ -15,7 +15,7 @@ export const siteMessages={
  stale_chat:t('The target page changed. Confirm it again.','目标网页已变化，请重新检查。')
 };
 export function mountSiteConnections(parent,{refresh=async()=>{}}={}){
- const details=document.createElement('details');details.className='site-connections';details.open=true;
+ const details=document.createElement('details');details.className='site-connections';details.open=false;
  const title=document.createElement('summary');title.textContent=t('Website connections','网站连接');details.append(title);
  const note=document.createElement('p');note.textContent=t('Website access, Fly business permissions and AI permissions are separate. Messages are read only on request.','网站访问、Fly业务权限、AI授权相互独立。只在你主动操作时读取消息。');details.append(note);
  const rows=[];let observed;
@@ -37,4 +37,16 @@ export function mountSiteConnections(parent,{refresh=async()=>{}}={}){
  async function update(){for(const r of rows){const allowed=await chrome.permissions.contains({origins:[r.spec.origin]});r.status.textContent=allowed?t('Website access granted','网站已授权'):t('Website access not granted','网站未授权');if(observed?.platform===r.id)r.status.textContent+=' · '+(observed.state==='chat_ready'?t('Chat detected; identity needs your confirmation','聊天已识别，身份仍需人工核对'):siteMessages[observed.state]??observed.state);r.grant.hidden=allowed;r.revoke.hidden=!allowed;}}
  const changed=()=>{update().catch(()=>{});refresh();};chrome.permissions.onAdded.addListener(changed);chrome.permissions.onRemoved.addListener(changed);update().catch(()=>{});
  return {details,update,observe(snapshot){observed=snapshot;update().catch(()=>{});},destroy(){chrome.permissions.onAdded.removeListener(changed);chrome.permissions.onRemoved.removeListener(changed);details.remove();}};
+}
+
+// Only the current ungranted site occupies the main working surface.
+export function mountCurrentSiteAccess(parent,{refresh=async()=>{}}={}){
+ const card=document.createElement('section');card.className='current-site-card';card.hidden=true;
+ const note=document.createElement('p'),button=document.createElement('button');card.append(note,button);parent.append(card);let current;
+ button.addEventListener('click',()=>{
+  if(!current)return;const selected=current;button.disabled=true;
+  const request=chrome.permissions.request({origins:[platforms[selected].origin]});
+  request.then(allowed=>{if(allowed){card.hidden=true;refresh();}else note.textContent=siteMessages.site_permission_denied;},()=>{note.textContent=siteMessages.site_permission_restricted;}).finally(()=>{button.disabled=false;});
+ });
+ return {observe(snapshot){current=platforms[snapshot.platform]?snapshot.platform:null;card.hidden=!current||snapshot.state!=='site_permission_required';if(!card.hidden){note.textContent=t(`Allow Fly to access ${platforms[current].name} when you request a preview.`,`允许 Fly 在你主动预览时访问 ${platforms[current].name}。`);button.textContent=t('Allow this website','授权访问当前网站');}},destroy(){card.remove();}};
 }

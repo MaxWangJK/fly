@@ -1,4 +1,4 @@
-import {mountSiteConnections,siteMessages} from './site-permissions.js';
+import {mountSiteConnections,mountCurrentSiteAccess,siteMessages} from './site-permissions.js';
 import {ScreenshotEditor} from './screenshot-editor.js';
 import {platforms} from './platform-registry.js';
 import {FilePicker} from './file-picker.js';
@@ -10,6 +10,10 @@ import {localizeCopilot,translate} from './copilot-i18n.js';
 localizeCopilot();
 
 const byId = id => document.getElementById(id);
+const zh=navigator.language.startsWith('zh');
+byId('connection-label').textContent=zh?'正在连接':'Connecting';
+byId('copilot-settings').querySelector('h2').textContent=zh?'设置':'Settings';
+byId('show-customer').textContent=zh?'关联客户':'Link customer';
 const identity = byId('identity');
 const search = byId('search');
 const labels = {
@@ -24,6 +28,7 @@ const labels = {
   customer_not_found: 'This Fly customer has been deleted or is unavailable.',
 };
 let sitesView;
+let currentSiteView;
 let currentWindow;
 let current;
 let credentials;
@@ -71,7 +76,7 @@ async function inspect(selection = false) {
 // Display/preview without an identity anchor never creates a business context,
 // writes chat history or accesses Memory/AI. Content stays in this panel only.
 const temporaryPreview=document.createElement('section');temporaryPreview.className='panel';temporaryPreview.hidden=true;
-byId('site-connections').after(temporaryPreview);
+byId('current-site-access').after(temporaryPreview);
 function showTemporaryPreview(snapshot){
  temporaryPreview.replaceChildren();temporaryPreview.hidden=snapshot.state!=='chat_unverified';
  if(temporaryPreview.hidden)return;
@@ -88,6 +93,7 @@ function showTemporaryPreview(snapshot){
 
 function useSnapshot(snapshot) {
   sitesView?.observe(snapshot);
+  currentSiteView?.observe(snapshot);
   if (snapshot.state === 'chat_ready' && current && key(current) === key(snapshot)) return;
   resetBinding();
   current = snapshot.state === 'chat_ready' ? snapshot : undefined;
@@ -263,8 +269,10 @@ document.addEventListener('fly:bridge', event => {
   canWrite = event.detail?.scopes?.includes('chat.bindings.write') ?? false;
   const connected = event.detail?.state === 'connected';
   const connection = byId('connection-label');
-  connection.textContent = translate(connected ? 'Fly connected' : 'Fly Service setup');
-  if (!connected) connection.closest('details').open = true;
+  const needsUpdate=['host_update_required','service_update_required','version_mismatch'].includes(event.detail?.state);
+  connection.textContent = zh?(connected?'已连接':needsUpdate?'需要更新':'未连接'):(connected?'Connected':needsUpdate?'Update':'Offline');
+  connection.dataset.state=connected?'connected':event.detail?.state??'disconnected';
+  connection.setAttribute('aria-label', translate(connected ? 'Fly connected' : 'Fly Service setup'));
   bindingAvailability = !connected ? (labels[event.detail?.state] ?? labels.browser_unpaired)
     : !event.detail.chatBindings ? 'Update Fly Desktop and Service to Stage 6A to enable chat bindings.'
     : !event.detail.scopes?.includes('chat.bindings.read') || !event.detail.scopes.includes('customers.read') ? labels.scope_required
@@ -291,6 +299,8 @@ chrome.tabs.onUpdated.addListener((id, info, tab) => {
 chrome.tabs.onRemoved.addListener(id => {
   if (id === current?.tabId) tabChanged();
 });
+byId('connection-label').addEventListener('click',()=>{byId('copilot-settings').open=!byId('copilot-settings').open;});
+currentSiteView=mountCurrentSiteAccess(byId('current-site-access'),{refresh:tabChanged});
 const siteConnections=mountSiteConnections(byId('site-connections'),{refresh:tabChanged});sitesView=siteConnections;
 window.addEventListener('pagehide',()=>siteConnections.destroy(),{once:true});
 refreshChat();
@@ -347,3 +357,16 @@ async function consumeScreenshot(){
 }
 chrome.storage.onChanged.addListener((changes,area)=>{if(area==='session'&&changes.screenshotIntent?.newValue)consumeScreenshot();});consumeScreenshot();
 window.addEventListener('pagehide',()=>screenshotEditor.clear(),{once:true});
+
+byId('show-customer').addEventListener('click',()=>{
+ if(!current){byId('copilot-settings').open=true;byId('manual-settings').open=true;return;}
+ document.querySelector('[data-tab="customer"]').click();identity.querySelector('input')?.focus();
+});
+for(const [mode,label] of [['translation',zh?'翻译':'Translate'],['writing_polish',zh?'润色':'Polish'],['phrases',zh?'话术':'Phrases'],['followup',zh?'跟进':'Follow-up']]){
+ const button=document.createElement('button');button.textContent=label;
+ button.addEventListener('click',()=>{
+  if(mode==='followup'){document.querySelector('[data-tab="customer"]').click();byId('quick-actions').closest('details').open=true;byId('quick-actions').scrollIntoView({block:'start'});return;}
+  const input=quickTools.text?.value??'';quickTools.invalidate();quickTools.mode=quickTools.modes.value=mode;quickTools.render();if(mode!=='phrases'&&quickTools.text)quickTools.text.value=input;
+  document.querySelector('[data-tab="reply"]').click();
+ });byId('copilot-shortcuts').append(button);
+}

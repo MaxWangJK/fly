@@ -40,3 +40,10 @@
 - [x] Node28通过（1.15秒），含有限退避/显式恢复/隐藏不唤醒与并发去重；analyze零问题16.1秒。未因迁移授权而自动调用Provider。
 - [x] 统一升级脚本完整旧包443文件WhatIf通过；另4种越界/ADS/绝对路径被实际拒绝，见verification/chrome6e_upgrade_preflight.json。真实注册未改，不冒称实际升级/回滚已验。
 - [ ] 真实签名Chrome→Host→Service自动认证、服务/浏览器重启及端口变化的原生链路、实际稳定安装及回滚仍待M7。当前测试中的Host证明元数据为合成，不能当原生Chrome验收。
+
+## M3 compact Copilot (2026-12-02)
+
+- [x] Compact header/chat card/four tabs/current-site permission, advanced setup moved into Settings, safe shortcuts and primary analysis metadata loading.
+- [x] Actual isolated Chrome rendering with synthetic transport: 3 viewport/theme/language combinations, 18 screenshots; identity, saved history, analysis preview/confirmation, result, Memory and reply interactions passed. No overflow or page errors. Narrow light and dark result screenshots inspected.
+- [x] Browser test exposed ConnectionMonitor native timer receiver `Illegal invocation`; fixed wrappers, reran browser matrix and all 28 Node tests successfully. Earlier fixture timeout and missing chat_channels response are retained in working logs; final evidence is verification/chrome6e_copilot_ui.json.
+- [ ] This is not actual WhatsApp/Provider/Native Host end-to-end verification. M4–M7 remain in progress.

@@ -1,7 +1,7 @@
 // No browser credentials here. Failed discovery gets a finite backoff budget;
 // a deliberate click starts a fresh budget. Writes are never retried here.
 export class ConnectionMonitor {
- constructor(check,{visible=()=>true,schedule=setTimeout,cancel=clearTimeout}={}){
+ constructor(check,{visible=()=>true,schedule=(fn,delay)=>globalThis.setTimeout(fn,delay),cancel=id=>globalThis.clearTimeout(id)}={}){
   this.check=check;this.visible=visible;this.schedule=schedule;this.cancel=cancel;this.attempt=0;this.stopped=false;this.running=false;
  }
  async refresh(manual=false){

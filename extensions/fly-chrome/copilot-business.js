@@ -156,7 +156,7 @@ export function initializeCopilot({call,inspect,stillCurrent,getGeneration,cross
   $('stop-capture').addEventListener('click',()=>{stopped=true;session?.stop('cancelled');state(t('已停止；成功保存的消息保留，未保存部分可重新预览','Stopped. Saved batches remain; preview unsaved messages again'));});
   $('cancel').addEventListener('click',()=>{previewMessages=[];$('preview-lines').replaceChildren();});
 
-  $('load-models').addEventListener('click',safely(async()=>{
+  async function loadModels(){
     const config=await rpc('analysis_models');$('model').replaceChildren();
     for(const model of config.models) {
       const p=config.providers.find(p=>p.id===model.provider&&p.enabled&&p.hasKey);
@@ -164,8 +164,11 @@ export function initializeCopilot({call,inspect,stillCurrent,getGeneration,cross
       const option=document.createElement('option');option.value=JSON.stringify({provider:p.id,model:model.id});option.textContent=`${p.id} / ${model.id}`;$('model').append(option);
     }
     state(t('只显示已在桌面启用并配置密钥的文本模型；可用性由真实调用确认','Only desktop-configured text models are listed; real availability requires a call'));
-  }));
+  }
+  $('load-models').addEventListener('click',safely(loadModels));
   $('analyze-preview').addEventListener('click',safely(async()=>{
+    $('preview-panel').querySelector('details').open=false;
+    if(!$('model').value)await loadModels();
     const model=JSON.parse($('model').value||'null');if(!model)throw Error(t('请先加载并选择模型','Load and select a model'));
     plan=await rpc('analysis_preview',{...model,mode:$('analysis-mode').value,question:$('analysis-question').value,
       language:$('reply-language').value,tone:$('reply-tone').value,useMemory:$('use-memory').checked,force:$('force-analysis').checked});
