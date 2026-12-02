@@ -1,0 +1,25 @@
+{
+  "date": "2026-12-02T11:05:37.162332+00:00",
+  "allFilesHashVerified": 455,
+  "zipEntriesVerified": 455,
+  "nativeBundleFilesCompared": 4,
+  "extensionFilesCompared": 41,
+  "extensionId": "aedkbfkpaakddjnknbdaehlnlcbfkeia",
+  "noDatabaseOrPrivateSigningKey": true,
+  "zipSha256": "11E4D33FF6F07F05A72BD91B656687CFBA0A384D03C9900682D368681CAE1059",
+  "zipBytes": 35835132,
+  "extensionVariants": [
+    {
+      "variant": "standard",
+      "filesVerified": 41,
+      "zipSha256": "7ECD9B5025414F287A1B042A9282875F841BA9D062F067509C2E45A12320775D"
+    },
+    {
+      "variant": "newtab",
+      "filesVerified": 41,
+      "zipSha256": "F775FE8070612404F65628B7B493A80EE02FF8205FEE5A800578116DC2D98DD8"
+    }
+  ],
+  "windowsLaunched": false,
+  "realAccountVerified": false
+}

@@ -1,0 +1,9 @@
+{
+  "date": "2026-12-02T10:51:23.051335Z",
+  "complete": false,
+  "productionDataOrBrowserTouched": false,
+  "nativeWindowsRunner": true,
+  "realPlatformDropVerified": false,
+  "error": "Bad state: Window bounds or topmost not restored",
+  "frameworkErrors": []
+}

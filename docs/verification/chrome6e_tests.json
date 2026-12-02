@@ -1,0 +1,43 @@
+{
+  "date": "2026-12-02T07:25:24.261700+00:00",
+  "productionSource": "610c9ed",
+  "flutterFull": {
+    "passed": 913,
+    "skipped": 3,
+    "failed": 0,
+    "durationSeconds": 1267,
+    "finalLine": "21:07 +913 ~3: All tests passed!",
+    "logSha256": "fc77e8fe16d05687c5f20b2ab7cf0122a01f4d06626811a122cd82683ef59793"
+  },
+  "node": {
+    "passed": 38,
+    "failed": 0
+  },
+  "realProviderCalls": 0,
+  "realUserBrowserOrAccountsTouched": false,
+  "remaining": [
+    "final package and actual final-binary Native evidence recorded separately",
+    "real accounts/DOM/OLE drop/startup event/macOS/other DPI not verified"
+  ],
+  "deliverySource": "5df591e",
+  "analyzer": {
+    "issues": 0,
+    "durationSeconds": 27.3,
+    "log": ".buildlog/chrome6e_final_analyze.log",
+    "initialToolStyleFindingCorrected": true
+  },
+  "appSourceUnchangedSinceFullRun": true,
+  "nativeWindow": {
+    "evidence": "chrome6e_palette_native.json",
+    "passed": true,
+    "dpi": 96,
+    "productionDatabaseTouched": false,
+    "failedFixtureAttemptsPreserved": 2
+  },
+  "uiFixtures": {
+    "copilotCombinations": 3,
+    "workspaceCombinations": 3,
+    "fileButtonWidths": 2,
+    "realPlatformAccounts": false
+  }
+}

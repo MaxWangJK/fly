@@ -1,10 +1,16 @@
 # Fly：新电脑 / 新对话接续入口
 
-## 当前接续：Chrome 6E 开发中（2026-12-02）
+## 当前交付：Chrome 6E（2026-12-02）
 
-6E 的 M0–M5-B 本地检查点已存在，最新已提交检查点46784de。当前按用户新指令暂停插件文件库和浏览器内存传输，改为网页“Fly 文件库”按钮唤起现有桌面文件模块，采用原生文件拖拽；紧凑置顶窗口/恢复及安全固定唤起正在测试，尚未作为完整 Windows 工件交付。不要把下方6D交付说明当成当前阶段停止边界。
+6E交付代码5df591e，业务应用与完整回归基准610c9ed一致。插件文件库和浏览器内存传输按用户要求暂停，改为网页“Fly文件库”按钮唤起原桌面文件模块；原生拖拽、临时紧凑置顶及恢复复用旧业务。组件Desktop2.0.37+73 / Extension0.5.1 / Service1.8.0 / Host1.1.0 / Schema26 / Protocol1。最终Windows包、标准/可选NewTab扩展、测试及哈希见docs/P1_STAGE_06E_REPORT.md与verification/chrome6e_*。
 
-真实 Chrome/WhatsApp/Profile 操作仍暂停，使用隔离合成测试；不推送、不部署、不进入 Stage7。完整任务与未完成项见 docs/DEVELOPMENT_TASKS.md。旧传输实验数据仅是暂停方案的测量，不代表当前源码或真实平台已验收。
+单次最终全量913通过/3环境跳过/零失败，analyze零问题，Node38通过；原生窗口正常/最大化恢复、最终组件实际隔离Chrome自动连接/任务落库/重开连接、隔离升级/重复升级/回退/损坏拒绝通过。完整455文件Windows ZIP及两种各41文件扩展核验；标签chrome6e-verified-20261202。本阶段停止，未推送/发布/部署。
+
+Windows：build/chrome-6e/Fly-Chrome-6E-Windows-x64-2.0.37-build73.zip；标准扩展build/chrome-6e/Fly-Chrome-Extension-0.5.1-standard.zip。整体解压并使用配套组件，不能只复制fly.exe。真实平台DOM/附件拖放、onStartup/会话恢复、其他DPI/多屏、macOS及干净Win10仍待验收。
+
+原用户Chrome/WhatsApp/Profile操作仍暂停；隔离真实Chrome/AOT Native/Service自动连接、任务实际落库和重开连接通过，不能冒称真实平台DOM/附件验收。不推送、不部署、不进入Stage7。完整任务与未完成项见docs/DEVELOPMENT_TASKS.md。旧传输实验数据仅是暂停方案测量，不代表最终源码吞吐。
+
+已有用户需整体使用新包，保存并主动停止旧后台，按docs/chrome/UPGRADE_AND_RECOVERY.md使用统一升级入口及Desktop明确验证/迁移。不能只换插件/EXE，也不能静默恢复已撤销权限。原用户后台、注册、Profile、凭据、官网和书稿保持不动。以下6D及更早的停止边界是历史，不覆盖当前6E授权。
 
 ## 当前交付：Chrome 6D（2026-12-01）
 

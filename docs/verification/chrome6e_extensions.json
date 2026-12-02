@@ -1,0 +1,434 @@
+[
+  {
+    "version": "0.5.1",
+    "sourceCommit": "5df591e169f45658c1919959b5359608d1069157",
+    "files": [
+      {
+        "bytes": 19490,
+        "file": "background.js",
+        "sha256": "D93B5D4B93681B2F10AFFC1ADA44584FC986A02A4D910274283C4EA98D89F948"
+      },
+      {
+        "bytes": 11023,
+        "file": "bridge-protocol.js",
+        "sha256": "1C1C6E91662532A6C41C163E66F494987937BF5EDFFA1D50813134C0D186E968"
+      },
+      {
+        "bytes": 981,
+        "file": "bridge.css",
+        "sha256": "953D863DB62742918A8CB184ED37C6FBD92AD204036EDDD6E4D4DCBF3F400087"
+      },
+      {
+        "bytes": 6060,
+        "file": "bridge.js",
+        "sha256": "DE7BD389895D0316229ACA8D566AE0E88A0A6E0D18B4DC1A701842320E33A7B9"
+      },
+      {
+        "bytes": 5522,
+        "file": "browser-behavior.js",
+        "sha256": "0EDBEB514EFECE37D03CD23482D48F8DB387B53E37A2518B2B88A830ECADDA26"
+      },
+      {
+        "bytes": 2432,
+        "file": "browser-preferences.js",
+        "sha256": "F53EB90ABD82016FA55147A25D39991408628769777E01F813F418F679BFE02F"
+      },
+      {
+        "bytes": 13962,
+        "file": "business-actions.js",
+        "sha256": "3B0C0F0CDF44D9E1DE6C784E9EFEC5F14CCC0B2BCB5922615BE66B791293C6D3"
+      },
+      {
+        "bytes": 3635,
+        "file": "chat-capture.js",
+        "sha256": "CD6D7989BE0AFF13B937BA23B834B8AFA46934B59438D7256B9D087B7631EAC8"
+      },
+      {
+        "bytes": 203,
+        "file": "chat-preview.js",
+        "sha256": "B3B6116B04F2D907BBA222BF0C4ABC1A957CF2256363B8218366C7C897032925"
+      },
+      {
+        "bytes": 1276,
+        "file": "connection-monitor.js",
+        "sha256": "7A60AA0656D3CF6502EF25E9ACB03B644068614C31B7973D5C20FE3A0CDB41E2"
+      },
+      {
+        "bytes": 25492,
+        "file": "copilot-business.js",
+        "sha256": "88F2524931DE07787AEB1726BD1FFA18765379FBD3E075A91CD77553F9288BFA"
+      },
+      {
+        "bytes": 8540,
+        "file": "copilot-i18n.js",
+        "sha256": "E69B77B5356F9CEFB68C18C45E487E31068E3915541C0972561A1393FED08C5F"
+      },
+      {
+        "bytes": 4478,
+        "file": "desktop-files.js",
+        "sha256": "5357DD9CCAE5590E5536CC3DA3FAB9956DAA092056436BE375F92FF1F35EB58A"
+      },
+      {
+        "bytes": 6513,
+        "file": "file-picker.css",
+        "sha256": "BD35C13DD89A0D14445B83D5DE093A68EE8764EF6209498A5661CA953A2531E0"
+      },
+      {
+        "bytes": 20946,
+        "file": "file-picker.js",
+        "sha256": "90F8558344E233E8E119C5279943B6B7D02A54499689E5337A5F04AD937BF667"
+      },
+      {
+        "bytes": 2872,
+        "file": "file-protocol.js",
+        "sha256": "DDB9056B3463BCA476F9C70957A22C8AEB9C9D12D6130E09B230327000B6BE8E"
+      },
+      {
+        "bytes": 6269,
+        "file": "file-transfer.js",
+        "sha256": "99D8BEBAAB3B8CE1DDF3C4DC8A887B8A105B558A3F310552F0F3B88E71957CD6"
+      },
+      {
+        "bytes": 1152,
+        "file": "manifest.json",
+        "sha256": "A169E34453BF566ACE4D6B2477D8E6D590ADF59DC2134F9693ED8F3339319691"
+      },
+      {
+        "bytes": 11507,
+        "file": "media-tools.js",
+        "sha256": "AD073953C7EF9D5A63C485FB133CE02B8E5FCE3AE48B5E66BA143DADE793CA6D"
+      },
+      {
+        "bytes": 811,
+        "file": "page-capture.js",
+        "sha256": "C8196F88E0B20C57F7C8FCC370C96CEE7027F325A0B006846ACCD9B1A74CA916"
+      },
+      {
+        "bytes": 1028,
+        "file": "platform-registry.js",
+        "sha256": "9BA2C106D0778A9EB7A9FBC5558BB034DB6F6FF653DFF055D60609445F962BAC"
+      },
+      {
+        "bytes": 8698,
+        "file": "platform-runtime.js",
+        "sha256": "4006D2CBB76EF2E4A33E0B5E5AD66410973DA17C95D434CBB84A2E7171BEB3F5"
+      },
+      {
+        "bytes": 197,
+        "file": "popup-sites.js",
+        "sha256": "A2C91FC557B0A200C3718451BE43B7EE1F7EC4FBED2FF6DFFCA899B42BBE02C9"
+      },
+      {
+        "bytes": 1146,
+        "file": "popup.html",
+        "sha256": "F206880C61436CDEE6A9197CFE7142B2311ADE82BBF56F475C5F950CA8A2E09B"
+      },
+      {
+        "bytes": 2435,
+        "file": "quick-tools.css",
+        "sha256": "04F7BCA320B6EA013745477770721F36F06952B245DEF37B07D7E1E4A4A6881B"
+      },
+      {
+        "bytes": 20294,
+        "file": "quick-tools.js",
+        "sha256": "B5DBA21A38D477829A1900F4A7DF88D3FA46549738AA72393B2C4545C0245BFD"
+      },
+      {
+        "bytes": 8925,
+        "file": "screenshot-editor.js",
+        "sha256": "B66526828AE703C84A00E2AB067AAE49A90F09D0DA20277C02A9A0BAFDD08F8C"
+      },
+      {
+        "bytes": 8589,
+        "file": "sidepanel.css",
+        "sha256": "EA2E63DC0040FE09079F645E6F83C9AD3F5D7ACDB1AB7C92B5AD5A2D1DF9364F"
+      },
+      {
+        "bytes": 8303,
+        "file": "sidepanel.html",
+        "sha256": "6CD50EEEA444F8E74D373A61E29987529ACF6A9480693C55EBF0E963F1D4B3A9"
+      },
+      {
+        "bytes": 21516,
+        "file": "sidepanel.js",
+        "sha256": "5BA9664E685E5557CFCAC8B5BA6B8DA454143BEEC3DA2F898B1D2A6A21C73A31"
+      },
+      {
+        "bytes": 7062,
+        "file": "site-permissions.js",
+        "sha256": "E93D02466D8805DFF1CD5331AEEB71599A5B114F655AB232BBCA429F1C5C3D64"
+      },
+      {
+        "bytes": 5547,
+        "file": "tools-protocol.js",
+        "sha256": "B22778AC167D84C634AA47DC23CF3904E816C093280D006833D2F5314537196E"
+      },
+      {
+        "bytes": 419,
+        "file": "ui-language.js",
+        "sha256": "30281B9B2D384CB33A35A03F1D413B8B851C3A6EDE3F54E04F157181FFFF5731"
+      },
+      {
+        "bytes": 3400,
+        "file": "whatsapp-adapter.js",
+        "sha256": "DD7DF7ECAE257E0B317D566551F9A1C1D64B59D98C187D582011C6BF2C9ECF9B"
+      },
+      {
+        "bytes": 4366,
+        "file": "workspace-business-protocol.js",
+        "sha256": "9E3AAC7EE2846FBE783B369200CF45F056758E0223064B18A68797006ED81A2E"
+      },
+      {
+        "bytes": 12399,
+        "file": "workspace-business.js",
+        "sha256": "D9B1FF72367D81FED31A7CCCE52DD4CE3B5516F3B07EE5A939E2B0A78F58ABF5"
+      },
+      {
+        "bytes": 8212,
+        "file": "workspace-layout.js",
+        "sha256": "54E8F051D5A220E22C397CFD70DEBC3E830430725ADF60048EC3E7DD7E1A284F"
+      },
+      {
+        "bytes": 1796,
+        "file": "workspace-preferences-protocol.js",
+        "sha256": "2D07DEB8F13AB24EFC61D498225E41F54543A1CCB192296839DF9EE9260D4543"
+      },
+      {
+        "bytes": 9087,
+        "file": "workspace.css",
+        "sha256": "CD3307D48BDD0578FE8AD8535DC648F7BC2C6DA685C324D97E4C360C8D1879D3"
+      },
+      {
+        "bytes": 3803,
+        "file": "workspace.html",
+        "sha256": "80727786FC169E68D0B2E44C498DE42550651901B96BC53972E297CBA218D4CB"
+      },
+      {
+        "bytes": 12291,
+        "file": "workspace.js",
+        "sha256": "438B8067D82A3AAE9A1BCF7548BA89502BDB8418F66B7A3927B19D85831AC3DA"
+      }
+    ],
+    "variant": "standard",
+    "directory": "E:\\workSpace\\fly\\build\\chrome-6e\\extension-standard-0.5.1",
+    "bytes": 114225,
+    "sha256": "7ECD9B5025414F287A1B042A9282875F841BA9D062F067509C2E45A12320775D",
+    "zip": "E:\\workSpace\\fly\\build\\chrome-6e\\Fly-Chrome-Extension-0.5.1-standard.zip"
+  },
+  {
+    "version": "0.5.1",
+    "sourceCommit": "5df591e169f45658c1919959b5359608d1069157",
+    "files": [
+      {
+        "bytes": 19490,
+        "file": "background.js",
+        "sha256": "D93B5D4B93681B2F10AFFC1ADA44584FC986A02A4D910274283C4EA98D89F948"
+      },
+      {
+        "bytes": 11023,
+        "file": "bridge-protocol.js",
+        "sha256": "1C1C6E91662532A6C41C163E66F494987937BF5EDFFA1D50813134C0D186E968"
+      },
+      {
+        "bytes": 981,
+        "file": "bridge.css",
+        "sha256": "953D863DB62742918A8CB184ED37C6FBD92AD204036EDDD6E4D4DCBF3F400087"
+      },
+      {
+        "bytes": 6060,
+        "file": "bridge.js",
+        "sha256": "DE7BD389895D0316229ACA8D566AE0E88A0A6E0D18B4DC1A701842320E33A7B9"
+      },
+      {
+        "bytes": 5522,
+        "file": "browser-behavior.js",
+        "sha256": "0EDBEB514EFECE37D03CD23482D48F8DB387B53E37A2518B2B88A830ECADDA26"
+      },
+      {
+        "bytes": 2432,
+        "file": "browser-preferences.js",
+        "sha256": "F53EB90ABD82016FA55147A25D39991408628769777E01F813F418F679BFE02F"
+      },
+      {
+        "bytes": 13962,
+        "file": "business-actions.js",
+        "sha256": "3B0C0F0CDF44D9E1DE6C784E9EFEC5F14CCC0B2BCB5922615BE66B791293C6D3"
+      },
+      {
+        "bytes": 3635,
+        "file": "chat-capture.js",
+        "sha256": "CD6D7989BE0AFF13B937BA23B834B8AFA46934B59438D7256B9D087B7631EAC8"
+      },
+      {
+        "bytes": 203,
+        "file": "chat-preview.js",
+        "sha256": "B3B6116B04F2D907BBA222BF0C4ABC1A957CF2256363B8218366C7C897032925"
+      },
+      {
+        "bytes": 1276,
+        "file": "connection-monitor.js",
+        "sha256": "7A60AA0656D3CF6502EF25E9ACB03B644068614C31B7973D5C20FE3A0CDB41E2"
+      },
+      {
+        "bytes": 25492,
+        "file": "copilot-business.js",
+        "sha256": "88F2524931DE07787AEB1726BD1FFA18765379FBD3E075A91CD77553F9288BFA"
+      },
+      {
+        "bytes": 8540,
+        "file": "copilot-i18n.js",
+        "sha256": "E69B77B5356F9CEFB68C18C45E487E31068E3915541C0972561A1393FED08C5F"
+      },
+      {
+        "bytes": 4478,
+        "file": "desktop-files.js",
+        "sha256": "5357DD9CCAE5590E5536CC3DA3FAB9956DAA092056436BE375F92FF1F35EB58A"
+      },
+      {
+        "bytes": 6513,
+        "file": "file-picker.css",
+        "sha256": "BD35C13DD89A0D14445B83D5DE093A68EE8764EF6209498A5661CA953A2531E0"
+      },
+      {
+        "bytes": 20946,
+        "file": "file-picker.js",
+        "sha256": "90F8558344E233E8E119C5279943B6B7D02A54499689E5337A5F04AD937BF667"
+      },
+      {
+        "bytes": 2872,
+        "file": "file-protocol.js",
+        "sha256": "DDB9056B3463BCA476F9C70957A22C8AEB9C9D12D6130E09B230327000B6BE8E"
+      },
+      {
+        "bytes": 6269,
+        "file": "file-transfer.js",
+        "sha256": "99D8BEBAAB3B8CE1DDF3C4DC8A887B8A105B558A3F310552F0F3B88E71957CD6"
+      },
+      {
+        "bytes": 1217,
+        "file": "manifest.json",
+        "sha256": "4316BA54CE1B862E1B3A9C85125FCD92E6672980D7B8BD298832C28FBB689E41"
+      },
+      {
+        "bytes": 11507,
+        "file": "media-tools.js",
+        "sha256": "AD073953C7EF9D5A63C485FB133CE02B8E5FCE3AE48B5E66BA143DADE793CA6D"
+      },
+      {
+        "bytes": 811,
+        "file": "page-capture.js",
+        "sha256": "C8196F88E0B20C57F7C8FCC370C96CEE7027F325A0B006846ACCD9B1A74CA916"
+      },
+      {
+        "bytes": 1028,
+        "file": "platform-registry.js",
+        "sha256": "9BA2C106D0778A9EB7A9FBC5558BB034DB6F6FF653DFF055D60609445F962BAC"
+      },
+      {
+        "bytes": 8698,
+        "file": "platform-runtime.js",
+        "sha256": "4006D2CBB76EF2E4A33E0B5E5AD66410973DA17C95D434CBB84A2E7171BEB3F5"
+      },
+      {
+        "bytes": 197,
+        "file": "popup-sites.js",
+        "sha256": "A2C91FC557B0A200C3718451BE43B7EE1F7EC4FBED2FF6DFFCA899B42BBE02C9"
+      },
+      {
+        "bytes": 1146,
+        "file": "popup.html",
+        "sha256": "F206880C61436CDEE6A9197CFE7142B2311ADE82BBF56F475C5F950CA8A2E09B"
+      },
+      {
+        "bytes": 2435,
+        "file": "quick-tools.css",
+        "sha256": "04F7BCA320B6EA013745477770721F36F06952B245DEF37B07D7E1E4A4A6881B"
+      },
+      {
+        "bytes": 20294,
+        "file": "quick-tools.js",
+        "sha256": "B5DBA21A38D477829A1900F4A7DF88D3FA46549738AA72393B2C4545C0245BFD"
+      },
+      {
+        "bytes": 8925,
+        "file": "screenshot-editor.js",
+        "sha256": "B66526828AE703C84A00E2AB067AAE49A90F09D0DA20277C02A9A0BAFDD08F8C"
+      },
+      {
+        "bytes": 8589,
+        "file": "sidepanel.css",
+        "sha256": "EA2E63DC0040FE09079F645E6F83C9AD3F5D7ACDB1AB7C92B5AD5A2D1DF9364F"
+      },
+      {
+        "bytes": 8303,
+        "file": "sidepanel.html",
+        "sha256": "6CD50EEEA444F8E74D373A61E29987529ACF6A9480693C55EBF0E963F1D4B3A9"
+      },
+      {
+        "bytes": 21516,
+        "file": "sidepanel.js",
+        "sha256": "5BA9664E685E5557CFCAC8B5BA6B8DA454143BEEC3DA2F898B1D2A6A21C73A31"
+      },
+      {
+        "bytes": 7062,
+        "file": "site-permissions.js",
+        "sha256": "E93D02466D8805DFF1CD5331AEEB71599A5B114F655AB232BBCA429F1C5C3D64"
+      },
+      {
+        "bytes": 5547,
+        "file": "tools-protocol.js",
+        "sha256": "B22778AC167D84C634AA47DC23CF3904E816C093280D006833D2F5314537196E"
+      },
+      {
+        "bytes": 419,
+        "file": "ui-language.js",
+        "sha256": "30281B9B2D384CB33A35A03F1D413B8B851C3A6EDE3F54E04F157181FFFF5731"
+      },
+      {
+        "bytes": 3400,
+        "file": "whatsapp-adapter.js",
+        "sha256": "DD7DF7ECAE257E0B317D566551F9A1C1D64B59D98C187D582011C6BF2C9ECF9B"
+      },
+      {
+        "bytes": 4366,
+        "file": "workspace-business-protocol.js",
+        "sha256": "9E3AAC7EE2846FBE783B369200CF45F056758E0223064B18A68797006ED81A2E"
+      },
+      {
+        "bytes": 12399,
+        "file": "workspace-business.js",
+        "sha256": "D9B1FF72367D81FED31A7CCCE52DD4CE3B5516F3B07EE5A939E2B0A78F58ABF5"
+      },
+      {
+        "bytes": 8212,
+        "file": "workspace-layout.js",
+        "sha256": "54E8F051D5A220E22C397CFD70DEBC3E830430725ADF60048EC3E7DD7E1A284F"
+      },
+      {
+        "bytes": 1796,
+        "file": "workspace-preferences-protocol.js",
+        "sha256": "2D07DEB8F13AB24EFC61D498225E41F54543A1CCB192296839DF9EE9260D4543"
+      },
+      {
+        "bytes": 9087,
+        "file": "workspace.css",
+        "sha256": "CD3307D48BDD0578FE8AD8535DC648F7BC2C6DA685C324D97E4C360C8D1879D3"
+      },
+      {
+        "bytes": 3803,
+        "file": "workspace.html",
+        "sha256": "80727786FC169E68D0B2E44C498DE42550651901B96BC53972E297CBA218D4CB"
+      },
+      {
+        "bytes": 12291,
+        "file": "workspace.js",
+        "sha256": "438B8067D82A3AAE9A1BCF7548BA89502BDB8418F66B7A3927B19D85831AC3DA"
+      }
+    ],
+    "variant": "newtab",
+    "directory": "E:\\workSpace\\fly\\build\\chrome-6e\\extension-newtab-0.5.1",
+    "bytes": 114255,
+    "sha256": "F775FE8070612404F65628B7B493A80EE02FF8205FEE5A800578116DC2D98DD8",
+    "zip": "E:\\workSpace\\fly\\build\\chrome-6e\\Fly-Chrome-Extension-0.5.1-newtab.zip"
+  }
+]

@@ -1,5 +1,14 @@
 # Fly 产品与升级路线 V2.0
 
+## 当前 Chrome 6E（2026-12-02）
+
+- [x] 实现运行版本诊断、Trusted Client显式启用/自动连接/撤权、统一版本化预设、紧凑Copilot、Workspace偏好与客户/任务/订单受控业务操作。
+- [x] 按最新用户指令暂停浏览器文件库与预载；使用WhatsApp附近按钮唤起Desktop紧凑文件窗口，复用原生手动拖出，不自动发送。
+- [x] Desktop2.0.37+73 / Extension0.5.1 / Service1.8.0 / Host1.1.0；Schema26/Protocol1不变。代码5df591e，最终全量913通过/3环境跳过/零失败、analyze零问题、Node38；完整455文件Windows及两种各41文件扩展核验，本地标签chrome6e-verified-20261202。报告见P1_STAGE_06E_REPORT.md。
+- [ ] 真实平台账号/DOM、原生附件拖放、实际Chrome启动事件/会话恢复、干净Win10与macOS仍需实机验收。用户真实Chrome操作继续暂停，停止在6E，不推送/发布/部署或进入Stage7。
+
+下方为历史阶段记录，旧停止边界由当前6E授权覆盖。
+
 ## 当前 Chrome 6D（2026-12-01）
 
 - [x] 网站授权/撤销/诊断、统一平台候选、人工导入与原聊天/Memory/文件/工具复用；原有数据与身份保持。

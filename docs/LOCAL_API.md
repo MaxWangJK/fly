@@ -1,10 +1,14 @@
 # Fly 本机 API v1
 
-## Chrome 6E / Service1.8.0（源码，尚待最终工件验证）
+## Chrome 6E / Service1.8.0
 
 - Desktop专属POST /internal/browser/trust_enable（confirmed、hostSha256、migrateExisting）、trust_disable（confirmed）、trust_restore（confirmed、id）；list返回trustedAutoEnabled及revokedTrustedClients。原手动配对不替换。
 - 发现声明browserTrustedClient=1；新Host1.1.0仅对该能力发送签名data.host={trustedClient:1,hostSha256,nativeHostVersion,chromeParentVerified}。status可按明确策略创建固定预设；所有自动授权业务请求须再次校验host及当前策略，sealed正文/nonce/HMAC/loopback保持。
 - 冻结预设不自动涵盖新高风险scope；Provider出站/预算/确认不被替代。Schema26/Protocol1不变，详见chrome/TRUSTED_CLIENT.md。
+- POST /v1/browser/workspace的固定view增加prefs/prefs_save、business_options/business_detail/business_preview/business_commit、desktop_files_open；由Host验证固定参数及请求大小，Service复验principal/grant与对象版本。偏好带expectedVersion，业务提交只引用短时预览并明确confirmed，原事务/幂等回执复用。
+- business对象仅customers/tasks/orders，固定字段白名单。订单仅创建PI/状态、更新状态/交期；财务为独立orders.financial.read只读原公式投影，不允许金额/付款/成本写入。原V1/V2客户端不静默得到V3权限。
+- Desktop专属POST /internal/browser/register-desktop只登记当前完整安装的fly.exe及摘要到OS Vault；浏览器固定desktop_files_open需要files.list，既不接受路径或Shell，也不加载文件正文。
+- 隔离真实Chrome/Native/Service及实际任务落库已验；最终工件/完整结果见P1_STAGE_06E_REPORT.md。
 
 
 ## Chrome 6D / Service1.7.0

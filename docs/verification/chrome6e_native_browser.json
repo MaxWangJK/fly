@@ -1,7 +1,11 @@
 {
-  "date": "2026-12-02T06:33:43.022044Z",
+  "date": "2026-12-02T11:05:51.859087Z",
   "complete": true,
   "originalRegistrationChanged": false,
+  "sourceCommit": "5df591e169f45658c1919959b5359608d1069157",
+  "serviceSha256": "dfe34781c81062c9485af5236132112daaf7b23de3fdc8e18537d226e66fc861",
+  "hostSha256": "021ab76385f362fb5fde17d73a3ae5867eb60b1327443474298b816c5cf9d487",
+  "serviceStartAndConnectMs": 2682,
   "realChrome": true,
   "chromeVersion": "126.0.6478.127",
   "realNativeMessaging": true,
@@ -18,6 +22,15 @@
   "originalProfileOrRegistrationChanged": false,
   "paidCalls": 0,
   "serviceConfirmedTask": true,
+  "idleServiceSample": {
+    "windowMs": 8366,
+    "cpuSeconds": 0.0,
+    "workingSetBytes": 29007872,
+    "privateBytes": 23646208,
+    "scope": "isolated synthetic workspace; Native Host stopped with Chrome; not full Desktop or production load"
+  },
   "isolatedRegistrationRemoved": true,
-  "fixture": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\fly-chrome6e-native-c8f9fb23"
+  "fixture": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\fly-chrome6e-native-809841bb",
+  "testedHashesMatchFinalBundle": true,
+  "originalRegistrationAndHostHashMatchBaseline": true
 }

@@ -1,0 +1,29 @@
+{
+  "build": {
+    "systemRegistrationChanged": false,
+    "sourceCommit": "5df591e169f45658c1919959b5359608d1069157",
+    "build": "formal Flutter Windows release, obfuscated",
+    "builtAt": "2026-12-02T11:04:40.5660646Z",
+    "dataIncluded": false,
+    "signed": false
+  },
+  "version": {
+    "schema": 26,
+    "host": "com.flyproduct.workspace.dev",
+    "extensionId": "aedkbfkpaakddjnknbdaehlnlcbfkeia",
+    "extension": "0.5.1",
+    "service": "1.8.0",
+    "nativeHostVersion": "1.1.0",
+    "desktop": "2.0.37+73",
+    "nativeProtocol": 1,
+    "fileLibrary": "desktop-native-drag",
+    "trustedPreset": 3
+  },
+  "exeSha256": "9D514013630E667A65DA44CDDF2B74DE8F867740D969A1C4C7F400589904296C",
+  "directory": "E:\\workSpace\\fly\\build\\chrome-6e\\Windows-Dev",
+  "fileCount": 455,
+  "appSha256": "FC738ADC8CABD1CE78D2A7430CCEC0C70BA3BF227CB263BBEF29C3AB2E097846",
+  "zipSha256": "11E4D33FF6F07F05A72BD91B656687CFBA0A384D03C9900682D368681CAE1059",
+  "zip": "E:\\workSpace\\fly\\build\\chrome-6e\\Fly-Chrome-6E-Windows-x64-2.0.37-build73.zip",
+  "zipBytes": 35835132
+}

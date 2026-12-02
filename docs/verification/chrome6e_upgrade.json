@@ -1,0 +1,12 @@
+{
+  "isolatedRegistrationRemoved": true,
+  "chromeGuardMocked": true,
+  "complete": true,
+  "corruptionRejected": true,
+  "rollbackPassed": true,
+  "fixture": "E:\\workSpace\\fly\\build\\chrome-6e\\upgrade-test-71566d0890fb4c09aaeac09f54dbd3c5",
+  "repeatedUpgradePreservedRollback": true,
+  "date": "2026-12-02T11:05:37.8064170Z",
+  "originalRegistrationChanged": false,
+  "upgradePassed": true
+}

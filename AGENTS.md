@@ -9,8 +9,10 @@
 
 ## 当前授权：Chrome 6E（2026-12-01）
 
+- 6E于2026-12-02完成可用Windows环境交付：源码5df591e（业务应用与完整回归610c9ed相同），标签chrome6e-verified-20261202；单次全量913通过/3环境跳过/零失败，analyze零问题、Node38。原生窗口复用/置顶/普通及最大化恢复、最终AOT组件实际隔离Chrome自动连接/任务落库/重开、隔离升级回退通过；Windows2.0.37+73完整455文件/ZIP与扩展0.5.1两变体各41文件核验，Service1.8.0/Host1.1.0/Schema26/Protocol1。原注册哈希/Profile/后台保持；真实平台DOM/附件投递、启动事件/会话恢复、其他DPI/macOS/干净Win10未验，收费调用0。见docs/P1_STAGE_06E_REPORT.md，停止6E、不推送/发布/部署或进入Stage7。
+
 - 用户正式授权6E-M0至M7：运行链路修复、可信客户端自动连接/统一权限、紧凑Copilot/Workspace、浏览器行为与文件性能优化、完整Windows及独立扩展交付。覆盖6D停止边界，结束停在6E，不推送/发布/部署或进入Stage7。
-- 基准8bec5e5 / chrome6e-baseline-20261201；生产代码005debc、Schema26/Protocol1/固定ID不变。保留官网/独立书稿/真实后台/注册/Profile/凭据。真实浏览器操作仍暂停；仅隔离环境或用户主动脱敏诊断，不自动收费或发送。
+- 基准8bec5e5 / chrome6e-baseline-20261201；基准生产代码005debc，Schema26/Protocol1/固定ID不变。保留官网/独立书稿/真实后台/注册/Profile/凭据。真实浏览器操作仍暂停；仅隔离环境或用户主动脱敏诊断，不自动收费或发送。
 - Trusted Client须由Desktop明确启用，受信安装/Host/扩展/用户及workspace共同认证，保留Native/HMAC/nonce/OS Vault与细scope；禁用/撤销不得静默恢复。业务预设不等于Provider出站或费用许可，无任意SQL、路径、Shell、Key、Desktop token或家庭财务。
 - 先查真实运行版本和能力，再修文件及聊天；不把Mock等同真实DOM兼容。保留6D同名会话/来源换绑保护；可读标题/临时预览与正式身份/绑定分离。性能优化必须保留逐块安全验证、有界内存、TTL/硬上限和撤权。
 - Chrome Side Panel遵守用户手势限制，默认不接管New Tab；Startup仅显式偏好、去重不抢焦点。逐模块测试/检查点，最终全量对应最终源码；真实平台/Provider未验如实保留。

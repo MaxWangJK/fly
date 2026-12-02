@@ -1,14 +1,16 @@
-## Chrome Stage 6E（2026-12-01，实施中）
+## Chrome Stage 6E（2026-12-02，本地交付）
 
 - [x] M0核实Git8bec5e5与生产005debc，保存本地基准标签；原官网/书稿未动。只读确认原Desktop/Service在Windows-Dev、注册及运行Host在chrome-m1；该Host实际ping只有Protocol1，无文件/工具能力，见verification/chrome6e_runtime_baseline.json。
 - [x] M1区分组件/权限/响应错误、限定语义聊天候选与脱敏结构诊断、无身份锚点仅临时预览，Node26通过/analyze零问题；独立0.5.0-M1修复包已生成。真实DOM仍未验，统一升级入口随M2继续。
 - [x] M2源码与本地安全验证：OS Vault固定权限预设、Host摘要/签名Chrome父进程/逐请求签名元数据、显式迁移/禁用/撤销、Desktop简化、有限退避；最终15项通过（含真实Windows Vault与加密loopback），Node28、analyze零问题。升级工具完整包WhatIf及4异常路径拒绝通过；真实Chrome/实际注册升级与回滚仍未验，留M7。
 - [x] M3紧凑Copilot及设置收纳；隔离Chrome三组18截图/绑定/分析/记忆/回复交互通过、Node28通过。修复浏览器原生定时器接收者错误；真实账号与Provider不在此验收范围。
-- [ ] M4源码已接入启动工作台去重、逐tab助手/轻量入口偏好，Node31及三组21截图交互通过；可选New Tab交付及实际启动/恢复留M7验收。
+- [x] M4实现启动工作台去重、逐tab助手/轻量入口偏好，Node最终38及三组21截图交互通过；标准/可选静态NewTab扩展已构建。实际runtime.onStartup/会话恢复未观察到，明确保留未验，不把手动打开页面当通过。
 - [x] M5-A布局/网站偏好、M5-B客户/任务受控操作及M5-C订单PI搜索/状态筛选/详情/新建/状态与交期更新/财务投影已接入。订单与原权限/接口联合18项通过、Node38项、三组订单扩展工作台交互及analyze零问题；V1/V2冻结、V3需明确启用/迁移，财务复用原公式且家庭财务不开放。完整原生链路留M7；低频Desktop能力和更丰富客户备注/渠道入口如实列后续，不声称完整复制Desktop。
-- [ ] M6已按2026-12-02用户指令调整：暂停插件文件库/浏览器文件传输开发；WhatsApp 输入区按钮、固定受控桌面唤起、紧凑置顶窗口和现有系统拖出已接入。联合14项、浮窗1项、Node36项、隔离Chrome按钮两组及Copilot/Workspace各三组交互通过；analyze零问题，原生Release构建通过。实际原生窗口复用/恢复、真实平台拖放和最终完整包仍待验收。见chrome/DESKTOP_FILE_LIBRARY.md，旧传输实验不得标为最终源码已完成。
-- [ ] M7最终全量、静态/原生/隔离Chrome、完整Windows/独立扩展/升级入口、文档与回滚。
+- [x] M6已按2026-12-02用户指令调整：暂停插件文件库/浏览器文件传输；WhatsApp输入区按钮、固定受控桌面唤起、紧凑置顶窗口和原系统拖出接入。联合14项、浮窗Widget1项、Node最终38项、隔离Chrome按钮及Copilot/Workspace通过。原生Profile实测同安装窗口转发/复用、重复打开/置顶、普通及最大化恢复、路由保留通过（DPI96）；两次检测误取辅助窗口的失败证据保留，修正测试后通过，生产恢复代码未改。真实平台拖放及其他DPI/macOS仍未验，见chrome/DESKTOP_FILE_LIBRARY.md。
+- [x] M7可用Windows环境收尾：代码5df591e（应用与610c9ed相同），单次最终全量913通过/3后端环境跳过/零失败21分07秒；最终analyze零问题27.3秒、Node38。原生窗口/最终包实际Chrome-Native-Service自动连接与任务落库、重开连接、隔离升级回退通过。Windows2.0.37+73完整455文件/ZIP及扩展0.5.1两变体各41文件核验；Service1.8.0/Host1.1.0/Schema26/Protocol1，原注册哈希与M0一致。详见P1_STAGE_06E_REPORT及verification/chrome6e_*，本地标签chrome6e-verified-20261202；不推送/发布/部署，停止在6E。
+- [x] M7阶段补充：隔离真实Chrome/AOT Host/Service自动连接、任务预览确认后落库、同Profile重开连接通过；修复系统PowerShell模块继承问题。随机临时注册已清理，原注册/Profile未动。隔离升级/重复升级保留回退/真实回退/损坏拒绝通过，Chrome关闭保护在该脚本测试中模拟，不冒充用户安装验收。
 - [ ] 真实用户Profile/账号操作保持暂停；不得将本机模拟/隔离测试标作真实账号验收。
+- [ ] 真实平台DOM/附件投递、实际onStartup/会话恢复、其他DPI/多屏、macOS、干净Win10；丰富客户备注/渠道、任务高级过滤/日历矩阵等后续能力未验/未完成，不自动进入Stage7。
 
 ## Chrome Stage 6D（2026-12-01，本地交付）
 

@@ -9,4 +9,5 @@
 统一升级入口scripts/Upgrade-Fly-Browser.cmd（最终随完整包复制至根目录），内部脚本默认只读Check；Upgrade需要显式确认且先关闭Chrome。完整包摘要逐项验证后，Host装入用户级稳定的版本化摘要目录并切换当前用户注册，原Service/Profile/Vault不改。失败恢复旧注册；Rollback拒绝覆盖之后被别的安装改动的注册。
 
 - [x] 旧正式443文件包WhatIf预演通过，无注册/文件变更。
-- [ ] 实际安装/失败回滚/隔离Chrome/原用户端到端仍待M7，不以预演当真实安装成功。
+- [x] 隔离真实Chrome/Native/Service自动连接、任务预览确认后持久化、同一隔离Profile重开后连接通过；见verification/chrome6e_native_browser.json。原用户注册/Profile未动。
+- [ ] 统一升级脚本实际安装/失败回滚、原用户Profile端到端仍未验，不以预演或随机测试注册代替正式升级验收。

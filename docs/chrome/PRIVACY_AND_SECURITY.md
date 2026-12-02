@@ -1,4 +1,10 @@
-# Stage 6D privacy increment
+# Stage 6E privacy increment
+
+Trusted Client is explicitly enabled by Desktop and tied to the workspace, OS Vault policy, exact extension identity, pinned Host digest and signed Chrome parent. Revoked clients cannot silently recreate access. V1/V2 permission presets stay frozen; V3 migration is explicit. Provider outbound consent and cost confirmation remain separate.
+
+The browser file library/preload route is paused by user instruction. A structure-only WhatsApp button requests the fixed Desktop file action; it receives no index, file bytes, executable paths or credentials. The registered Desktop executable and digest are rechecked locally. The user drags files using the original OS transfer and sends manually. Isolated actual Native connection/task persistence passed, but original Profile, real platform accounts and file drops remain unverified. See ../P1_STAGE_06E_REPORT.md.
+
+# Historical Stage 6D privacy increment
 
 Per-site Chrome grants, Fly business scopes and Provider outbound consent are independent. Exact HTTPS origins, ISOLATED runtime, bounded explicit selection/rendered ranges and manual identities; no account credential extraction, internal Store, history auto-scroll or automatic sending. Cross-platform customer memory only reuses confirmed, still-authorized sources. Redacted diagnosis omits titles, phone numbers, messages and secrets.
 

@@ -1,0 +1,49 @@
+{
+  "date": "2026-12-02T10:59:19.856393Z",
+  "complete": true,
+  "productionDataOrBrowserTouched": false,
+  "nativeWindowsRunner": true,
+  "realPlatformDropVerified": false,
+  "before": {
+    "topmost": false,
+    "left": 320,
+    "bottom": 880,
+    "top": 160,
+    "right": 1600,
+    "maximized": false,
+    "dpi": 96
+  },
+  "palette": {
+    "topmost": true,
+    "left": 445,
+    "bottom": 477,
+    "top": 7,
+    "right": 1295,
+    "maximized": false,
+    "dpi": 96
+  },
+  "restored": {
+    "topmost": false,
+    "left": 320,
+    "bottom": 880,
+    "top": 160,
+    "right": 1600,
+    "maximized": false,
+    "dpi": 96
+  },
+  "nativeForwardingAndWindowReuse": true,
+  "duplicateOpenSinglePalette": true,
+  "nativeCloseRestoredOriginalWindow": true,
+  "originalRoutePreserved": true,
+  "maximizedRestored": {
+    "topmost": false,
+    "left": -8,
+    "bottom": 1048,
+    "top": -8,
+    "right": 1928,
+    "maximized": true,
+    "dpi": 96
+  },
+  "maximizedStatePreserved": true,
+  "frameworkErrors": []
+}

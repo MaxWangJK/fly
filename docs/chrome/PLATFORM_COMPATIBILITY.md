@@ -1,4 +1,11 @@
-# Stage 6D 当前验收矩阵
+# Stage 6E 当前验收边界
+
+- [x] 隔离真实Chrome/Native/Service的可信连接、任务写入与重开连接已验，未操作原Profile/原注册。
+- [x] WhatsApp结构按钮、四平台候选与聊天弱身份降级、紧凑Copilot/Workspace通过合成DOM或传输夹具验证，不等于真实平台账号通过。
+- [x] 文件路线按用户要求改为Desktop文件窗口及原生手动拖出；浏览器不预载文件，未实测的自动注入关闭。
+- [ ] 真实WhatsApp/Messenger/Facebook/Business Inbox DOM及文件投递、实际启动事件/会话恢复、macOS与干净Win10仍待验收。详见../P1_STAGE_06E_REPORT.md。
+
+# 历史 Stage 6D 验收矩阵
 
 |能力|源码与自动验证|真实平台|
 |---|---|---|

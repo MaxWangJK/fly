@@ -28,7 +28,7 @@ trusted_browser_workspace为版本化固定白名单，不直接跟随browserSco
 
 回滚前应在新版Desktop关闭自动连接；旧版本不理解预设授权，不应编辑/复用新可信授权。保留原Profile后可按旧版本流程重新手动确认授权，业务数据库不降级/不删除。完整升级脚本保存旧注册路径，不清Vault、Profile或原配对。
 
-真实受信Chrome父进程→Host→Service及原用户Profile自动重连尚待隔离原生Chrome/用户验收，不能由内存Vault、DOM fixture或手工构造签名证明。最终测试证据见P1_STAGE_06E_REPORT.md。
+隔离真实Chrome126→签名父进程检查→AOT Host→正式Service自动连接、任务确认后实际持久化、同一隔离Profile重开后重连已通过；证据见verification/chrome6e_native_browser.json，不以手工签名或内存Vault冒充。原用户Profile及真实平台账号仍待用户验收。最终工件与完整结果见P1_STAGE_06E_REPORT.md。
 
 依据：[Chrome Native Messaging](https://developer.chrome.com/docs/extensions/develop/concepts/native-messaging)。
 
