@@ -1,15 +1,16 @@
 const chatPlatforms=new Set(['whatsapp','messenger','facebook','facebook_business']);
 import {preferenceViews,validPreferenceRequest,validPreferenceReply} from './workspace-preferences-protocol.js';
+import {businessViews as workspaceBusinessViews,validBusinessRequest,validBusinessReply} from './workspace-business-protocol.js';
 import {fileScopes,validFileRequest,validFileReply} from './file-protocol.js';
 import {toolScopes,validToolRequest,validToolReply} from './tools-protocol.js';
-const scopes = new Set(['workspace.preferences.read','workspace.preferences.write','customers.read', 'tasks.read', 'orders.read', 'files.list',
+const scopes = new Set(['workspace.business.read','customers.update','tasks.update','workspace.preferences.read','workspace.preferences.write','customers.read', 'tasks.read', 'orders.read', 'files.list',
   'chat.bindings.read', 'chat.bindings.write','chat.messages.read','chat.messages.write','chat.capture',
   'chat.analysis.read','chat.analysis.invoke','memory.read','memory.confirm','customers.followups.read',...fileScopes,...toolScopes]);
 const states = new Set(['connected', 'unpaired', 'pending', 'maintenance', 'desktop_setup_required',
   'version_mismatch', 'service_unavailable', 'host_ready', 'ready', 'service_stopped',
   'discovery_credential_missing', 'scope_required', 'browser_unpaired', 'invalid_view',
   'invalid_page', 'invalid_query', 'invalid_request', 'binding_conflict', 'customer_not_found',
-  'pairing_busy','busy','chat_error','host_update_required','service_update_required','invalid_response','authentication_failed','disabled_by_user','invalid_preferences']);
+  'pairing_busy','busy','chat_error','host_update_required','service_update_required','invalid_response','authentication_failed','disabled_by_user','invalid_preferences','version_conflict','idempotency_conflict','preview_expired','not_found','invalid_field','invalid_date','unknown_field','customer_name_exists','category_not_found','status_not_found','list_not_found']);
 const businessViews = new Set(['chat_sources','chat_channels','history_status','history_messages','history_save','history_delete','analysis_models',
   'analysis_preview','analysis_start','analysis_job','analysis_history','analysis_cancel','analysis_delete','chat_memories','chat_memory_update','chat_customer']);
 const chatViews = new Set(['chat_lookup', 'chat_bind', 'chat_unbind']);
@@ -40,6 +41,7 @@ export function validatePageRequest(page, message) {
   if (message.op !== 'workspace' || !['workspace.html', 'sidepanel.html'].includes(page)) return false;
   const value = message.data ?? {};
   if(preferenceViews.has(value.view))return validPreferenceRequest(page,value);
+  if(workspaceBusinessViews.has(value.view))return validBusinessRequest(page,value);
   const { view, query, offset, limit, account, conversation, version, command, confirmed, customerId } = value;
   if (chatViews.has(view)) {
     if(value.platform!==undefined&&!chatPlatforms.has(value.platform))return false;
@@ -68,6 +70,7 @@ export function decodeReply(message, op, sent, protocol) {
     if(op==='chat') return validChatReply(sent?.view,data) ? {state:'ready',data}:invalid;
     if (op !== 'workspace' || !data) return invalid;
     if(preferenceViews.has(sent.view))return validPreferenceReply(data)?{state:'ready',data}:invalid;
+    if(workspaceBusinessViews.has(sent.view))return validBusinessReply(sent.view,data)?{state:'ready',data}:invalid;
     if (chatViews.has(sent.view)) {
       return Number.isSafeInteger(data.version) && data.version >= 0 && typeof data.missingCustomer === 'boolean' &&
         (data.customer === null || validRow(data.customer)) ? { state: 'ready', data } : invalid;
@@ -84,6 +87,7 @@ export function decodeReply(message, op, sent, protocol) {
     ...(message.fileBridge===1?{fileBridge:1}:{}),
     ...(message.quickTools===1?{quickTools:1}:{}),
     ...(message.workspacePreferences===1?{workspacePreferences:1}:{}),
+    ...(message.workspaceBusiness===1?{workspaceBusiness:1}:{}),
     ...(Array.isArray(message.chatPlatforms)?{chatPlatforms:message.chatPlatforms.filter(p=>chatPlatforms.has(p))}:{}),
     ...(typeof message.serviceVersion==='string'&&/^\d+\.\d+\.\d+$/.test(message.serviceVersion)?{serviceVersion:message.serviceVersion}:{}),
     ...(message.chatHistory===true?{chatHistory:true}:{}),

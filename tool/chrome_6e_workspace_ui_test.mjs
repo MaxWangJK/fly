@@ -15,9 +15,13 @@ try{for(const [width,theme,locale] of [[1280,'light','en-US'],[1000,'dark','en-U
   const event={addListener(){}};const defaults=()=>({widgets:['overview','followups','today','orders','files','shortcuts'].map(id=>({id,size:id==='overview'?'wide':'normal',visible:true})),websites:[]});
   const prefs=()=>JSON.parse(localStorage.getItem('fixture.preferences')??'null')??{version:0,value:defaults()};
   globalThis.chrome={storage:{session:{get:async()=>({})},onChanged:event},runtime:{sendMessage:async({op,data})=>{
-   if(op==='status')return {state:'connected',workspacePreferences:1,serviceVersion:'1.8.0',scopes:['customers.read','tasks.read','orders.read','files.list','workspace.preferences.read','workspace.preferences.write']};
+   if(op==='status')return {state:'connected',workspacePreferences:1,workspaceBusiness:1,serviceVersion:'1.8.0',scopes:['customers.read','customers.create','customers.update','tasks.read','tasks.create','tasks.update','orders.read','files.list','workspace.preferences.read','workspace.preferences.write','workspace.business.read']};
    if(op==='browserPreferences')return {state:'ready',data:{startupWorkspace:false,activateWorkspace:false,chatAssistant:true,lightShortcut:false}};
    if(op!=='workspace')return {state:'invalid_request'};
+   if(data.view==='business_options')return {state:'ready',data:{kind:data.payload.kind,categories:[{id:'level-b',name:'B'}],statuses:[{id:'developing',name:'Developing'}],lists:[{id:'inbox',name:'Inbox',parentId:null}]}};
+   if(data.view==='business_detail')return {state:'ready',data:{kind:data.payload.kind,id:data.payload.id,version:1+(globalThis.fixtureBusinessWrites??0),fields:globalThis.fixtureEntities?.[`${data.payload.kind}:${data.payload.id}`]??(data.payload.kind==='customers'?{name:'Harbor Materials',country:'Australia',categoryId:'level-b',statusId:'developing'}:{title:'Confirm dimensions',description:'',listId:'inbox',completed:false,importance:false,urgency:false}),truncated:[]}};
+   if(data.view==='business_preview'){globalThis.fixturePlan=data.payload;return {state:'ready',data:{previewId:'1'.repeat(32),expiresAt:'2026-12-02T00:05:00Z',...data.payload}};}
+   if(data.view==='business_commit'){globalThis.fixtureBusinessWrites=(globalThis.fixtureBusinessWrites??0)+1;const p=globalThis.fixturePlan,id=p.id??'new-synthetic',key=`${p.kind}:${id}`;globalThis.fixtureEntities??={};globalThis.fixtureEntities[key]={...globalThis.fixtureEntities[key],...p.fields};return {state:'ready',data:{committed:true,kind:p.kind,id,version:1+globalThis.fixtureBusinessWrites}};}
    if(data.view==='workspace_preferences')return {state:'ready',data:prefs()};
    if(data.view==='workspace_preferences_save'){
     if(globalThis.fixtureConflict||data.expectedVersion!==prefs().version)return {state:'binding_conflict'};
@@ -44,7 +48,19 @@ try{for(const [width,theme,locale] of [[1280,'light','en-US'],[1000,'dark','en-U
  await dialog.locator('button').filter({hasText:/Save to local Fly|保存到本机/}).click();await page.waitForFunction(()=>document.querySelector('#layout-editor [role=status]').textContent.length>10);
  assert.equal(await dialog.isVisible(),true);assert.equal(await dialog.locator('[name=siteTitle]').inputValue(),'Unsaved edit');await page.keyboard.press('Escape');
  assert.equal(await page.locator('.shortcuts-list a').textContent(),'BBusiness mail');
- await page.locator('[data-view=customers]').click();await page.waitForFunction(()=>document.querySelector('#records li'));await page.screenshot({path:path.join(output,`${width}-${theme}-customers.png`),fullPage:true});
+ await page.locator('[data-view=customers]').click();await page.waitForFunction(()=>document.querySelector('#records li'));assert.equal(await page.locator('#dashboard').isVisible(),false);await page.screenshot({path:path.join(output,`${width}-${theme}-customers.png`),fullPage:true});
+ await page.locator('#records .record-title').first().click();const entity=page.locator('#entity-drawer');await entity.locator('[name=country]').fill('Canada');
+ await entity.locator('button[type=submit]').click();await entity.locator('.business-review').waitFor({state:'visible'});
+ assert.equal(await page.evaluate(()=>globalThis.fixtureBusinessWrites??0),0);
+ await page.screenshot({path:path.join(output,`${width}-${theme}-customer-confirm.png`),fullPage:true});
+ await entity.locator('.business-review button').last().click();await page.waitForFunction(()=>document.querySelector('#entity-drawer [name=country]')?.value==='Canada'&&!document.querySelector('#entity-drawer [name=country]').disabled);
+ assert.equal(await page.evaluate(()=>globalThis.fixtureBusinessWrites),1);await page.keyboard.press('Escape');
+ await page.locator('[data-view=tasks]').click();await page.locator('#records .new-record').click();await entity.locator('[name=title]').fill('Send revised specifications');
+ await entity.locator('button[type=submit]').click();await entity.locator('.business-review').waitFor({state:'visible'});await entity.locator('.business-review button').last().click();
+ await entity.locator('[name=completed]').waitFor({state:'visible'});assert.equal(await entity.locator('[name=title]').inputValue(),'Send revised specifications');
+ await entity.locator('[name=completed]').check();await entity.locator('button[type=submit]').click();await entity.locator('.business-review').waitFor({state:'visible'});await entity.locator('.business-review button').last().click();
+ await page.waitForFunction(()=>document.querySelector('#entity-drawer [name=completed]')?.checked&&!document.querySelector('#entity-drawer [name=completed]').disabled);
+ assert.equal(await page.evaluate(()=>globalThis.fixtureBusinessWrites),3);await page.screenshot({path:path.join(output,`${width}-${theme}-task-completed.png`),fullPage:true});await page.keyboard.press('Escape');
  const overflow=await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth);assert.equal(overflow,false);assert.deepEqual(errors,[]);reports.push({width,theme,locale,overflow,errors,transport:'synthetic Service; actual isolated Chrome; no Provider'});await context.close();
 }
 await writeFile('docs/verification/chrome6e_workspace_ui.json',JSON.stringify({date:'2026-12-02',reports},null,2));console.log(JSON.stringify(reports));

@@ -13,3 +13,14 @@
 - [ ] Bookmark drag/favorite/current-tab variants, actual signed Chrome/native integration and original user Profile remain unverified/not complete.
 
 See verification/chrome6e_workspace_ui.json. UI fixtures prove rendering and state transitions, not actual Service integration. Backend isolated database tests independently verify persistence, profile isolation, version conflicts, invalid URLs, restart, revoke and non-destructive corrupt-row fallback.
+
+## Workspace fixed business operations (6E source, verification in progress)
+
+- [x] `workspace`/`business_detail` and `business_options` accept only customers or tasks with bounded IDs/fields. Browser responses exclude Desktop-only full records, customer contact fields and customer notes.
+- [x] `business_preview` creates a principal/grant/object/version-bound five-minute plan (maximum 64); repeated requestId is stable and changed content is rejected. No business write happens during preview.
+- [x] `business_commit` accepts only previewId plus confirmed=true. It cannot substitute fields. Original LocalBusinessService commands run in a transaction, preserve existing fields/IDs, retain command receipts and check authorization before/after writes. Repeated confirmation returns the same receipt. Source changes reject stale updates.
+- [x] Customer/task patches allow only explicit business fields. No delete, money, arbitrary settings, SQL, path or shell field. Task completion calls the existing repository completion method and keeps its completion timestamp behavior.
+- [x] Browser-side full-width lists open modal detail drawers; closing leaves the list/query in place. Only changed fields are patched; long untouched descriptions remain complete. Review locks inputs until returning to edit or confirming.
+- [ ] Order creation/details/financial projection and richer customer notes/channels/search filters remain M5 work; no claim of full browser Desktop parity.
+
+Routes remain the authenticated/encrypted `/v1/browser/workspace` operation. Discovery/status advertises `browserWorkspaceBusiness` / `workspaceBusiness` independently from Service version. Existing schema26/native Protocol1 remain unchanged.

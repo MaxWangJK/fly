@@ -128,3 +128,9 @@ client.dispose();
 `/internal/desktop-db`、`/internal/backup`、`/internal/stop` 属于独立 desktop 凭据。前者是固定版本的原生兼容协议，有原始数据库权限，绝不能授权给 business 身份/浏览器/AI。backup 不接受任意目录，使用已有设置；维护时须关闭所有桌面 DB 连接。stop 是正常退出，不是强杀。
 
 事件序号只在当前进程有效，重连后应重新查询；目前没有永久事件日志、断线游标或跨设备消息系统。没有产品、复盘、AI 等空路由。
+
+## 6E Workspace local routes
+
+`workspace_preferences` / `workspace_preferences_save` use `workspace.preferences.read/write`, principal-isolated app_settings, expectedVersion and safe widgets/HTTP(S) bookmarks. An identical retry is idempotent; malformed saved configuration is kept and a default is returned until an explicit save.
+
+`business_detail` / `business_options` / `business_preview` / `business_commit` use `workspace.business.read` plus per-kind read/create/update scopes. Only customers/tasks are implemented at this checkpoint. The original controlled command service owns validation, references, versions, transactions and durable receipts. A commit takes only a short-lived preview token and explicit confirmation; it does not accept arbitrary command names or fields. Native/loopback encryption, Host identity checks and the trusted-page allowlist are unchanged. Family finance, SQL, secrets and arbitrary file paths remain excluded. Customer contact fields and notes are excluded from these new projections.

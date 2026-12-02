@@ -174,3 +174,5 @@
 
 - [x] 聊天派生Memory freshness复验当前渠道绑定，避免换绑后在另一渠道继续使用旧客户事实；统一绑定键与旧WhatsApp兼容，不改原记录。
 - [x] 文件会话仅有效推进可续15分钟无活动期限，最多1小时，重复块与轮询不能保活；逐块身份/源/绑定复验及资源上限不变。
+
+6E Workspace writes use a server-owned short-lived plan rather than accepting browser-supplied arbitrary Desktop command names. Plans copy their input, are principal/grant/version-bound and bounded in count/TTL. Commit has no editable fields and reuses the original transactional command receipt; scope and grant changes roll back pending transactions. Browser RPC response is a narrow projection, not the full internal receipt. Only trusted Workspace pages can request these routes; chat pages, content scripts, AI and Copilot do not inherit them. No customer deletion or money mutation is introduced here.

@@ -48,6 +48,9 @@ const browserScopes = {
   'phrases.write',
   'workspace.preferences.read',
   'workspace.preferences.write',
+  'workspace.business.read',
+  'customers.update',
+  'tasks.update',
 };
 // Versioned allowlist, deliberately not an alias of browserScopes: new risky
 // capabilities are never inherited merely by adding a new scope elsewhere.
@@ -87,6 +90,9 @@ const trustedBrowserWorkspaceScopes = {
   ...trustedBrowserWorkspaceScopesV1,
   'workspace.preferences.read',
   'workspace.preferences.write',
+  'workspace.business.read',
+  'customers.update',
+  'tasks.update',
 };
 final browserProfilePattern = RegExp(r'^[0-9a-f]{32}$');
 final browserExtensionPattern = RegExp(r'^[a-p]{32}$');

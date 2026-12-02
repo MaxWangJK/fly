@@ -1,6 +1,7 @@
 import {FilePicker} from './file-picker.js';
 import {mountBrowserPreferences} from './browser-preferences.js';
 import {WorkspaceLayout} from './workspace-layout.js';
+import {WorkspaceBusiness} from './workspace-business.js';
 import {QuickTools} from './quick-tools.js';
 import {BusinessActions} from './business-actions.js';
 import { labels } from './bridge.js';
@@ -21,6 +22,7 @@ const errors = {
 };
 const dashboard = document.querySelector('#dashboard');
 const layout=new WorkspaceLayout(dashboard);
+const workspaceBusiness=new WorkspaceBusiness({changed:()=>{if(activeView==='home')renderOverview();else refreshRecords?.();}});
 document.querySelector('#edit-layout').addEventListener('click',()=>layout.open());
 document.querySelectorAll('[data-view-link]').forEach(button=>button.addEventListener('click',()=>document.querySelector(`[data-view="${button.dataset.viewLink}"]`).click()));
 const records = document.querySelector('#records');
@@ -67,7 +69,10 @@ function renderRows(list, view, items) {
   const options = config[view];
   list.replaceChildren(...items.map(item => {
     const row = element('li');
-    row.append(element('span', item[options.titleField] || 'Untitled'));
+    const kind=['customers','followups'].includes(view)?'customers':['tasks','today'].includes(view)?'tasks':null;
+    const title=element(kind?'button':'span',item[options.titleField]||'Untitled');
+    if(kind){title.className='record-title';title.addEventListener('click',()=>workspaceBusiness.open(kind,item.id));}
+    row.append(title);
     const summary = options.details.map(key => detail(key, item[key])).filter(Boolean).join(' · ');
     if (summary) row.append(element('small', summary));
     return row;
@@ -113,6 +118,8 @@ function openView(view, container, includeHeading) {
   const pagination = element('div', undefined, 'record-controls');
   pagination.append(previous, next);
   container.replaceChildren(...(includeHeading ? [element('h2', title)] : []), ...(searchable ? [controls] : []), status, list, pagination);
+  const kind=['customers','followups'].includes(view)?'customers':['tasks','today'].includes(view)?'tasks':null;
+  if(kind){const add=element('button',kind==='customers'?'＋ New customer / 新建客户':'＋ New task / 新建任务');add.type='button';add.className='new-record';add.addEventListener('click',()=>workspaceBusiness.open(kind));container.insertBefore(add,status);}
   let requestId = 0, query = '', offset = 0, nextOffset = null;
   async function load(target) {
     const id = ++requestId;
@@ -184,6 +191,7 @@ drawer.addEventListener('close', () => document.querySelector('#drawer-content')
 connection.addEventListener('click', () => bridge.showModal());
 document.addEventListener('fly:bridge', event => {
   connection.textContent = event.detail?.state === 'connected' ? 'Fly connected' : 'Connection';
+  workspaceBusiness.connection(event.detail);
   if(event.detail?.state==='connected'&&event.detail.workspacePreferences===1)layout.load();
   if (activeView === 'home') renderOverview();
   else refreshRecords?.();

@@ -339,6 +339,18 @@ class _BrowserAccessPanelState extends State<BrowserAccessPanel> {
                         '管理工作台布局与网站收藏',
                         'Manage Workspace layout and bookmarks',
                       ),
+                      'workspace.business.read' => _copy(
+                        '读取工作台业务详情',
+                        'Read Workspace business details',
+                      ),
+                      'customers.update' => _copy(
+                        '经确认编辑客户资料',
+                        'Edit customer details after confirmation',
+                      ),
+                      'tasks.update' => _copy(
+                        '经确认编辑及完成任务',
+                        'Edit and complete tasks after confirmation',
+                      ),
                       _ => _copy('读取素材库文件列表', 'Read file library listing'),
                     }),
                     value: selected.contains(scope),

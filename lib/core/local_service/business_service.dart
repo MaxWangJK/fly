@@ -240,6 +240,82 @@ final class LocalBusinessService {
     Map<String, dynamic> body,
     String? id,
   ) async {
+    if (operation == 'customer.patch' || operation == 'task.patch') {
+      _keys(body, {'expectedVersion', 'patch'});
+      final raw = body['patch'];
+      if (raw is! Map<String, dynamic> ||
+          raw.isEmpty ||
+          body['expectedVersion'] is! int) {
+        throw const BusinessFailure('invalid_field');
+      }
+      final customer = operation == 'customer.patch';
+      final current = id == null
+          ? null
+          : customer
+          ? await this.customer(id)
+          : await task(id);
+      if (current == null || current['deletedAt'] != null) {
+        throw const BusinessFailure('not_found', status: 404);
+      }
+      if (body['expectedVersion'] != current['version']) {
+        throw const BusinessFailure('version_conflict', status: 409);
+      }
+      _keys(
+        raw,
+        customer
+            ? {
+                'name',
+                'companyName',
+                'country',
+                'website',
+                'categoryId',
+                'statusId',
+                'nextAction',
+                'nextFollowUpDate',
+              }
+            : {
+                'title',
+                'description',
+                'listId',
+                'dueDate',
+                'importance',
+                'urgency',
+                'completed',
+              },
+      );
+      for (final field in raw.entries) {
+        if ({'importance', 'urgency', 'completed'}.contains(field.key)) {
+          if (field.value is! bool) {
+            throw const BusinessFailure('invalid_field');
+          }
+        } else if ({'categoryId', 'statusId'}.contains(field.key)) {
+          optionalId(field.value);
+        } else if ({'dueDate', 'nextFollowUpDate'}.contains(field.key)) {
+          if (field.value != null &&
+              DateTime.tryParse(text(field.value, max: 40)) == null) {
+            throw const BusinessFailure('invalid_date');
+          }
+        } else {
+          text(
+            field.value,
+            max: field.key == 'description' ? 4000 : 500,
+            required: {'name', 'title', 'listId'}.contains(field.key),
+          );
+        }
+      }
+      final merged = <String, dynamic>{...current, ...raw}..remove('completed');
+      if (raw.keys.any((key) => key != 'completed')) {
+        await _execute(
+          customer ? 'customer.update' : 'task.update',
+          merged,
+          id,
+        );
+      }
+      if (!customer && raw.containsKey('completed')) {
+        await tasks.setCompleted(id!, completed: raw['completed'] as bool);
+      }
+      return (customer ? await this.customer(id!) : await task(id!))!;
+    }
     if (operation == 'customer.quick') {
       _keys(body, {
         'expectedVersion',

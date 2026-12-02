@@ -12,7 +12,7 @@ Service1.8.0发现文件声明browserTrustedClient=1。Host1.1.0验证调用orig
 
 ## 授权预设与退出
 
-trusted_browser_workspace为版本化固定白名单，不直接跟随browserScopes全集变化。版本1保持原29项；版本2仅增加workspace.preferences.read/write，供本轮新启用/明确迁移使用，旧版本1不会静默扩权。保留逐接口scope、对象/绑定版本、事务、确认与幂等。可读客户/跟进/订单状态/任务/文件/聊天/Memory和用户主动Quick/聊天AI；API Key、Desktop token、SQL、Shell、任意路径/URL、家庭财务不在范围。媒体模型/媒体导入/截图写入仍独立授权，不自动继承新增高风险能力。
+trusted_browser_workspace为版本化固定白名单，不直接跟随browserScopes全集变化。版本1保持原29项；本轮尚未发布的版本2增加workspace.preferences.read/write、workspace.business.read、customers.update、tasks.update，供新启用/明确迁移使用，旧版本1不会静默扩权。新业务接口仍按对象域分别检查权限及确认，不开放任意Desktop方法。保留逐接口scope、对象/绑定版本、事务、确认与幂等。可读客户/跟进/订单状态/任务/文件/聊天/Memory和用户主动Quick/聊天AI；API Key、Desktop token、SQL、Shell、任意路径/URL、家庭财务不在范围。媒体模型/媒体导入/截图写入仍独立授权，不自动继承新增高风险能力。
 
 授权预设不代表付费许可：仍需原Provider/地址/数据范围、用户触发、模型、预算、预览、费用确认；打开工作台/连接/读取业务不会调用模型。
 

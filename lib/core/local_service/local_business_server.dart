@@ -18,6 +18,7 @@ import 'browser_bridge.dart';
 import 'browser_chat_bindings.dart';
 import 'browser_workspace.dart';
 import 'browser_workspace_preferences.dart';
+import 'browser_workspace_business.dart';
 import 'browser_chat_service.dart';
 import 'browser_file_service.dart';
 import 'browser_tools.dart';
@@ -54,6 +55,7 @@ final class LocalBusinessServer {
   late final chats = BrowserChatService(ai, business, browser);
   late final files = BrowserFileService(business, browser, owner.root);
   late final tools = BrowserTools(ai, business, browser);
+  late final workspaceBusiness = BrowserWorkspaceBusiness(business, browser);
   final _browserInstance = browserRandom(16);
   final DateTime startedAt;
   final _done = Completer<void>();
@@ -150,6 +152,7 @@ final class LocalBusinessServer {
           'browserTrustedClient': 1,
           'browserFiles': 1,
           'browserWorkspacePreferences': 1,
+          'browserWorkspaceBusiness': 1,
           'browserTools': 1,
           'browserPlatforms': 1,
         }),
@@ -309,6 +312,12 @@ final class LocalBusinessServer {
           final workspacePreferences =
               operation == 'workspace' &&
               BrowserWorkspacePreferences.views.contains(args['view']);
+          final workspaceOperation =
+              operation == 'workspace' &&
+              BrowserWorkspaceBusiness.views.contains(args['view']);
+          final workspaceGrant = workspaceOperation
+              ? browser.grantRevision(client.extension, client.profile)
+              : null;
           final bindings = BrowserChatBindings(business, browser);
           final chat = BrowserChatBindings.views.contains(args['view']);
           final write =
@@ -316,6 +325,7 @@ final class LocalBusinessServer {
               operation == 'files' ||
               operation == 'tools' ||
               workspacePreferences ||
+              workspaceOperation ||
               args['view'] == 'chat_bind' ||
               args['view'] == 'chat_unbind';
           if (write) _writes++;
@@ -337,10 +347,17 @@ final class LocalBusinessServer {
                     client.extension,
                     client.profile,
                   )
+                : workspaceOperation
+                ? await workspaceBusiness.handle(
+                    args,
+                    client.extension,
+                    client.profile,
+                  )
                 : await workspace.read(args, client.extension, client.profile);
             if ((operation == 'chat' ||
                     operation == 'files' ||
-                    operation == 'tools') &&
+                    operation == 'tools' ||
+                    workspaceOperation) &&
                 utf8.encode(jsonEncode(rows)).length > 40000) {
               throw const AiFailure('CHAT_RESPONSE_LIMIT');
             }
@@ -355,8 +372,15 @@ final class LocalBusinessServer {
                 ? bindings.checkScope
                 : workspacePreferences
                 ? preferences.checkScope
+                : workspaceOperation
+                ? workspaceBusiness.checkScope
                 : workspace.checkScope;
             check(args['view'], client.extension, client.profile);
+            if (workspaceOperation &&
+                workspaceGrant !=
+                    browser.grantRevision(client.extension, client.profile)) {
+              throw const BusinessFailure('browser_unpaired');
+            }
             result = _maintenance
                 ? {'state': 'maintenance'}
                 : {'state': 'ready', 'sealed': sealed};
@@ -412,6 +436,8 @@ final class LocalBusinessServer {
           if (operation == 'status' || operation == 'pair') 'quickTools': 1,
           if (operation == 'status' || operation == 'pair')
             'workspacePreferences': 1,
+          if (operation == 'status' || operation == 'pair')
+            'workspaceBusiness': 1,
           if (operation == 'status' || operation == 'pair')
             'chatPlatforms': [
               'whatsapp',
