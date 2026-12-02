@@ -65,7 +65,7 @@ Future<void> main(List<String> arguments) async {
     final script =
         '''
 Add-Type -TypeDefinition @'
-using System; using System.Runtime.InteropServices;
+using System; using System.Text; using System.Runtime.InteropServices;
 public static class FlyFixtureWindow {
  [StructLayout(LayoutKind.Sequential)] public struct Rect {public int Left,Top,Right,Bottom;}
  [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h,out Rect r);
@@ -74,10 +74,20 @@ public static class FlyFixtureWindow {
  [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h,int command);
  [DllImport("user32.dll")] public static extern bool IsZoomed(IntPtr h);
  [DllImport("user32.dll")] public static extern uint GetDpiForWindow(IntPtr h);
+ public delegate bool EnumProc(IntPtr h,IntPtr p);
+ [DllImport("user32.dll")] public static extern bool EnumWindows(EnumProc callback,IntPtr p);
+ [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr h,out uint p);
+ [DllImport("user32.dll",CharSet=CharSet.Unicode)] public static extern int GetClassNameW(IntPtr h,StringBuilder text,int size);
+ public static IntPtr Find(uint pid) {
+  IntPtr found=IntPtr.Zero;
+  EnumWindows((h,p)=>{uint owner;GetWindowThreadProcessId(h,out owner);if(owner!=pid)return true;
+   var name=new StringBuilder(128);GetClassNameW(h,name,128);
+   if(name.ToString()!="FLUTTER_RUNNER_WIN32_WINDOW")return true;found=h;return false;},IntPtr.Zero);
+  return found;
+ }
 }
 '@
-\$p=Get-Process -Id $pid
-\$h=\$p.MainWindowHandle
+\$h=[FlyFixtureWindow]::Find($pid)
 if(\$h -eq 0){throw 'Owned window not found'}
 ${maximize ? '[void][FlyFixtureWindow]::ShowWindow(\$h,3)' : ''}
 \$r=New-Object FlyFixtureWindow+Rect
@@ -108,12 +118,14 @@ ${close ? '[void][FlyFixtureWindow]::PostMessage(\$h,16,[IntPtr]::Zero,[IntPtr]:
         .value
         .uri;
     final before = await window();
+    metrics['before'] = before;
     final trigger = await Process.run(Platform.resolvedExecutable, [
       '--fly-files',
     ]);
     if (trigger.exitCode != 0) throw StateError('Native forwarding failed');
     await until(() => fileWorkspaces() == 1);
     final palette = await window();
+    metrics['palette'] = palette;
     if (palette['topmost'] != true) throw StateError('Palette not topmost');
     final repeat = await Process.run(Platform.resolvedExecutable, [
       '--fly-files',
@@ -124,6 +136,7 @@ ${close ? '[void][FlyFixtureWindow]::PostMessage(\$h,16,[IntPtr]::Zero,[IntPtr]:
     await window(close: true);
     await until(() => fileWorkspaces() == 0);
     final restored = await window();
+    metrics['restored'] = restored;
     if (!sameWindow(before, restored)) {
       throw StateError('Window bounds or topmost not restored');
     }
