@@ -7,7 +7,7 @@ export const platforms=Object.freeze({
 export function detectPlatform(url){try{const u=new URL(url);if(u.protocol!=='https:'||u.username||u.password)return null;
  if(u.hostname==='web.whatsapp.com')return 'whatsapp';
  if(u.hostname==='www.messenger.com')return 'messenger';
- if(u.hostname==='www.facebook.com')return 'facebook';
+ if(u.hostname==='www.facebook.com'&&/^\/messages(?:\/|$)/.test(u.pathname))return 'facebook';
  if(u.hostname==='business.facebook.com'&&/^\/latest\/inbox(?:\/|$)/.test(u.pathname))return 'facebook_business';
  return null;}catch{return null;}}
 export const siteOrigins=Object.values(platforms).map(p=>p.origin);

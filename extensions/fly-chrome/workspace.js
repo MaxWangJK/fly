@@ -1,4 +1,5 @@
 import {FilePicker} from './file-picker.js';
+import {mountBrowserPreferences} from './browser-preferences.js';
 import {QuickTools} from './quick-tools.js';
 import {BusinessActions} from './business-actions.js';
 import { labels } from './bridge.js';
@@ -21,6 +22,7 @@ const dashboard = document.querySelector('#dashboard');
 const records = document.querySelector('#records');
 const drawer = document.querySelector('#drawer');
 const bridge = document.querySelector('#bridge');
+mountBrowserPreferences(bridge);
 const connection = document.querySelector('#connection');
 const date = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' });
 let generation = 0;

@@ -26,9 +26,10 @@ try {
     const event={addListener(){}};
     const customer={id:'synthetic-customer',name:'Harbor Materials',country:'Australia',status:'Developing',category:'B'};
     const snapshot={platform:'whatsapp',documentGeneration:'synthetic-generation',state:'chat_ready',label:'Harbor Materials',token:'12345678-1234-1234-1234-123456789abc',text:'PVC panels 200 mm. Target USD 15.00. Please confirm lead time.',tabId:1,documentId:'synthetic-document'};
-    let saved=0;
+    let saved=0;let preferences={startupWorkspace:false,activateWorkspace:false,chatAssistant:true,lightShortcut:false,dismissedSites:[]};
     globalThis.chrome={permissions:{contains:async()=>true,onAdded:event,onRemoved:event,request:async()=>true},storage:{session:{get:async()=>({}),remove:async()=>{}},onChanged:event},windows:{getCurrent:async()=>({id:1})},tabs:{onActivated:event,onUpdated:event,onRemoved:event,query:async()=>[{id:1}]},runtime:{
       sendMessage:async({op,data})=>{
+        if(op==='browserPreferences'){preferences={...preferences,...data};return {state:'ready',data:preferences};}
         if(op==='inspectChat')return snapshot;
         if(op==='status'||op==='pair')return {state:'connected',chatBindings:true,chatHistory:true,chatPlatforms:['whatsapp','messenger','facebook','facebook_business'],serviceVersion:'1.8.0',scopes:['customers.read','chat.bindings.read','chat.bindings.write','chat.messages.read','chat.messages.write','chat.capture','chat.analysis.read','chat.analysis.invoke','memory.read','memory.confirm']};
         if(op==='workspace')return {state:'ready',data:{version:1,missingCustomer:false,customer}};
@@ -58,6 +59,12 @@ try {
   page.on('dialog',dialog=>dialog.accept());
   await page.evaluate(()=>{const p=document.createElement('p');p.textContent='SYNTHETIC UI FIXTURE · No live account / no AI call';p.style.cssText='font:10px system-ui;margin:8px;color:#9f4835';document.body.prepend(p);});
   assert.equal(await page.locator('#copilot-settings').evaluate(n=>n.open),false);
+  await page.locator('#copilot-settings>summary').click();
+  const preferences=page.locator('#site-connections>details').last();await preferences.locator('summary').click();
+  assert.equal(await preferences.locator('input[type=checkbox]').count(),4);
+  await preferences.locator('input').first().check();
+  await page.screenshot({path:path.join(output,`${width}-${theme}-settings.png`),fullPage:true});
+  await page.locator('#copilot-settings>summary').click();
   const headerHeight=await page.locator('.copilot-header').evaluate(n=>n.getBoundingClientRect().height);assert.ok(headerHeight<=60);
   await page.waitForFunction(()=>!document.querySelector('#binding').hidden && !document.querySelector('#identity').hidden).catch(async e=>{console.error(JSON.stringify({errors,html:await page.locator('#binding-status').textContent(),state:await page.locator('#state').textContent()}));throw e;});
   await page.locator('#show-customer').click();

@@ -1,4 +1,5 @@
 import {mountSiteConnections,mountCurrentSiteAccess,siteMessages} from './site-permissions.js';
+import {mountBrowserPreferences} from './browser-preferences.js';
 import {ScreenshotEditor} from './screenshot-editor.js';
 import {platforms} from './platform-registry.js';
 import {FilePicker} from './file-picker.js';
@@ -302,6 +303,7 @@ chrome.tabs.onRemoved.addListener(id => {
 byId('connection-label').addEventListener('click',()=>{byId('copilot-settings').open=!byId('copilot-settings').open;});
 currentSiteView=mountCurrentSiteAccess(byId('current-site-access'),{refresh:tabChanged});
 const siteConnections=mountSiteConnections(byId('site-connections'),{refresh:tabChanged});sitesView=siteConnections;
+mountBrowserPreferences(byId('site-connections'));
 window.addEventListener('pagehide',()=>siteConnections.destroy(),{once:true});
 refreshChat();
 setInterval(() => { if (!document.hidden) refreshChat(); }, 5000);

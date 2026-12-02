@@ -3,6 +3,10 @@ import {inspectPlatform} from './platform-runtime.js';
 import { validatePageRequest, decodeReply } from './bridge-protocol.js';
 import { inspectWhatsApp, installWhatsAppShortcut } from './whatsapp-adapter.js';
 import {capturePublicSelection} from './page-capture.js';
+import {BrowserBehavior} from './browser-behavior.js';
+const behavior=new BrowserBehavior(chrome);
+chrome.runtime.onStartup.addListener(()=>{behavior.startup().catch(()=>{});behavior.refreshTabs().catch(()=>{});});
+chrome.sidePanel.setOptions({enabled:false}).catch(()=>{});
 
 const hostName = 'com.flyproduct.workspace.dev';
 const protocol = 1;
@@ -110,15 +114,24 @@ chrome.runtime.onMessage.addListener((message, sender, respond) => {
   if (message?.op === 'openCopilot') {
     if (sender.id !== chrome.runtime.id || !detectPlatform(sender.url) ||
         !sender.documentId || sender.frameId !== 0 || !sender.tab?.active ||
-        !sender.url || new URL(sender.url).origin !== sender.origin) return false;
-    chrome.sidePanel.open({ windowId: sender.tab.windowId }).then(
+        !sender.url || new URL(sender.url).origin !== sender.origin || behavior.panels.get(sender.tab.id)!==true) return false;
+    chrome.sidePanel.open({ tabId: sender.tab.id }).then(
       () => respond({ state: 'opened' }), () => respond({ state: 'open_failed' }));
     return true;
+  }
+  if(message?.op==='dismissCopilot'){
+    const platform=detectPlatform(sender.url);
+    if(sender.id!==chrome.runtime.id||!platform||!sender.documentId||sender.frameId!==0||!sender.tab?.active||new URL(sender.url).origin!==sender.origin)return false;
+    behavior.read().then(p=>behavior.update({dismissedSites:[...p.dismissedSites,platform]})).then(()=>respond({state:'dismissed'}),()=>respond({state:'failed'}));return true;
   }
   if (sender.id !== chrome.runtime.id || sender.origin !== chrome.runtime.getURL('').slice(0, -1) ||
       ![...trustedPages].some(page => sender.url === chrome.runtime.getURL(page)) ||
       typeof message?.op !== 'string') return false;
   const page = new URL(sender.url).pathname.slice(1);
+  if(message.op==='browserPreferences'){
+    const task=message.data===undefined?behavior.read():behavior.update(message.data);
+    task.then(data=>respond({state:'ready',data}),()=>respond({state:'invalid_request'}));return true;
+  }
   if(message.op==='captureScreenshot'&&page==='popup.html'){
     const windowId=message.data?.windowId;if(!Number.isInteger(windowId)||windowId<0)return false;
     captureScreenshot(windowId).then(respond,()=>respond({state:'screenshot_permission_required'}));return true;
@@ -174,6 +187,9 @@ async function installShortcut(windowId) {
   if (tab?.id === undefined || !tab.url || new URL(tab.url).origin !== 'https://web.whatsapp.com') {
     return { state: 'unsupported_page' };
   }
+  if(!await chrome.permissions.contains({origins:[platforms.whatsapp.origin]}))return {state:'site_permission_required'};
+  await behavior.apply(tab);
+  if(!behavior.panels.get(tab.id))return {state:'disabled_by_user'};
   const [result] = await chrome.scripting.executeScript({
     target: { tabId: tab.id, frameIds: [0] }, func: installWhatsAppShortcut,
   });
@@ -227,9 +243,10 @@ async function diagnosePage(windowId){
   permissionsSeparate:true,redacted:true};
 }
 async function updatePanel(tab){
- if(!Number.isInteger(tab?.id))return;
- try{await chrome.sidePanel.setOptions({tabId:tab.id,path:'sidepanel.html',enabled:!!detectPlatform(tab.url)});}catch{}
+ try{await behavior.apply(tab);}catch{}
 }
+chrome.storage.onChanged.addListener((changes,area)=>{if(area==='local'&&changes.browserBehavior)behavior.refreshTabs().catch(()=>{});});
+chrome.permissions.onAdded.addListener(()=>behavior.refreshTabs().catch(()=>{}));
 chrome.tabs.onUpdated.addListener((id,info,tab)=>{if(info.status==='complete'||info.url)updatePanel(tab);});
 chrome.tabs.onActivated.addListener(async({tabId})=>{try{await updatePanel(await chrome.tabs.get(tabId));}catch{}});
 let siteRecordQueue=Promise.resolve();
@@ -240,6 +257,7 @@ function rememberSite(tabId,platform,documentId){
  siteRecordQueue=write.catch(()=>{});return write;
 }
 chrome.permissions.onRemoved.addListener(async removed=>{
+ await behavior.refreshTabs().catch(()=>{});
  await siteRecordQueue;
  const origins=removed.origins??[],saved=(await chrome.storage.session.get('siteDocuments')).siteDocuments??[];
  const revoked=saved.filter(r=>platforms[r.platform]&&origins.includes(platforms[r.platform].origin));
@@ -247,6 +265,7 @@ chrome.permissions.onRemoved.addListener(async removed=>{
  await chrome.storage.session.set({siteDocuments:saved.filter(r=>!revoked.includes(r))});
 });
 chrome.tabs.onRemoved.addListener(id=>{siteRecordQueue=siteRecordQueue.then(async()=>{
+ behavior.forget(id);
  const saved=(await chrome.storage.session.get('siteDocuments')).siteDocuments??[];
  await chrome.storage.session.set({siteDocuments:saved.filter(r=>r.tabId!==id)});
 }).catch(()=>{});});

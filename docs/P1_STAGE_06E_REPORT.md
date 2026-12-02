@@ -47,3 +47,10 @@
 - [x] Actual isolated Chrome rendering with synthetic transport: 3 viewport/theme/language combinations, 18 screenshots; identity, saved history, analysis preview/confirmation, result, Memory and reply interactions passed. No overflow or page errors. Narrow light and dark result screenshots inspected.
 - [x] Browser test exposed ConnectionMonitor native timer receiver `Illegal invocation`; fixed wrappers, reran browser matrix and all 28 Node tests successfully. Earlier fixture timeout and missing chat_channels response are retained in working logs; final evidence is verification/chrome6e_copilot_ui.json.
 - [ ] This is not actual WhatsApp/Provider/Native Host end-to-end verification. M4–M7 remain in progress.
+
+## M4 browser behavior implementation (2026-12-02)
+
+- [x] Opt-in startup Workspace with exact-URL reuse, serial startup deduplication, background by default; ordinary worker wake/install never opens it.
+- [x] Per-tab site/permission/preferences checks; Facebook Feed excluded. Optional ISOLATED light shortcut reads no page content; persistent platform dismissal and explicit restore. No automatic sidePanel.open.
+- [x] Node31 passed including startup concurrency, restored tab, no focus stealing, permission loss, platform dismissal, preference serialization and unknown keys. Actual isolated Chrome settings interactions plus original Copilot flow passed for three combinations (21 screenshots). A fixed-position settings panel could intercept its own gear when the header moved; anchored it below the header and reran successfully.
+- [ ] Optional New Tab build variant and actual browser startup/native integration remain for M7; no claims of real account compatibility or signed Chrome chain yet.
