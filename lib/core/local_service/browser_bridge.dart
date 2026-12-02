@@ -46,11 +46,13 @@ const browserScopes = {
   'ai.terms.read',
   'phrases.read',
   'phrases.write',
+  'workspace.preferences.read',
+  'workspace.preferences.write',
 };
 // Versioned allowlist, deliberately not an alias of browserScopes: new risky
 // capabilities are never inherited merely by adding a new scope elsewhere.
 const trustedBrowserExtension = 'aedkbfkpaakddjnknbdaehlnlcbfkeia';
-const trustedBrowserWorkspaceScopes = {
+const trustedBrowserWorkspaceScopesV1 = {
   'customers.read',
   'customers.create',
   'customers.notes.write',
@@ -80,6 +82,11 @@ const trustedBrowserWorkspaceScopes = {
   'ai.terms.read',
   'phrases.read',
   'phrases.write',
+};
+const trustedBrowserWorkspaceScopes = {
+  ...trustedBrowserWorkspaceScopesV1,
+  'workspace.preferences.read',
+  'workspace.preferences.write',
 };
 final browserProfilePattern = RegExp(r'^[0-9a-f]{32}$');
 final browserExtensionPattern = RegExp(r'^[a-p]{32}$');
@@ -156,10 +163,13 @@ final class BrowserBridge {
     // per profile, keeping the existing Windows generic credential bounded.
     for (final grant in grants.values.cast<Map<String, dynamic>>()) {
       if (grant['mode'] == 'trusted_browser_workspace') {
-        grant['scopes'] =
-            grant['presetVersion'] == 1 && _trust()['enabled'] == true
-            ? trustedBrowserWorkspaceScopes.toList()
-            : <String>[];
+        grant['scopes'] = _trust()['enabled'] != true
+            ? <String>[]
+            : switch (grant['presetVersion']) {
+                1 => trustedBrowserWorkspaceScopesV1.toList(),
+                2 => trustedBrowserWorkspaceScopes.toList(),
+                _ => <String>[],
+              };
       }
     }
     return grants;
@@ -171,7 +181,7 @@ final class BrowserBridge {
       final value = Map<String, dynamic>.from(entry.value as Map);
       if (value['mode'] == 'trusted_browser_workspace') {
         value['scopes'] = <String>[];
-        value['presetVersion'] = 1;
+        value['presetVersion'] ??= 2;
       }
       stored[entry.key] = value;
     }
@@ -283,7 +293,7 @@ final class BrowserBridge {
         policy.addAll({
           'enabled': true,
           'hostSha256': hash,
-          'presetVersion': 1,
+          'presetVersion': 2,
         });
         _saveTrust(policy);
         if (body['migrateExisting'] == true) {
@@ -294,6 +304,7 @@ final class BrowserBridge {
               (entry.value as Map<String, dynamic>).addAll({
                 'scopes': trustedBrowserWorkspaceScopes.toList(),
                 'mode': 'trusted_browser_workspace',
+                'presetVersion': 2,
                 'revision': browserRandom(16),
               });
               changed.add(entry.key);

@@ -17,6 +17,7 @@ import 'business_service.dart';
 import 'browser_bridge.dart';
 import 'browser_chat_bindings.dart';
 import 'browser_workspace.dart';
+import 'browser_workspace_preferences.dart';
 import 'browser_chat_service.dart';
 import 'browser_file_service.dart';
 import 'browser_tools.dart';
@@ -148,6 +149,7 @@ final class LocalBusinessServer {
           'browserInstance': result._browserInstance,
           'browserTrustedClient': 1,
           'browserFiles': 1,
+          'browserWorkspacePreferences': 1,
           'browserTools': 1,
           'browserPlatforms': 1,
         }),
@@ -303,12 +305,17 @@ final class LocalBusinessServer {
             input['sealed'] as String,
           );
           final workspace = BrowserWorkspace(business, browser);
+          final preferences = BrowserWorkspacePreferences(business, browser);
+          final workspacePreferences =
+              operation == 'workspace' &&
+              BrowserWorkspacePreferences.views.contains(args['view']);
           final bindings = BrowserChatBindings(business, browser);
           final chat = BrowserChatBindings.views.contains(args['view']);
           final write =
               operation == 'chat' ||
               operation == 'files' ||
               operation == 'tools' ||
+              workspacePreferences ||
               args['view'] == 'chat_bind' ||
               args['view'] == 'chat_unbind';
           if (write) _writes++;
@@ -324,6 +331,12 @@ final class LocalBusinessServer {
                 ? await chats.handle(args, client.extension, client.profile)
                 : chat
                 ? await bindings.handle(args, client.extension, client.profile)
+                : workspacePreferences
+                ? await preferences.handle(
+                    args,
+                    client.extension,
+                    client.profile,
+                  )
                 : await workspace.read(args, client.extension, client.profile);
             if ((operation == 'chat' ||
                     operation == 'files' ||
@@ -340,6 +353,8 @@ final class LocalBusinessServer {
                 ? chats.checkScope
                 : chat
                 ? bindings.checkScope
+                : workspacePreferences
+                ? preferences.checkScope
                 : workspace.checkScope;
             check(args['view'], client.extension, client.profile);
             result = _maintenance
@@ -395,6 +410,8 @@ final class LocalBusinessServer {
           if (operation == 'status' || operation == 'pair') 'chatHistory': true,
           if (operation == 'status' || operation == 'pair') 'fileBridge': 1,
           if (operation == 'status' || operation == 'pair') 'quickTools': 1,
+          if (operation == 'status' || operation == 'pair')
+            'workspacePreferences': 1,
           if (operation == 'status' || operation == 'pair')
             'chatPlatforms': [
               'whatsapp',

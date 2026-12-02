@@ -18,11 +18,11 @@
       <button type="button" data-view="tasks">Tasks</button>
       <button type="button" data-view="files">Files</button><button type="button" data-view="tools">Tools</button><button type="button" data-view="capture">Collect lead</button>
     </nav>
-    <button type="button" id="connection">Connection</button>
+    <div class="topbar-actions"><button type="button" id="edit-layout">Edit layout</button><button type="button" id="connection">Connection</button></div>
   </header>
   <main>
     <section class="bento" id="dashboard">
-      <div class="overview">
+      <div class="overview" data-widget="overview">
         <p id="today-date"></p>
         <h1>Work overview</h1>
         <div class="metrics">
@@ -30,21 +30,26 @@
           <button type="button" data-open="today"><strong id="today-total">—</strong><span>Today's open tasks</span></button>
         </div>
       </div>
-      <section class="card followups">
+      <section class="card followups" data-widget="followups">
         <header><h2>Customer follow-ups</h2><button type="button" data-open="followups">View all</button></header>
         <p class="preview-status" id="followups-status"></p><ul id="followups-items"></ul>
       </section>
-      <section class="card tasks">
+      <section class="card tasks" data-widget="today">
         <header><h2>Today's tasks</h2><button type="button" data-open="today">View all</button></header>
         <p class="preview-status" id="today-status"></p><ul id="today-items"></ul>
       </section>
-      <section class="card shortcuts">
+      <section class="card" data-widget="orders">
+        <header><h2>Orders <small id="orders-total">—</small></h2><button type="button" data-open="orders">View all</button></header>
+        <p class="preview-status" id="orders-status"></p><ul id="orders-items"></ul>
+      </section>
+      <section class="card" data-widget="files">
+        <header><h2>File library <small id="files-total">—</small></h2><button type="button" data-view-link="files">View all</button></header>
+        <p class="preview-status" id="files-status"></p><ul id="files-items"></ul>
+      </section>
+      <section class="card shortcuts" data-widget="shortcuts">
         <h2>Web shortcuts</h2>
         <div class="shortcuts-list">
-          <a href="https://web.whatsapp.com/" target="_blank" rel="noopener noreferrer">WhatsApp</a>
-          <a href="https://www.messenger.com/" target="_blank" rel="noopener noreferrer">Messenger</a>
-          <a href="https://www.linkedin.com/" target="_blank" rel="noopener noreferrer">LinkedIn</a>
-          <a href="https://www.alibaba.com/" target="_blank" rel="noopener noreferrer">Alibaba</a>
+          <p>Add your websites in Edit layout.</p>
         </div>
       </section>
     </section>

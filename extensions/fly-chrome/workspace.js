@@ -1,5 +1,6 @@
 import {FilePicker} from './file-picker.js';
 import {mountBrowserPreferences} from './browser-preferences.js';
+import {WorkspaceLayout} from './workspace-layout.js';
 import {QuickTools} from './quick-tools.js';
 import {BusinessActions} from './business-actions.js';
 import { labels } from './bridge.js';
@@ -19,6 +20,9 @@ const errors = {
   invalid_request: 'This request could not be read.',
 };
 const dashboard = document.querySelector('#dashboard');
+const layout=new WorkspaceLayout(dashboard);
+document.querySelector('#edit-layout').addEventListener('click',()=>layout.open());
+document.querySelectorAll('[data-view-link]').forEach(button=>button.addEventListener('click',()=>document.querySelector(`[data-view="${button.dataset.viewLink}"]`).click()));
 const records = document.querySelector('#records');
 const drawer = document.querySelector('#drawer');
 const bridge = document.querySelector('#bridge');
@@ -72,12 +76,12 @@ function renderRows(list, view, items) {
 
 async function renderOverview() {
   const run = ++generation;
-  for (const view of ['followups', 'today']) {
+  for (const view of ['followups', 'today','orders','files']) {
     document.querySelector(`#${view}-items`).replaceChildren();
     document.querySelector(`#${view}-total`).textContent = '—';
     document.querySelector(`#${view}-status`).textContent = 'Loading…';
   }
-  await Promise.all(['followups', 'today'].map(async view => {
+  await Promise.all(['followups', 'today','orders','files'].map(async view => {
     const answer = await read(view, '', 0, 3);
     if (run !== generation) return;
     const status = document.querySelector(`#${view}-status`);
@@ -180,6 +184,7 @@ drawer.addEventListener('close', () => document.querySelector('#drawer-content')
 connection.addEventListener('click', () => bridge.showModal());
 document.addEventListener('fly:bridge', event => {
   connection.textContent = event.detail?.state === 'connected' ? 'Fly connected' : 'Connection';
+  if(event.detail?.state==='connected'&&event.detail.workspacePreferences===1)layout.load();
   if (activeView === 'home') renderOverview();
   else refreshRecords?.();
 });

@@ -1,0 +1,29 @@
+{
+  "date": "2026-12-02",
+  "reports": [
+    {
+      "width": 1280,
+      "theme": "light",
+      "locale": "en-US",
+      "overflow": false,
+      "errors": [],
+      "transport": "synthetic Service; actual isolated Chrome; no Provider"
+    },
+    {
+      "width": 1000,
+      "theme": "dark",
+      "locale": "en-US",
+      "overflow": false,
+      "errors": [],
+      "transport": "synthetic Service; actual isolated Chrome; no Provider"
+    },
+    {
+      "width": 600,
+      "theme": "light",
+      "locale": "zh-CN",
+      "overflow": false,
+      "errors": [],
+      "transport": "synthetic Service; actual isolated Chrome; no Provider"
+    }
+  ]
+}

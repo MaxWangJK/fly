@@ -54,3 +54,12 @@
 - [x] Per-tab site/permission/preferences checks; Facebook Feed excluded. Optional ISOLATED light shortcut reads no page content; persistent platform dismissal and explicit restore. No automatic sidePanel.open.
 - [x] Node31 passed including startup concurrency, restored tab, no focus stealing, permission loss, platform dismissal, preference serialization and unknown keys. Actual isolated Chrome settings interactions plus original Copilot flow passed for three combinations (21 screenshots). A fixed-position settings panel could intercept its own gear when the header moved; anchored it below the header and reran successfully.
 - [ ] Optional New Tab build variant and actual browser startup/native integration remain for M7; no claims of real account compatibility or signed Chrome chain yet.
+
+## M5-A Workspace layout and local preferences (2026-12-02)
+
+- [x] Dense six-card real projection overview; explicit layout editing with drag/keyboard ordering, visibility, sizes/reset and editable website bookmarks. No remote favicon service.
+- [x] Dedicated principal-isolated Service settings routes, existing app_settings/schema26, versioned transaction/identical retry, scope/revision rechecks, safe URL validation, non-destructive invalid-layout fallback.
+- [x] Frozen v1 scope set remains unchanged; v2 is explicit for new/migrated clients and adds only layout preferences. Tested old-v1 persistence across unrelated grant saves and explicit migration.
+- [x] Isolated Chrome UI matrix: 3 combinations/9 screenshots, saving/reload/hide/reorder/bookmarks/conflict drafts and customer list passed. Backend suite initially rejected a new fixture's unsupported approve.name field; removed that fixture field without relaxing production validation. Subsequent 17-test joint run passed. First analyzer reported one unused import, removed; final rerun recorded separately.
+- [ ] M5 business detail/write operations and M6/M7 are not complete; no final package or final whole-repository green claim.
+- [x] M5-A最终专项17通过（20秒），包含真实隔离数据库重开/撤权/坏配置保留及v1/v2冻结预设；Node32通过；全项目analyze零问题17.9秒。没有访问原用户业务库或调用Provider。

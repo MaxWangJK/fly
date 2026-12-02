@@ -86,6 +86,25 @@ void main() {
       expect(scopes.contains(forbidden), false);
     }
   });
+  test('frozen preset v1 is not expanded by v2 or unrelated saves; explicit migration upgrades it', () {
+    final vault = _Vault(), bridge = BrowserBridge('preset-root', vault);
+    enable(bridge);
+    bridge.native('status', ext, profile, host());
+    final key = '${browserVaultKey('preset-root')}.Grants';
+    final grants = jsonDecode(vault.read(key)!) as Map<String, dynamic>;
+    (grants['$ext:$profile'] as Map)['presetVersion'] = 1;
+    vault.write(key, jsonEncode(grants));
+    expect(bridge.hasScope(ext, profile, 'workspace.preferences.write'), false);
+    bridge.native('status', ext, '2' * 32, host());
+    expect(bridge.hasScope(ext, profile, 'workspace.preferences.write'), false);
+    expect(bridge.hasScope(ext, '2' * 32, 'workspace.preferences.write'), true);
+    expect(
+      (jsonDecode(vault.read(key)!) as Map)['$ext:$profile']['presetVersion'],
+      1,
+    );
+    enable(bridge, migrate: true);
+    expect(bridge.hasScope(ext, profile, 'workspace.preferences.write'), true);
+  });
   test('disable revokes auto grants and notifies every active principal; reenable is explicit', () {
     final b = BrowserBridge('disable-root', _Vault());
     enable(b);

@@ -331,6 +331,14 @@ class _BrowserAccessPanelState extends State<BrowserAccessPanel> {
                         '管理文件收藏',
                         'Manage file favorites',
                       ),
+                      'workspace.preferences.read' => _copy(
+                        '读取工作台布局与网站收藏',
+                        'Read Workspace layout and bookmarks',
+                      ),
+                      'workspace.preferences.write' => _copy(
+                        '管理工作台布局与网站收藏',
+                        'Manage Workspace layout and bookmarks',
+                      ),
                       _ => _copy('读取素材库文件列表', 'Read file library listing'),
                     }),
                     value: selected.contains(scope),
