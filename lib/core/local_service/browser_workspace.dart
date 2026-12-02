@@ -1,7 +1,10 @@
+import 'dart:convert';
+
 import 'package:drift/drift.dart';
 
 import 'browser_bridge.dart';
 import 'business_service.dart';
+import '../../features/orders/domain/order_lifecycle.dart';
 
 /// Bounded browser projections from the existing Service executor. The browser
 /// chooses a view, without passing SQL, table names or AI business tool names.
@@ -31,7 +34,13 @@ final class BrowserWorkspace {
     final offset = data['offset'];
     final limit = data['limit'];
     if (data.keys.any(
-          (key) => !{'view', 'query', 'offset', 'limit'}.contains(key),
+          (key) => !{
+            'view',
+            'query',
+            'offset',
+            'limit',
+            if (view == 'orders') 'status',
+          }.contains(key),
         ) ||
         offset is! int ||
         offset < 0 ||
@@ -46,7 +55,47 @@ final class BrowserWorkspace {
       max: 120,
     ).trim();
     final Map<String, Object?> rows;
-    if (view == 'files') {
+    if (view == 'orders') {
+      final status = data['status'];
+      if (status != null && !OrderLifecycle.stages.any((s) => s.$1 == status)) {
+        throw const BusinessFailure('invalid_query');
+      }
+      final escaped = query
+          .replaceAll(r'\', r'\\')
+          .replaceAll('%', r'\%')
+          .replaceAll('_', r'\_');
+      final where =
+          "o.deleted_at IS NULL AND (o.customer_id IS NULL OR c.deleted_at IS NULL) AND o.order_number LIKE ? ESCAPE '\\'${status == null ? '' : ' AND o.status_id=?'}";
+      final parameters = <Variable>[
+        Variable('%$escaped%'),
+        if (status != null) Variable(status as String),
+      ];
+      final total = await business.database
+          .customSelect(
+            'SELECT COUNT(*) AS n FROM orders o LEFT JOIN customers c ON c.id=o.customer_id WHERE $where',
+            variables: parameters,
+          )
+          .getSingle();
+      final values = await business.database
+          .customSelect(
+            'SELECT o.id,o.order_number,s.name AS status,o.priority,o.order_date,o.delivery_date FROM orders o LEFT JOIN customers c ON c.id=o.customer_id LEFT JOIN order_statuses s ON s.id=o.status_id WHERE $where ORDER BY o.created_at DESC,o.id LIMIT ? OFFSET ?',
+            variables: [...parameters, Variable(limit), Variable(offset)],
+          )
+          .get();
+      rows = {
+        'items': [
+          for (final value in values)
+            {
+              for (final e in value.data.entries)
+                e.key: e.key == 'id' ? e.value : _bounded(e.value),
+            },
+        ],
+        'total': total.read<int>('n'),
+        'nextOffset': offset + values.length < total.read<int>('n')
+            ? offset + values.length
+            : null,
+      };
+    } else if (view == 'files') {
       rows = await _files(query, offset, limit);
     } else {
       if (view == 'orders' && query.isNotEmpty) {
@@ -87,7 +136,10 @@ final class BrowserWorkspace {
       rows = {
         'items': [
           for (final item in (result['items'] as List).cast<Map>())
-            {for (final field in fields) field: _bounded(item[field])},
+            {
+              for (final field in fields)
+                field: field == 'id' ? item[field] : _bounded(item[field]),
+            },
         ],
         'total': result['total'],
         'nextOffset': result['nextOffset'],
@@ -96,8 +148,18 @@ final class BrowserWorkspace {
     return rows;
   }
 
-  Object? _bounded(Object? value) =>
-      value is String && value.length > 250 ? value.substring(0, 250) : value;
+  Object? _bounded(Object? value) {
+    if (value is! String || utf8.encode(value).length <= 200) return value;
+    final output = StringBuffer();
+    var bytes = 0;
+    for (final rune in value.runes) {
+      final text = String.fromCharCode(rune), length = utf8.encode(text).length;
+      if (bytes + length > 197) break;
+      output.write(text);
+      bytes += length;
+    }
+    return '$output…';
+  }
 
   Future<Map<String, Object?>> _files(
     String query,

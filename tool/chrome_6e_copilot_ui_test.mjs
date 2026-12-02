@@ -27,7 +27,7 @@ try {
     const customer={id:'synthetic-customer',name:'Harbor Materials',country:'Australia',status:'Developing',category:'B'};
     const snapshot={platform:'whatsapp',documentGeneration:'synthetic-generation',state:'chat_ready',label:'Harbor Materials',token:'12345678-1234-1234-1234-123456789abc',text:'PVC panels 200 mm. Target USD 15.00. Please confirm lead time.',tabId:1,documentId:'synthetic-document'};
     let saved=0;let preferences={startupWorkspace:false,activateWorkspace:false,chatAssistant:true,lightShortcut:false,dismissedSites:[]};
-    globalThis.chrome={permissions:{contains:async()=>true,onAdded:event,onRemoved:event,request:async()=>true},storage:{session:{get:async()=>({}),remove:async()=>{}},onChanged:event},windows:{getCurrent:async()=>({id:1})},tabs:{onActivated:event,onUpdated:event,onRemoved:event,query:async()=>[{id:1}]},runtime:{
+    globalThis.chrome={permissions:{contains:async()=>true,onAdded:event,onRemoved:event,request:async()=>true},storage:{local:{get:async()=>({}),set:async()=>{}},session:{get:async()=>({}),remove:async()=>{}},onChanged:event},windows:{getCurrent:async()=>({id:1})},tabs:{onActivated:event,onUpdated:event,onRemoved:event,query:async()=>[{id:1}]},runtime:{
       sendMessage:async({op,data})=>{
         if(op==='browserPreferences'){preferences={...preferences,...data};return {state:'ready',data:preferences};}
         if(op==='inspectChat')return snapshot;

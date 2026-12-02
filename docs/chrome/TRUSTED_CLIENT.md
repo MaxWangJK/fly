@@ -31,3 +31,9 @@ trusted_browser_workspace为版本化固定白名单，不直接跟随browserSco
 真实受信Chrome父进程→Host→Service及原用户Profile自动重连尚待隔离原生Chrome/用户验收，不能由内存Vault、DOM fixture或手工构造签名证明。最终测试证据见P1_STAGE_06E_REPORT.md。
 
 依据：[Chrome Native Messaging](https://developer.chrome.com/docs/extensions/develop/concepts/native-messaging)。
+
+## 6E 订单权限预设 V3（2026-12-02）
+
+- V1、V2白名单冻结；V3加入orders.create、orders.update、orders.financial.read。新启用/桌面明确确认迁移后才授予；旧V2不会因软件升级或新Profile连接静默取得新权益。
+- 订单写入限PI号/既有客户/六状态的新建，以及状态/交期更新；统一预览、对象版本、关联客户版本、事务和幂等，不允许改金额、付款或工厂成本。
+- 业务订单财务使用原OrderFinancialSummary，缺汇率返回未知，成本未录入明确提示；与家庭财务完全隔离。已有用户可在Desktop点击“更新后重新验证配套浏览器组件”并确认迁移。

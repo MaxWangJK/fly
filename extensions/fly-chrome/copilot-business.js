@@ -163,8 +163,10 @@ export function initializeCopilot({call,inspect,stillCurrent,getGeneration,cross
       if(!p || !model.capabilities?.includes('textGeneration'))continue;
       const option=document.createElement('option');option.value=JSON.stringify({provider:p.id,model:model.id});option.textContent=`${p.id} / ${model.id}`;$('model').append(option);
     }
+    try{const saved=(await chrome.storage.local.get('copilotPreferredModel')).copilotPreferredModel;if(typeof saved==='string'&&[...$('model').options].some(option=>option.value===saved))$('model').value=saved;}catch{/* Metadata preference is optional; never affects permissions. */}
     state(t('只显示已在桌面启用并配置密钥的文本模型；可用性由真实调用确认','Only desktop-configured text models are listed; real availability requires a call'));
   }
+  $('model').addEventListener('change',()=>{const value=$('model').value;if(value.length<=1000)chrome.storage.local.set({copilotPreferredModel:value}).catch(()=>{});});
   $('load-models').addEventListener('click',safely(loadModels));
   $('analyze-preview').addEventListener('click',safely(async()=>{
     $('preview-panel').querySelector('details').open=false;

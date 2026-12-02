@@ -115,10 +115,10 @@ class _BrowserAccessPanelState extends State<BrowserAccessPanel> {
               Text(
                 _copy(
                   enabled
-                      ? '仅允许此安装配套的 Fly Chrome 通过本机桥接访问客户、任务、订单、文件和聊天业务。AI 出站和费用仍需单独确认；不会授予数据库、凭据或家庭财务权限。'
+                      ? '仅允许此安装配套的 Fly Chrome 通过本机桥接访问客户、任务、订单、文件和聊天业务。AI 出站和费用仍需单独确认；包含业务订单金额与收款；不会授予数据库、凭据或家庭财务权限。'
                       : '立即撤销所有自动连接客户端的业务访问。原手动配对不受此开关控制。',
                   enabled
-                      ? 'Allow this installation’s Fly Chrome through the local bridge for customers, tasks, orders, files and chats. AI disclosure and charges still need consent; no SQL, credentials or family finance access.'
+                      ? 'Allow this installation’s Fly Chrome through the local bridge for customers, tasks, orders, files and chats. AI disclosure and charges still need consent; includes business order amounts and receipts, but no SQL, credentials or family finance access.'
                       : 'Revoke all automatically trusted clients now. Existing manual grants are managed separately.',
                 ),
               ),
@@ -219,6 +219,18 @@ class _BrowserAccessPanelState extends State<BrowserAccessPanel> {
                       'chat.bindings.write' => _copy(
                         '手动建立或解除聊天关联',
                         'Manually bind or unbind chats',
+                      ),
+                      'orders.create' => _copy(
+                        '新建业务订单',
+                        'Create business orders',
+                      ),
+                      'orders.update' => _copy(
+                        '修改订单状态与交期',
+                        'Update order status and delivery date',
+                      ),
+                      'orders.financial.read' => _copy(
+                        '查看订单金额、收款与财务（不含家庭财务）',
+                        'Read order amounts, receipts and finances (excludes family finance)',
                       ),
                       'customers.read' => _copy('读取客户', 'Read customers'),
                       'files.screenshots.write' => _copy(

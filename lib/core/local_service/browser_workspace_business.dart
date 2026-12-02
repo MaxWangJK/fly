@@ -1,6 +1,10 @@
 import 'dart:convert';
 
 import 'package:uuid/uuid.dart';
+import 'package:drift/drift.dart';
+
+import '../../features/orders/domain/order.dart';
+import '../../features/orders/domain/order_lifecycle.dart';
 
 import 'browser_bridge.dart';
 import 'business_service.dart';
@@ -35,6 +39,7 @@ final class BrowserWorkspaceBusiness {
     'business_commit',
   };
   static const fields = {
+    'orders': {'statusId', 'deliveryDate'},
     'customers': {
       'name',
       'companyName',
@@ -74,11 +79,19 @@ final class BrowserWorkspaceBusiness {
   }
 
   Future<Map<String, Object?>> _detail(String kind, String id) async {
-    final row = kind == 'customers'
+    final row = kind == 'orders'
+        ? await business.order(id)
+        : kind == 'customers'
         ? await business.customer(id)
         : await business.task(id);
     if (row == null || row['deletedAt'] != null) {
       throw const BusinessFailure('not_found');
+    }
+    if (kind == 'orders' && row['customerId'] != null) {
+      final parent = await business.customer(row['customerId'] as String);
+      if (parent == null || parent['deletedAt'] != null) {
+        throw const BusinessFailure('not_found');
+      }
     }
     final projected = <String, Object?>{};
     final truncated = <String>[];
@@ -100,7 +113,60 @@ final class BrowserWorkspaceBusiness {
       'version': row['version'],
       'fields': projected,
       'truncated': truncated,
+      if (kind == 'orders') 'orderNumber': row['orderNumber'],
+      if (kind == 'orders') 'customerId': row['customerId'],
     };
+  }
+
+  Future<Map<String, Object?>> _financial(String id) async {
+    // Reject oversized child sets rather than silently computing partial totals.
+    return business.database.transaction(() async {
+      for (final table in [
+        'order_production_items',
+        'order_payments',
+        'order_cost_entries',
+      ]) {
+        final count = await business.database
+            .customSelect(
+              'SELECT COUNT(*) AS n FROM $table WHERE order_id=? AND deleted_at IS NULL',
+              variables: [Variable(id)],
+            )
+            .getSingle();
+        if (count.read<int>('n') > 1000) return {'unavailable': 'record_limit'};
+      }
+      final order = await business.orders.watchOrder(id).first;
+      if (order == null || order.deletedAt != null) {
+        throw const BusinessFailure('not_found');
+      }
+      final items = await business.orders.watchItems(id).first;
+      final payments = await business.orders.watchPayments(id).first;
+      final costs = await business.orders.watchCostEntries(id).first;
+      if (items.length > 1000 ||
+          payments.length > 1000 ||
+          costs.length > 1000) {
+        return {'unavailable': 'record_limit'};
+      }
+      final summary = OrderFinancialSummary(
+        order: order,
+        items: items,
+        payments: payments,
+        costEntries: costs,
+      );
+      return {
+        'salesCurrency': order.currency,
+        'salesMinor': order.salesAmount,
+        'receivedMinor': summary.receivedInSalesCurrency,
+        'outstandingMinor': summary.outstandingAmount,
+        'profitCurrency': 'CNY',
+        'estimatedProfitMinor': summary.profit,
+        'receivedByCurrency': summary.receivedByCurrency,
+        'costByCurrency': summary.costByCurrency,
+        'hasCostRecords':
+            items.isNotEmpty ||
+            costs.isNotEmpty ||
+            order.inlandCost + order.portCharges + order.otherCost != 0,
+      };
+    });
   }
 
   Future<Map<String, Object?>> handle(
@@ -126,7 +192,14 @@ final class BrowserWorkspaceBusiness {
 
     _plans.removeWhere((_, plan) => !clock().isBefore(plan.expires));
     if (view == 'business_detail' || view == 'business_options') {
-      _keys(payload, view == 'business_detail' ? {'kind', 'id'} : {'kind'});
+      _keys(
+        payload,
+        view == 'business_detail'
+            ? {'kind', 'id'}
+            : payload['kind'] == 'orders'
+            ? {'kind', 'query'}
+            : {'kind'},
+      );
       final kind = _kind(payload['kind']);
       check('$kind.read');
       final Map<String, Object?> result;
@@ -135,6 +208,58 @@ final class BrowserWorkspaceBusiness {
           kind,
           LocalBusinessService.text(payload['id'], max: 128, required: true),
         );
+        if (kind == 'orders') {
+          final permitted = bridge.hasScope(
+            extension,
+            profile,
+            'orders.financial.read',
+          );
+          result['financialRestricted'] = !permitted;
+          if (permitted) {
+            result['financial'] = await _financial(payload['id'] as String);
+            check('orders.financial.read');
+            if ((await business.order(payload['id'] as String))?['version'] !=
+                result['version']) {
+              throw const BusinessFailure('version_conflict');
+            }
+          }
+        }
+      } else if (kind == 'orders') {
+        final customerQuery = LocalBusinessService.text(
+          payload['query'] ?? '',
+          max: 120,
+        ).trim();
+        final canReadCustomers = bridge.hasScope(
+          extension,
+          profile,
+          'customers.read',
+        );
+        final customers = canReadCustomers
+            ? await (business.database.select(business.database.customers)
+                    ..where(
+                      (row) =>
+                          row.deletedAt.isNull() &
+                          (row.name.contains(customerQuery) |
+                              row.companyName.contains(customerQuery)),
+                    )
+                    ..orderBy([(row) => OrderingTerm.desc(row.createdAt)])
+                    ..limit(100))
+                  .get()
+            : [];
+        result = {
+          'kind': kind,
+          'statuses': [
+            for (final s in OrderLifecycle.stages) {'id': s.$1, 'name': s.$2},
+          ],
+          'customers': [
+            for (final c in customers)
+              {
+                'id': c.id,
+                'name': c.name.length > 200 ? c.name.substring(0, 200) : c.name,
+              },
+          ],
+        };
+        if (canReadCustomers) check('customers.read');
       } else if (kind == 'customers') {
         result = {
           'kind': kind,
@@ -168,7 +293,11 @@ final class BrowserWorkspaceBusiness {
       final kind = _kind(payload['kind']),
           id = LocalBusinessService.optionalId(payload['id']);
       final operation =
-          '${kind == 'customers' ? 'customer' : 'task'}.${id == null ? 'create' : 'patch'}';
+          '${kind == 'customers'
+              ? 'customer'
+              : kind == 'orders'
+              ? 'order'
+              : 'task'}.${id == null ? 'create' : 'patch'}';
       final scope = '$kind.${id == null ? 'create' : 'update'}';
       check('$kind.read');
       check(scope);
@@ -182,7 +311,9 @@ final class BrowserWorkspaceBusiness {
           raw.keys.any(
             (key) =>
                 !(id == null
-                        ? kind == 'customers'
+                        ? kind == 'orders'
+                              ? {'customerId', 'orderNumber', 'statusId'}
+                              : kind == 'customers'
                               ? {
                                   'name',
                                   'country',
@@ -209,7 +340,7 @@ final class BrowserWorkspaceBusiness {
         required: true,
       );
       if (!RegExp(r'^[0-9a-f-]{36}$').hasMatch(request) ||
-          utf8.encode(jsonEncode(raw)).length > 12000) {
+          utf8.encode(jsonEncode(raw)).length > 16000) {
         throw const BusinessFailure('invalid_request');
       }
       for (final entry in raw.entries) {
@@ -222,6 +353,7 @@ final class BrowserWorkspaceBusiness {
               'statusId',
               'dueDate',
               'nextFollowUpDate',
+              'deliveryDate',
             }.contains(entry.key) &&
             entry.value == null) {
           continue;
@@ -240,6 +372,20 @@ final class BrowserWorkspaceBusiness {
         'expectedVersion': version,
         'fields': jsonDecode(jsonEncode(raw)) as Map<String, dynamic>,
       };
+      if (kind == 'orders' && id == null) {
+        check('customers.read');
+        final customer = await business.customer(
+          LocalBusinessService.text(
+            raw['customerId'],
+            max: 128,
+            required: true,
+          ),
+        );
+        if (customer == null || customer['deletedAt'] != null) {
+          throw const BusinessFailure('not_found');
+        }
+        spec['customerVersion'] = customer['version'];
+      }
       final encoded = jsonEncode(spec);
       final prior = _plans.entries
           .where(
@@ -298,6 +444,8 @@ final class BrowserWorkspaceBusiness {
         id: spec['id'] as String?,
         body: {
           if (spec['id'] != null) 'expectedVersion': spec['expectedVersion'],
+          if (kind == 'orders' && spec['id'] == null)
+            'customerVersion': spec['customerVersion'],
           if (spec['id'] != null)
             'patch': spec['fields']
           else

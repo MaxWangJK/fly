@@ -3,14 +3,14 @@ import {preferenceViews,validPreferenceRequest,validPreferenceReply} from './wor
 import {businessViews as workspaceBusinessViews,validBusinessRequest,validBusinessReply} from './workspace-business-protocol.js';
 import {fileScopes,validFileRequest,validFileReply} from './file-protocol.js';
 import {toolScopes,validToolRequest,validToolReply} from './tools-protocol.js';
-const scopes = new Set(['workspace.business.read','customers.update','tasks.update','workspace.preferences.read','workspace.preferences.write','customers.read', 'tasks.read', 'orders.read', 'files.list',
+const scopes = new Set(['orders.create','orders.update','orders.financial.read','workspace.business.read','customers.update','tasks.update','workspace.preferences.read','workspace.preferences.write','customers.read', 'tasks.read', 'orders.read', 'files.list',
   'chat.bindings.read', 'chat.bindings.write','chat.messages.read','chat.messages.write','chat.capture',
   'chat.analysis.read','chat.analysis.invoke','memory.read','memory.confirm','customers.followups.read',...fileScopes,...toolScopes]);
 const states = new Set(['connected', 'unpaired', 'pending', 'maintenance', 'desktop_setup_required',
   'version_mismatch', 'service_unavailable', 'host_ready', 'ready', 'service_stopped',
   'discovery_credential_missing', 'scope_required', 'browser_unpaired', 'invalid_view',
   'invalid_page', 'invalid_query', 'invalid_request', 'binding_conflict', 'customer_not_found',
-  'pairing_busy','busy','chat_error','host_update_required','service_update_required','invalid_response','authentication_failed','disabled_by_user','invalid_preferences','version_conflict','idempotency_conflict','preview_expired','not_found','invalid_field','invalid_date','unknown_field','customer_name_exists','category_not_found','status_not_found','list_not_found']);
+  'pairing_busy','busy','chat_error','host_update_required','service_update_required','invalid_response','authentication_failed','disabled_by_user','invalid_preferences','version_conflict','idempotency_conflict','preview_expired','not_found','invalid_field','invalid_date','unknown_field','customer_name_exists','order_number_exists','category_not_found','status_not_found','list_not_found']);
 const businessViews = new Set(['chat_sources','chat_channels','history_status','history_messages','history_save','history_delete','analysis_models',
   'analysis_preview','analysis_start','analysis_job','analysis_history','analysis_cancel','analysis_delete','chat_memories','chat_memory_update','chat_customer']);
 const chatViews = new Set(['chat_lookup', 'chat_bind', 'chat_unbind']);
@@ -57,7 +57,8 @@ export function validatePageRequest(page, message) {
   if (!listViews.has(view) || (page === 'sidepanel.html' && view !== 'customers') ||
       typeof query !== 'string' || query.length > 120 || !Number.isSafeInteger(offset) ||
       offset < 0 || offset > 100000 || !Number.isSafeInteger(limit) || limit < 1 || limit > 20) return false;
-  return { view, query, offset, limit };
+  if(value.status!==undefined&&(view!=='orders'||typeof value.status!=='string'||value.status.length>128))return false;
+  return { view, query, offset, limit,...(value.status!==undefined?{status:value.status}:{}) };
 }
 
 export function decodeReply(message, op, sent, protocol) {

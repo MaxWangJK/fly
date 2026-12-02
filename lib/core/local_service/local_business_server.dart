@@ -366,11 +366,7 @@ final class LocalBusinessServer {
                     client.profile,
                   )
                 : await workspace.read(args, client.extension, client.profile);
-            if ((operation == 'chat' ||
-                    operation == 'files' ||
-                    operation == 'tools' ||
-                    workspaceOperation) &&
-                utf8.encode(jsonEncode(rows)).length > 40000) {
+            if (utf8.encode(jsonEncode(rows)).length > 40000) {
               throw const AiFailure('CHAT_RESPONSE_LIMIT');
             }
             final sealed = await encryptBrowserWorkspace(client.secret, rows);

@@ -9,7 +9,7 @@ import { labels } from './bridge.js';
 const config = {
   customers: { title: 'Customers', titleField: 'name', details: ['company_name', 'country', 'status'], searchable: true },
   followups: { title: 'Customer follow-ups', titleField: 'name', details: ['company_name', 'next_follow_up_date'], searchable: true },
-  orders: { title: 'Orders', titleField: 'order_number', details: ['status', 'delivery_date'] },
+  orders: { searchable:true, title: 'Orders', titleField: 'order_number', details: ['status', 'delivery_date'] },
   tasks: { title: 'Tasks', titleField: 'title', details: ['status', 'due_date'], searchable: true },
   today: { title: 'Today’s tasks', titleField: 'title', details: ['priority', 'due_date'], searchable: true },
   files: { title: 'File library', titleField: 'name', details: ['mime_type', 'file_size'], searchable: true },
@@ -45,9 +45,9 @@ function element(tag, value, className) {
   return node;
 }
 
-async function read(view, query, offset, limit) {
+async function read(view, query, offset, limit, status=null) {
   try {
-    return await chrome.runtime.sendMessage({ op: 'workspace', data: { view, query, offset, limit } })
+    return await chrome.runtime.sendMessage({ op: 'workspace', data: { view, query, offset, limit,...(status?{status}:{}) } })
       ?? { state: 'host_disconnected' };
   } catch {
     return { state: 'host_disconnected' };
@@ -69,7 +69,7 @@ function renderRows(list, view, items) {
   const options = config[view];
   list.replaceChildren(...items.map(item => {
     const row = element('li');
-    const kind=['customers','followups'].includes(view)?'customers':['tasks','today'].includes(view)?'tasks':null;
+    const kind=['customers','followups'].includes(view)?'customers':['tasks','today'].includes(view)?'tasks':view==='orders'?'orders':null;
     const title=element(kind?'button':'span',item[options.titleField]||'Untitled');
     if(kind){title.className='record-title';title.addEventListener('click',()=>workspaceBusiness.open(kind,item.id));}
     row.append(title);
@@ -112,6 +112,8 @@ function openView(view, container, includeHeading) {
   search.placeholder = `Search ${title.toLowerCase()}`;
   search.setAttribute('aria-label', search.placeholder);
   if (searchable) controls.append(search, element('button', 'Search'));
+  const orderStatus=element('select');
+  if(view==='orders'){orderStatus.setAttribute('aria-label','Order status / 订单状态');for(const [id,name]of [['','All statuses / 全部状态'],['order-awaiting-deposit','Awaiting payment / 待付款'],['order-production','In production / 生产中'],['order-awaiting-shipment','Awaiting shipment / 待发货'],['order-shipped','Shipped / 已发货'],['order-completed','Completed / 已完成'],['order-cancelled','Cancelled / 已取消']]){const option=element('option',name);option.value=id;orderStatus.append(option);}controls.append(orderStatus);orderStatus.addEventListener('change',()=>load(0));}
   const status = element('p');
   status.setAttribute('role', 'status');
   const list = element('ul');
@@ -121,14 +123,14 @@ function openView(view, container, includeHeading) {
   const pagination = element('div', undefined, 'record-controls');
   pagination.append(previous, next);
   container.replaceChildren(...(includeHeading ? [element('h2', title)] : []), ...(searchable ? [controls] : []), status, list, pagination);
-  const kind=['customers','followups'].includes(view)?'customers':['tasks','today'].includes(view)?'tasks':null;
-  if(kind){const add=element('button',kind==='customers'?'＋ New customer / 新建客户':'＋ New task / 新建任务');add.type='button';add.className='new-record';add.addEventListener('click',()=>workspaceBusiness.open(kind));container.insertBefore(add,status);}
+  const kind=['customers','followups'].includes(view)?'customers':['tasks','today'].includes(view)?'tasks':view==='orders'?'orders':null;
+  if(kind){const add=element('button',kind==='customers'?'＋ New customer / 新建客户':kind==='orders'?'＋ New order / 新建订单':'＋ New task / 新建任务');add.type='button';add.className='new-record';add.addEventListener('click',()=>workspaceBusiness.open(kind));container.insertBefore(add,status);}
   let requestId = 0, query = '', offset = 0, nextOffset = null;
   async function load(target) {
     const id = ++requestId;
     previous.disabled = next.disabled = true;
     status.textContent = 'Loading…';
-    const answer = await read(view, query, target, 20);
+    const answer = await read(view, query, target, 20,view==='orders'?orderStatus.value:null);
     if (id !== requestId || !list.isConnected) return;
     if (answer.state !== 'ready') {
       if (['scope_required', 'browser_unpaired'].includes(answer.state)) {

@@ -13,6 +13,9 @@ import 'service_identity.dart';
 
 const browserBridgeVersion = 1;
 const browserScopes = {
+  'orders.create',
+  'orders.update',
+  'orders.financial.read',
   'files.screenshots.write',
   'ai.media.read',
   'ai.media.invoke',
@@ -86,13 +89,19 @@ const trustedBrowserWorkspaceScopesV1 = {
   'phrases.read',
   'phrases.write',
 };
-const trustedBrowserWorkspaceScopes = {
+const trustedBrowserWorkspaceScopesV2 = {
   ...trustedBrowserWorkspaceScopesV1,
   'workspace.preferences.read',
   'workspace.preferences.write',
   'workspace.business.read',
   'customers.update',
   'tasks.update',
+};
+const trustedBrowserWorkspaceScopes = {
+  ...trustedBrowserWorkspaceScopesV2,
+  'orders.create',
+  'orders.update',
+  'orders.financial.read',
 };
 final browserProfilePattern = RegExp(r'^[0-9a-f]{32}$');
 final browserExtensionPattern = RegExp(r'^[a-p]{32}$');
@@ -173,7 +182,8 @@ final class BrowserBridge {
             ? <String>[]
             : switch (grant['presetVersion']) {
                 1 => trustedBrowserWorkspaceScopesV1.toList(),
-                2 => trustedBrowserWorkspaceScopes.toList(),
+                2 => trustedBrowserWorkspaceScopesV2.toList(),
+                3 => trustedBrowserWorkspaceScopes.toList(),
                 _ => <String>[],
               };
       }
@@ -246,6 +256,7 @@ final class BrowserBridge {
       'createdAt': _clock().toUtc().toIso8601String(),
       'revision': browserRandom(16),
       'mode': 'trusted_browser_workspace',
+      'presetVersion': policy['presetVersion'] ?? 2,
     };
     _save(grants);
     _pending.removeWhere(
@@ -299,7 +310,7 @@ final class BrowserBridge {
         policy.addAll({
           'enabled': true,
           'hostSha256': hash,
-          'presetVersion': 2,
+          'presetVersion': 3,
         });
         _saveTrust(policy);
         if (body['migrateExisting'] == true) {
@@ -310,7 +321,7 @@ final class BrowserBridge {
               (entry.value as Map<String, dynamic>).addAll({
                 'scopes': trustedBrowserWorkspaceScopes.toList(),
                 'mode': 'trusted_browser_workspace',
-                'presetVersion': 2,
+                'presetVersion': 3,
                 'revision': browserRandom(16),
               });
               changed.add(entry.key);

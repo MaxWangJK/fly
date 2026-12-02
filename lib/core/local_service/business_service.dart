@@ -7,6 +7,8 @@ import 'existing_data.dart';
 import 'model_codec.dart';
 import 'business_read_repository.dart';
 import '../../features/customers/domain/customer_name.dart';
+import '../../features/orders/data/drift_order_repository.dart';
+import '../../features/orders/domain/order_lifecycle.dart';
 
 final class BusinessFailure implements Exception {
   const BusinessFailure(this.code, {this.status = 422});
@@ -20,10 +22,28 @@ final class BusinessFailure implements Exception {
 final class LocalBusinessService {
   LocalBusinessService(this.database)
     : customers = DriftCustomerRepository(database),
-      tasks = DriftTaskRepository(database);
+      tasks = DriftTaskRepository(database),
+      orders = DriftOrderRepository(database);
   final AppDatabase database;
   final DriftCustomerRepository customers;
   final DriftTaskRepository tasks;
+  final DriftOrderRepository orders;
+
+  Future<Map<String, Object?>?> order(String id) async {
+    final row = await orders
+        .watchOrder(text(id, max: 128, required: true))
+        .first;
+    if (row == null) return null;
+    return {
+      'id': row.id,
+      'version': row.version,
+      'deletedAt': row.deletedAt?.toIso8601String(),
+      'orderNumber': row.orderNumber,
+      'customerId': row.customerId,
+      'statusId': row.statusId,
+      'deliveryDate': row.deliveryDate?.toIso8601String(),
+    };
+  }
 
   /// Read-only business projections for AI; never the desktop SQL channel.
   Future<Map<String, dynamic>> readForAi(
@@ -137,6 +157,11 @@ final class LocalBusinessService {
         throw const BusinessFailure('invalid_field');
       } on DuplicateCustomerName {
         throw const BusinessFailure('customer_name_exists', status: 409);
+      } on StateError catch (error) {
+        if (operation == 'order.create' && error.message.contains('订单号已存在')) {
+          throw const BusinessFailure('order_number_exists', status: 409);
+        }
+        rethrow;
       }
       await database.customStatement(
         'INSERT INTO service_commands(command_id,request_hash,operation,result_json,created_at) VALUES(?,?,?,?,?)',
@@ -240,6 +265,66 @@ final class LocalBusinessService {
     Map<String, dynamic> body,
     String? id,
   ) async {
+    if (operation == 'order.create') {
+      _keys(body, {'customerId', 'customerVersion', 'orderNumber', 'statusId'});
+      final customerId = text(body['customerId'], max: 128, required: true);
+      final customer = await this.customer(customerId);
+      if (customer == null ||
+          customer['deletedAt'] != null ||
+          customer['version'] != body['customerVersion']) {
+        throw const BusinessFailure('version_conflict');
+      }
+      final status = optionalId(body['statusId']) ?? OrderLifecycle.pending;
+      if (!OrderLifecycle.stages.any((s) => s.$1 == status)) {
+        throw const BusinessFailure('status_not_found');
+      }
+      final row = await orders.createOrder(
+        customerId: customerId,
+        orderNumber: text(body['orderNumber'], max: 120, required: true),
+        statusId: status,
+      );
+      return (await order(row.id))!;
+    }
+    if (operation == 'order.patch') {
+      _keys(body, {'expectedVersion', 'patch'});
+      final current = id == null ? null : await orders.watchOrder(id).first;
+      if (current == null || current.deletedAt != null) {
+        throw const BusinessFailure('not_found');
+      }
+      if (current.version != body['expectedVersion']) {
+        throw const BusinessFailure('version_conflict');
+      }
+      if (current.customerId != null) {
+        final parent = await customer(current.customerId!);
+        if (parent == null || parent['deletedAt'] != null) {
+          throw const BusinessFailure('not_found');
+        }
+      }
+      final patch = body['patch'];
+      if (patch is! Map<String, dynamic> || patch.isEmpty) {
+        throw const BusinessFailure('invalid_field');
+      }
+      _keys(patch, {'statusId', 'deliveryDate'});
+      final status = patch.containsKey('statusId')
+          ? text(patch['statusId'], max: 128)
+          : current.statusId;
+      if (!OrderLifecycle.stages.any((s) => s.$1 == status)) {
+        throw const BusinessFailure('status_not_found');
+      }
+      final due = patch.containsKey('deliveryDate')
+          ? patch['deliveryDate']
+          : current.deliveryDate?.toIso8601String();
+      if (due != null && DateTime.tryParse(text(due, max: 40)) == null) {
+        throw const BusinessFailure('invalid_date');
+      }
+      await orders.saveOrder(
+        current.copyWith(
+          statusId: status,
+          deliveryDate: due == null ? null : DateTime.parse(due as String),
+        ),
+      );
+      return (await order(id!))!;
+    }
     if (operation == 'customer.patch' || operation == 'task.patch') {
       _keys(body, {'expectedVersion', 'patch'});
       final raw = body['patch'];
