@@ -92,8 +92,16 @@ foreach($entry in $verified.GetEnumerator() | Where-Object {$_.Key.StartsWith('n
   }
   if((Get-FileHash -LiteralPath $target -Algorithm SHA256).Hash -ne $entry.Value.hash){throw 'Installed Host verification failed.'}
 }
-$state=@{previousManifest=$previous;installedManifest=$installedManifest;hostSha256=$hostHash;bundle=$bundle}
 Assert-NoLinks $statePath
+$rollbackManifest=$previous
+if($previous -eq $installedManifest -and (Test-Path -LiteralPath $statePath)) {
+  $saved=Get-Content -LiteralPath $statePath -Raw | ConvertFrom-Json
+  if($saved.installedManifest -ne $installedManifest){throw 'Existing rollback state does not match this installation. Preserve it and investigate.'}
+  # Re-running the same verified upgrade must not replace the original rollback
+  # target with the newly installed Host itself.
+  $rollbackManifest=$saved.previousManifest
+}
+$state=@{previousManifest=$rollbackManifest;installedManifest=$installedManifest;hostSha256=$hostHash;bundle=$bundle}
 $temporary="$statePath.pending"
 Assert-NoLinks $temporary
 [IO.File]::WriteAllText($temporary,($state|ConvertTo-Json))

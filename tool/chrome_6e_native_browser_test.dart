@@ -23,18 +23,26 @@ Future<void> main(List<String> args) async {
   final vault = CredentialVault.system();
   ServiceClient? client;
   var registered = false;
+  final sourceCommit = await Process.run('git', ['rev-parse', 'HEAD']);
   final report = <String, dynamic>{
     'date': DateTime.now().toUtc().toIso8601String(),
     'complete': false,
     'originalRegistrationChanged': false,
+    'sourceCommit': sourceCommit.stdout.toString().trim(),
+    'serviceSha256': (await sha256.bind(File(args[0]).openRead()).first)
+        .toString(),
+    'hostSha256': (await sha256.bind(File(args[1]).openRead()).first)
+        .toString(),
   };
   try {
     await File('${fixture.path}/.owned')
         .writeAsString('Fly isolated Chrome6E native test');
+    final startup = Stopwatch()..start();
     client = await ServiceClient.connect(
       root.path,
       executable: File(args[0]).absolute.path,
     );
+    report['serviceStartAndConnectMs'] = startup.elapsedMilliseconds;
     await client.request(
       'POST',
       '/internal/browser/trust_enable',
@@ -94,6 +102,34 @@ Future<void> main(List<String> args) async {
     report['serviceConfirmedTask'] = (tasks['items'] as List).any(
       (row) => row['title'] == 'Isolated Chrome real Native task',
     );
+    final status = await client.request('GET', '/v1/status');
+    final servicePid = status['pid'] as int;
+    Future<Map<String, dynamic>> sample() async {
+      final result = await Process.run(
+        '${Platform.environment['SystemRoot']}/System32/WindowsPowerShell/v1.0/powershell.exe',
+        [
+          '-NoProfile',
+          '-NonInteractive',
+          '-Command',
+          'Get-Process -Id $servicePid | Select-Object Id,CPU,WorkingSet64,PrivateMemorySize64 | ConvertTo-Json -Compress',
+        ],
+      );
+      if (result.exitCode != 0) throw StateError('owned process sample failed');
+      return (jsonDecode(result.stdout.toString()) as Map)
+          .cast<String, dynamic>();
+    }
+
+    final before = await sample();
+    final idle = Stopwatch()..start();
+    await Future<void>.delayed(const Duration(seconds: 8));
+    final after = await sample();
+    report['idleServiceSample'] = {
+      'windowMs': idle.elapsedMilliseconds,
+      'cpuSeconds': (after['CPU'] as num) - (before['CPU'] as num),
+      'workingSetBytes': after['WorkingSet64'],
+      'privateBytes': after['PrivateMemorySize64'],
+      'scope': 'isolated synthetic workspace; Native Host stopped with Chrome; not full Desktop or production load',
+    };
     if (report['serviceConfirmedTask'] != true) {
       throw StateError('no persisted task');
     }
