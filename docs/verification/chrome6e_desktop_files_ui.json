@@ -1,0 +1,23 @@
+{
+  "date": "2026-12-02T05:50:33.666Z",
+  "evidence": [
+    {
+      "width": 1280,
+      "syntheticPage": true,
+      "trustedClick": true,
+      "fixedOpenOnly": true,
+      "footerRemovalHides": true,
+      "revocationDisposes": true,
+      "noRealAccount": true
+    },
+    {
+      "width": 760,
+      "syntheticPage": true,
+      "trustedClick": true,
+      "fixedOpenOnly": true,
+      "footerRemovalHides": true,
+      "revocationDisposes": true,
+      "noRealAccount": true
+    }
+  ]
+}

@@ -1,0 +1,98 @@
+{
+  "date": "2026-12-02T02:02:20.005289Z",
+  "realAotService": true,
+  "realAotHost": true,
+  "realFilesAndDisk": true,
+  "chromeNativeRegistrationChanged": false,
+  "actualChromeDownloadToDisk": false,
+  "paidCalls": 0,
+  "profilingOnly": true,
+  "complete": true,
+  "fileTransportOptimization": "four individually verified 16KiB blocks per bounded RPC; old mode measured separately",
+  "matrix": [
+    {
+      "bytes": 5242880,
+      "elapsedMs": 7070,
+      "prepareAndSnapshotMs": 366,
+      "nativeReadRoundTripsMs": 6224.684,
+      "decodeAndChunkHashMs": 139.245,
+      "diskWritesMs": 71.406,
+      "MiBPerSecond": 0.7071925727807236,
+      "chunks": 320,
+      "checksumVerified": true,
+      "diskVerified": true,
+      "pausedResumed": true,
+      "hostRestartResumed": true,
+      "resources": [
+        {
+          "pid": 23228,
+          "cpuSecondsDuringTransfer": 3.34375,
+          "workingSetBytes": 29769728,
+          "sampledPeakWorkingSetBytes": 29904896
+        },
+        {
+          "pid": 21084,
+          "cpuSecondsDuringTransfer": null,
+          "workingSetBytes": 17285120,
+          "sampledPeakWorkingSetBytes": 33206272
+        }
+      ]
+    },
+    {
+      "bytes": 20971520,
+      "elapsedMs": 28163,
+      "prepareAndSnapshotMs": 969,
+      "nativeReadRoundTripsMs": 25702.121,
+      "decodeAndChunkHashMs": 540.194,
+      "diskWritesMs": 274.556,
+      "MiBPerSecond": 0.7101328321215804,
+      "chunks": 1280,
+      "checksumVerified": true,
+      "diskVerified": true,
+      "pausedResumed": false,
+      "hostRestartResumed": false,
+      "resources": [
+        {
+          "pid": 23228,
+          "cpuSecondsDuringTransfer": 13.40625,
+          "workingSetBytes": 33329152,
+          "sampledPeakWorkingSetBytes": 33329152
+        },
+        {
+          "pid": 21084,
+          "cpuSecondsDuringTransfer": 10.71875,
+          "workingSetBytes": 17940480,
+          "sampledPeakWorkingSetBytes": 19603456
+        }
+      ]
+    }
+  ],
+  "serviceSha256": "74d7cde57b0cc1050c4234bbd5b36810b86ee4e029fb0206c2a67e94f486c985",
+  "hostSha256": "3f58320a74eb643baeea3e4b99094d923b3b63df3ec610c762156cd7adf60d1f",
+  "coldStartMs": 1357,
+  "serviceVersion": "1.7.0",
+  "schema": 26,
+  "nativeHostCipher": null,
+  "serviceCipher": null,
+  "workspaceOver512BytePreferencesAndBusinessVerified": false,
+  "idleSampleMs": 10004,
+  "idleCpuOneCorePercent": [
+    {
+      "pid": 23228,
+      "percent": 0.0,
+      "workingSetBytes": 28938240
+    },
+    {
+      "pid": 23464,
+      "percent": 0.0,
+      "workingSetBytes": 13635584
+    }
+  ],
+  "transferMode": "legacy1",
+  "cancelPreservesSource": true,
+  "revocationDenied": true,
+  "remainingSnapshotFiles": 0,
+  "maxNativeFrameBytes": 22117,
+  "nativeResponseFrames": 1630,
+  "stderrClean": true
+}

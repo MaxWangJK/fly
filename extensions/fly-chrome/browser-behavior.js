@@ -1,4 +1,5 @@
 import {detectPlatform,platforms} from './platform-registry.js';
+import {mountWhatsAppFilesButton} from './desktop-files.js';
 
 export const behaviorDefaults=Object.freeze({startupWorkspace:false,activateWorkspace:false,chatAssistant:true,lightShortcut:false,dismissedSites:[]});
 export function normalizeBehavior(value){
@@ -43,6 +44,8 @@ export class BrowserBehavior {
   await this.api.sidePanel.setOptions({tabId:tab.id,path:'sidepanel.html',enabled});
   if(this.generations.get(tab.id)!==generation)return;
   if(granted)await this.api.scripting.executeScript({target:{tabId:tab.id,frameIds:[0]},world:'ISOLATED',func:mountLightShortcut,args:[enabled&&prefs.lightShortcut]});
+  if(platform==='whatsapp'&&granted)await this.api.scripting.executeScript({target:{tabId:tab.id,frameIds:[0]},world:'ISOLATED',func:mountWhatsAppFilesButton,args:[enabled]});
+  if(platform==='whatsapp'&&!granted){try{await this.api.tabs.sendMessage(tab.id,{op:'flyDisposeDesktopFiles'},{frameId:0});}catch{/* The old document may already be gone. */}}
  }
 }
 

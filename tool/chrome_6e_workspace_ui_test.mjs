@@ -12,7 +12,7 @@ const browser=await chromium.launch({headless:true,executablePath:process.env.CH
 try{for(const [width,theme,locale] of [[1280,'light','en-US'],[1000,'dark','en-US'],[600,'light','zh-CN']]){
  const context=await browser.newContext({viewport:{width,height:900},colorScheme:theme,locale}),page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.stack));
  await page.addInitScript(()=>{
-  const event={addListener(){}};const defaults=()=>({widgets:['overview','followups','today','orders','files','shortcuts'].map(id=>({id,size:id==='overview'?'wide':'normal',visible:true})),websites:[]});
+  const event={addListener(){},removeListener(){}};const defaults=()=>({widgets:['overview','followups','today','orders','files','shortcuts'].map(id=>({id,size:id==='overview'?'wide':'normal',visible:true})),websites:[]});
   const prefs=()=>JSON.parse(localStorage.getItem('fixture.preferences')??'null')??{version:0,value:defaults()};
   globalThis.chrome={storage:{session:{get:async()=>({})},onChanged:event},runtime:{sendMessage:async({op,data})=>{
    if(op==='status')return {state:'connected',workspacePreferences:1,workspaceBusiness:1,serviceVersion:'1.8.0',scopes:['customers.read','customers.create','customers.update','tasks.read','tasks.create','tasks.update','orders.read','files.list','workspace.preferences.read','workspace.preferences.write','workspace.business.read']};

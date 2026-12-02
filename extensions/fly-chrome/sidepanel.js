@@ -2,7 +2,7 @@ import {mountSiteConnections,mountCurrentSiteAccess,siteMessages} from './site-p
 import {mountBrowserPreferences} from './browser-preferences.js';
 import {ScreenshotEditor} from './screenshot-editor.js';
 import {platforms} from './platform-registry.js';
-import {FilePicker} from './file-picker.js';
+import {DesktopFilesShortcut} from './desktop-files.js';
 import {QuickTools} from './quick-tools.js';
 import {BusinessActions} from './business-actions.js';
 import { labels as connectionLabels } from './bridge.js';
@@ -309,9 +309,9 @@ refreshChat();
 setInterval(() => { if (!document.hidden) refreshChat(); }, 5000);
 initializeCopilot({call,inspect,stillCurrent,getGeneration:()=>generation,crossPlatform:()=>servicePlatforms.length>0});
 
-const filePicker=new FilePicker(document.getElementById('file-picker'),{verifyTarget:expected=>stillCurrent(expected.contextGeneration)});
-document.addEventListener('fly:chat-context',e=>filePicker.setContext(e.detail?.manual?null:e.detail));
-document.querySelector('[data-tab=files]').addEventListener('click',()=>filePicker.load(0));
+const filePicker=new DesktopFilesShortcut(document.getElementById('file-picker'));
+
+
 window.addEventListener('pagehide',()=>filePicker.destroy(),{once:true});
 
 const quickTools=new QuickTools(document.getElementById('quick-tools'),{verifyContext:c=>stillCurrent(c.contextGeneration),onAdopt:text=>{const draft=byId('reply-draft');if(!draft.value||confirm('Replace the current Fly draft? / 替换当前 Fly 草稿？')){draft.value=text;draft.dispatchEvent(new Event('input',{bubbles:true}));}}});

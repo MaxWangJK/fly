@@ -83,6 +83,7 @@ void main() {
         'javascript:alert(1)',
         'https://user:secret@example.invalid/',
         'https://example.invalid/ bad',
+        'https://example.invalid/${'图' * 200}',
       ]) {
         await expectLater(
           call(first, {

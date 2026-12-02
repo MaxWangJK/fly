@@ -167,6 +167,20 @@ class _FlyBootstrapState extends State<FlyBootstrap> {
             );
       await controller?.initializeLoginStartup();
       client?.onDisconnect = controller?.disconnected;
+      if (client != null &&
+          Platform.isWindows &&
+          Platform.resolvedExecutable.toLowerCase().endsWith('\\fly.exe')) {
+        try {
+          await client.request(
+            'POST',
+            '/internal/browser/register-desktop',
+            body: {'executable': Platform.resolvedExecutable},
+          );
+        } on Object {
+          // Older Services remain usable; this optional shortcut needs 6E.
+          debugPrint('Fly Desktop file shortcut registration unavailable');
+        }
+      }
       if (seedDemo) {
         await FirstRunDemoSeeder(
           database: database,

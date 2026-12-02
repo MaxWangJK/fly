@@ -1,12 +1,13 @@
 #include "flutter_window.h"
 
 #include <optional>
+#include <algorithm>
 #include <flutter/method_result_functions.h>
 
 #include "flutter/generated_plugin_registrant.h"
 
-FlutterWindow::FlutterWindow(const flutter::DartProject& project)
-    : project_(project) {}
+FlutterWindow::FlutterWindow(const flutter::DartProject& project, bool file_palette)
+    : project_(project), file_palette_pending_(file_palette) {}
 
 FlutterWindow::~FlutterWindow() {}
 
@@ -29,6 +30,39 @@ bool FlutterWindow::OnCreate() {
   file_transfer_ = CreateFileTransferChannel(flutter_controller_->engine()->messenger());
   license_storage_ = CreateLicenseStorageChannel(flutter_controller_->engine()->messenger());
   lifecycle_ = std::make_unique<flutter::MethodChannel<flutter::EncodableValue>>(flutter_controller_->engine()->messenger(), "fly/window_lifecycle", &flutter::StandardMethodCodec::GetInstance());
+  file_palette_ = std::make_unique<flutter::MethodChannel<flutter::EncodableValue>>(flutter_controller_->engine()->messenger(), "fly/file_palette", &flutter::StandardMethodCodec::GetInstance());
+  file_palette_->SetMethodCallHandler([this](const auto& call, auto result) {
+    HWND hwnd = GetHandle();
+    if (call.method_name() == "consumeOpen") {
+      const bool pending = file_palette_pending_;
+      file_palette_pending_ = false;
+      result->Success(flutter::EncodableValue(pending));
+    } else if (call.method_name() == "show") {
+      if (!file_palette_active_) {
+        GetWindowPlacement(hwnd, &previous_placement_);
+        file_palette_active_ = true;
+        ShowWindow(hwnd, SW_RESTORE);
+        POINT point; GetCursorPos(&point);
+        MONITORINFO monitor{sizeof(MONITORINFO)};
+        GetMonitorInfo(MonitorFromPoint(point, MONITOR_DEFAULTTONEAREST), &monitor);
+        const RECT area = monitor.rcWork;
+        const int width = std::min<int>(850, area.right - area.left);
+        const int height = std::min<int>(470, area.bottom - area.top);
+        const int x = std::max<int>(area.left, std::min<int>(point.x - width / 2, area.right - width));
+        const int y = std::max<int>(area.top, std::min<int>(point.y - height - 30, area.bottom - height));
+        SetWindowPos(hwnd, HWND_TOPMOST, x, y, width, height, SWP_SHOWWINDOW);
+      }
+      SetForegroundWindow(hwnd);
+      result->Success();
+    } else if (call.method_name() == "restore") {
+      if (file_palette_active_) {
+        file_palette_active_ = false;
+        SetWindowPos(hwnd, HWND_NOTOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+        SetWindowPlacement(hwnd, &previous_placement_);
+      }
+      result->Success();
+    } else {result->NotImplemented();}
+  });
   SetChildContent(flutter_controller_->view()->GetNativeWindow());
 
   flutter_controller_->engine()->SetNextFrameCallback([&]() {
@@ -44,6 +78,7 @@ bool FlutterWindow::OnCreate() {
 }
 
 void FlutterWindow::OnDestroy() {
+  file_palette_.reset();
   license_storage_.reset();
   lifecycle_.reset();
   file_transfer_.reset();
@@ -58,6 +93,18 @@ LRESULT
 FlutterWindow::MessageHandler(HWND hwnd, UINT const message,
                               WPARAM const wparam,
                               LPARAM const lparam) noexcept {
+  if (message == WM_COPYDATA && file_palette_) {
+    const auto* data = reinterpret_cast<COPYDATASTRUCT*>(lparam);
+    if (data && data->dwData == 0x464C5946 && data->cbData == 0) {
+      file_palette_pending_ = true;
+      file_palette_->InvokeMethod("open", nullptr);
+      return TRUE;
+    }
+  }
+  if (message == WM_CLOSE && file_palette_active_ && file_palette_) {
+    file_palette_->InvokeMethod("close", nullptr);
+    return 0;
+  }
   if (message == WM_CLOSE && lifecycle_ && !close_approved_) {
     if (close_pending_) return 0;
     close_pending_ = true;

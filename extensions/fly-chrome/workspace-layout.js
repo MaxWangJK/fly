@@ -1,4 +1,4 @@
-import {widgetIds,validPreferenceReply} from './workspace-preferences-protocol.js';
+import {widgetIds,validPreferenceReply,validWorkspacePreferences} from './workspace-preferences-protocol.js';
 const zh=navigator.language.startsWith('zh');
 const t=(cn,en)=>zh?cn:en;
 const names={overview:t('工作概览','Overview'),followups:t('客户跟进','Follow-ups'),today:t('今日任务','Today'),orders:t('订单','Orders'),files:t('文件','Files'),shortcuts:t('常用网站','Websites')};
@@ -57,6 +57,7 @@ export class WorkspaceLayout {
  }
  async persist(){
   this.collect();this.save.disabled=true;this.status.textContent=t('正在保存…','Saving…');
+  if(!validWorkspacePreferences(this.draft)){this.status.textContent=t('请检查网站名称与地址；地址过长或总配置过大时请缩短后重试。','Check website names and URLs. Shorten long URLs or an oversized configuration, then retry.');this.save.disabled=false;return;}
   try{const result=await this.rpc({view:'workspace_preferences_save',expectedVersion:this.version,value:this.draft});this.version=result.version;this.value=result.value;this.apply();this.dialog.close();}
   catch(error){this.status.textContent=error.message==='binding_conflict'?t('其他页面已修改布局。请先复制未保存的网站信息，再取消并重新打开编辑。','Layout changed in another page. Keep your unsaved website details, cancel and reopen the editor.'):t('保存失败，请检查网站地址及本机权限后重试。','Save failed. Check website URLs and local permissions, then retry.');}
   finally{this.save.disabled=false;}

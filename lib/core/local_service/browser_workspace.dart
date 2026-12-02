@@ -15,7 +15,7 @@ final class BrowserWorkspace {
       'customers' || 'followups' => 'customers.read',
       'tasks' || 'today' => 'tasks.read',
       'orders' => 'orders.read',
-      'files' => 'files.list',
+      'files' || 'desktop_files_open' => 'files.list',
       _ => throw const BusinessFailure('invalid_view'),
     };
     bridge.requireScope(extension, profile, scope);

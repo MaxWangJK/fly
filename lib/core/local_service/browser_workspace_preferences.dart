@@ -104,12 +104,17 @@ final class BrowserWorkspacePreferences {
           !{'http', 'https'}.contains(uri.scheme) ||
           uri.host.isEmpty ||
           uri.userInfo.isNotEmpty ||
+          uri.toString().length > 1000 ||
           url.contains(RegExp(r'[\x00-\x20\x7f]'))) {
         throw const BusinessFailure('invalid_preferences');
       }
       cleanSites.add({'id': id, 'title': title, 'url': uri.toString()});
     }
-    return {'widgets': cleanWidgets, 'websites': cleanSites};
+    final result = {'widgets': cleanWidgets, 'websites': cleanSites};
+    if (utf8.encode(jsonEncode(result)).length > 30000) {
+      throw const BusinessFailure('invalid_preferences');
+    }
+    return result;
   }
 
   Map<String, Object?> _stored(String? raw) {

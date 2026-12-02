@@ -40,6 +40,7 @@ export function validatePageRequest(page, message) {
   }
   if (message.op !== 'workspace' || !['workspace.html', 'sidepanel.html'].includes(page)) return false;
   const value = message.data ?? {};
+  if(value.view==='desktop_files_open')return Object.keys(value).length===1?{view:'desktop_files_open'}:false;
   if(preferenceViews.has(value.view))return validPreferenceRequest(page,value);
   if(workspaceBusinessViews.has(value.view))return validBusinessRequest(page,value);
   const { view, query, offset, limit, account, conversation, version, command, confirmed, customerId } = value;
@@ -69,6 +70,7 @@ export function decodeReply(message, op, sent, protocol) {
     if(op==='tools') return validToolReply(sent?.view,data)?{state:'ready',data}:invalid;
     if(op==='chat') return validChatReply(sent?.view,data) ? {state:'ready',data}:invalid;
     if (op !== 'workspace' || !data) return invalid;
+    if(sent.view==='desktop_files_open')return data.opened===true&&Object.keys(data).length===1?{state:'ready',data}:invalid;
     if(preferenceViews.has(sent.view))return validPreferenceReply(data)?{state:'ready',data}:invalid;
     if(workspaceBusinessViews.has(sent.view))return validBusinessReply(sent.view,data)?{state:'ready',data}:invalid;
     if (chatViews.has(sent.view)) {
@@ -88,6 +90,7 @@ export function decodeReply(message, op, sent, protocol) {
     ...(message.quickTools===1?{quickTools:1}:{}),
     ...(message.workspacePreferences===1?{workspacePreferences:1}:{}),
     ...(message.workspaceBusiness===1?{workspaceBusiness:1}:{}),
+    ...(message.workspaceBridge===1?{workspaceBridge:1}:{}),
     ...(Array.isArray(message.chatPlatforms)?{chatPlatforms:message.chatPlatforms.filter(p=>chatPlatforms.has(p))}:{}),
     ...(typeof message.serviceVersion==='string'&&/^\d+\.\d+\.\d+$/.test(message.serviceVersion)?{serviceVersion:message.serviceVersion}:{}),
     ...(message.chatHistory===true?{chatHistory:true}:{}),

@@ -17,6 +17,7 @@ import '../features/customers/domain/customer.dart';
 import '../features/customers/presentation/customer_list_page.dart';
 import '../features/matrix/presentation/matrix_page.dart';
 import '../features/files/presentation/files_workspace.dart';
+import '../features/files/presentation/desktop_file_palette.dart';
 import '../features/knowledge/presentation/knowledge_workspace.dart';
 import '../features/notes/presentation/notes_workspace.dart';
 import '../features/orders/domain/order.dart';
@@ -41,9 +42,11 @@ const _initialLocation = String.fromEnvironment(
   defaultValue: '/',
 );
 
+final filePaletteNavigatorKey = GlobalKey<NavigatorState>();
 final appRouterProvider = Provider<GoRouter>((ref) {
   final navigation = ref.read(navigationSettingsProvider);
   final router = GoRouter(
+    navigatorKey: filePaletteNavigatorKey,
     initialLocation: '/startup',
     refreshListenable: navigation,
     redirect: (context, state) {
@@ -349,7 +352,10 @@ class FlyApp extends ConsumerWidget {
                 ? Brightness.light
                 : Brightness.dark,
           ),
-          child: ServiceConnectionGuard(child: SyncRuntime(child: content)),
+          child: DesktopFilePaletteHost(
+            navigatorKey: filePaletteNavigatorKey,
+            child: ServiceConnectionGuard(child: SyncRuntime(child: content)),
+          ),
         );
       },
     );

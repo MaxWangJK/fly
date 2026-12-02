@@ -5,6 +5,7 @@ import 'dart:typed_data';
 
 import 'package:fly/core/local_service/browser_bridge.dart';
 import 'package:fly/core/local_service/native_host_identity.dart';
+import 'package:fly/core/local_service/native_host_limits.dart';
 import 'package:fly/core/local_service/credential_vault.dart';
 import 'package:fly/core/local_service/service_identity.dart';
 import 'package:fly/core/storage/data_paths.dart';
@@ -17,6 +18,24 @@ const extensionId = String.fromEnvironment(
 );
 const _maximumFrame = 64 * 1024;
 Future<Map<String, Object>>? _hostIdentity;
+HttpClient? _serviceHttp;
+String? _serviceHttpTarget;
+
+void _closeServiceHttp() {
+  _serviceHttp?.close(force: true);
+  _serviceHttp = null;
+  _serviceHttpTarget = null;
+}
+
+HttpClient _serviceTransport(String target) {
+  if (_serviceHttpTarget != target) _closeServiceHttp();
+  _serviceHttpTarget = target;
+  return _serviceHttp ??= (HttpClient()
+    ..findProxy = ((_) => 'DIRECT')
+    ..connectionTimeout = const Duration(seconds: 2)
+    ..idleTimeout = const Duration(seconds: 15)
+    ..maxConnectionsPerHost = 1);
+}
 
 Future<void> main(List<String> args) async {
   if (!Platform.isWindows ||
@@ -51,9 +70,7 @@ Future<void> main(List<String> args) async {
           ({'workspace', 'chat', 'files', 'tools'}.contains(op) &&
               (data is! Map<String, dynamic> ||
                   utf8.encode(jsonEncode(data)).length >
-                      (op == 'chat' || op == 'files' || op == 'tools'
-                          ? 32000
-                          : 512)))) {
+                      nativeHostRequestLimit(op, data)))) {
         throw const FormatException('invalid_native_request');
       }
       Map<String, dynamic> result;
@@ -66,6 +83,7 @@ Future<void> main(List<String> args) async {
                 'chatHistory': true,
                 'fileBridge': 1,
                 'quickTools': 1,
+                'workspaceBridge': 1,
               }
             : await _callService(op as String, profile, data);
       } on Object {
@@ -74,7 +92,7 @@ Future<void> main(List<String> args) async {
       final bytes = utf8.encode(
         jsonEncode({'id': id, 'protocol': browserBridgeVersion, ...result}),
       );
-      if (bytes.length > _maximumFrame) {
+      if (bytes.length > nativeHostResponseLimit(op, data)) {
         throw const FormatException('long_response');
       }
       final header = ByteData(4)..setUint32(0, bytes.length, Endian.host);
@@ -84,6 +102,8 @@ Future<void> main(List<String> args) async {
     }
   } on Object {
     exitCode = 65;
+  } finally {
+    _closeServiceHttp();
   }
 }
 
@@ -185,9 +205,9 @@ Future<Map<String, dynamic>> _callService(
       'data': wireData,
     }),
   );
-  final client = HttpClient()
-    ..findProxy = ((_) => 'DIRECT')
-    ..connectionTimeout = const Duration(seconds: 2);
+  // Reuse only the connection. Discovery, Vault secret, instance, signature,
+  // nonce and authorization are still evaluated afresh for every request.
+  final client = _serviceTransport('$root|$endpoint|$instance');
   try {
     return await (() async {
       final request = await client.postUrl(
@@ -195,7 +215,7 @@ Future<Map<String, dynamic>> _callService(
       );
       request
         ..followRedirects = false
-        ..persistentConnection = false
+        ..persistentConnection = true
         ..contentLength = body.length;
       request.headers
         ..contentType = ContentType.json
@@ -206,23 +226,29 @@ Future<Map<String, dynamic>> _callService(
       request.add(body);
       final response = await request.close();
       if (response.statusCode == 403) {
+        _closeServiceHttp();
         return <String, dynamic>{'state': 'authentication_failed'};
       }
-      if (response.statusCode == 429) return <String, dynamic>{'state': 'busy'};
+      if (response.statusCode == 429) {
+        _closeServiceHttp();
+        return <String, dynamic>{'state': 'busy'};
+      }
       if (response.statusCode != 200) {
+        _closeServiceHttp();
         return <String, dynamic>{'state': 'service_unavailable'};
       }
       final bytes = <int>[];
       await for (final chunk in response) {
-        if (bytes.length + chunk.length > _maximumFrame) {
+        if (bytes.length + chunk.length >
+            nativeHostResponseLimit(op, data, serviceWire: true)) {
           throw const FormatException('long_service_response');
         }
         bytes.addAll(chunk);
       }
-      final data = (jsonDecode(utf8.decode(bytes)) as Map)['data'] as Map;
-      final payload = data['payload'] as String;
+      final envelope = (jsonDecode(utf8.decode(bytes)) as Map)['data'] as Map;
+      final payload = envelope['payload'] as String;
       if (!ServiceIdentity.matches(
-        'Bearer ${data['proof']}',
+        'Bearer ${envelope['proof']}',
         browserProof(secret, [instance, nonce, payload]),
       )) {
         return <String, dynamic>{'state': 'service_unavailable'};
@@ -242,7 +268,8 @@ Future<Map<String, dynamic>> _callService(
       }
       return result;
     })().timeout(const Duration(seconds: 4));
-  } finally {
-    client.close(force: true);
+  } on Object {
+    if (identical(_serviceHttp, client)) _closeServiceHttp();
+    rethrow;
   }
 }

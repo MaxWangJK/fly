@@ -51,8 +51,9 @@ import 'file_move_dialog.dart';
 import 'desktop_file_drag_area.dart';
 
 class FilesWorkspace extends ConsumerStatefulWidget {
-  const FilesWorkspace({this.initialFileId, super.key});
+  const FilesWorkspace({this.initialFileId, this.compact = false, super.key});
   final String? initialFileId;
+  final bool compact;
   @override
   ConsumerState<FilesWorkspace> createState() => _FilesWorkspaceState();
 }
@@ -1902,7 +1903,8 @@ class _FilesWorkspaceState extends ConsumerState<FilesWorkspace> {
         onKeyEvent: _fileKeys,
         autofocus: true,
         child: LayoutBuilder(
-          builder: (context, c) => useCompactLayout(context) || c.maxWidth < 650
+          builder: (context, c) =>
+              widget.compact || useCompactLayout(context) || c.maxWidth < 650
               ? Column(
                   children: [
                     if (!isPhoneLayout(context))

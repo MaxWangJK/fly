@@ -23,7 +23,7 @@ try {
   const context=await browser.newContext({viewport:{width,height:950},colorScheme:theme,locale:language});
   const page=await context.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.stack));
   await page.addInitScript(()=>{
-    const event={addListener(){}};
+    const event={addListener(){},removeListener(){}};
     const customer={id:'synthetic-customer',name:'Harbor Materials',country:'Australia',status:'Developing',category:'B'};
     const snapshot={platform:'whatsapp',documentGeneration:'synthetic-generation',state:'chat_ready',label:'Harbor Materials',token:'12345678-1234-1234-1234-123456789abc',text:'PVC panels 200 mm. Target USD 15.00. Please confirm lead time.',tabId:1,documentId:'synthetic-document'};
     let saved=0;let preferences={startupWorkspace:false,activateWorkspace:false,chatAssistant:true,lightShortcut:false,dismissedSites:[]};

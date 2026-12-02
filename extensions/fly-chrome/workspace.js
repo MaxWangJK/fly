@@ -1,4 +1,4 @@
-import {FilePicker} from './file-picker.js';
+import {DesktopFilesShortcut} from './desktop-files.js';
 import {mountBrowserPreferences} from './browser-preferences.js';
 import {WorkspaceLayout} from './workspace-layout.js';
 import {WorkspaceBusiness} from './workspace-business.js';
@@ -81,12 +81,15 @@ function renderRows(list, view, items) {
 
 async function renderOverview() {
   const run = ++generation;
-  for (const view of ['followups', 'today','orders','files']) {
+  document.querySelector('#files-items').replaceChildren();
+  document.querySelector('#files-total').textContent = '↗';
+  document.querySelector('#files-status').textContent = navigator.language.startsWith('zh')?'在桌面文件库直接拖拽文件':'Drag files from the desktop library';
+  for (const view of ['followups', 'today','orders']) {
     document.querySelector(`#${view}-items`).replaceChildren();
     document.querySelector(`#${view}-total`).textContent = '—';
     document.querySelector(`#${view}-status`).textContent = 'Loading…';
   }
-  await Promise.all(['followups', 'today','orders','files'].map(async view => {
+  await Promise.all(['followups', 'today','orders'].map(async view => {
     const answer = await read(view, '', 0, 3);
     if (run !== generation) return;
     const status = document.querySelector(`#${view}-status`);
@@ -177,12 +180,13 @@ document.querySelectorAll('[data-view]').forEach(button => {
       dashboard.querySelectorAll('ul').forEach(list => list.replaceChildren());
       if(activeView==='capture'){captureActions=new BusinessActions(records,{capture:true});refreshRecords=undefined;}
       else if(activeView==='tools'){quickTools=new QuickTools(records);refreshRecords=undefined;}
-      else if(activeView==='files'){filePicker=new FilePicker(records);filePicker.load(0);refreshRecords=undefined;}else refreshRecords = openView(activeView, records, true);
+      else if(activeView==='files'){filePicker=new DesktopFilesShortcut(records);refreshRecords=undefined;}else refreshRecords = openView(activeView, records, true);
     }
   });
 });
 document.querySelectorAll('[data-open]').forEach(button => button.addEventListener('click', () => {
   const view = button.dataset.open;
+  if(view==='files'){new DesktopFilesShortcut(document.querySelector('#drawer-content'));document.querySelector('#drawer-title').textContent='Fly files';drawer.showModal();return;}
   document.querySelector('#drawer-title').textContent = config[view].title;
   openView(view, document.querySelector('#drawer-content'), false);
   drawer.showModal();

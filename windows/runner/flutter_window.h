@@ -14,7 +14,7 @@
 class FlutterWindow : public Win32Window {
  public:
   // Creates a new FlutterWindow hosting a Flutter view running |project|.
-  explicit FlutterWindow(const flutter::DartProject& project);
+  explicit FlutterWindow(const flutter::DartProject& project, bool file_palette = false);
   virtual ~FlutterWindow();
 
  protected:
@@ -33,6 +33,10 @@ class FlutterWindow : public Win32Window {
   std::unique_ptr<flutter::MethodChannel<flutter::EncodableValue>> file_transfer_;
   std::unique_ptr<flutter::MethodChannel<flutter::EncodableValue>> lifecycle_;
   std::unique_ptr<flutter::MethodChannel<flutter::EncodableValue>> license_storage_;
+  std::unique_ptr<flutter::MethodChannel<flutter::EncodableValue>> file_palette_;
+  bool file_palette_pending_ = false;
+  bool file_palette_active_ = false;
+  WINDOWPLACEMENT previous_placement_{sizeof(WINDOWPLACEMENT)};
   bool close_pending_ = false;
   bool close_approved_ = false;
 };

@@ -409,6 +409,16 @@ class _BrowserAccessPanelState extends State<BrowserAccessPanel> {
         onPressed: _openWorkspace,
         child: Text(_copy('打开浏览器工作台', 'Open browser workspace')),
       ),
+      if (_access?['trustedAutoEnabled'] == true)
+        TextButton(
+          onPressed: _busy ? null : () => _toggleTrusted(true),
+          child: Text(
+            _copy(
+              '更新后重新验证配套浏览器组件',
+              'Verify matching browser components after an update',
+            ),
+          ),
+        ),
       Text(
         _copy(
           '最近90秒内连接：${(_access?['grants'] as List? ?? []).where((g) => g['recentlyConnected'] == true).length}',

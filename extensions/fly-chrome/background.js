@@ -17,6 +17,7 @@ let profilePromise;
 let chatPort;
 let filePort;
 let toolsPort;
+let workspacePort;
 
 // Explicit selection intents live only briefly in extension session memory.
 // No page listener, all-sites permission or automatic model invocation.
@@ -56,6 +57,7 @@ function clearPort(previous, state) {
   if (port !== previous) return;
   port = undefined;
   chatPort=undefined;filePort=undefined;toolsPort=undefined;
+  workspacePort=undefined;
   for (const request of pending.values()) request.finish({ state });
   previous.disconnect();
 }
@@ -92,6 +94,7 @@ async function send(op, data) {
   }
   if(op==='files' && filePort!==current){const features=await send('ping');if(port!==current)return {state:'host_disconnected'};if(features.state!=='host_ready')return features;if(features.fileBridge!==1)return {state:'host_update_required'};filePort=current;}
   if(op==='tools' && toolsPort!==current){const features=await send('ping');if(port!==current)return {state:'host_disconnected'};if(features.state!=='host_ready')return features;if(features.quickTools!==1)return {state:'host_update_required'};toolsPort=current;}
+  if(op==='workspace'&&['workspace_preferences','workspace_preferences_save','business_detail','business_options','business_preview','business_commit'].includes(data?.view)&&workspacePort!==current){const features=await send('ping');if(port!==current)return {state:'host_disconnected'};if(features.state!=='host_ready')return features;if(features.workspaceBridge!==1)return {state:'host_update_required'};workspacePort=current;}
   const id = randomId();
   return new Promise(resolve => {
     function finish(result) {
@@ -111,6 +114,20 @@ async function send(op, data) {
 }
 
 chrome.runtime.onMessage.addListener((message, sender, respond) => {
+  if (message?.op === 'openDesktopFiles' && sender.tab) {
+    if (sender.id !== chrome.runtime.id || detectPlatform(sender.url)!=='whatsapp' ||
+        !sender.documentId || sender.frameId !== 0 || !sender.tab.active ||
+        new URL(sender.url).origin !== sender.origin ||
+        behavior.panels.get(sender.tab.id)!==true || Object.keys(message).length!==1) return false;
+    chrome.permissions.contains({origins:[platforms.whatsapp.origin]}).then(async allowed=>{
+      if(!allowed)return {state:'site_permission_required'};
+      const current=await chrome.tabs.get(sender.tab.id);
+      if(!current.active||current.url!==sender.url)return {state:'stale_page'};
+      const ready=await chrome.tabs.sendMessage(sender.tab.id,{op:'flyDesktopFilesReady'},{documentId:sender.documentId});
+      if(ready?.ready!==true)return {state:'stale_page'};
+      return send('workspace',{view:'desktop_files_open'});
+    }).then(respond,()=>respond({state:'open_failed'}));return true;
+  }
   if (message?.op === 'openCopilot') {
     if (sender.id !== chrome.runtime.id || !detectPlatform(sender.url) ||
         !sender.documentId || sender.frameId !== 0 || !sender.tab?.active ||
@@ -239,7 +256,7 @@ async function diagnosePage(windowId){
   platform,supported:!!platform,siteGranted:platform?await chrome.permissions.contains({origins:[platforms[platform].origin]}):false,
   state:snapshot.state,adapterInitialized:!!snapshot.adapterVersion,handshakeReady:!!snapshot.handshakeReady,handshakeRestored:!!snapshot.handshakeRestored,adapterVersion:snapshot.adapterVersion??null,headerFound:!!snapshot.hasHeader,
   messageRegionFound:!!snapshot.hasMessageRegion,conversationAnchorFound:!!snapshot.hasConversationAnchor,editorFound:!!snapshot.hasEditor,identityConfirmed:false,
-  serviceConnection:bridge.state,serviceVersion:bridge.serviceVersion??null,nativeHostVersion:features.nativeHostVersion??null,structure:snapshot.structure??null,nativeCapabilities:{protocol:features.state==='host_ready'?1:null,state:features.state,fileBridge:features.fileBridge??null,quickTools:features.quickTools??null},
+  serviceConnection:bridge.state,serviceVersion:bridge.serviceVersion??null,nativeHostVersion:features.nativeHostVersion??null,structure:snapshot.structure??null,nativeCapabilities:{protocol:features.state==='host_ready'?1:null,state:features.state,fileBridge:features.fileBridge??null,workspaceBridge:features.workspaceBridge??null,quickTools:features.quickTools??null},
   permissionsSeparate:true,redacted:true};
 }
 async function updatePanel(tab){

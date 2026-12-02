@@ -15,6 +15,7 @@ import '../storage/database_safety.dart';
 import '../../shared/backup/backup_service.dart';
 import 'business_service.dart';
 import 'browser_bridge.dart';
+import 'browser_desktop_launcher.dart';
 import 'browser_chat_bindings.dart';
 import 'browser_workspace.dart';
 import 'browser_workspace_preferences.dart';
@@ -52,6 +53,7 @@ final class LocalBusinessServer {
   final HttpServer http;
   final AiCore ai;
   final BrowserBridge browser;
+  late final BrowserDesktopLauncher desktopLauncher;
   late final chats = BrowserChatService(ai, business, browser);
   late final files = BrowserFileService(business, browser, owner.root);
   late final tools = BrowserTools(ai, business, browser);
@@ -124,6 +126,7 @@ final class LocalBusinessServer {
         result.tools.media.cancelPrincipal(principal);
         result.tools.screenshots.cancelPrincipal(principal);
       };
+      result.desktopLauncher = BrowserDesktopLauncher(owner.root, credentials);
       result._updates = executor.tableUpdateNotifications.listen((event) {
         result.ai.memory.noteBusinessChanges(event.updates.map((e) => e.table));
         final message = jsonEncode({
@@ -333,7 +336,16 @@ final class LocalBusinessServer {
             if (_maintenance) {
               throw const BusinessFailure('maintenance', status: 503);
             }
-            final rows = operation == 'tools'
+            final rows =
+                operation == 'workspace' && args['view'] == 'desktop_files_open'
+                ? args.length == 1
+                      ? await desktopLauncher.open(
+                          browser,
+                          client.extension,
+                          client.profile,
+                        )
+                      : throw const BusinessFailure('invalid_request')
+                : operation == 'tools'
                 ? await tools.handle(args, client.extension, client.profile)
                 : operation == 'files'
                 ? await files.handle(args, client.extension, client.profile)
@@ -478,6 +490,13 @@ final class LocalBusinessServer {
         final body = await _body(request, maximum: 4096);
         if (_maintenance) {
           throw const BusinessFailure('maintenance', status: 503);
+        }
+        if (request.uri.pathSegments.last == 'register-desktop') {
+          if (body.length != 1 || !body.containsKey('executable')) {
+            throw const BusinessFailure('invalid_request');
+          }
+          await desktopLauncher.register(body['executable']);
+          return await _reply(request, 200, data: {'registered': true});
         }
         return await _reply(
           request,
