@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {BrowserBehavior,normalizeBehavior} from '../browser-behavior.js';
 function fixture(){
  const local={},session={},created=[],updated=[],options=[],injected=[];let tabs=[],granted=true;
- const api={runtime:{getURL:p=>'chrome-extension://fixture/'+p},storage:{local:{get:async()=>local,set:async p=>Object.assign(local,p)},session:{get:async()=>session,set:async p=>Object.assign(session,p)}},tabs:{query:async()=>tabs,create:async p=>created.push(p),update:async(id,p)=>updated.push({id,...p})},permissions:{contains:async()=>granted},sidePanel:{setOptions:async p=>options.push(p)},scripting:{executeScript:async p=>injected.push(p)}};
+ const api={runtime:{getURL:p=>'chrome-extension://fixture/'+p,getContexts:async filter=>tabs.filter(tab=>filter.documentUrls.includes(tab.url)).map(tab=>({tabId:tab.id,documentUrl:tab.url}))},storage:{local:{get:async()=>local,set:async p=>Object.assign(local,p)},session:{get:async()=>session,set:async p=>Object.assign(session,p)}},tabs:{query:async()=>tabs,create:async p=>created.push(p),update:async(id,p)=>updated.push({id,...p})},permissions:{contains:async()=>granted},sidePanel:{setOptions:async p=>options.push(p)},scripting:{executeScript:async p=>injected.push(p)}};
  return {behavior:new BrowserBehavior(api),local,session,created,updated,options,injected,tabs:value=>{tabs=value;},grant:value=>{granted=value;}};
 }
 test('startup is opt-in, deduplicates concurrent startup and never steals focus by default',async()=>{

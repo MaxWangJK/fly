@@ -3,6 +3,7 @@
 #include <optional>
 #include <algorithm>
 #include <flutter/method_result_functions.h>
+#include <flutter_windows.h>
 
 #include "flutter/generated_plugin_registrant.h"
 
@@ -40,16 +41,23 @@ bool FlutterWindow::OnCreate() {
     } else if (call.method_name() == "show") {
       if (!file_palette_active_) {
         GetWindowPlacement(hwnd, &previous_placement_);
+        previous_topmost_ = (GetWindowLongPtr(hwnd, GWL_EXSTYLE) & WS_EX_TOPMOST) != 0;
         file_palette_active_ = true;
         ShowWindow(hwnd, SW_RESTORE);
         POINT point; GetCursorPos(&point);
         MONITORINFO monitor{sizeof(MONITORINFO)};
-        GetMonitorInfo(MonitorFromPoint(point, MONITOR_DEFAULTTONEAREST), &monitor);
+        const HMONITOR target_monitor = MonitorFromPoint(point, MONITOR_DEFAULTTONEAREST);
+        GetMonitorInfo(target_monitor, &monitor);
         const RECT area = monitor.rcWork;
-        const int width = std::min<int>(850, area.right - area.left);
-        const int height = std::min<int>(470, area.bottom - area.top);
+        const int dpi = static_cast<int>(FlutterDesktopGetDpiForMonitor(target_monitor));
+        const int margin = 30 * dpi / 96;
+        const int width = std::min<int>(850 * dpi / 96, area.right - area.left);
+        int height = std::min<int>(470 * dpi / 96, area.bottom - area.top);
+        if (point.y - area.top - margin > 300 * dpi / 96) {
+          height = std::min<int>(height, point.y - area.top - margin);
+        }
         const int x = std::max<int>(area.left, std::min<int>(point.x - width / 2, area.right - width));
-        const int y = std::max<int>(area.top, std::min<int>(point.y - height - 30, area.bottom - height));
+        const int y = std::max<int>(area.top, std::min<int>(point.y - height - margin, area.bottom - height));
         SetWindowPos(hwnd, HWND_TOPMOST, x, y, width, height, SWP_SHOWWINDOW);
       }
       SetForegroundWindow(hwnd);
@@ -57,7 +65,7 @@ bool FlutterWindow::OnCreate() {
     } else if (call.method_name() == "restore") {
       if (file_palette_active_) {
         file_palette_active_ = false;
-        SetWindowPos(hwnd, HWND_NOTOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+        SetWindowPos(hwnd, previous_topmost_ ? HWND_TOPMOST : HWND_NOTOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
         SetWindowPlacement(hwnd, &previous_placement_);
       }
       result->Success();

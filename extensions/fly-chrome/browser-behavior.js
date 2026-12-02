@@ -25,8 +25,10 @@ export class BrowserBehavior {
   // session survives ordinary worker suspension; only runtime.onStartup calls this.
   if((await this.api.storage.session.get('workspaceStartupHandled')).workspaceStartupHandled)return;
   const url=this.api.runtime.getURL('workspace.html');
-  const existing=(await this.api.tabs.query({})).find(tab=>tab.url===url);
-  if(existing){if(prefs.activateWorkspace)await this.api.tabs.update(existing.id,{active:true});}
+  // Chrome may omit Tab.url without the broad tabs permission. Inspect only
+  // this extension's own contexts instead of requesting access to all tab URLs.
+  const existing=(await this.api.runtime.getContexts({contextTypes:['TAB'],documentUrls:[url]})).find(context=>context.tabId>=0);
+  if(existing){if(prefs.activateWorkspace)await this.api.tabs.update(existing.tabId,{active:true});}
   else await this.api.tabs.create({url,active:prefs.activateWorkspace});
   await this.api.storage.session.set({workspaceStartupHandled:true});
  }

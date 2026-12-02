@@ -1,0 +1,23 @@
+{
+  "date": "2026-12-02T06:33:43.022044Z",
+  "complete": true,
+  "originalRegistrationChanged": false,
+  "realChrome": true,
+  "chromeVersion": "126.0.6478.127",
+  "realNativeMessaging": true,
+  "realService": true,
+  "automaticTrustedConnection": true,
+  "noManualPairing": true,
+  "reopenedConnection": true,
+  "startupObserved": false,
+  "startupWorkspaceCount": 1,
+  "scopesPreset": 3,
+  "taskCreatedThroughReviewedUi": true,
+  "serviceVersion": "1.8.0",
+  "errors": [],
+  "originalProfileOrRegistrationChanged": false,
+  "paidCalls": 0,
+  "serviceConfirmedTask": true,
+  "isolatedRegistrationRemoved": true,
+  "fixture": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\fly-chrome6e-native-c8f9fb23"
+}

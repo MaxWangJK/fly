@@ -92,6 +92,8 @@ export function decodeReply(message, op, sent, protocol) {
     ...(message.workspacePreferences===1?{workspacePreferences:1}:{}),
     ...(message.workspaceBusiness===1?{workspaceBusiness:1}:{}),
     ...(message.workspaceBridge===1?{workspaceBridge:1}:{}),
+    ...(['not_checked','verified','parent_not_chrome','signature_not_valid','signer_not_matched','inspection_timeout','inspection_failed'].includes(message.parentProof)||typeof message.parentProof==='string'&&/^inspection_(?:error\|[A-Za-z0-9_.,| -]{1,180}|failed_[A-Za-z]{1,64})$/.test(message.parentProof)?{parentProof:message.parentProof}:{}),
+    ...(typeof message.hostDigest==='string'&&/^[0-9a-f]{64}$/.test(message.hostDigest)?{hostDigest:message.hostDigest}:{}),
     ...(Array.isArray(message.chatPlatforms)?{chatPlatforms:message.chatPlatforms.filter(p=>chatPlatforms.has(p))}:{}),
     ...(typeof message.serviceVersion==='string'&&/^\d+\.\d+\.\d+$/.test(message.serviceVersion)?{serviceVersion:message.serviceVersion}:{}),
     ...(message.chatHistory===true?{chatHistory:true}:{}),

@@ -11,3 +11,5 @@
 - [ ] Actual browser startup/profile restoration and real signed Native Host integration remain M7 acceptance. Node state-machine tests do not prove them.
 
 References checked 2026-12-02: [Chrome Side Panel](https://developer.chrome.com/docs/extensions/reference/api/sidePanel), [runtime startup](https://developer.chrome.com/docs/extensions/reference/api/runtime#event-onStartup). Chrome 116+ requires a user interaction for opening the panel. We do not assume newer close-event APIs exist on the declared minimum version.
+
+6E最终验证补充：Chrome可能省略无tabs权限时的Tab.url，工作台去重改用runtime.getContexts（仅本扩展TAB/documentUrls，不读取其他网页URL）。隔离真实Chrome重启后自动连接已验证；命令行临时加载的onStartup未观察到，实际安装后自动启动/恢复仍待用户验收，未通过扩大权限或onInstalled自动打开进行补偿。

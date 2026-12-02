@@ -18,6 +18,19 @@ const extensionId = String.fromEnvironment(
 );
 const _maximumFrame = 64 * 1024;
 Future<Map<String, Object>>? _hostIdentity;
+Stopwatch? _hostIdentityAge;
+Future<Map<String, Object>> _identityFor(String operation) {
+  if (_hostIdentity == null ||
+      (operation == 'status' &&
+          nativeHostParentDiagnostic != 'verified' &&
+          (_hostIdentityAge?.elapsed ?? Duration.zero) >=
+              const Duration(seconds: 10))) {
+    _hostIdentityAge = Stopwatch()..start();
+    _hostIdentity = nativeHostIdentity();
+  }
+  return _hostIdentity!;
+}
+
 HttpClient? _serviceHttp;
 String? _serviceHttpTarget;
 
@@ -84,6 +97,10 @@ Future<void> main(List<String> args) async {
                 'fileBridge': 1,
                 'quickTools': 1,
                 'workspaceBridge': 1,
+                if (_hostIdentity != null)
+                  'parentProof': nativeHostParentDiagnostic,
+                if (_hostIdentity != null)
+                  'hostDigest': (await _hostIdentity!)['hostSha256'],
               }
             : await _callService(op as String, profile, data);
       } on Object {
@@ -189,13 +206,9 @@ Future<Map<String, dynamic>> _callService(
   final wireData = {'workspace', 'chat', 'files', 'tools'}.contains(op)
       ? {
           'sealed': await encryptBrowserWorkspace(secret, data!),
-          if (info['browserTrustedClient'] == 1)
-            'host': await (_hostIdentity ??= nativeHostIdentity()),
+          if (info['browserTrustedClient'] == 1) 'host': await _identityFor(op),
         }
-      : {
-          if (info['browserTrustedClient'] == 1)
-            'host': await (_hostIdentity ??= nativeHostIdentity()),
-        };
+      : {if (info['browserTrustedClient'] == 1) 'host': await _identityFor(op)};
   final body = utf8.encode(
     jsonEncode({
       'extension': extensionId,

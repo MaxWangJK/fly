@@ -42,11 +42,13 @@ const _initialLocation = String.fromEnvironment(
   defaultValue: '/',
 );
 
-final filePaletteNavigatorKey = GlobalKey<NavigatorState>();
+final filePaletteNavigatorKeyProvider = Provider(
+  (ref) => GlobalKey<NavigatorState>(),
+);
 final appRouterProvider = Provider<GoRouter>((ref) {
   final navigation = ref.read(navigationSettingsProvider);
   final router = GoRouter(
-    navigatorKey: filePaletteNavigatorKey,
+    navigatorKey: ref.read(filePaletteNavigatorKeyProvider),
     initialLocation: '/startup',
     refreshListenable: navigation,
     redirect: (context, state) {
@@ -353,7 +355,7 @@ class FlyApp extends ConsumerWidget {
                 : Brightness.dark,
           ),
           child: DesktopFilePaletteHost(
-            navigatorKey: filePaletteNavigatorKey,
+            navigatorKey: ref.read(filePaletteNavigatorKeyProvider),
             child: ServiceConnectionGuard(child: SyncRuntime(child: content)),
           ),
         );

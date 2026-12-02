@@ -1,3 +1,15 @@
+# 当前 Stage 6E 安装入口（2026-12-02）
+
+新版目标Desktop2.0.37+73 / Extension0.5.1 / Service1.8.0 / Host1.1.0，Schema26/Protocol1不变。完整交付路径与哈希以`docs/verification/chrome6e_builds.json`、`chrome6e_extensions.json`和阶段报告为准，工件不存在时不得当已交付。
+
+先阅读同目录`UPGRADE_AND_RECOVERY.md`。保留原Profile/固定扩展ID与数据目录；主动停止旧后台后使用新版完整Windows目录，再运行配套升级入口并在Desktop明确确认组件验证/授权迁移。标准包不接管新标签，可选NewTab变体由用户明确选装。
+
+插件文件库/内存传输已按用户要求暂停。WhatsApp页面“Fly文件库”打开原桌面文件模块的紧凑置顶窗口，用户原生拖拽、自行发送；不预载业务附件，不宣称真实平台已验收。真实账号操作仍由用户测试。
+
+以下6D说明保留作旧版回退资料，不能当成新版路径或版本。
+
+---
+
 # Stage 6D 安装、权限与用户验收
 
 当前 Desktop **2.0.36+72** / Extension **0.4.0** / Service **1.7.0** / Schema **26** / Native Protocol **1**。固定ID `aedkbfkpaakddjnknbdaehlnlcbfkeia`、Host `com.flyproduct.workspace.dev`、原Profile和配对不变。完整包必须整个目录使用，不能只复制exe。

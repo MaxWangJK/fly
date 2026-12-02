@@ -36,6 +36,7 @@ class FlutterWindow : public Win32Window {
   std::unique_ptr<flutter::MethodChannel<flutter::EncodableValue>> file_palette_;
   bool file_palette_pending_ = false;
   bool file_palette_active_ = false;
+  bool previous_topmost_ = false;
   WINDOWPLACEMENT previous_placement_{sizeof(WINDOWPLACEMENT)};
   bool close_pending_ = false;
   bool close_approved_ = false;

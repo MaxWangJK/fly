@@ -1,3 +1,5 @@
+> 2026-12-02：用户已暂停插件文件库及浏览器内存传输路线。当前6E入口见DESKTOP_FILE_LIBRARY.md；以下是保留兼容代码的历史设计，不代表本轮新增交付。
+
 # Stage 6C File Picker
 
 - [x] Workspace与Copilot共用原生HTML/CSS/JS的FilePicker；无新UI框架。Jade & Ink暖白/墨绿/玉石、浅深令牌，主内容自适应网格或列表。

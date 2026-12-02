@@ -80,6 +80,9 @@ function connect() {
 }
 
 async function send(op, data) {
+  if(op==='workspace'&&data?.view==='desktop_files_open'){
+    const status=await send('status');if(status.state!=='connected')return status;
+  }
   const platform=data?.platform??data?.payload?.context?.platform??data?.payload?.target?.platform;
   if(platform&&platform!=='whatsapp'){
     const status=await send('status');if(!status.chatPlatforms?.includes(platform))return {state:'version_mismatch'};
@@ -256,7 +259,7 @@ async function diagnosePage(windowId){
   platform,supported:!!platform,siteGranted:platform?await chrome.permissions.contains({origins:[platforms[platform].origin]}):false,
   state:snapshot.state,adapterInitialized:!!snapshot.adapterVersion,handshakeReady:!!snapshot.handshakeReady,handshakeRestored:!!snapshot.handshakeRestored,adapterVersion:snapshot.adapterVersion??null,headerFound:!!snapshot.hasHeader,
   messageRegionFound:!!snapshot.hasMessageRegion,conversationAnchorFound:!!snapshot.hasConversationAnchor,editorFound:!!snapshot.hasEditor,identityConfirmed:false,
-  serviceConnection:bridge.state,serviceVersion:bridge.serviceVersion??null,nativeHostVersion:features.nativeHostVersion??null,structure:snapshot.structure??null,nativeCapabilities:{protocol:features.state==='host_ready'?1:null,state:features.state,fileBridge:features.fileBridge??null,workspaceBridge:features.workspaceBridge??null,quickTools:features.quickTools??null},
+  serviceConnection:bridge.state,serviceVersion:bridge.serviceVersion??null,nativeHostVersion:features.nativeHostVersion??null,structure:snapshot.structure??null,nativeCapabilities:{protocol:features.state==='host_ready'?1:null,state:features.state,fileBridge:features.fileBridge??null,workspaceBridge:features.workspaceBridge??null,parentProof:features.parentProof??null,hostDigest:features.hostDigest??null,quickTools:features.quickTools??null},
   permissionsSeparate:true,redacted:true};
 }
 async function updatePanel(tab){

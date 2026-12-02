@@ -1,3 +1,5 @@
+> 2026-12-02：用户已暂停插件文件库及浏览器内存传输路线。当前6E入口见DESKTOP_FILE_LIBRARY.md；以下是保留兼容代码的历史设计，不代表本轮新增交付。
+
 # Stage 6C File Bridge
 
 - [x] 使用原attachments/file_folders/file_tags及客户/订单/收付款关联；不建立浏览器磁盘索引或第二个库，原聊天七表及分析检查点不变。
