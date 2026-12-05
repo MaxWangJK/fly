@@ -1,3 +1,6 @@
+import '../../tasks/presentation/widgets/task_completion_feedback.dart';
+import '../../../shared/design_system/workspace_surface.dart';
+
 import 'dart:math' as math;
 
 import '../../../l10n/service_error_copy.dart';
@@ -144,8 +147,7 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
         );
       },
       child: SafeArea(
-        child: Material(
-          color: context.flyColors.canvas,
+        child: FlyWorkspaceSurface(
           child: Padding(
             padding: const EdgeInsets.fromLTRB(
               FlySpacing.lg,
@@ -656,9 +658,12 @@ class _CalendarTask extends ConsumerWidget {
               children: [
                 const SizedBox(width: 4),
                 InkResponse(
-                  onTap: () => ref
-                      .read(taskRepositoryProvider)
-                      .setCompleted(task.id, completed: !task.isCompleted),
+                  onTap: () => completeTaskWithFeedback(
+                    context,
+                    ref,
+                    task.id,
+                    !task.isCompleted,
+                  ),
                   radius: 12,
                   child: Container(
                     width: 13,

@@ -1,3 +1,5 @@
+import 'app/shell/desktop_window_frame.dart';
+
 import 'dart:async';
 import 'dart:io';
 
@@ -521,6 +523,8 @@ class _FlyBootstrapState extends State<FlyBootstrap> {
     return MaterialApp(
       title: 'Fly',
       debugShowCheckedModeBanner: false,
+      builder: (_, child) =>
+          DesktopWindowFrame(child: child ?? const SizedBox.shrink()),
       theme: FlyTheme.light(),
       darkTheme: FlyTheme.dark(),
       home: _loading

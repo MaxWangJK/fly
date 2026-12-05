@@ -1,3 +1,4 @@
+import '../../../shared/design_system/workspace_components.dart';
 import '../../../shared/design_system/mobile_record_row.dart';
 import '../../../shared/design_system/adaptive_workspace.dart';
 import '../../../app/settings/workspace_preferences.dart';
@@ -227,15 +228,9 @@ class _OrderListPageState extends ConsumerState<OrderListPage> {
                   ),
                 )
               else ...[
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        title,
-                        style: Theme.of(context).textTheme.titleLarge
-                            ?.copyWith(fontWeight: FontWeight.w700),
-                      ),
-                    ),
+                FlyPageHeader(
+                  title: title,
+                  actions: [
                     if (!isMobilePlatform)
                       IconButton(
                         key: const ValueKey('export-orders'),

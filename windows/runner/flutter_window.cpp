@@ -31,6 +31,46 @@ bool FlutterWindow::OnCreate() {
   file_transfer_ = CreateFileTransferChannel(flutter_controller_->engine()->messenger());
   license_storage_ = CreateLicenseStorageChannel(flutter_controller_->engine()->messenger());
   lifecycle_ = std::make_unique<flutter::MethodChannel<flutter::EncodableValue>>(flutter_controller_->engine()->messenger(), "fly/window_lifecycle", &flutter::StandardMethodCodec::GetInstance());
+  window_frame_ = std::make_unique<flutter::MethodChannel<flutter::EncodableValue>>(
+      flutter_controller_->engine()->messenger(), "fly/window_frame",
+      &flutter::StandardMethodCodec::GetInstance());
+  window_frame_->SetMethodCallHandler([this](const auto& call, auto result) {
+    const HWND hwnd = GetHandle();
+    const auto& method = call.method_name();
+    // Fixed local window actions only. Close always uses the existing draft
+    // flush/lifecycle and file-palette restore path, never DestroyWindow.
+    if (method == "enable") {
+      integrated_frame_ = true;
+      SetWindowPos(hwnd, nullptr, 0, 0, 0, 0,
+          SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE | SWP_FRAMECHANGED);
+      result->Success(flutter::EncodableValue(true));
+    } else if (method == "drag") {
+      result->Success();
+      ReleaseCapture();
+      SendMessage(hwnd, WM_NCLBUTTONDOWN, HTCAPTION, 0);
+    } else if (method == "minimize") {
+      ShowWindow(hwnd, SW_MINIMIZE);
+      result->Success();
+    } else if (method == "maximize") {
+      ShowWindow(hwnd, IsZoomed(hwnd) ? SW_RESTORE : SW_MAXIMIZE);
+      result->Success();
+    } else if (method == "close") {
+      PostMessage(hwnd, WM_CLOSE, 0, 0);
+      result->Success();
+    } else if (method == "systemMenu") {
+      POINT cursor{};
+      GetCursorPos(&cursor);
+      const HMENU menu = GetSystemMenu(hwnd, FALSE);
+      EnableMenuItem(menu, SC_RESTORE, MF_BYCOMMAND | (IsZoomed(hwnd) ? MF_ENABLED : MF_GRAYED));
+      EnableMenuItem(menu, SC_MAXIMIZE, MF_BYCOMMAND | (IsZoomed(hwnd) ? MF_GRAYED : MF_ENABLED));
+      const UINT command = TrackPopupMenu(menu, TPM_RETURNCMD | TPM_RIGHTBUTTON,
+          cursor.x, cursor.y, 0, hwnd, nullptr);
+      if (command) PostMessage(hwnd, WM_SYSCOMMAND, command, 0);
+      result->Success();
+    } else {
+      result->NotImplemented();
+    }
+  });
   file_palette_ = std::make_unique<flutter::MethodChannel<flutter::EncodableValue>>(flutter_controller_->engine()->messenger(), "fly/file_palette", &flutter::StandardMethodCodec::GetInstance());
   file_palette_->SetMethodCallHandler([this](const auto& call, auto result) {
     HWND hwnd = GetHandle();
@@ -86,6 +126,7 @@ bool FlutterWindow::OnCreate() {
 }
 
 void FlutterWindow::OnDestroy() {
+  window_frame_.reset();
   file_palette_.reset();
   license_storage_.reset();
   lifecycle_.reset();
@@ -101,6 +142,49 @@ LRESULT
 FlutterWindow::MessageHandler(HWND hwnd, UINT const message,
                               WPARAM const wparam,
                               LPARAM const lparam) noexcept {
+  if (integrated_frame_) {
+    if (message == WM_NCCALCSIZE) {
+      // A maximized resizable window has an invisible border outside rcWork.
+      // Keep Flutter controls inside the work area rather than clipping them.
+      if (wparam && IsZoomed(hwnd)) {
+        MONITORINFO monitor{sizeof(MONITORINFO)};
+        if (GetMonitorInfo(MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST), &monitor)) {
+          reinterpret_cast<NCCALCSIZE_PARAMS*>(lparam)->rgrc[0] = monitor.rcWork;
+        }
+      }
+      return 0;
+    }
+    if (message == WM_NCHITTEST && !IsZoomed(hwnd)) {
+      RECT bounds{};
+      GetWindowRect(hwnd, &bounds);
+      const POINTS point = MAKEPOINTS(lparam);
+      const int edge = std::max(4, static_cast<int>(FlutterDesktopGetDpiForMonitor(
+          MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST))) * 6 / 96);
+      const bool left = point.x < bounds.left + edge;
+      const bool right = point.x >= bounds.right - edge;
+      const bool top = point.y < bounds.top + edge;
+      const bool bottom = point.y >= bounds.bottom - edge;
+      if (top && left) return HTTOPLEFT;
+      if (top && right) return HTTOPRIGHT;
+      if (bottom && left) return HTBOTTOMLEFT;
+      if (bottom && right) return HTBOTTOMRIGHT;
+      if (left) return HTLEFT;
+      if (right) return HTRIGHT;
+      if (top) return HTTOP;
+      if (bottom) return HTBOTTOM;
+    }
+    if (message == WM_GETMINMAXINFO) {
+      MONITORINFO monitor{sizeof(MONITORINFO)};
+      if (GetMonitorInfo(MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST), &monitor)) {
+        auto* limits = reinterpret_cast<MINMAXINFO*>(lparam);
+        limits->ptMaxPosition.x = monitor.rcWork.left - monitor.rcMonitor.left;
+        limits->ptMaxPosition.y = monitor.rcWork.top - monitor.rcMonitor.top;
+        limits->ptMaxSize.x = monitor.rcWork.right - monitor.rcWork.left;
+        limits->ptMaxSize.y = monitor.rcWork.bottom - monitor.rcWork.top;
+        return 0;
+      }
+    }
+  }
   if (message == WM_COPYDATA && file_palette_) {
     const auto* data = reinterpret_cast<COPYDATASTRUCT*>(lparam);
     if (data && data->dwData == 0x464C5946 && data->cbData == 0) {

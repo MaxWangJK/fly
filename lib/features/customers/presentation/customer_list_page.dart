@@ -1,3 +1,5 @@
+import '../../../shared/design_system/workspace_components.dart';
+import '../../../shared/design_system/success_feedback.dart';
 import '../../../shared/design_system/mobile_record_row.dart';
 import '../../../shared/design_system/adaptive_workspace.dart';
 import 'customer_view_preferences.dart';
@@ -100,6 +102,7 @@ class _CustomerListPageState extends ConsumerState<CustomerListPage> {
           .read(customerRepositoryProvider)
           .toggleTodayFollowUp(customer.id);
       if (!mounted) return;
+      if (completed) showFlySuccess(context);
       final text = context.l10n.isZh
           ? (completed
                 ? '已记录 ${customer.name} 的本次跟进'
@@ -298,15 +301,9 @@ class _CustomerListPageState extends ConsumerState<CustomerListPage> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        _title(categories),
-                        style: Theme.of(context).textTheme.titleLarge
-                            ?.copyWith(fontWeight: FontWeight.w700),
-                      ),
-                    ),
+                FlyPageHeader(
+                  title: _title(categories),
+                  actions: [
                     if (!isMobilePlatform) ...[
                       IconButton(
                         key: const ValueKey('import-customers'),

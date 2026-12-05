@@ -1,3 +1,4 @@
+import '../../../shared/design_system/success_feedback.dart';
 import '../../../l10n/service_error_copy.dart';
 import '../../../l10n/fly_localizations.dart';
 
@@ -142,6 +143,18 @@ class _CustomerExtensionPanelState
           _editingFollowUp = null;
           _nextActionType = null;
         });
+      }
+      if (!notes) {
+        showFlySuccess(context);
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(
+            SnackBar(
+              content: Text(context.l10n.isZh ? '跟进记录已保存' : 'Follow-up saved'),
+              duration: const Duration(seconds: 2),
+              persist: false,
+            ),
+          );
       }
       _inputFocus.requestFocus();
     } catch (error) {

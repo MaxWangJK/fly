@@ -1,3 +1,5 @@
+import 'shell/desktop_window_frame.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -354,9 +356,11 @@ class FlyApp extends ConsumerWidget {
                 ? Brightness.light
                 : Brightness.dark,
           ),
-          child: DesktopFilePaletteHost(
-            navigatorKey: ref.read(filePaletteNavigatorKeyProvider),
-            child: ServiceConnectionGuard(child: SyncRuntime(child: content)),
+          child: DesktopWindowFrame(
+            child: DesktopFilePaletteHost(
+              navigatorKey: ref.read(filePaletteNavigatorKeyProvider),
+              child: ServiceConnectionGuard(child: SyncRuntime(child: content)),
+            ),
           ),
         );
       },

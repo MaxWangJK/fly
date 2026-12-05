@@ -239,8 +239,11 @@ class _QuadrantCardState extends ConsumerState<_QuadrantCard> {
         decoration: BoxDecoration(
           color: candidates.isNotEmpty
               ? quadrant.resolved(context).withValues(alpha: 0.08)
-              : Theme.of(context).colorScheme.surface,
-          borderRadius: BorderRadius.circular(FlyRadius.md),
+              : Color.alphaBlend(
+                  quadrant.resolved(context).withValues(alpha: .035),
+                  Theme.of(context).colorScheme.surface,
+                ),
+          borderRadius: BorderRadius.circular(FlyRadius.dashboard),
           border: Border.all(
             color: candidates.isNotEmpty
                 ? quadrant.resolved(context)

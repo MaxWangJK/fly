@@ -93,8 +93,8 @@ void main() {
     await _pumpUi(tester);
     final avatar = find.byKey(const ValueKey('primary-profile-avatar'));
     expect(find.byKey(const ValueKey('primary-global-search')), findsNothing);
-    // Jade & Ink puts compact utility controls before the business modules.
-    final firstModule = find.byKey(const ValueKey('primary-navigation-menu'));
+    // Business modules start directly below the avatar; utilities stay hidden.
+    final firstModule = find.byKey(const ValueKey('primary-dashboard'));
     expect(
       tester.getTopLeft(firstModule).dy - tester.getBottomLeft(avatar).dy,
       greaterThanOrEqualTo(0),

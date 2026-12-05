@@ -17,7 +17,6 @@ abstract final class FlyTheme {
     final ink = colors.textPrimary;
     final muted = colors.textSecondary;
     final border = colors.divider;
-    final hover = colors.hover;
 
     final scheme =
         ColorScheme.fromSeed(
@@ -128,7 +127,7 @@ abstract final class FlyTheme {
       ),
       canvasColor: canvas,
       dividerColor: border,
-      hoverColor: hover,
+      hoverColor: colors.accent.withValues(alpha: .055),
       focusColor: colors.accent.withValues(alpha: 0.10),
       highlightColor: Colors.transparent,
       textTheme: base.textTheme.copyWith(

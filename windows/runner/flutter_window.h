@@ -34,6 +34,8 @@ class FlutterWindow : public Win32Window {
   std::unique_ptr<flutter::MethodChannel<flutter::EncodableValue>> lifecycle_;
   std::unique_ptr<flutter::MethodChannel<flutter::EncodableValue>> license_storage_;
   std::unique_ptr<flutter::MethodChannel<flutter::EncodableValue>> file_palette_;
+  std::unique_ptr<flutter::MethodChannel<flutter::EncodableValue>> window_frame_;
+  bool integrated_frame_ = false;
   bool file_palette_pending_ = false;
   bool file_palette_active_ = false;
   bool previous_topmost_ = false;

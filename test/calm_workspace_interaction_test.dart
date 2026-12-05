@@ -1,4 +1,3 @@
-import 'package:fly/app/shell/primary_navigation_rail.dart';
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -116,14 +115,11 @@ void main() {
       );
       container.read(appRouterProvider).go('/customers/all');
       await pumpUi(tester);
-      await tester.tap(find.byKey(const ValueKey('primary-navigation-menu')));
-      await pumpUi(tester);
       expect(
-        find.widgetWithText(PopupMenuItem<PrimaryModule>, '客户'),
-        findsOneWidget,
+        find.byKey(const ValueKey('primary-navigation-menu')),
+        findsNothing,
       );
-      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
-      await pumpUi(tester);
+      expect(find.byKey(const ValueKey('primary-customers')), findsOneWidget);
       final selected = container.read(selectedCustomerIdProvider);
       expect(selected, isNotNull);
       await tester.tap(find.byKey(const ValueKey('workspace-detail-full')));
@@ -172,10 +168,10 @@ void main() {
       await pumpUi(tester);
       expect(find.byType(FlyResizablePane), findsOneWidget);
       expect(tester.takeException(), isNull);
-      await tester.tap(
+      expect(
         find.byKey(const ValueKey('toggle-secondary-navigation')),
+        findsNothing,
       );
-      await pumpUi(tester);
       expect(
         find.byKey(const ValueKey('customer-secondary-sidebar')),
         findsOneWidget,

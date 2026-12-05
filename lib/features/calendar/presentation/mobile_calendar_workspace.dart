@@ -1,3 +1,5 @@
+import '../../tasks/presentation/widgets/task_completion_feedback.dart';
+
 import 'dart:math' as math;
 import 'dart:async';
 
@@ -398,9 +400,8 @@ class _MobileCalendarWorkspaceState
       onTap: () => showTaskDetailSheet(context, task.id),
       trailing: Checkbox(
         value: task.isCompleted,
-        onChanged: (v) => ref
-            .read(taskRepositoryProvider)
-            .setCompleted(task.id, completed: v == true),
+        onChanged: (v) =>
+            completeTaskWithFeedback(context, ref, task.id, v == true),
       ),
     ),
   );

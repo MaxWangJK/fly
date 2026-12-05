@@ -1,0 +1,31 @@
+{
+  "date": "2026-12-05",
+  "baseline": "d717775d86920fd91530ef987600ac67dc3d27c5",
+  "regression": {
+    "passed": 45,
+    "failed": 0
+  },
+  "layoutProfiles": {
+    "passed": 20,
+    "failed": 0
+  },
+  "renderScenarios": {
+    "passed": 4,
+    "failed": 0,
+    "screenshots": 84
+  },
+  "bootstrapAndBackup": {
+    "passed": 3,
+    "failed": 0
+  },
+  "analyze": "No issues found",
+  "nativeFixture": {
+    "passed": true,
+    "os": "Windows 10.0.19045",
+    "dpi": 96,
+    "realPlatformDrop": false
+  },
+  "fullRepositorySuiteRun": false,
+  "paidProviderCalls": 0,
+  "macosAndPhoneHardware": "not verified"
+}

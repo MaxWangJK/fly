@@ -1,3 +1,5 @@
+import '../../../../shared/design_system/success_feedback.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -15,6 +17,7 @@ Future<void> completeTaskWithFeedback(
   try {
     await repository.setCompleted(id, completed: value);
     if (!context.mounted || !value) return;
+    showFlySuccess(context);
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(

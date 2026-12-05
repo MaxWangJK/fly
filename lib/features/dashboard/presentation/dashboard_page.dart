@@ -1,3 +1,4 @@
+import '../../../shared/design_system/workspace_surface.dart';
 import '../../../shared/design_system/detent_sheet.dart';
 import '../../customers/domain/customer.dart';
 import '../../tasks/domain/task.dart';
@@ -16,10 +17,6 @@ import '../../../l10n/service_error_copy.dart';
 import '../../../shared/design_system/fly_color_scheme.dart';
 import '../../../shared/design_system/responsive_layout.dart';
 import '../../../shared/design_system/workspace_components.dart';
-import '../../../shared/search/global_search_palette.dart';
-import '../../../shared/search/quick_capture.dart';
-import '../../ai/presentation/ai_client.dart';
-import '../../ai/presentation/ai_workflow_panel.dart';
 import '../../customers/presentation/customer_providers.dart';
 import '../../tasks/domain/task_date_range.dart';
 import '../../tasks/presentation/task_providers.dart';
@@ -145,7 +142,7 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
             child: SizedBox(
               width: MediaQuery.sizeOf(context).width.clamp(0, 520),
               height: double.infinity,
-              child: _ActionDrawer(kind: kind),
+              child: FlyGlassSurface(child: _ActionDrawer(kind: kind)),
             ),
           ),
           transitionBuilder: (routeContext, animation, _, child) =>
@@ -229,34 +226,6 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
                           title: context.l10n.t('workspaceToday'),
                           subtitle:
                               '${context.l10n.shortDate(ref.watch(localTodayProvider))}  ·  ${zh ? '让重要的进展，被看见' : 'Make room for meaningful progress'}',
-                          actions: [
-                            if (!isPhoneLayout(context))
-                              IconButton(
-                                tooltip: context.l10n.t('commandPalette'),
-                                onPressed: () =>
-                                    showGlobalSearchPalette(context),
-                                icon: const Icon(Icons.search),
-                              ),
-                            FilledButton.icon(
-                              onPressed: () => showQuickCapture(context),
-                              icon: const Icon(Icons.add, size: 18),
-                              label: Text(context.l10n.t('quickCapture')),
-                            ),
-                            if (ref.watch(aiClientProvider) != null)
-                              OutlinedButton.icon(
-                                onPressed: () => showBusinessWorkflow(
-                                  context,
-                                  ref.read(aiClientProvider)!,
-                                  initial: 'daily_plan',
-                                  dashboard: true,
-                                ),
-                                icon: const Icon(
-                                  Icons.auto_awesome_outlined,
-                                  size: 17,
-                                ),
-                                label: Text(context.l10n.t('existingAiPlan')),
-                              ),
-                          ],
                         ),
                         const SizedBox(height: 28),
                         if (compact) ...[
@@ -516,15 +485,20 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
   ) => Builder(
     builder: (source) {
       final count = _entries(data, kind, overdue).length;
-      final attention = kind == 'overdue' && count > 0;
+      final colors = context.flyColors;
+      final tone = switch (kind) {
+        'overdue' => colors.warning,
+        'important' => colors.danger,
+        'outstanding' => colors.information,
+        _ => colors.success,
+      };
       return _CockpitCard(
         key: ValueKey('dashboard-metric-$kind'),
-        background: attention
-            ? context.flyColors.amberSurface
-            : context.flyColors.surface,
-        foreground: attention
-            ? context.flyColors.onAmber
-            : context.flyColors.textPrimary,
+        background: Color.alphaBlend(
+          tone.withValues(alpha: .10),
+          colors.surface,
+        ),
+        foreground: colors.textPrimary,
         onTap: () => openQueue(kind, source),
         compact: true,
         child: Column(
@@ -544,7 +518,8 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
             const SizedBox(height: 16),
             Text(
               '$count',
-              style: const TextStyle(
+              style: TextStyle(
+                color: tone,
                 fontSize: 30,
                 fontWeight: FontWeight.w600,
                 fontFeatures: [FontFeature.tabularFigures()],
@@ -585,6 +560,9 @@ class _CockpitCardState extends State<_CockpitCard> {
       borderRadius: BorderRadius.circular(widget.compact ? 20 : 24),
       child: InkWell(
         onTap: widget.onTap,
+        hoverColor: widget.foreground.withValues(alpha: .055),
+        focusColor: widget.foreground.withValues(alpha: .08),
+        splashColor: widget.foreground.withValues(alpha: .08),
         onHighlightChanged: (value) => setState(() => pressed = value),
         borderRadius: BorderRadius.circular(widget.compact ? 20 : 24),
         child: Padding(
@@ -624,6 +602,20 @@ class _FocusGroup extends StatelessWidget {
           children: [
             Row(
               children: [
+                Container(
+                  width: 5,
+                  height: 20,
+                  margin: const EdgeInsets.only(right: 10),
+                  decoration: BoxDecoration(
+                    color: switch (kind) {
+                      'overdue' => context.flyColors.warning,
+                      'urgent' => context.flyColors.danger,
+                      'customers' => context.flyColors.success,
+                      _ => context.flyColors.information,
+                    },
+                    borderRadius: BorderRadius.circular(3),
+                  ),
+                ),
                 Expanded(
                   child: Text(
                     _kindLabel(context, kind),
@@ -730,7 +722,7 @@ class _ActionDrawerState extends ConsumerState<_ActionDrawer> {
         },
         child: Material(
           key: const ValueKey('dashboard-action-drawer'),
-          color: context.flyColors.surface,
+          color: context.flyColors.surface.withValues(alpha: .88),
           child: SafeArea(
             child: Padding(
               padding: EdgeInsets.only(

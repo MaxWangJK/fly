@@ -32,7 +32,6 @@ import '../../shared/notifications/reminder_coordinator.dart';
 import 'primary_navigation_rail.dart';
 import '../settings/navigation_settings.dart';
 import '../settings/settings_center.dart';
-import '../settings/workspace_preferences.dart';
 import '../../shared/design_system/adaptive_workspace.dart';
 import '../../shared/design_system/workspace_intents.dart';
 
@@ -408,14 +407,11 @@ class AppShell extends ConsumerWidget {
 
   Widget _secondary(WidgetRef ref, Widget child) {
     final width = MediaQuery.sizeOf(ref.context).width;
-    final hidden =
-        ref.watch(workspacePreferencesProvider).sidebarCollapsed ||
-        width < 1240;
     final sidebar = width >= 1600 ? 196.0 : 164.0;
     return SizedBox(
-      width: hidden ? 0 : sidebar,
+      width: sidebar,
       child: Offstage(
-        offstage: hidden,
+        offstage: false,
         child: SizedBox(width: sidebar, child: child),
       ),
     );

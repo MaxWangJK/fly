@@ -1,6 +1,3 @@
-import '../../shared/search/global_search_palette.dart';
-import '../../shared/search/quick_capture.dart';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -9,14 +6,7 @@ import '../../l10n/fly_localizations.dart';
 import '../../shared/design_system/design_tokens.dart';
 import '../../shared/design_system/fly_color_scheme.dart';
 import '../settings/navigation_settings.dart';
-import '../settings/workspace_preferences.dart';
-import '../../features/customers/presentation/customer_sidebar.dart';
-import '../../features/orders/presentation/order_sidebar.dart';
-import '../../features/tasks/presentation/task_sidebar.dart';
-import '../../features/tools/presentation/tools_sidebar.dart';
 import '../settings/settings_center.dart';
-import '../../features/ai/presentation/ai_assistant.dart';
-import '../../core/local_service/desktop_service_controller.dart';
 
 enum PrimaryModule {
   dashboard,
@@ -65,98 +55,12 @@ class PrimaryNavigationRail extends ConsumerWidget {
           child: Column(
             children: [
               const LocalProfileAvatar(),
-              PopupMenuButton<PrimaryModule>(
-                key: const ValueKey('primary-navigation-menu'),
-                tooltip: context.l10n.isZh ? '展开导航' : 'Expand navigation',
-                icon: Icon(
-                  Icons.menu_open,
-                  size: 20,
-                  color: context.flyColors.navigationText,
-                ),
-                onSelected: onSelected,
-                itemBuilder: (_) => [
-                  for (final entry in [
-                    if (ref
-                        .read(navigationSettingsProvider)
-                        .value
-                        .dashboardVisible)
-                      (
-                        PrimaryModule.dashboard,
-                        'workspaceToday',
-                        Icons.home_outlined,
-                      ),
-                    if (ref
-                        .read(navigationSettingsProvider)
-                        .value
-                        .crmVisible) ...[
-                      (
-                        PrimaryModule.customers,
-                        'navCustomers',
-                        Icons.people_outline,
-                      ),
-                      (
-                        PrimaryModule.orders,
-                        'navOrders',
-                        Icons.receipt_long_outlined,
-                      ),
-                    ],
-                    (PrimaryModule.tasks, 'tasks', Icons.check_box_outlined),
-                    (
-                      PrimaryModule.calendar,
-                      'calendar',
-                      Icons.calendar_month_outlined,
-                    ),
-                    (PrimaryModule.matrix, 'matrix', Icons.grid_view_outlined),
-                    (PrimaryModule.files, 'navFiles', Icons.folder_outlined),
-                    if (ref
-                        .read(navigationSettingsProvider)
-                        .value
-                        .knowledgeVisible)
-                      (
-                        PrimaryModule.notes,
-                        'navNotes',
-                        Icons.menu_book_outlined,
-                      ),
-                    if (ref.read(navigationSettingsProvider).value.toolsVisible)
-                      (PrimaryModule.tools, 'tools', Icons.handyman_outlined),
-                  ])
-                    PopupMenuItem(
-                      value: entry.$1,
-                      child: Row(
-                        children: [
-                          Icon(entry.$3, size: 18),
-                          const SizedBox(width: 12),
-                          Text(context.l10n.t(entry.$2)),
-                        ],
-                      ),
-                    ),
-                ],
-              ),
-              const SizedBox(height: 8),
-              IconButton(
-                tooltip: context.l10n.t('commandPalette'),
-                onPressed: () => showGlobalSearchPalette(context),
-                icon: Icon(
-                  Icons.search,
-                  size: 20,
-                  color: context.flyColors.navigationText,
-                ),
-              ),
-              IconButton(
-                tooltip: context.l10n.t('quickCapture'),
-                onPressed: () => showQuickCapture(context),
-                icon: Icon(
-                  Icons.add,
-                  size: 21,
-                  color: context.flyColors.navigationText,
-                ),
-              ),
               const SizedBox(height: FlySpacing.sm),
               Expanded(
                 child: SingleChildScrollView(
                   child: Column(
                     children: [
-                      const SizedBox(height: FlySpacing.lg),
+                      const SizedBox(height: FlySpacing.xs),
                       if (ref
                           .watch(navigationSettingsProvider)
                           .value
@@ -260,78 +164,6 @@ class PrimaryNavigationRail extends ConsumerWidget {
                   onTap: () => onSelected(PrimaryModule.tools),
                 ),
               const SizedBox(height: FlySpacing.sm),
-              if (ref.watch(desktopServiceProvider) != null)
-                IconButton(
-                  key: const ValueKey('primary-ai'),
-                  tooltip: 'Fly AI',
-                  onPressed: () => showAiAssistant(context),
-                  icon: Icon(
-                    Icons.auto_awesome_outlined,
-                    color: context.flyColors.navigationText,
-                  ),
-                ),
-              IconButton(
-                key: const ValueKey('toggle-secondary-navigation'),
-                tooltip: context.l10n.t(
-                  MediaQuery.sizeOf(context).width < 1240 ||
-                          ref
-                              .watch(workspacePreferencesProvider)
-                              .sidebarCollapsed
-                      ? 'expandNavigation'
-                      : 'collapseNavigation',
-                ),
-                icon: Icon(
-                  color: context.flyColors.navigationText,
-                  MediaQuery.sizeOf(context).width < 1240 ||
-                          ref
-                              .watch(workspacePreferencesProvider)
-                              .sidebarCollapsed
-                      ? Icons.chevron_right
-                      : Icons.chevron_left,
-                ),
-                onPressed: () {
-                  if (MediaQuery.sizeOf(context).width < 1240) {
-                    showDialog<void>(
-                      context: context,
-                      builder: (dialogContext) => Dialog(
-                        child: SizedBox(
-                          width: 280,
-                          height: MediaQuery.sizeOf(context).height * .8,
-                          child: Column(
-                            children: [
-                              Align(
-                                alignment: Alignment.centerRight,
-                                child: IconButton(
-                                  tooltip: context.l10n.t('close'),
-                                  icon: const Icon(Icons.close),
-                                  onPressed: () => Navigator.pop(dialogContext),
-                                ),
-                              ),
-                              Expanded(
-                                child: switch (selectedModule) {
-                                  PrimaryModule.customers =>
-                                    const CustomerSidebar(),
-                                  PrimaryModule.orders => const OrderSidebar(),
-                                  PrimaryModule.tools => const ToolsSidebar(),
-                                  _ => const TaskSidebar(),
-                                },
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    );
-                  } else {
-                    ref
-                        .read(workspacePreferencesProvider)
-                        .update(
-                          collapsed: !ref
-                              .read(workspacePreferencesProvider)
-                              .sidebarCollapsed,
-                        );
-                  }
-                },
-              ),
               _SettingsMenu(ref: ref),
             ],
           ),

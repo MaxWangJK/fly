@@ -1225,12 +1225,16 @@ class _OrdersSummary extends ConsumerWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
+          Wrap(
+            spacing: 8,
+            runSpacing: 4,
+            crossAxisAlignment: WrapCrossAlignment.center,
             children: [
-              Expanded(
-                child: Text(
-                  context.crmCopy('订单'),
-                  style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
+              Text(
+                context.crmCopy('订单'),
+                style: const TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w700,
                 ),
               ),
               TextButton(
