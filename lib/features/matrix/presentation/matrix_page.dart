@@ -95,7 +95,7 @@ class MatrixPage extends ConsumerWidget {
                         const SizedBox(width: FlySpacing.md),
                         Expanded(
                           child: Text(
-                            context.l10n.t('matrixHint'),
+                            '${context.l10n.t('matrixHint')} · ${context.l10n.isZh ? '重要性 ↑  紧急性 ←' : 'Importance ↑  Urgency ←'}',
                             style: Theme.of(context).textTheme.bodySmall,
                           ),
                         ),
@@ -273,6 +273,8 @@ class _QuadrantCardState extends ConsumerState<_QuadrantCard> {
                         children: [
                           Text(
                             context.l10n.t(quadrant.titleKey),
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
                             style: Theme.of(context).textTheme.titleMedium
                                 ?.copyWith(color: quadrant.resolved(context)),
                           ),
@@ -282,15 +284,19 @@ class _QuadrantCardState extends ConsumerState<_QuadrantCard> {
                             overflow: TextOverflow.ellipsis,
                             style: Theme.of(context).textTheme.bodySmall,
                           ),
+                          Tooltip(
+                            message:
+                                '${context.l10n.t('openTasks')}: ${widget.tasks.length - completed} · ${context.l10n.t('completed')}: $completed',
+                            child: Text(
+                              context.l10n.isZh
+                                  ? '${widget.tasks.length - completed} 待办 · $completed 完成'
+                                  : '${widget.tasks.length - completed} open · $completed done',
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: Theme.of(context).textTheme.labelMedium,
+                            ),
+                          ),
                         ],
-                      ),
-                    ),
-                    Tooltip(
-                      message:
-                          '${context.l10n.t('openTasks')}: ${widget.tasks.length - completed} · ${context.l10n.t('completed')}: $completed',
-                      child: Text(
-                        '${widget.tasks.length - completed} / $completed',
-                        style: Theme.of(context).textTheme.labelMedium,
                       ),
                     ),
                     PopupMenuButton<bool>(

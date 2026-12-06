@@ -1,3 +1,5 @@
+import '../../../shared/design_system/form_dialog.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -24,6 +26,17 @@ class _OrderCreateDialogState extends ConsumerState<OrderCreateDialog> {
   String? error;
   bool busy = false;
   String t(String zh, String en) => context.l10n.isZh ? zh : en;
+  bool _confirmingDiscard = false;
+  bool get _dirty =>
+      number.text.trim().isNotEmpty || status != OrderLifecycle.pending;
+  Future<void> _dismiss() async {
+    if (busy || _confirmingDiscard) return;
+    _confirmingDiscard = true;
+    final discard = await confirmFlyDiscardForm(context, dirty: _dirty);
+    _confirmingDiscard = false;
+    if (mounted && discard && !busy) Navigator.pop(context);
+  }
+
   @override
   void dispose() {
     number.dispose();
@@ -63,8 +76,11 @@ class _OrderCreateDialogState extends ConsumerState<OrderCreateDialog> {
 
   @override
   Widget build(BuildContext context) => PopScope(
-    canPop: !busy,
-    child: AlertDialog(
+    canPop: !busy && !_dirty,
+    onPopInvokedWithResult: (didPop, _) {
+      if (!didPop) _dismiss();
+    },
+    child: FlyFormDialog(
       title: Text(t('新建订单', 'New order')),
       content: SizedBox(
         width: 460,
@@ -95,7 +111,7 @@ class _OrderCreateDialogState extends ConsumerState<OrderCreateDialog> {
                   ),
                   onFieldSubmitted: (_) => submit(),
                   onChanged: (_) {
-                    if (error != null) setState(() => error = null);
+                    setState(() => error = null);
                   },
                   validator: (v) => v == null || v.trim().isEmpty
                       ? t('请填写PI发票号', 'Enter a PI invoice number')
@@ -140,7 +156,7 @@ class _OrderCreateDialogState extends ConsumerState<OrderCreateDialog> {
       ),
       actions: [
         TextButton(
-          onPressed: busy ? null : () => Navigator.pop(context),
+          onPressed: busy ? null : _dismiss,
           child: Text(t('取消', 'Cancel')),
         ),
         FilledButton(

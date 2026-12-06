@@ -546,6 +546,14 @@ class _DayCell extends ConsumerWidget {
                                 color: colors.accent,
                                 shape: BoxShape.circle,
                               )
+                            : selected
+                            ? BoxDecoration(
+                                border: Border.all(
+                                  color: colors.primary,
+                                  width: 1.5,
+                                ),
+                                shape: BoxShape.circle,
+                              )
                             : null,
                         child: Text(
                           '${day.day}',

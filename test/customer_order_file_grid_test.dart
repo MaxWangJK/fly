@@ -50,7 +50,14 @@ void _expectThumbnailFrames(WidgetTester tester) {
     );
     final decoration = container.decoration! as BoxDecoration;
     final colors = FlyColorScheme.of(tester.element(frame));
-    expect(decoration.color, colors.surfaceMuted);
+    // The redesigned frame is a softer tint, still visible and equal-sized.
+    expect(
+      decoration.color,
+      Color.alphaBlend(
+        colors.surfaceMuted.withValues(alpha: .55),
+        colors.surface,
+      ),
+    );
     expect(decoration.color, isNot(colors.surface));
     expect(decoration.border, isNotNull);
     expect(

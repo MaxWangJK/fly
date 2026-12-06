@@ -1,0 +1,28 @@
+{
+  "baseline": "c87ed41",
+  "regression": {
+    "uniqueCasesClosed": 92,
+    "firstRunPassed": 90,
+    "firstRunFailedOldColorAssertions": 2,
+    "retestedFilePassed": 4,
+    "singleFinalFullRepositoryGreenRun": false
+  },
+  "layoutCasesPassed": 20,
+  "captureScenariosPassed": 4,
+  "screenshots": 102,
+  "analyzeIssues": 0,
+  "windowsBuildPassed": true,
+  "nativeWindowRetested": false,
+  "phoneHardwareTested": false,
+  "macOSHardwareTested": false,
+  "productionDataUsed": false,
+  "paidCalls": 0,
+  "logSha256": {
+    "regression-final.log": "e82ae2ef459403ee5e19ca95545dfc422c5c183a1ef796f67bb360d10a447070",
+    "grid-final.log": "57687ba638bfea6dee508b9a1480a1653d05e53a95e5a075746bdcb0bf812dd2",
+    "layout-final-2.log": "6c6ea9ea2aad388f2909b2662229bc439b555d2e11abbd0d9d9054aeee3b24da",
+    "capture-release.log": "da468930734cae5c8fc97ff8bbc84352ae518f72f3d041696d5b50bdc701d041",
+    "analyze-delivery.log": "ad05bb6267e3691a317ce9a953d8938f963519fa80d98e2ae662ad1a3e3127ce",
+    "windows-build-final.log": "594bcf42cfeae773a59bd63b9fec814bc3425544c33cc965e9ac649b5a8e8aa0"
+  }
+}

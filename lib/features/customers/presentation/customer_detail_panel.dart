@@ -1,3 +1,4 @@
+import '../../../shared/design_system/record_identity.dart';
 import '../../../shared/design_system/workspace_components.dart';
 
 import 'package:flutter/services.dart';
@@ -599,10 +600,12 @@ class _CustomerHeader extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) => Row(
     children: [
+      FlyRecordAvatar(id: customer.id, name: customer.name, size: 48),
+      const SizedBox(width: 12),
       Expanded(
         child: Text(
           customer.name,
-          style: Theme.of(context).textTheme.headlineSmall
+          style: Theme.of(context).textTheme.titleLarge
               ?.copyWith(fontWeight: FontWeight.w700),
         ),
       ),
@@ -819,18 +822,14 @@ class _NextAction extends StatelessWidget {
   Widget build(BuildContext context) {
     final action = value?.nextAction ?? customer.nextAction;
     final type = value?.nextActionType ?? customer.nextActionType;
-    return Container(
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: context.flyColors.primarySoft,
-        borderRadius: BorderRadius.circular(8),
-      ),
+    return FlySummarySurface(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(
             context.l10n.t('nextCustomerAction'),
-            style: Theme.of(context).textTheme.titleSmall,
+            style: Theme.of(context).textTheme.labelMedium
+                ?.copyWith(color: context.flyColors.primary),
           ),
           const SizedBox(height: 6),
           Text(
@@ -1219,7 +1218,9 @@ class _OrdersSummary extends ConsumerWidget {
     return Container(
       padding: const EdgeInsets.all(11),
       decoration: BoxDecoration(
-        border: Border.all(color: Theme.of(context).dividerColor),
+        border: Border(
+          bottom: BorderSide(color: Theme.of(context).dividerColor),
+        ),
         borderRadius: BorderRadius.circular(FlyRadius.md),
       ),
       child: Column(

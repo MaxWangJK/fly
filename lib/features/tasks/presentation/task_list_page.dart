@@ -1,3 +1,4 @@
+import '../../../shared/design_system/overlay_anchor.dart';
 import '../../../shared/design_system/animated_records.dart';
 import '../../../shared/design_system/adaptive_workspace.dart';
 import '../../../app/settings/workspace_preferences.dart';
@@ -799,12 +800,7 @@ class _TaskRow extends ConsumerWidget {
     ];
     final action = await showMenu<String>(
       context: context,
-      position: RelativeRect.fromLTRB(
-        position.dx,
-        position.dy,
-        position.dx,
-        position.dy,
-      ),
+      position: flyMenuAnchor(context, position),
       items: entries,
     );
     if (action == null || !context.mounted) return;
@@ -822,12 +818,7 @@ class _TaskRow extends ConsumerWidget {
   ) async {
     final action = await showMenu<String>(
       context: context,
-      position: RelativeRect.fromLTRB(
-        position.dx,
-        position.dy,
-        position.dx,
-        position.dy,
-      ),
+      position: flyMenuAnchor(context, position),
       items: [
         PopupMenuItem(value: 'restore', child: Text(context.l10n.t('restore'))),
         PopupMenuItem(

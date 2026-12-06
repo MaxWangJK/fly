@@ -1,3 +1,6 @@
+import '../../../shared/design_system/overlay_anchor.dart';
+import 'order_stage_strip.dart';
+import '../../../shared/design_system/record_identity.dart';
 import '../../../shared/design_system/fly_color_scheme.dart';
 import 'order_financial_overview.dart';
 import '../../../l10n/service_error_copy.dart';
@@ -88,6 +91,13 @@ class OrderDetailPanel extends ConsumerWidget {
               children: [
                 Row(
                   children: [
+                    FlyRecordAvatar(
+                      id: order.id,
+                      name: order.orderNumber,
+                      size: 42,
+                      icon: Icons.receipt_long_outlined,
+                    ),
+                    const SizedBox(width: 10),
                     Expanded(
                       child: _AutoSaveOrderField(
                         key: ValueKey('order-number-${order.id}'),
@@ -148,6 +158,7 @@ class OrderDetailPanel extends ConsumerWidget {
                   ],
                 ),
                 const SizedBox(height: FlySpacing.sm),
+                OrderStageStrip(statusId: order.statusId),
                 _CustomerStatusRow(
                   customer: customer,
                   statuses: statuses,
@@ -516,12 +527,7 @@ class _ExtensionProductionCard extends ConsumerWidget {
   ) async {
     final action = await showMenu<String>(
       context: context,
-      position: RelativeRect.fromLTRB(
-        position.dx,
-        position.dy,
-        position.dx,
-        position.dy,
-      ),
+      position: flyMenuAnchor(context, position),
       items: [
         PopupMenuItem(value: 'edit', child: Text(context.crmCopy('编辑项目'))),
         PopupMenuItem(value: 'remove', child: Text(context.crmCopy('删除项目'))),
@@ -1648,12 +1654,14 @@ class _FinancialPreview extends StatelessWidget {
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) => DetailSectionEntry(
-    key: const ValueKey('order-financial-preview'),
-    title: context.crmCopy('财务信息'),
-    icon: Icons.account_balance_wallet_outlined,
-    onTap: onTap,
-    preview: OrderFinancialOverview(summary: summary),
+  Widget build(BuildContext context) => FlySummarySurface(
+    child: DetailSectionEntry(
+      key: const ValueKey('order-financial-preview'),
+      title: context.crmCopy('财务信息'),
+      icon: Icons.account_balance_wallet_outlined,
+      onTap: onTap,
+      preview: OrderFinancialOverview(summary: summary),
+    ),
   );
 }
 

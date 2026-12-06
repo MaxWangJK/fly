@@ -12,77 +12,94 @@ import 'package:fly/shared/design_system/app_theme.dart';
 import 'package:fly/shared/design_system/resizable_pane.dart';
 
 void main() {
-  testWidgets(
-    'pane modes retain focused editor controllers and pending draft text',
-    (tester) async {
-      tester.view.physicalSize = const Size(1440, 900);
-      tester.view.devicePixelRatio = 1;
-      addTearDown(tester.view.resetPhysicalSize);
-      addTearDown(tester.view.resetDevicePixelRatio);
-      final db = AppDatabase(NativeDatabase.memory());
-      await tester.runAsync(() => db.ensureBuiltInData());
-      await tester.pumpWidget(
-        ProviderScope(
-          overrides: [databaseProvider.overrideWithValue(db)],
-          child: MaterialApp(
-            theme: FlyTheme.light(),
-            locale: const Locale('en'),
-            supportedLocales: FlyLocalizations.supportedLocales,
-            localizationsDelegates: const [
-              FlyLocalizationsDelegate(),
-              GlobalMaterialLocalizations.delegate,
-              GlobalWidgetsLocalizations.delegate,
-              GlobalCupertinoLocalizations.delegate,
-            ],
-            home: const Scaffold(
-              body: FlyAdaptiveWorkspace(
-                module: 'customers',
-                recordId: 'a',
-                list: TextField(key: ValueKey('retained-list-search')),
-                detail: TextField(key: ValueKey('retained-detail-draft')),
+  for (final wide in [false, true]) {
+    testWidgets(
+      'pane modes retain focused editor controllers and pending draft text wide=$wide',
+      (tester) async {
+        tester.view.physicalSize = const Size(1440, 900);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+        final db = AppDatabase(NativeDatabase.memory());
+        await tester.runAsync(() => db.ensureBuiltInData());
+        await tester.pumpWidget(
+          ProviderScope(
+            overrides: [databaseProvider.overrideWithValue(db)],
+            child: MaterialApp(
+              theme: FlyTheme.light(),
+              locale: const Locale('en'),
+              supportedLocales: FlyLocalizations.supportedLocales,
+              localizationsDelegates: const [
+                FlyLocalizationsDelegate(),
+                GlobalMaterialLocalizations.delegate,
+                GlobalWidgetsLocalizations.delegate,
+                GlobalCupertinoLocalizations.delegate,
+              ],
+              home: Scaffold(
+                body: FlyAdaptiveWorkspace(
+                  wideDetail: wide,
+                  module: 'customers',
+                  recordId: 'a',
+                  list: TextField(key: ValueKey('retained-list-search')),
+                  detail: TextField(key: ValueKey('retained-detail-draft')),
+                ),
               ),
             ),
           ),
-        ),
-      );
-      await tester.pumpAndSettle();
-      final draft = find.byKey(const ValueKey('retained-detail-draft'));
-      await tester.enterText(draft, 'Unsaved input 15');
-      final state = tester.state(
-        find.descendant(of: draft, matching: find.byType(EditableText)),
-      );
-      await tester.tap(find.byKey(const ValueKey('workspace-detail-full')));
-      await tester.pumpAndSettle();
-      expect(
-        tester.state(
+        );
+        await tester.pumpAndSettle();
+        final draft = find.byKey(const ValueKey('retained-detail-draft'));
+        await tester.enterText(draft, 'Unsaved input 15');
+        final state = tester.state(
           find.descendant(of: draft, matching: find.byType(EditableText)),
-        ),
-        same(state),
-      );
-      expect(find.text('Unsaved input 15'), findsOneWidget);
-      await tester.tap(find.byKey(const ValueKey('workspace-detail-close')));
-      await tester.pumpAndSettle();
-      expect(find.text('Unsaved input 15'), findsNothing);
-      await tester.enterText(
-        find.byKey(const ValueKey('retained-list-search')),
-        'Search draft',
-      );
-      await tester.tap(find.byKey(const ValueKey('workspace-detail-reopen')));
-      await tester.pumpAndSettle();
-      expect(
-        tester.state(
-          find.descendant(of: draft, matching: find.byType(EditableText)),
-        ),
-        same(state),
-      );
-      expect(find.text('Unsaved input 15'), findsOneWidget);
-      expect(find.text('Search draft'), findsOneWidget);
-      expect(tester.takeException(), isNull);
-      await tester.pumpWidget(const SizedBox.shrink());
-      await tester.pumpAndSettle();
-      await tester.runAsync(db.close);
-    },
-  );
+        );
+        if (wide) {
+          final initialWidth = tester
+              .getSize(find.byType(FlyResizablePane))
+              .width;
+          await tester.drag(
+            find.byKey(const ValueKey('resize-list-handle')),
+            const Offset(80, 0),
+          );
+          await tester.pumpAndSettle();
+          expect(
+            tester.getSize(find.byType(FlyResizablePane)).width,
+            greaterThan(initialWidth),
+          );
+        }
+        await tester.tap(find.byKey(const ValueKey('workspace-detail-full')));
+        await tester.pumpAndSettle();
+        expect(
+          tester.state(
+            find.descendant(of: draft, matching: find.byType(EditableText)),
+          ),
+          same(state),
+        );
+        expect(find.text('Unsaved input 15'), findsOneWidget);
+        await tester.tap(find.byKey(const ValueKey('workspace-detail-close')));
+        await tester.pumpAndSettle();
+        expect(find.text('Unsaved input 15'), findsNothing);
+        await tester.enterText(
+          find.byKey(const ValueKey('retained-list-search')),
+          'Search draft',
+        );
+        await tester.tap(find.byKey(const ValueKey('workspace-detail-reopen')));
+        await tester.pumpAndSettle();
+        expect(
+          tester.state(
+            find.descendant(of: draft, matching: find.byType(EditableText)),
+          ),
+          same(state),
+        );
+        expect(find.text('Unsaved input 15'), findsOneWidget);
+        expect(find.text('Search draft'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pumpAndSettle();
+        await tester.runAsync(db.close);
+      },
+    );
+  }
   testWidgets(
     'adaptive panes use available space, preserve ratio, reset and close/full/reopen',
     (tester) async {

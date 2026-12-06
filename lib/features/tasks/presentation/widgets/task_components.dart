@@ -25,6 +25,7 @@ class FlyTaskCheckbox extends StatelessWidget {
     child: Transform.scale(
       scale: isPhoneLayout(context) ? 1 : (compact ? 0.78 : 0.88),
       child: Checkbox(
+        shape: const CircleBorder(),
         value: value,
         onChanged: onChanged == null
             ? null

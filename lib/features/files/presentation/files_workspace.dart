@@ -1355,7 +1355,7 @@ class _FilesWorkspaceState extends ConsumerState<FilesWorkspace> {
         : await showMenu<String>(
             context: context,
             position: RelativeRect.fromRect(
-              Rect.fromLTWH(point.dx, point.dy, 0, 0),
+              overlay.globalToLocal(point) & Size.zero,
               Offset.zero & overlay.size,
             ),
             items: [
@@ -2629,7 +2629,7 @@ class _FilesWorkspaceState extends ConsumerState<FilesWorkspace> {
     final action = await showMenu<String>(
       context: context,
       position: RelativeRect.fromRect(
-        Rect.fromLTWH(point.dx, point.dy, 0, 0),
+        overlay.globalToLocal(point) & Size.zero,
         Offset.zero & overlay.size,
       ),
       items: [
@@ -2852,100 +2852,109 @@ class _FilesWorkspaceState extends ConsumerState<FilesWorkspace> {
           ),
         Expanded(child: listing),
         if (_selecting)
-          SafeArea(
-            top: false,
-            child: Padding(
-              padding: const EdgeInsets.all(8),
-              child: Wrap(
-                key: const ValueKey('files-selection-bar'),
-                spacing: 4,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                children: [
-                  Text(
-                    context.l10n.isZh
-                        ? '已选 ${selected.length} 项'
-                        : '${selected.length} selected',
-                    key: const ValueKey('files-selection-count'),
-                  ),
-                  TextButton(
-                    key: const ValueKey('files-select-all'),
-                    onPressed: _batchBusy
-                        ? null
-                        : () => setState(() {
-                            if (selected.length == entries.length) {
-                              _selectedFiles.clear();
-                            } else {
-                              _selectedFiles.addAll(
-                                entries.map((f) => f.file.id),
-                              );
-                            }
-                          }),
-                    child: Text(
-                      selected.length == entries.length
-                          ? context.l10n.t('filesDeselectAll')
-                          : context.l10n.t('filesSelectAll'),
-                    ),
-                  ),
-                  if (collection != FileCollection.deleted)
-                    Tooltip(
-                      message:
-                          selected.isNotEmpty &&
-                              selected.every(
-                                (f) => f.file.ownerType != 'library',
-                              )
-                          ? context.l10n.t('filesMoveProtected')
-                          : context.l10n.t('filesBatchMove'),
-                      child: TextButton.icon(
-                        key: const ValueKey('files-batch-move'),
-                        onPressed:
-                            _batchBusy ||
-                                !selected.any(
-                                  (f) => f.file.ownerType == 'library',
-                                )
-                            ? null
-                            : () => attempt(() => _moveFiles(selected)),
-                        icon: const Icon(
-                          Icons.drive_file_move_outlined,
-                          size: 18,
-                        ),
-                        label: Text(context.l10n.t('filesBatchMove')),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(12, 4, 12, 12),
+            child: Material(
+              color: context.flyColors.surface,
+              elevation: 6,
+              shadowColor: context.flyColors.textPrimary.withValues(alpha: .1),
+              borderRadius: BorderRadius.circular(16),
+              child: SafeArea(
+                top: false,
+                child: Padding(
+                  padding: const EdgeInsets.all(8),
+                  child: Wrap(
+                    key: const ValueKey('files-selection-bar'),
+                    spacing: 4,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      Text(
+                        context.l10n.isZh
+                            ? '已选 ${selected.length} 项'
+                            : '${selected.length} selected',
+                        key: const ValueKey('files-selection-count'),
                       ),
-                    ),
-                  if (collection != FileCollection.deleted)
-                    TextButton.icon(
-                      key: const ValueKey('files-batch-share'),
-                      onPressed: _batchBusy || selected.isEmpty
-                          ? null
-                          : () => attempt(
-                              () => _shareFiles(
-                                selected.map((f) => f.file.id).toSet(),
-                              ),
+                      TextButton(
+                        key: const ValueKey('files-select-all'),
+                        onPressed: _batchBusy
+                            ? null
+                            : () => setState(() {
+                                if (selected.length == entries.length) {
+                                  _selectedFiles.clear();
+                                } else {
+                                  _selectedFiles.addAll(
+                                    entries.map((f) => f.file.id),
+                                  );
+                                }
+                              }),
+                        child: Text(
+                          selected.length == entries.length
+                              ? context.l10n.t('filesDeselectAll')
+                              : context.l10n.t('filesSelectAll'),
+                        ),
+                      ),
+                      if (collection != FileCollection.deleted)
+                        Tooltip(
+                          message:
+                              selected.isNotEmpty &&
+                                  selected.every(
+                                    (f) => f.file.ownerType != 'library',
+                                  )
+                              ? context.l10n.t('filesMoveProtected')
+                              : context.l10n.t('filesBatchMove'),
+                          child: TextButton.icon(
+                            key: const ValueKey('files-batch-move'),
+                            onPressed:
+                                _batchBusy ||
+                                    !selected.any(
+                                      (f) => f.file.ownerType == 'library',
+                                    )
+                                ? null
+                                : () => attempt(() => _moveFiles(selected)),
+                            icon: const Icon(
+                              Icons.drive_file_move_outlined,
+                              size: 18,
                             ),
-                      icon: const Icon(Icons.share_outlined, size: 18),
-                      label: Text(context.l10n.t('share')),
-                    ),
-                  TextButton.icon(
-                    key: const ValueKey('files-batch-delete'),
-                    onPressed: _batchBusy || selected.isEmpty
-                        ? null
-                        : () => attempt(() => _deleteFiles(selected)),
-                    icon: const Icon(Icons.delete_outline, size: 18),
-                    label: Text(
-                      collection == FileCollection.deleted
-                          ? context.l10n.t('filesDeletePermanently')
-                          : context.l10n.t('delete'),
-                    ),
+                            label: Text(context.l10n.t('filesBatchMove')),
+                          ),
+                        ),
+                      if (collection != FileCollection.deleted)
+                        TextButton.icon(
+                          key: const ValueKey('files-batch-share'),
+                          onPressed: _batchBusy || selected.isEmpty
+                              ? null
+                              : () => attempt(
+                                  () => _shareFiles(
+                                    selected.map((f) => f.file.id).toSet(),
+                                  ),
+                                ),
+                          icon: const Icon(Icons.share_outlined, size: 18),
+                          label: Text(context.l10n.t('share')),
+                        ),
+                      TextButton.icon(
+                        key: const ValueKey('files-batch-delete'),
+                        onPressed: _batchBusy || selected.isEmpty
+                            ? null
+                            : () => attempt(() => _deleteFiles(selected)),
+                        icon: const Icon(Icons.delete_outline, size: 18),
+                        label: Text(
+                          collection == FileCollection.deleted
+                              ? context.l10n.t('filesDeletePermanently')
+                              : context.l10n.t('delete'),
+                        ),
+                      ),
+                      TextButton(
+                        onPressed: _batchBusy
+                            ? null
+                            : () => setState(() {
+                                _selecting = false;
+                                _selectedFiles.clear();
+                              }),
+                        child: Text(context.systemCopy('取消')),
+                      ),
+                    ],
                   ),
-                  TextButton(
-                    onPressed: _batchBusy
-                        ? null
-                        : () => setState(() {
-                            _selecting = false;
-                            _selectedFiles.clear();
-                          }),
-                    child: Text(context.systemCopy('取消')),
-                  ),
-                ],
+                ),
               ),
             ),
           ),

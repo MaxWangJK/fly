@@ -14,12 +14,15 @@ class FileThumbnailFrame extends StatelessWidget {
     final colors = FlyColorScheme.of(context);
     return Container(
       decoration: BoxDecoration(
-        color: colors.surfaceMuted,
+        color: Color.alphaBlend(
+          colors.surfaceMuted.withValues(alpha: .55),
+          colors.surface,
+        ),
         border: Border.all(color: colors.divider.withValues(alpha: .65)),
-        borderRadius: BorderRadius.circular(7),
+        borderRadius: BorderRadius.circular(12),
       ),
       clipBehavior: Clip.antiAlias,
-      padding: const EdgeInsets.all(3),
+      padding: const EdgeInsets.all(4),
       child: SizedBox.expand(child: child),
     );
   }

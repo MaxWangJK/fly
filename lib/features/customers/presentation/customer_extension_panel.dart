@@ -1,3 +1,4 @@
+import '../../../shared/design_system/overlay_anchor.dart';
 import '../../../shared/design_system/success_feedback.dart';
 import '../../../l10n/service_error_copy.dart';
 import '../../../l10n/fly_localizations.dart';
@@ -601,15 +602,9 @@ class _FollowUpHistory extends StatelessWidget {
               return GestureDetector(
                 key: ValueKey('followup-${followUp.id}'),
                 onSecondaryTapDown: (details) async {
-                  final size = MediaQuery.sizeOf(context);
                   final value = await showMenu<String>(
                     context: context,
-                    position: RelativeRect.fromLTRB(
-                      details.globalPosition.dx,
-                      details.globalPosition.dy,
-                      size.width - details.globalPosition.dx,
-                      size.height - details.globalPosition.dy,
-                    ),
+                    position: flyMenuAnchor(context, details.globalPosition),
                     items: [
                       PopupMenuItem(
                         value: 'edit',

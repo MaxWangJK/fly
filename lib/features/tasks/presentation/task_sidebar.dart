@@ -1,3 +1,5 @@
+import '../../../shared/design_system/sidebar_destination.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -261,27 +263,12 @@ class _SidebarItem extends StatelessWidget {
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: FlySpacing.xxs),
-      child: MouseRegion(
-        cursor: SystemMouseCursors.click,
-        child: ListTile(
-          dense: true,
-          minTileHeight: 38,
-          contentPadding: const EdgeInsets.symmetric(horizontal: FlySpacing.sm),
-          selected: selected,
-          selectedTileColor: context.flyColors.selected,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(FlyRadius.sm),
-          ),
-          leading: Icon(icon, size: FlyMetrics.iconMd),
-          title: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis),
-          onTap: onTap,
-        ),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => FlySidebarDestination(
+    label: label,
+    icon: icon,
+    selected: selected,
+    onTap: onTap,
+  );
 }
 
 class _ListSidebarItem extends StatelessWidget {

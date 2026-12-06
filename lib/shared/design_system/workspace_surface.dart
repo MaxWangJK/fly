@@ -16,9 +16,9 @@ class FlyWorkspaceSurface extends StatelessWidget {
     child: Material(
       color: context.flyColors.surface,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(22),
+        borderRadius: BorderRadius.circular(18),
         side: BorderSide(
-          color: context.flyColors.divider.withValues(alpha: .65),
+          color: context.flyColors.divider.withValues(alpha: .72),
         ),
       ),
       clipBehavior: Clip.antiAlias,

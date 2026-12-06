@@ -1,3 +1,5 @@
+import '../../../shared/design_system/form_dialog.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -34,6 +36,21 @@ class _CustomerCreateDialogState extends ConsumerState<CustomerCreateDialog> {
   void initState() {
     super.initState();
     category = widget.categoryId;
+  }
+
+  bool _confirmingDiscard = false;
+  bool get _dirty =>
+      name.text.trim().isNotEmpty ||
+      country.text.trim().isNotEmpty ||
+      source.text.trim().isNotEmpty ||
+      category != widget.categoryId ||
+      status != null;
+  Future<void> _dismiss() async {
+    if (busy || _confirmingDiscard) return;
+    _confirmingDiscard = true;
+    final discard = await confirmFlyDiscardForm(context, dirty: _dirty);
+    _confirmingDiscard = false;
+    if (mounted && discard && !busy) Navigator.pop(context);
   }
 
   @override
@@ -157,8 +174,11 @@ class _CustomerCreateDialogState extends ConsumerState<CustomerCreateDialog> {
       _ => value,
     };
     return PopScope(
-      canPop: !busy,
-      child: AlertDialog(
+      canPop: !busy && !_dirty,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _dismiss();
+      },
+      child: FlyFormDialog(
         title: Text(t('新建客户', 'New customer')),
         content: SizedBox(
           width: 520,
@@ -181,6 +201,7 @@ class _CustomerCreateDialogState extends ConsumerState<CustomerCreateDialog> {
                     TextFormField(
                       key: const ValueKey('customer-quick-add-input'),
                       controller: name,
+                      onChanged: (_) => setState(() {}),
                       enabled: !busy,
                       autofocus: true,
                       textInputAction: TextInputAction.next,
@@ -195,6 +216,7 @@ class _CustomerCreateDialogState extends ConsumerState<CustomerCreateDialog> {
                     TextFormField(
                       key: const ValueKey('customer-create-country'),
                       controller: country,
+                      onChanged: (_) => setState(() {}),
                       enabled: !busy,
                       textInputAction: TextInputAction.next,
                       decoration: InputDecoration(
@@ -341,7 +363,7 @@ class _CustomerCreateDialogState extends ConsumerState<CustomerCreateDialog> {
                   overflowSpacing: 8,
                   children: [
                     TextButton(
-                      onPressed: busy ? null : () => Navigator.pop(context),
+                      onPressed: busy ? null : _dismiss,
                       child: Text(t('取消', 'Cancel')),
                     ),
                     FilledButton(

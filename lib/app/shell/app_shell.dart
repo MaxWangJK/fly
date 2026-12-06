@@ -1,3 +1,5 @@
+import '../../shared/design_system/retained_details.dart';
+import '../../shared/design_system/record_identity.dart';
 import '../../shared/design_system/capsule_navigation.dart';
 import '../../features/customers/presentation/customer_view_state.dart';
 
@@ -343,25 +345,47 @@ class AppShell extends ConsumerWidget {
           module: 'customers',
           recordId: id,
           list: child,
-          detail: Stack(
-            children: [
-              Positioned.fill(child: _customerDetail(ref)),
-              if (id != null && extension != DetailExtensionType.none)
-                Positioned.fill(
-                  child: Material(
-                    elevation: 4,
-                    child: CustomerExtensionPanel(
-                      customerId: id,
-                      type: extension,
-                      onClose: () =>
-                          ref
-                              .read(customerDetailExtensionProvider.notifier)
-                              .state = DetailExtensionType
-                              .none,
-                    ),
-                  ),
-                ),
+          detail: FlyDetailNavigation(
+            visible: id != null,
+            labels: [
+              ref.context.l10n.isZh ? '概览' : 'Overview',
+              ref.context.l10n.t('notes'),
+              ref.context.l10n.isZh ? '跟进记录' : 'Follow-ups',
             ],
+            selected: [
+              DetailExtensionType.none,
+              DetailExtensionType.notes,
+              DetailExtensionType.followUps,
+            ].indexOf(extension).clamp(0, 3),
+            onSelected: (index) =>
+                ref.read(customerDetailExtensionProvider.notifier).state = [
+                  DetailExtensionType.none,
+                  DetailExtensionType.notes,
+                  DetailExtensionType.followUps,
+                ][index],
+            child: FlyRetainedDetails(
+              identity: id,
+              active: extension.name,
+              overview: _customerDetail(ref),
+              panes: {
+                if (id != null)
+                  for (final type in [
+                    DetailExtensionType.notes,
+                    DetailExtensionType.followUps,
+                  ])
+                    type.name: Material(
+                      child: CustomerExtensionPanel(
+                        customerId: id,
+                        type: type,
+                        onClose: () =>
+                            ref
+                                .read(customerDetailExtensionProvider.notifier)
+                                .state = DetailExtensionType
+                                .none,
+                      ),
+                    ),
+              },
+            ),
           ),
         ),
       ),
@@ -380,25 +404,52 @@ class AppShell extends ConsumerWidget {
       Expanded(
         child: FlyAdaptiveWorkspace(
           module: 'orders',
+          wideDetail: extension == OrderExtensionType.financial,
           recordId: id,
           list: child,
-          detail: Stack(
-            children: [
-              Positioned.fill(child: _orderDetail(ref)),
-              if (id != null && extension != OrderExtensionType.none)
-                Positioned.fill(
-                  child: Material(
-                    elevation: 4,
-                    child: OrderExtensionPanel(
-                      orderId: id,
-                      type: extension,
-                      onClose: () =>
-                          ref.read(orderExtensionProvider.notifier).state =
-                              OrderExtensionType.none,
-                    ),
-                  ),
-                ),
+          detail: FlyDetailNavigation(
+            visible: id != null,
+            labels: [
+              ref.context.l10n.isZh ? '概览' : 'Overview',
+              ref.context.l10n.isZh ? '财务' : 'Finance',
+              ref.context.l10n.isZh ? '明细' : 'Items',
+              ref.context.l10n.t('notes'),
             ],
+            selected: [
+              OrderExtensionType.none,
+              OrderExtensionType.financial,
+              OrderExtensionType.orderDetails,
+              OrderExtensionType.notes,
+            ].indexOf(extension).clamp(0, 3),
+            onSelected: (index) =>
+                ref.read(orderExtensionProvider.notifier).state = [
+                  OrderExtensionType.none,
+                  OrderExtensionType.financial,
+                  OrderExtensionType.orderDetails,
+                  OrderExtensionType.notes,
+                ][index],
+            child: FlyRetainedDetails(
+              identity: id,
+              active: extension.name,
+              overview: _orderDetail(ref),
+              panes: {
+                if (id != null)
+                  for (final type in [
+                    OrderExtensionType.financial,
+                    OrderExtensionType.orderDetails,
+                    OrderExtensionType.notes,
+                  ])
+                    type.name: Material(
+                      child: OrderExtensionPanel(
+                        orderId: id,
+                        type: type,
+                        onClose: () =>
+                            ref.read(orderExtensionProvider.notifier).state =
+                                OrderExtensionType.none,
+                      ),
+                    ),
+              },
+            ),
           ),
         ),
       ),
@@ -407,7 +458,11 @@ class AppShell extends ConsumerWidget {
 
   Widget _secondary(WidgetRef ref, Widget child) {
     final width = MediaQuery.sizeOf(ref.context).width;
-    final sidebar = width >= 1600 ? 196.0 : 164.0;
+    final sidebar = width >= 1440
+        ? 196.0
+        : width >= 1200
+        ? 184.0
+        : 164.0;
     return SizedBox(
       width: sidebar,
       child: Offstage(

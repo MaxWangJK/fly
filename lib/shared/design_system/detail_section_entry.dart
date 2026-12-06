@@ -1,3 +1,5 @@
+import 'fly_color_scheme.dart';
+
 import 'package:flutter/material.dart';
 
 import 'design_tokens.dart';
@@ -30,10 +32,10 @@ class DetailSectionEntry extends StatelessWidget {
       onTap: onTap,
       borderRadius: BorderRadius.circular(FlyRadius.sm),
       hoverColor: Theme.of(context).hoverColor.withValues(alpha: .62),
-      focusColor: FlyColors.accent.withValues(alpha: .08),
+      focusColor: context.flyColors.primary.withValues(alpha: .08),
       child: Container(
         width: double.infinity,
-        padding: const EdgeInsets.fromLTRB(8, 10, 6, 10),
+        padding: const EdgeInsets.fromLTRB(0, 16, 0, 16),
         decoration: BoxDecoration(
           border: Border(
             bottom: BorderSide(
@@ -60,8 +62,8 @@ class DetailSectionEntry extends StatelessWidget {
                   Text(
                     title,
                     style: const TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w700,
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
                     ),
                   ),
                   const SizedBox(height: 5),

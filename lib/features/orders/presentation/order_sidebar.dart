@@ -1,3 +1,5 @@
+import '../../../shared/design_system/sidebar_destination.dart';
+
 import 'package:flutter/material.dart';
 
 import '../../../l10n/crm_copy.dart';
@@ -103,24 +105,11 @@ class _OrderSideItem extends StatelessWidget {
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(bottom: 4),
-    child: MouseRegion(
-      cursor: SystemMouseCursors.click,
-      child: ListTile(
-        dense: true,
-        minTileHeight: 38,
-        selected: selected,
-        selectedTileColor: context.flyColors.selected,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(FlyRadius.sm),
-        ),
-        contentPadding: const EdgeInsets.symmetric(horizontal: 12),
-        leading: Icon(icon, size: 19),
-        title: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis),
-        onTap: onTap,
-      ),
-    ),
+  Widget build(BuildContext context) => FlySidebarDestination(
+    label: label,
+    icon: icon,
+    selected: selected,
+    onTap: onTap,
   );
 }
 

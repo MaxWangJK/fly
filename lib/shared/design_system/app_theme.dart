@@ -29,11 +29,15 @@ abstract final class FlyTheme {
           onPrimary: colors.accent.computeLuminance() > .25
               ? const Color(0xFF19221D)
               : Colors.white,
-          primaryContainer: palette == FlyPaletteId.sageMist
+          primaryContainer:
+              palette == FlyPaletteId.flyDefault ||
+                  palette == FlyPaletteId.sageMist
               ? colors.selected
               : null,
-          onPrimaryContainer: palette == FlyPaletteId.sageMist
-              ? colors.textPrimary
+          onPrimaryContainer:
+              palette == FlyPaletteId.flyDefault ||
+                  palette == FlyPaletteId.sageMist
+              ? colors.primary
               : null,
           secondary: palette == FlyPaletteId.sageMist
               ? brightness == Brightness.dark
@@ -103,6 +107,20 @@ abstract final class FlyTheme {
     );
 
     return base.copyWith(
+      floatingActionButtonTheme: FloatingActionButtonThemeData(
+        backgroundColor: colors.primary,
+        foregroundColor: scheme.onPrimary,
+        elevation: 3,
+        focusElevation: 4,
+        hoverElevation: 4,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+      ),
+      appBarTheme: AppBarTheme(
+        backgroundColor: colors.surface,
+        foregroundColor: colors.textPrimary,
+        elevation: 0,
+        scrolledUnderElevation: 0,
+      ),
       navigationBarTheme: NavigationBarThemeData(
         backgroundColor: colors.surface,
         indicatorColor: colors.selected,
@@ -122,8 +140,16 @@ abstract final class FlyTheme {
         contentTextStyle: TextStyle(color: colors.surface, fontSize: 14),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
       ),
-      listTileTheme: const ListTileThemeData(
-        contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 2),
+      listTileTheme: ListTileThemeData(
+        selectedColor: colors.primary,
+        iconColor: colors.textSecondary,
+        textColor: colors.textPrimary,
+        titleTextStyle: base.textTheme.bodyMedium?.copyWith(
+          fontSize: 13,
+          fontWeight: FontWeight.w500,
+          color: colors.textPrimary,
+        ),
+        contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 2),
       ),
       canvasColor: canvas,
       dividerColor: border,
@@ -140,7 +166,7 @@ abstract final class FlyTheme {
         ),
         titleLarge: base.textTheme.titleLarge?.copyWith(
           color: ink,
-          fontSize: 18,
+          fontSize: 20,
           height: 1.3,
           fontWeight: FontWeight.w600,
         ),
@@ -247,7 +273,7 @@ abstract final class FlyTheme {
       dialogTheme: DialogThemeData(
         backgroundColor: surface,
         elevation: FlyElevation.dialog,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
       ),
       popupMenuTheme: PopupMenuThemeData(
         color: surface,

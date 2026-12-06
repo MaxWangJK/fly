@@ -34,10 +34,7 @@ void main() {
         expect(contrast(pair.$1, pair.$2), greaterThanOrEqualTo(4.5));
       }
       expect(theme.textTheme.bodyMedium!.fontSize, 14);
-      expect(
-        c.canvas,
-        dark ? const Color(0xFF151B18) : const Color(0xFFF5F5F0),
-      );
+      expect(c.canvas, dark ? FlyColors.canvasDark : FlyColors.canvasLight);
     });
     testWidgets(
       'shared controls support narrow, scaled, reduced-motion English dark=$dark',

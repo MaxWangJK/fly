@@ -69,7 +69,14 @@ class OrderFinancialOverview extends StatelessWidget {
                         style: Theme.of(context).textTheme.bodySmall,
                       ),
                       const SizedBox(height: 6),
-                      FlyMoneyText(value.$2, color: value.$3),
+                      FlyMoneyText(
+                        value.$2,
+                        color: value.$3,
+                        style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                          fontSize: 22,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
                     ],
                   ),
                 ),

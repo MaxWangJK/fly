@@ -1,3 +1,5 @@
+import 'record_identity.dart';
+
 import 'package:flutter/material.dart';
 
 import 'fly_color_scheme.dart';
@@ -41,18 +43,7 @@ class FlyMobileRecordRow extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
             if (avatar) ...[
-              CircleAvatar(
-                radius: 19,
-                backgroundColor: context.flyColors.primarySoft,
-                foregroundColor: context.flyColors.textPrimary,
-                child: Text(
-                  title.characters.take(1).toString().toUpperCase(),
-                  style: const TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ),
+              FlyRecordAvatar(id: title, name: title, size: 38),
               const SizedBox(width: 12),
             ],
             Expanded(

@@ -1,3 +1,5 @@
+import '../../../shared/design_system/overlay_anchor.dart';
+import '../../../shared/design_system/record_identity.dart';
 import '../../../shared/design_system/workspace_components.dart';
 import '../../../shared/design_system/success_feedback.dart';
 import '../../../shared/design_system/mobile_record_row.dart';
@@ -163,12 +165,7 @@ class _CustomerListPageState extends ConsumerState<CustomerListPage> {
     ref.read(selectedCustomerIdProvider.notifier).state = customer.id;
     final action = await showMenu<String>(
       context: context,
-      position: RelativeRect.fromLTRB(
-        position.dx,
-        position.dy,
-        position.dx,
-        position.dy,
-      ),
+      position: flyMenuAnchor(context, position),
       items: [
         PopupMenuItem(
           value: 'order',
@@ -699,7 +696,7 @@ class _CustomerRow extends ConsumerWidget {
         onSecondaryTapDown: onSecondaryTapDown,
         borderRadius: BorderRadius.circular(4),
         child: ConstrainedBox(
-          constraints: BoxConstraints(minHeight: compactRows ? 38 : 48),
+          constraints: BoxConstraints(minHeight: compactRows ? 52 : 70),
           child: WorkspaceListColumns(
             key: ValueKey('customer-list-row-${customer.id}'),
             leadingWidth: 40,
@@ -707,8 +704,8 @@ class _CustomerRow extends ConsumerWidget {
             trailingWidth: 72,
             marker: AnimatedContainer(
               duration: FlyMotion.duration(context, FlyMotion.fast),
-              width: 2,
-              height: selected ? 30 : 0,
+              width: 3,
+              height: selected ? 26 : 0,
               decoration: BoxDecoration(
                 color: selected ? context.flyColors.accent : Colors.transparent,
                 borderRadius: BorderRadius.circular(2),
@@ -725,17 +722,10 @@ class _CustomerRow extends ConsumerWidget {
                     onChanged: (_) => onComplete(),
                     visualDensity: VisualDensity.compact,
                   ),
-            primary: Text(
-              customer.name,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                fontSize: 14,
-                fontWeight: FontWeight.w600,
-                color: followed
-                    ? Theme.of(context).colorScheme.onSurfaceVariant
-                    : null,
-              ),
+            primary: FlyRecordIdentity(
+              id: customer.id,
+              name: customer.name,
+              subtitle: customer.companyName,
             ),
             secondary: Text(
               customer.country.isEmpty ? '—' : customer.country,
@@ -743,30 +733,13 @@ class _CustomerRow extends ConsumerWidget {
               overflow: TextOverflow.ellipsis,
               style: Theme.of(context).textTheme.bodySmall,
             ),
-            status: status == null
-                ? Text('—')
-                : Align(
-                    alignment: Alignment.centerLeft,
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 6,
-                        vertical: 2,
-                      ),
-                      decoration: BoxDecoration(
-                        color: Color(status!.colorValue).withValues(alpha: .13),
-                        borderRadius: BorderRadius.circular(99),
-                      ),
-                      child: Tooltip(
-                        message: statusLabel,
-                        child: Text(
-                          statusLabel,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(fontSize: 11),
-                        ),
-                      ),
-                    ),
-                  ),
+            status: Align(
+              alignment: Alignment.centerLeft,
+              child: FlyStatusChip(
+                label: statusLabel,
+                color: status == null ? null : Color(status!.colorValue),
+              ),
+            ),
             date: Text(
               RelativeDateFormatter.lastFollowUp(
                 customer.lastFollowUpAt,

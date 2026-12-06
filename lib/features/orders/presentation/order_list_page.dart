@@ -1,3 +1,4 @@
+import '../../../shared/design_system/record_identity.dart';
 import '../../../shared/design_system/workspace_components.dart';
 import '../../../shared/design_system/mobile_record_row.dart';
 import '../../../shared/design_system/adaptive_workspace.dart';
@@ -512,14 +513,14 @@ class _OrderRow extends ConsumerWidget {
         onSecondaryTapDown: onSecondaryTapDown,
         borderRadius: BorderRadius.circular(4),
         child: ConstrainedBox(
-          constraints: BoxConstraints(minHeight: compactRows ? 38 : 48),
+          constraints: BoxConstraints(minHeight: compactRows ? 52 : 70),
           child: WorkspaceListColumns(
             key: ValueKey('order-list-row-${order.id}'),
             leadingWidth: deletedView ? 40 : 0,
             marker: AnimatedContainer(
               duration: FlyMotion.duration(context, FlyMotion.fast),
-              width: 2,
-              height: selected ? 32 : 0,
+              width: 3,
+              height: selected ? 26 : 0,
               decoration: BoxDecoration(
                 color: selected ? context.flyColors.accent : Colors.transparent,
                 borderRadius: BorderRadius.circular(2),
@@ -532,11 +533,12 @@ class _OrderRow extends ConsumerWidget {
                     icon: const Icon(Icons.restore, size: 18),
                   )
                 : null,
-            primary: Text(
-              order.orderNumber,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+            primary: FlyRecordIdentity(
+              id: order.id,
+              name: order.orderNumber,
+              subtitle:
+                  '${order.currency} ${(order.salesAmount / 100).toStringAsFixed(2)}',
+              icon: Icons.receipt_long_outlined,
             ),
             secondary: Text(
               customer?.name ?? context.crmCopy('未关联客户'),
@@ -544,27 +546,13 @@ class _OrderRow extends ConsumerWidget {
               overflow: TextOverflow.ellipsis,
               style: Theme.of(context).textTheme.bodySmall,
             ),
-            status: status == null
-                ? Text('—')
-                : Align(
-                    alignment: Alignment.centerLeft,
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 6,
-                        vertical: 2,
-                      ),
-                      decoration: BoxDecoration(
-                        color: Color(status!.colorValue).withValues(alpha: .13),
-                        borderRadius: BorderRadius.circular(4),
-                      ),
-                      child: Text(
-                        status!.name,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontSize: 11),
-                      ),
-                    ),
-                  ),
+            status: Align(
+              alignment: Alignment.centerLeft,
+              child: FlyStatusChip(
+                label: status?.name ?? '—',
+                color: status == null ? null : Color(status!.colorValue),
+              ),
+            ),
             date: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               crossAxisAlignment: CrossAxisAlignment.end,

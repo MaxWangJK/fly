@@ -60,39 +60,73 @@ class FlyStatusChip extends StatelessWidget {
     required this.label,
     this.tone = FlyStatusTone.neutral,
     this.icon,
+    this.color,
     super.key,
   });
   final String label;
   final FlyStatusTone tone;
   final IconData? icon;
+  final Color? color;
   @override
   Widget build(BuildContext context) {
     final colors = context.flyColors;
-    final color = switch (tone) {
-      FlyStatusTone.neutral => colors.textSecondary,
-      FlyStatusTone.positive => colors.success,
-      FlyStatusTone.attention => colors.warning,
-      FlyStatusTone.negative => colors.danger,
-      FlyStatusTone.information => Theme.of(context).colorScheme.secondary,
-    };
+    final baseColor =
+        color ??
+        switch (tone) {
+          FlyStatusTone.neutral => colors.textSecondary,
+          FlyStatusTone.positive => colors.success,
+          FlyStatusTone.attention => colors.warning,
+          FlyStatusTone.negative => colors.danger,
+          FlyStatusTone.information => colors.information,
+        };
+    final fill = Color.alphaBlend(
+      baseColor.withValues(alpha: .09),
+      colors.surface,
+    );
+    var foreground = baseColor;
+    double contrast(Color a, Color b) {
+      final la = a.computeLuminance(), lb = b.computeLuminance();
+      return (la > lb ? la + .05 : lb + .05) / (la > lb ? lb + .05 : la + .05);
+    }
+
+    final dark = fill.computeLuminance() < .3;
+    for (var i = 0; i < 16 && contrast(foreground, fill) < 4.5; i++) {
+      final hsl = HSLColor.fromColor(foreground);
+      foreground = hsl
+          .withLightness(
+            (hsl.lightness + (dark ? .045 : -.045)).clamp(0.0, 1.0),
+          )
+          .toColor();
+    }
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
       decoration: BoxDecoration(
-        color: color.withValues(alpha: .10),
-        borderRadius: BorderRadius.circular(99),
+        color: fill,
+        borderRadius: BorderRadius.circular(8),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           if (icon != null) ...[
-            Icon(icon, size: 14, color: color),
+            Icon(icon, size: 14, color: foreground),
             const SizedBox(width: 4),
+          ],
+          if (icon == null) ...[
+            Container(
+              width: 5,
+              height: 5,
+              decoration: BoxDecoration(
+                color: foreground,
+                shape: BoxShape.circle,
+              ),
+            ),
+            const SizedBox(width: 6),
           ],
           Flexible(
             child: Text(
               label,
               style: TextStyle(
-                color: color,
+                color: foreground,
                 fontSize: 12,
                 fontWeight: FontWeight.w600,
               ),

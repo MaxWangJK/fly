@@ -20,12 +20,14 @@ class FlyAdaptiveWorkspace extends ConsumerStatefulWidget {
     required this.list,
     required this.detail,
     this.minListWidth = 480,
+    this.wideDetail = false,
     super.key,
   });
   final String module;
   final String? recordId;
   final Widget list, detail;
   final double minListWidth;
+  final bool wideDetail;
   @override
   ConsumerState<FlyAdaptiveWorkspace> createState() =>
       _FlyAdaptiveWorkspaceState();
@@ -33,6 +35,7 @@ class FlyAdaptiveWorkspace extends ConsumerStatefulWidget {
 
 class _FlyAdaptiveWorkspaceState extends ConsumerState<FlyAdaptiveWorkspace> {
   bool closed = false, full = false;
+  double? wideRatio;
   // These keys move only inside this live workspace/ProviderScope, never to
   // a maintenance screen. Keep draft controllers alive across pane modes.
   final listKey = GlobalKey();
@@ -40,6 +43,7 @@ class _FlyAdaptiveWorkspaceState extends ConsumerState<FlyAdaptiveWorkspace> {
   @override
   void didUpdateWidget(covariant FlyAdaptiveWorkspace old) {
     super.didUpdateWidget(old);
+    if (old.wideDetail != widget.wideDetail) wideRatio = null;
     if (old.module != widget.module) {
       closed = false;
       full = false;
@@ -156,8 +160,17 @@ class _FlyAdaptiveWorkspaceState extends ConsumerState<FlyAdaptiveWorkspace> {
       builder: (context, box) {
         final available = box.maxWidth - 8;
         final max = (available - 380).clamp(0.0, available);
-        final min = widget.minListWidth.clamp(0.0, max);
-        final width = (available * prefs.ratio(widget.module)).clamp(min, max);
+        final min = (widget.wideDetail ? 320.0 : widget.minListWidth).clamp(
+          0.0,
+          max,
+        );
+        final width =
+            (widget.wideDetail
+                    ? (wideRatio == null
+                          ? available - 800
+                          : available * wideRatio!)
+                    : available * prefs.ratio(widget.module))
+                .clamp(min, max);
         Future<void> save(double ratio) async {
           await prefs.update(module: widget.module, ratio: ratio);
           if (context.mounted && prefs.error != null) {
@@ -174,8 +187,20 @@ class _FlyAdaptiveWorkspaceState extends ConsumerState<FlyAdaptiveWorkspace> {
               width: width,
               minWidth: min,
               maxWidth: max,
-              onChanged: (value) => save(value / available),
-              onReset: () => save(.55),
+              onChanged: (value) {
+                if (widget.wideDetail) {
+                  setState(() => wideRatio = value / available);
+                } else {
+                  save(value / available);
+                }
+              },
+              onReset: () {
+                if (widget.wideDetail) {
+                  setState(() => wideRatio = null);
+                } else {
+                  save(.55);
+                }
+              },
               child: list,
             ),
             Expanded(child: detail),

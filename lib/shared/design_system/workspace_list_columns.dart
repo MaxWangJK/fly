@@ -27,7 +27,7 @@ class WorkspaceListColumns extends StatelessWidget {
       if (box.maxWidth < 520) {
         return Row(
           children: [
-            SizedBox(width: 2, child: marker),
+            SizedBox(width: 3, child: marker),
             const SizedBox(width: 8),
             if (leadingWidth > 0) SizedBox(width: leadingWidth, child: leading),
             Expanded(
@@ -68,7 +68,7 @@ class WorkspaceListColumns extends StatelessWidget {
       }
       return Row(
         children: [
-          SizedBox(width: 2, child: marker),
+          SizedBox(width: 3, child: marker),
           const SizedBox(width: 6),
           if (leadingWidth > 0) SizedBox(width: leadingWidth, child: leading),
           Expanded(flex: 4, child: primary),
@@ -104,7 +104,7 @@ class WorkspaceListHeader extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 6),
       padding: const EdgeInsets.symmetric(vertical: 8),
       decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.surfaceContainerLow,
+        color: Colors.transparent,
         border: Border(
           bottom: BorderSide(color: Theme.of(context).dividerColor),
         ),
@@ -112,7 +112,8 @@ class WorkspaceListHeader extends StatelessWidget {
       child: DefaultTextStyle(
         style: Theme.of(context).textTheme.labelSmall!.copyWith(
           color: Theme.of(context).colorScheme.onSurfaceVariant,
-          fontWeight: FontWeight.w600,
+          fontWeight: FontWeight.w500,
+          fontSize: 12,
         ),
         child: child,
       ),

@@ -341,9 +341,13 @@ class _ChoiceCard extends StatelessWidget {
     final theme = Theme.of(context), colors = theme.colorScheme;
     return Card(
       key: ValueKey(cardKey),
+      color: Color.alphaBlend(
+        colors.primary.withValues(alpha: number == '01' ? .035 : .065),
+        colors.surface,
+      ),
       margin: EdgeInsets.zero,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(22),
+        borderRadius: BorderRadius.circular(18),
         side: BorderSide(color: colors.outlineVariant),
       ),
       child: Padding(

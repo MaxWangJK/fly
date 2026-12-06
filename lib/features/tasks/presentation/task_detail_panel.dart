@@ -1,3 +1,4 @@
+import '../../../shared/design_system/responsive_layout.dart';
 import '../../../l10n/service_error_copy.dart';
 import '../../../shared/design_system/fly_color_scheme.dart';
 
@@ -329,7 +330,7 @@ class _TaskEditorState extends ConsumerState<_TaskEditor> {
               TextField(
                 controller: _title,
                 style: Theme.of(context).textTheme.titleLarge
-                    ?.copyWith(fontWeight: FontWeight.w700),
+                    ?.copyWith(fontWeight: FontWeight.w700, fontSize: 22),
                 decoration: InputDecoration(
                   hintText: context.l10n.t('taskContent'),
                   errorText: _dirty && _title.text.trim().isEmpty
@@ -356,6 +357,7 @@ class _TaskEditorState extends ConsumerState<_TaskEditor> {
               const SizedBox(height: FlySpacing.lg),
               _Section(
                 title: context.l10n.t('list'),
+                inline: true,
                 children: [
                   DropdownButtonFormField<String>(
                     key: ValueKey('list-${_draft.listId}'),
@@ -385,6 +387,7 @@ class _TaskEditorState extends ConsumerState<_TaskEditor> {
               const SizedBox(height: FlySpacing.lg),
               _Section(
                 title: context.l10n.t('priority'),
+                inline: true,
                 children: [
                   _SingleChoiceRow<TaskPriority>(
                     value: _draft.priority,
@@ -429,6 +432,7 @@ class _TaskEditorState extends ConsumerState<_TaskEditor> {
                 children: [
                   _Section(
                     title: context.l10n.t('repeat'),
+                    inline: true,
                     children: [
                       _SingleChoiceRow<String?>(
                         value: _draft.recurrenceRule,
@@ -626,23 +630,49 @@ class _TaskEditorState extends ConsumerState<_TaskEditor> {
 }
 
 class _Section extends StatelessWidget {
-  const _Section({required this.title, required this.children});
-
+  const _Section({
+    required this.title,
+    required this.children,
+    this.inline = false,
+  });
   final String title;
   final List<Widget> children;
-
+  final bool inline;
   @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: [
-      Text(
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, box) {
+      final label = Text(
         title,
-        style: Theme.of(context).textTheme.labelLarge
-            ?.copyWith(fontWeight: FontWeight.w600),
-      ),
-      const SizedBox(height: FlySpacing.xs),
-      ...children,
-    ],
+        style: Theme.of(context).textTheme.bodySmall
+            ?.copyWith(fontSize: 13, fontWeight: FontWeight.w500),
+      );
+      if (inline &&
+          box.maxWidth >= 400 &&
+          MediaQuery.textScalerOf(context).scale(1) <= 1.25) {
+        return Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            SizedBox(
+              width: 72,
+              child: Padding(
+                padding: const EdgeInsets.only(top: 10),
+                child: label,
+              ),
+            ),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: children,
+              ),
+            ),
+          ],
+        );
+      }
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [label, const SizedBox(height: 8), ...children],
+      );
+    },
   );
 }
 
@@ -698,39 +728,30 @@ class _SquareChoice extends StatelessWidget {
       borderRadius: BorderRadius.circular(FlyRadius.sm),
       child: AnimatedContainer(
         duration: FlyMotion.duration(context, FlyMotion.fast),
-        height: 34,
+        constraints: BoxConstraints(
+          minHeight: isPhoneLayout(context) ? 44 : 36,
+        ),
         padding: const EdgeInsets.symmetric(horizontal: FlySpacing.sm),
         decoration: BoxDecoration(
-          color: selected ? context.flyColors.primarySoft : Colors.transparent,
+          color: selected
+              ? context.flyColors.primarySoft
+              : context.flyColors.surfaceSubtle,
           border: Border.all(
-            color: selected
-                ? context.flyColors.primary
-                : Theme.of(context).dividerColor,
+            color: selected ? context.flyColors.primary : Colors.transparent,
           ),
           borderRadius: BorderRadius.circular(FlyRadius.sm),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Container(
-              width: 16,
-              height: 16,
-              decoration: BoxDecoration(
-                color: selected
-                    ? context.flyColors.primary
-                    : Colors.transparent,
-                border: Border.all(
-                  color: selected
-                      ? context.flyColors.primary
-                      : Theme.of(context).colorScheme.onSurfaceVariant,
-                ),
-                borderRadius: BorderRadius.circular(3),
+            if (selected) ...[
+              Icon(
+                Icons.check_rounded,
+                size: 14,
+                color: context.flyColors.primary,
               ),
-              child: selected
-                  ? const Icon(Icons.check, size: 12, color: Colors.white)
-                  : null,
-            ),
-            const SizedBox(width: 6),
+              const SizedBox(width: 5),
+            ],
             Text(label, style: Theme.of(context).textTheme.bodySmall),
           ],
         ),

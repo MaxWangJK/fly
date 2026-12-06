@@ -27,12 +27,10 @@ class FlyCapsuleNavigation extends StatelessWidget {
       child: Padding(
         padding: const EdgeInsets.fromLTRB(12, 6, 12, 12),
         child: Material(
-          color: colors.primaryRail.computeLuminance() < .1
-              ? colors.primaryRail
-              : const Color(0xFF202824),
-          elevation: 3,
-          shadowColor: Colors.black.withValues(alpha: .18),
-          borderRadius: BorderRadius.circular(FlyRadius.capsule),
+          color: colors.surface,
+          elevation: 2,
+          shadowColor: colors.textPrimary.withValues(alpha: .05),
+          borderRadius: BorderRadius.circular(22),
           child: LayoutBuilder(
             builder: (context, box) => SizedBox(
               height: scale > 1.25 ? 76 : 68,
@@ -54,8 +52,8 @@ class FlyCapsuleNavigation extends StatelessWidget {
                         widthFactor: 1 / labels.length,
                         child: DecoratedBox(
                           decoration: BoxDecoration(
-                            color: colors.jade,
-                            borderRadius: BorderRadius.circular(26),
+                            color: colors.selected,
+                            borderRadius: BorderRadius.circular(16),
                           ),
                           child: const SizedBox.expand(),
                         ),
@@ -73,7 +71,7 @@ class FlyCapsuleNavigation extends StatelessWidget {
                                 message: labels[i],
                                 child: InkWell(
                                   key: ValueKey('capsule-destination-$i'),
-                                  borderRadius: BorderRadius.circular(26),
+                                  borderRadius: BorderRadius.circular(16),
                                   onTap: () => onSelected(i),
                                   child: ExcludeSemantics(
                                     child: Padding(
@@ -88,8 +86,8 @@ class FlyCapsuleNavigation extends StatelessWidget {
                                             icons[i],
                                             size: 22,
                                             color: i == selectedIndex
-                                                ? colors.onJade
-                                                : colors.navigationText,
+                                                ? colors.primary
+                                                : colors.textSecondary,
                                           ),
                                           const SizedBox(height: 3),
                                           Text(
@@ -100,8 +98,8 @@ class FlyCapsuleNavigation extends StatelessWidget {
                                               fontSize: 11,
                                               fontWeight: FontWeight.w600,
                                               color: i == selectedIndex
-                                                  ? colors.onJade
-                                                  : colors.navigationText,
+                                                  ? colors.primary
+                                                  : colors.textSecondary,
                                             ),
                                           ),
                                         ],

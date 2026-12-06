@@ -1,3 +1,5 @@
+import '../../../shared/design_system/overlay_anchor.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -15,12 +17,7 @@ Future<void> showTaskDeleteContextMenu(
 ) async {
   final selected = await showMenu<String>(
     context: context,
-    position: RelativeRect.fromLTRB(
-      position.dx,
-      position.dy,
-      position.dx,
-      position.dy,
-    ),
+    position: flyMenuAnchor(context, position),
     items: [
       if (TaskDateRange.isOverdue(task, DateTime.now()))
         PopupMenuItem(
