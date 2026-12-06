@@ -304,7 +304,15 @@ class _FlyBootstrapState extends State<FlyBootstrap> {
   Future<void> _runStartupBackup(String rootPath) async {
     try {
       if (_serviceClient != null) {
-        await _coordinatedBackup(automatic: true);
+        final client = _serviceClient!;
+        final status = await client.request('GET', '/v1/status');
+        if ((status['features'] as List?)?.contains('backup.background.v1') !=
+            true) {
+          throw StateError('background_backup_requires_updated_service');
+        }
+        // Do not tear down the widget tree, drafts or database transport for
+        // automatic maintenance. The Service owns and serializes the snapshot.
+        await client.request('POST', '/internal/backup/automatic', body: {});
       } else {
         await FlyBackupService.runAutomaticBackupInBackground(rootPath);
       }

@@ -19,7 +19,7 @@ final orderFileOpenerProvider = Provider<OrderFileOpener>(
 
 final selectedOrderIdProvider = StateProvider<String?>((ref) => null);
 
-enum OrderExtensionType { none, orderDetails, financial, notes }
+enum OrderExtensionType { none, orderDetails, financial, notes, files }
 
 final orderExtensionProvider = StateProvider<OrderExtensionType>(
   (ref) => OrderExtensionType.none,

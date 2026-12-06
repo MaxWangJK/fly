@@ -77,7 +77,8 @@ void main() {
         (await tester.runAsync(() => repo.watchTask(task.id).first))!.title,
         'Unsaved changed title',
       );
-      expect(find.text('已自动保存'), findsOneWidget);
+      expect(find.text('已自动保存'), findsNothing);
+      expect(find.text('保存失败，草稿已保留'), findsNothing);
       await tester.pumpWidget(const SizedBox.shrink());
       scope.dispose();
       page.dispose();

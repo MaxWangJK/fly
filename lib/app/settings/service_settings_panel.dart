@@ -53,6 +53,31 @@ class _ServiceSettingsPanelState extends ConsumerState<ServiceSettingsPanel> {
             title: Text(controller.connected ? '后台服务运行中' : '后台服务已断开'),
             subtitle: Text(context.systemCopy('只允许经过认证的本机访问，不向局域网开放业务接口。')),
           ),
+          if (controller.automaticBackupState != null)
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: const Icon(Icons.backup_outlined),
+              title: Text(context.l10n.isZh ? '自动备份' : 'Automatic backup'),
+              subtitle: Text(switch (controller.automaticBackupState) {
+                'queued' || 'snapshot' || 'files' =>
+                  context.l10n.isZh
+                      ? '后台分批备份中，可继续工作'
+                      : 'Backing up in batches; you can keep working',
+                'disabled' =>
+                  context.l10n.isZh ? '自动备份已关闭' : 'Automatic backup is off',
+                'succeeded' || 'not_due' =>
+                  context.l10n.isZh ? '今日备份已完成' : 'Today’s backup is complete',
+                'failed' =>
+                  controller.automaticBackupError == 'backup_source_unavailable'
+                      ? (context.l10n.isZh
+                            ? '部分文件尚未在本机可用，保留原备份；请检查文件下载后重试'
+                            : 'Some files are unavailable locally; the previous backup is kept. Check downloads and retry.')
+                      : (context.l10n.isZh
+                            ? '备份未完成，原备份已保留；请检查文件或存储空间'
+                            : 'Backup incomplete; the previous backup is kept. Check files and disk space.'),
+                _ => context.l10n.isZh ? '等待空闲时段' : 'Waiting for idle time',
+              }),
+            ),
           if (controller.error != null) Text(controller.error!),
           if (controller.startupError != null) Text(controller.startupError!),
           if (_error != null)

@@ -1,5 +1,4 @@
 import 'package:fly/app/settings/navigation_settings.dart';
-import 'package:fly/shared/design_system/mobile_record_row.dart';
 import 'package:drift/native.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -217,7 +216,7 @@ void main() {
       await ui.settle(tester);
       expect(
         find.descendant(
-          of: find.byType(FlyMobileRecordRow),
+          of: find.byType(ListView),
           matching: find.text('Buyer 11'),
         ),
         findsOneWidget,

@@ -1,5 +1,9 @@
 # Fly Service 本地业务服务
 
+## 1.8.1 自动备份补丁（2026-12-06）
+
+Desktop能力backup.background.v1：POST /internal/backup/automatic排队单实例工作，立即返回状态。唯一数据库executor执行VACUUM INTO生成独立一致快照，工作isolate从该快照和受控根目录逐文件创建完整备份。原桌面WebSocket/兼容executor保持连接，不再为自动备份卸载业务页面。手动备份/恢复的维护保护仍有效；服务停止会等待正在完成的自动备份。状态由GET /v1/status的automaticBackup提供，仅desktop身份可见；不增加高频轮询。
+
 ## 当前第五阶段
 
 Service **1.3.0** / API v1 / schema **25**，features增加`ai.business.workflow.v1`，继续原进程/唯一executor。工作流与行动不是新微服务；仅用户明确预览/确认才发送AI，页打开/历史/工作台零模型请求。任务写许可默认关闭，人工确认后走原业务事务和命令幂等；基本管理/后台常驻规则保持。

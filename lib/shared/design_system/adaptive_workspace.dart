@@ -1,5 +1,4 @@
 import 'workspace_surface.dart';
-import 'fly_color_scheme.dart';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -66,53 +65,7 @@ class _FlyAdaptiveWorkspaceState extends ConsumerState<FlyAdaptiveWorkspace> {
     );
     final detail = KeyedSubtree(
       key: detailKey,
-      child: FlyWorkspaceSurface(
-        child: Column(
-          children: [
-            Container(
-              height: 40,
-              decoration: BoxDecoration(
-                color: context.flyColors.selected.withValues(alpha: .35),
-                border: Border(
-                  bottom: BorderSide(color: Theme.of(context).dividerColor),
-                ),
-              ),
-              child: Row(
-                children: [
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Text(
-                      zh ? '详情' : 'Details',
-                      style: Theme.of(context).textTheme.labelMedium,
-                    ),
-                  ),
-                  IconButton(
-                    key: const ValueKey('workspace-detail-full'),
-                    tooltip: full
-                        ? (zh ? '恢复双栏' : 'Restore split')
-                        : (zh ? '详情全宽' : 'Full-width detail'),
-                    onPressed: () => setState(() => full = !full),
-                    icon: Icon(
-                      full ? Icons.vertical_split_outlined : Icons.open_in_full,
-                      size: 17,
-                    ),
-                  ),
-                  IconButton(
-                    key: const ValueKey('workspace-detail-close'),
-                    tooltip: context.l10n.t('close'),
-                    onPressed: () => setState(() {
-                      closed = true;
-                      full = false;
-                    }),
-                    icon: const Icon(Icons.close, size: 18),
-                  ),
-                ],
-              ),
-            ),
-            Expanded(child: widget.detail),
-          ],
-        ),
-      ),
+      child: FlyWorkspaceSurface(child: widget.detail),
     );
     Widget parked(Widget pane, double width) => Offstage(
       offstage: true,

@@ -1,13 +1,9 @@
-import '../../shared/design_system/record_identity.dart';
-import '../../shared/design_system/retained_details.dart';
+import 'business_details.dart';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../features/customers/presentation/customer_detail_panel.dart';
-import '../../features/customers/presentation/customer_extension_panel.dart';
 import '../../features/customers/presentation/customer_providers.dart';
-import '../../features/orders/presentation/order_detail_panel.dart';
 import '../../features/orders/presentation/order_providers.dart';
 import '../../features/tasks/presentation/task_detail_panel.dart';
 import '../../l10n/fly_localizations.dart';
@@ -76,41 +72,8 @@ Future<void> showCustomerDetailSheet(BuildContext context, String id) {
                 DetailExtensionType.none;
         return sheetContent(
           context,
-          context.l10n.isZh ? '客户详情' : 'Customer details',
-          FlyDetailNavigation(
-            labels: [
-              context.l10n.isZh ? '概览' : 'Overview',
-              context.l10n.t('notes'),
-              context.l10n.isZh ? '跟进记录' : 'Follow-ups',
-            ],
-            selected: [
-              DetailExtensionType.none,
-              DetailExtensionType.notes,
-              DetailExtensionType.followUps,
-            ].indexOf(type),
-            onSelected: (index) =>
-                ref.read(customerDetailExtensionProvider.notifier).state = [
-                  DetailExtensionType.none,
-                  DetailExtensionType.notes,
-                  DetailExtensionType.followUps,
-                ][index],
-            child: FlyRetainedDetails(
-              identity: currentId,
-              active: type.name,
-              overview: CustomerDetailPanel(customerId: currentId),
-              panes: {
-                for (final section in [
-                  DetailExtensionType.notes,
-                  DetailExtensionType.followUps,
-                ])
-                  section.name: CustomerExtensionPanel(
-                    customerId: currentId,
-                    type: section,
-                    onClose: back,
-                  ),
-              },
-            ),
-          ),
+          '',
+          CustomerDetailBody(id: currentId),
           onBack: type == DetailExtensionType.none ? null : back,
           key: const ValueKey('customer-detail-sheet'),
         );
@@ -133,45 +96,8 @@ Future<void> showOrderDetailSheet(BuildContext context, String id) {
             OrderExtensionType.none;
         return sheetContent(
           context,
-          context.l10n.isZh ? '订单详情' : 'Order details',
-          FlyDetailNavigation(
-            labels: [
-              context.l10n.isZh ? '概览' : 'Overview',
-              context.l10n.isZh ? '财务' : 'Finance',
-              context.l10n.isZh ? '明细' : 'Items',
-              context.l10n.t('notes'),
-            ],
-            selected: [
-              OrderExtensionType.none,
-              OrderExtensionType.financial,
-              OrderExtensionType.orderDetails,
-              OrderExtensionType.notes,
-            ].indexOf(type),
-            onSelected: (index) =>
-                ref.read(orderExtensionProvider.notifier).state = [
-                  OrderExtensionType.none,
-                  OrderExtensionType.financial,
-                  OrderExtensionType.orderDetails,
-                  OrderExtensionType.notes,
-                ][index],
-            child: FlyRetainedDetails(
-              identity: id,
-              active: type.name,
-              overview: OrderDetailPanel(orderId: id),
-              panes: {
-                for (final section in [
-                  OrderExtensionType.financial,
-                  OrderExtensionType.orderDetails,
-                  OrderExtensionType.notes,
-                ])
-                  section.name: OrderExtensionPanel(
-                    orderId: id,
-                    type: section,
-                    onClose: back,
-                  ),
-              },
-            ),
-          ),
+          '',
+          OrderDetailBody(id: id),
           onBack: type == OrderExtensionType.none ? null : back,
           key: const ValueKey('order-detail-sheet'),
         );
@@ -183,9 +109,5 @@ Future<void> showOrderDetailSheet(BuildContext context, String id) {
 Future<void> showTaskDetailSheet(BuildContext context, String id) =>
     showWorkspaceSheet(
       context,
-      sheetContent(
-        context,
-        context.l10n.isZh ? '任务详情' : 'Task details',
-        TaskDetailPanel(taskId: id),
-      ),
+      sheetContent(context, '', TaskDetailPanel(taskId: id)),
     );

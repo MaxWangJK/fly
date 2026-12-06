@@ -1,13 +1,9 @@
 import '../../../shared/design_system/responsive_layout.dart';
-import '../../../l10n/service_error_copy.dart';
 import '../../../shared/design_system/fly_color_scheme.dart';
 
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-
-import '../../ai/presentation/ai_client.dart';
-import '../../ai/presentation/ai_workflow_panel.dart';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -257,14 +253,6 @@ class _TaskEditorState extends ConsumerState<_TaskEditor> {
     final checklist =
         ref.watch(checklistProvider(_draft.id)).valueOrNull ?? const [];
     final reminder = ref.watch(reminderProvider(_draft.id)).valueOrNull;
-    final saveLabel = _saveError != null
-        ? context.l10n.t('taskSaveFailed')
-        : _saving
-        ? context.l10n.t('saving')
-        : _dirty
-        ? context.l10n.t('waiting')
-        : context.l10n.t('saved');
-
     return Material(
       color: Theme.of(context).colorScheme.surface,
       child: SafeArea(
@@ -280,78 +268,65 @@ class _TaskEditorState extends ConsumerState<_TaskEditor> {
               FlySpacing.xl,
             ),
             children: [
-              Row(
-                children: [
-                  if (ref.watch(aiClientProvider) != null)
+              if (_saveError != null)
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        context.l10n.isZh
+                            ? '保存失败，草稿已保留'
+                            : 'Save failed. Draft retained.',
+                        style: TextStyle(color: context.flyColors.danger),
+                      ),
+                    ),
                     TextButton.icon(
-                      onPressed: () => showBusinessWorkflow(
-                        context,
-                        ref.read(aiClientProvider)!,
-                        object: {'type': 'task', 'id': _draft.id},
-                        initial: 'task_breakdown',
-                      ),
-                      icon: const Icon(Icons.auto_awesome_outlined),
-                      label: Text(context.l10n.t('taskAiBreakdown')),
+                      onPressed: _saveNow,
+                      icon: const Icon(Icons.refresh),
+                      label: Text(context.l10n.isZh ? '重试' : 'Retry'),
                     ),
-                  const Spacer(),
-                  AnimatedSwitcher(
-                    duration: FlyMotion.duration(context, FlyMotion.fast),
-                    child: Text(
-                      saveLabel,
-                      key: ValueKey(saveLabel),
-                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: _saving
-                            ? context.flyColors.primary
-                            : Theme.of(context).colorScheme.onSurfaceVariant,
-                      ),
-                    ),
-                  ),
-                  if (_saveError != null)
-                    Tooltip(
-                      message: context.flyError(_saveError!),
-                      child: TextButton(
-                        onPressed: _saveNow,
-                        child: Text(context.l10n.t('retry')),
-                      ),
-                    ),
-                  const SizedBox(width: FlySpacing.xs),
-                  IconButton(
-                    tooltip: context.l10n.t('close'),
-                    onPressed: () async {
-                      await _saveNow();
-                      if (!mounted || _dirty || _saving) return;
-                      ref.read(selectedTaskIdProvider.notifier).state = null;
-                    },
-                    icon: const Icon(Icons.close, size: 19),
-                  ),
-                ],
-              ),
-              const SizedBox(height: FlySpacing.xs),
-              TextField(
-                controller: _title,
-                style: Theme.of(context).textTheme.titleLarge
-                    ?.copyWith(fontWeight: FontWeight.w700, fontSize: 22),
-                decoration: InputDecoration(
-                  hintText: context.l10n.t('taskContent'),
-                  errorText: _dirty && _title.text.trim().isEmpty
-                      ? context.l10n.t('taskTitleRequired')
-                      : null,
-                  border: InputBorder.none,
-                  enabledBorder: InputBorder.none,
-                  focusedBorder: InputBorder.none,
-                  contentPadding: EdgeInsets.zero,
+                  ],
                 ),
-              ),
-              const SizedBox(height: FlySpacing.sm),
-              TextField(
-                key: const ValueKey('task-description-input'),
-                controller: _description,
-                minLines: 2,
-                maxLines: 7,
-                textAlignVertical: TextAlignVertical.top,
-                decoration: InputDecoration(
-                  hintText: context.l10n.t('notesHint'),
-                  contentPadding: const EdgeInsets.all(FlySpacing.sm),
+              Container(
+                key: const ValueKey('task-document-editor'),
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  border: Border.all(color: context.flyColors.divider),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    TextField(
+                      controller: _title,
+                      style: Theme.of(context).textTheme.titleLarge
+                          ?.copyWith(fontWeight: FontWeight.w700, fontSize: 22),
+                      decoration: InputDecoration(
+                        hintText: context.l10n.t('taskContent'),
+                        errorText: _dirty && _title.text.trim().isEmpty
+                            ? context.l10n.t('taskTitleRequired')
+                            : null,
+                        border: InputBorder.none,
+                        enabledBorder: InputBorder.none,
+                        focusedBorder: InputBorder.none,
+                        contentPadding: EdgeInsets.zero,
+                      ),
+                    ),
+                    const SizedBox(height: FlySpacing.sm),
+                    TextField(
+                      key: const ValueKey('task-description-input'),
+                      controller: _description,
+                      minLines: 2,
+                      maxLines: 7,
+                      textAlignVertical: TextAlignVertical.top,
+                      decoration: InputDecoration(
+                        hintText: context.l10n.t('notesHint'),
+                        border: InputBorder.none,
+                        enabledBorder: InputBorder.none,
+                        focusedBorder: InputBorder.none,
+                        contentPadding: EdgeInsets.zero,
+                      ),
+                    ),
+                  ],
                 ),
               ),
               const SizedBox(height: FlySpacing.lg),
@@ -386,25 +361,6 @@ class _TaskEditorState extends ConsumerState<_TaskEditor> {
               ),
               const SizedBox(height: FlySpacing.lg),
               _Section(
-                title: context.l10n.t('priority'),
-                inline: true,
-                children: [
-                  _SingleChoiceRow<TaskPriority>(
-                    value: _draft.priority,
-                    options: [
-                      for (final priority in TaskPriority.values)
-                        _ChoiceOption(
-                          priority,
-                          _priorityLabel(context, priority),
-                        ),
-                    ],
-                    onChanged: (value) =>
-                        _change(_draft.copyWith(priority: value)),
-                  ),
-                ],
-              ),
-              const SizedBox(height: FlySpacing.lg),
-              _Section(
                 title: context.l10n.t('dates'),
                 children: [
                   _WeekRangePicker(
@@ -418,17 +374,8 @@ class _TaskEditorState extends ConsumerState<_TaskEditor> {
                 ],
               ),
               const SizedBox(height: FlySpacing.lg),
-              ExpansionTile(
-                key: const ValueKey('task-advanced'),
-                title: Text(context.l10n.t('taskAdvanced')),
-                initiallyExpanded:
-                    _draft.recurrenceRule != null ||
-                    _draft.importance ||
-                    _draft.urgency ||
-                    tags.isNotEmpty ||
-                    checklist.isNotEmpty ||
-                    reminder != null,
-                tilePadding: EdgeInsets.zero,
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   _Section(
                     title: context.l10n.t('repeat'),
@@ -619,14 +566,6 @@ class _TaskEditorState extends ConsumerState<_TaskEditor> {
       ),
     );
   }
-
-  String _priorityLabel(BuildContext context, TaskPriority priority) =>
-      switch (priority) {
-        TaskPriority.none => context.l10n.t('none'),
-        TaskPriority.low => context.l10n.t('low'),
-        TaskPriority.medium => context.l10n.t('medium'),
-        TaskPriority.high => context.l10n.t('high'),
-      };
 }
 
 class _Section extends StatelessWidget {

@@ -24,48 +24,6 @@ class WorkspaceListColumns extends StatelessWidget {
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, box) {
-      if (box.maxWidth < 520) {
-        return Row(
-          children: [
-            SizedBox(width: 3, child: marker),
-            const SizedBox(width: 8),
-            if (leadingWidth > 0) SizedBox(width: leadingWidth, child: leading),
-            Expanded(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  primary,
-                  const SizedBox(height: 3),
-                  Row(
-                    children: [
-                      Expanded(flex: 3, child: secondary),
-                      const SizedBox(width: 8),
-                      Expanded(flex: 4, child: status),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(width: 8),
-            SizedBox(
-              width: dateWidth,
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  SizedBox(width: double.infinity, child: date),
-                  if (trailing != null) ...[
-                    const SizedBox(height: 3),
-                    trailing!,
-                  ],
-                ],
-              ),
-            ),
-            const SizedBox(width: 8),
-          ],
-        );
-      }
       return Row(
         children: [
           SizedBox(width: 3, child: marker),
@@ -110,6 +68,9 @@ class WorkspaceListHeader extends StatelessWidget {
         ),
       ),
       child: DefaultTextStyle(
+        maxLines: 1,
+        softWrap: false,
+        overflow: TextOverflow.ellipsis,
         style: Theme.of(context).textTheme.labelSmall!.copyWith(
           color: Theme.of(context).colorScheme.onSurfaceVariant,
           fontWeight: FontWeight.w500,

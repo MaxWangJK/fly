@@ -1,0 +1,616 @@
+{
+  "source": "isolated Flutter capture",
+  "count": 122,
+  "entries": [
+    {
+      "path": "docs/ui/screenshots/workflow-after/desktop-dark/ai-assistant-service-unavailable.png",
+      "sha256": "1679d1bbefce5f6b04ab2ad600740ab9e3f26032decbc5ba427421297d962d86",
+      "bytes": 31104
+    },
+    {
+      "path": "docs/ui/screenshots/workflow-after/desktop-dark/calendar.png",
+      "sha256": "bc2615cbf052d9e1cea28c744a6aa30a5825a884345067ac6746e6e0d778c642",
+      "bytes": 71339
+    },
+    {
+      "path": "docs/ui/screenshots/workflow-after/desktop-dark/customer-detail.png",
+      "sha256": "5eaf34adf89f2f6912cf6b9990e4f00ff3557128a6ebe08ac83206b2aa8f865a",
+      "bytes": 139912
+    },
+    {
+      "path": "docs/ui/screenshots/workflow-after/desktop-dark/customer-files.png",
+      "sha256": "c12189ad0b538d430ee410463ad02ec2a007f5677c8a7c5d2abd978730f5cf0b",
+      "bytes": 120981
+    },
+    {
+      "path": "docs/ui/screenshots/workflow-after/desktop-dark/customer-information.png",
+      "sha256": "64e58727fd482a87efa23af3206d5e4a640cf3a8a792f599fc354bd64b5a3c13",
+      "bytes": 141755
+    },
+    {
+      "path": "docs/ui/screenshots/workflow-after/desktop-dark/customer-orders.png",
+      "sha256": "96f23eab7f1a04837226c1da154c44530a13a3ed7d47d7304db8ce8e9fc14e48",
+      "bytes": 127566
+    },
+    {
+      "path": "docs/ui/screenshots/workflow-after/desktop-dark/customer-timeline.png",
+      "sha256": "41a0837a8bbeb55b33bfd52dcc093d763bd8e33504fce64bb1c2cd3dc88c1560",
+      "bytes": 134042
+    },
+    {
+      "path": "docs/ui/screenshots/workflow-after/desktop-dark/customers.png",
+      "sha256": "5eaf34adf89f2f6912cf6b9990e4f00ff3557128a6ebe08ac83206b2aa8f865a",
+      "bytes": 139912
+    },
+    {
+      "path": "docs/ui/screenshots/workflow-after/desktop-dark/dashboard-customers-drawer.png",
+      "sha256": "f13559f1029202b919695aa8f6fe18b116252d4ab84d66572d55683fa203f74d",
+      "bytes": 90129
+    },
+    {
+      "path": "docs/ui/screenshots/workflow-after/desktop-dark/dashboard-hover.png",
+      "sha256": "24346e3c61d7dc9d3c0c4de54ce8103d1e294995077f43d6d14991398101c333",
+      "bytes": 74456
+    },
+    {
+      "path": "docs/ui/screenshots/workflow-after/desktop-dark/dashboard-tasks-drawer.png",
+      "sha256": "b35a1b1053fb677930771656f993f370e86fa757df4e424d3b4286c36411bdaa",
+      "bytes": 67845
+    },
+    {
+      "path": "docs/ui/screenshots/workflow-after/desktop-dark/dashboard.png",
+      "sha256": "5ee5874964c9d4538c8f6d83de52daa990e605505567c9a5c1cf35bf6329aec7",
+      "bytes": 74503
+    },
+    {
+      "path": "docs/ui/screenshots/workflow-after/desktop-dark/file-batch-selection.png",
+      "sha256": "6c6736c05e7babce6d8abb44d09f664ecd3cf59efe080eb897565660c3a99ca4",
+      "bytes": 53908
+    },
+    {
+      "path": "docs/ui/screenshots/workflow-after/desktop-dark/file-context-menu.png",
+      "sha256": "0d7df194703db5b1ed3ec1a4f3acc4c9313f9170ab1fcf67c5f8402b79aeb142",
+      "bytes": 77981
+    },
+    {
+      "path": "docs/ui/screenshots/workflow-after/desktop-dark/file-settings.png",
+      "sha256": "62761027333b1ca15f598099420fa9875f3f19504f061e75618ddd2f7dfe5608",
+      "bytes": 68223
+    },
+    {
+      "path": "docs/ui/screenshots/workflow-after/desktop-dark/files-root.png",
+      "sha256": "05771f42aa42b0acaa80231ba131fc3d05c9fd4a1a30a5b6d472e8bddff086ab",
+      "bytes": 48839
+    },
+    {
+      "path": "docs/ui/screenshots/workflow-after/desktop-dark/files.png",
+      "sha256": "59958c0470870388c66a0340a023da41e507070027eef6de6a6833557be4afae",
+      "bytes": 44922
+    },
+    {
+      "path": "docs/ui/screenshots/workflow-after/desktop-dark/financial-ledger.png",
+      "sha256": "e66470f9842924e209bbd4e8598ee1b318b33dfef1b8b72812a14834f30f9bef",
+      "bytes": 134633
+    },
+    {
+      "path": "docs/ui/screenshots/workflow-after/desktop-dark/followup-dialog.png",
+      "sha256": "5d6a4f2fed79e713a8823943ca5d8fc278a49beec9df6725b5d8ae43db5d3447",
+      "bytes": 130088
+    },
+    {
+      "path": "docs/ui/screenshots/workflow-after/desktop-dark/matrix.png",
+      "sha256": "c23db54b051901e8eb968812885033821a8ce3b07d50e1c282fa43852c5c8044",
+      "bytes": 82079
+    },
+    {
+      "path": "docs/ui/screenshots/workflow-after/desktop-dark/me.png",
+      "sha256": "3a1e077f502c14b18ec6fbeb726902a54f333e8fa4f138b39fda081285e33e8c",
+      "bytes": 29902
+    },
+    {
+      "path": "docs/ui/screenshots/workflow-after/desktop-dark/memory-management-synthetic-source.png",
+      "sha256": "c68e62a4cf359d3ada1117fbf54b66d9a488364e26a730f9d68a7ad050c874a5",
+      "bytes": 90726
+    },
+    {
+      "path": "docs/ui/screenshots/workflow-after/desktop-dark/new-customer-dialog.png",
+      "sha256": "fad9549a9818b7a3b32827f49426b15c10b1b4a3235cd37708b2ed0ae086a52b",
+      "bytes": 151246
+    },
+    {
+      "path": "docs/ui/screenshots/workflow-after/desktop-dark/new-order-dialog.png",
+      "sha256": "d9a0880df2990b55ba9914ba520e09c9b00948267ab92825b4326d776e0d4427",
+      "bytes": 135941
+    },
+    {
+      "path": "docs/ui/screenshots/workflow-after/desktop-dark/order-detail.png",
+      "sha256": "29b22bc5ac77848f0bd6f2a6a1d5279509e70722c8c005cd730cec6d0852c226",
+      "bytes": 118508
+    },
+    {
+      "path": "docs/ui/screenshots/workflow-after/desktop-dark/order-files.png",
+      "sha256": "a1caf2869eb0602006c2e359a938bb0eb7a3447e57a61a5cd0b9c27d9195de22",
+      "bytes": 94504
+    },
+    {
+      "path": "docs/ui/screenshots/workflow-after/desktop-dark/orders.png",
+      "sha256": "67b9530720fd34f3cbd2b363c9ee0e4b22d165422c1375b01a917dc5dec5043e",
+      "bytes": 116479
+    },
+    {
+      "path": "docs/ui/screenshots/workflow-after/desktop-dark/quick-capture.png",
+      "sha256": "f955edfbdffd44950cdf7ca40f0255f0822cd28651ea808a4b1abac8d5efecf3",
+      "bytes": 93376
+    },
+    {
+      "path": "docs/ui/screenshots/workflow-after/desktop-dark/review.png",
+      "sha256": "afd34a0745f4bffba0dc535db49fcf3b6017712efc87ad6d74a66d561d1828ae",
+      "bytes": 84258
+    },
+    {
+      "path": "docs/ui/screenshots/workflow-after/desktop-dark/settings.png",
+      "sha256": "5b216c0db9e0780440f09ad3a6b37d8f6bd672b57aab6e6a172e78be53b4bda5",
+      "bytes": 73085
+    },
+    {
+      "path": "docs/ui/screenshots/workflow-after/desktop-dark/task-detail.png",
+      "sha256": "d6f44ec1f40d1ef3c18db8cb874342f76af990b831b2eb793285db911749cebe",
+      "bytes": 93081
+    },
+    {
+      "path": "docs/ui/screenshots/workflow-after/desktop-dark/tasks.png",
+      "sha256": "85b306d065947a6da3ffdcecb31481c4f93f1737acd2bd083464b8724c169cc0",
+      "bytes": 89966
+    },
+    {
+      "path": "docs/ui/screenshots/workflow-after/desktop-light/ai-assistant-service-unavailable.png",
+      "sha256": "a3950ad782ef76f55614369a4462e4b98b259c2d04600fe924e77ff1fac49486",
+      "bytes": 31157
+    },
+    {
+      "path": "docs/ui/screenshots/workflow-after/desktop-light/calendar.png",
+      "sha256": "0bc3aef3c07c00387272c5d731086ac48046c8fbf4ff6b8990e1cb404a4a3c27",
+      "bytes": 71576
+    },
+    {
+      "path": "docs/ui/screenshots/workflow-after/desktop-light/customer-detail.png",
+      "sha256": "5bc2444718b240b5e3c66e8df3336761e8b0c1b2f74e9c0f7aadb07069cc3106",
+      "bytes": 141116
+    },
+    {
+      "path": "docs/ui/screenshots/workflow-after/desktop-light/customer-files.png",
+      "sha256": "123833db2d6bc41efff06d2ded5e4d4598bd072822d5495437038795cef6501d",
+      "bytes": 122157
+    },
+    {
+      "path": "docs/ui/screenshots/workflow-after/desktop-light/customer-information.png",
+      "sha256": "b57b352b2575a6588be5fc535b4ff33b4a5f597c1c1af02893ebef1f67f8fa22",
+      "bytes": 143661
+    },
+    {
+      "path": "docs/ui/screenshots/workflow-after/desktop-light/customer-orders.png",
+      "sha256": "29aa164bbdca45a2b646d4c5877e7d555f0b0881f1e51b037a3e53e05cf4bb5a",
+      "bytes": 128952
+    },
+    {
+      "path": "docs/ui/screenshots/workflow-after/desktop-light/customer-timeline.png",
+      "sha256": "25535b207fe17741f687f2616753753ebc2ae617bab165292f17510f38ad71be",
+      "bytes": 135589
+    },
+    {
+      "path": "docs/ui/screenshots/workflow-after/desktop-light/customers.png",
+      "sha256": "5bc2444718b240b5e3c66e8df3336761e8b0c1b2f74e9c0f7aadb07069cc3106",
+      "bytes": 141116
+    },
+    {
+      "path": "docs/ui/screenshots/workflow-after/desktop-light/dashboard-customers-drawer.png",
+      "sha256": "39ab73d19417b186c50e3e2913c421fbab612854743e9fb65f0abed87a2dc168",
+      "bytes": 90901
+    },
+    {
+      "path": "docs/ui/screenshots/workflow-after/desktop-light/dashboard-hover.png",
+      "sha256": "581b4e47a6b2047600ef54c112ff6f02124c9e426614c54bfd0253d09eeb87ee",
+      "bytes": 73420
+    },
+    {
+      "path": "docs/ui/screenshots/workflow-after/desktop-light/dashboard-tasks-drawer.png",
+      "sha256": "ae70cff35705369767b9caf67ee5678da25cfe83e44701eb17ec740d95b5986d",
+      "bytes": 70922
+    },
+    {
+      "path": "docs/ui/screenshots/workflow-after/desktop-light/dashboard.png",
+      "sha256": "7419f7b3d9ecab0aa104baa34984af590d958ab98325262e16927b57ec4b17f7",
+      "bytes": 73447
+    },
+    {
+      "path": "docs/ui/screenshots/workflow-after/desktop-light/file-batch-selection.png",
+      "sha256": "2724cbf95a39a1461a705666bc8f466a26becf4190fcdefb37c48d7377937b08",
+      "bytes": 54034
+    },
+    {
+      "path": "docs/ui/screenshots/workflow-after/desktop-light/file-context-menu.png",
+      "sha256": "23d68fa8c2d10a71c817ea278642a9a817ec7849fde8ac8a2f1fabb15c115b4e",
+      "bytes": 78131
+    },
+    {
+      "path": "docs/ui/screenshots/workflow-after/desktop-light/file-settings.png",
+      "sha256": "2c4def0932a06dc1cd84855cbbcdb7a53584135a7a2745aedaf9f65dc02f8c3e",
+      "bytes": 68854
+    },
+    {
+      "path": "docs/ui/screenshots/workflow-after/desktop-light/files-root.png",
+      "sha256": "a473399f40655cc71f54678dd6fe4ff8a5171e5a95c2cdbbaf75b173868a8d2b",
+      "bytes": 48752
+    },
+    {
+      "path": "docs/ui/screenshots/workflow-after/desktop-light/files.png",
+      "sha256": "14bb535b3dff8c3001ae0f0dfbaebfbdb35ff1cf85fd589030b286c4841e013d",
+      "bytes": 44722
+    },
+    {
+      "path": "docs/ui/screenshots/workflow-after/desktop-light/financial-ledger.png",
+      "sha256": "cccc1cb691a50fb24d4a040d537745c8318ea90e199f420110e565a87bf7e500",
+      "bytes": 135309
+    },
+    {
+      "path": "docs/ui/screenshots/workflow-after/desktop-light/followup-dialog.png",
+      "sha256": "81ff24880f76fc02d0e7e410c5b07bc6f023e0fea337361bf90338c9d51300fe",
+      "bytes": 130170
+    },
+    {
+      "path": "docs/ui/screenshots/workflow-after/desktop-light/matrix.png",
+      "sha256": "e6e980e4fe9255fa1884d99e5b669885e72e807950f2b49dd08945343f2a70a1",
+      "bytes": 81396
+    },
+    {
+      "path": "docs/ui/screenshots/workflow-after/desktop-light/me.png",
+      "sha256": "588bee66f0e58b4c7e1cbb9b52d95e05c6097c1bbce9b6c483f0119b046efde1",
+      "bytes": 29744
+    },
+    {
+      "path": "docs/ui/screenshots/workflow-after/desktop-light/memory-management-synthetic-source.png",
+      "sha256": "eae22b29c1a9ad08b99795ce1b2e6326a9dad9ddbf6f2d0fe039f1706bcc25d5",
+      "bytes": 90439
+    },
+    {
+      "path": "docs/ui/screenshots/workflow-after/desktop-light/new-customer-dialog.png",
+      "sha256": "2ad04bcddb2c965b27f17a75ff81f10bd6efdaf80bbbd46613a5b0f179fbc184",
+      "bytes": 149571
+    },
+    {
+      "path": "docs/ui/screenshots/workflow-after/desktop-light/new-order-dialog.png",
+      "sha256": "4ca9d5908237c949638fb9000f717b66cd9d10457fcded8db83bd223c0acb9a0",
+      "bytes": 135301
+    },
+    {
+      "path": "docs/ui/screenshots/workflow-after/desktop-light/order-detail.png",
+      "sha256": "baaab19660e4005ed2012d2928233ab61201118f4b67d152a15a1156c95beefe",
+      "bytes": 119325
+    },
+    {
+      "path": "docs/ui/screenshots/workflow-after/desktop-light/order-files.png",
+      "sha256": "46386780b1ecafd4adad9d7a33c2cae4b96eab2b59e43be6675e94da81752ed7",
+      "bytes": 95435
+    },
+    {
+      "path": "docs/ui/screenshots/workflow-after/desktop-light/orders.png",
+      "sha256": "d9671a9d129a13e7a0d67c951ff1f1954020ccd991ba1e789f75cb70b1c180b3",
+      "bytes": 117251
+    },
+    {
+      "path": "docs/ui/screenshots/workflow-after/desktop-light/quick-capture.png",
+      "sha256": "2468e604b2b8fd8eb5ff81ba4027aa2fc9a5e1b1c370b106a8b2a60327e3f416",
+      "bytes": 93825
+    },
+    {
+      "path": "docs/ui/screenshots/workflow-after/desktop-light/review.png",
+      "sha256": "bc1d042dbee62cae66a54750813a7e147a575503bdaf98d4245a9e345084d79c",
+      "bytes": 83815
+    },
+    {
+      "path": "docs/ui/screenshots/workflow-after/desktop-light/settings.png",
+      "sha256": "c474d7b8fca6dd79f6321be7baeb2b4e2f1058ad57bf955bd53761f0d405103f",
+      "bytes": 73104
+    },
+    {
+      "path": "docs/ui/screenshots/workflow-after/desktop-light/task-detail.png",
+      "sha256": "b6b1ebab8a2d792b26fc9e9894d7793216146f0330eb64ab06af5d26cd6222a0",
+      "bytes": 94176
+    },
+    {
+      "path": "docs/ui/screenshots/workflow-after/desktop-light/tasks.png",
+      "sha256": "9ededc453b760ecf0881c6711729d61d4b3b1db575f0a83bc74b7fe503ec569b",
+      "bytes": 91255
+    },
+    {
+      "path": "docs/ui/screenshots/workflow-after/phone-dark/ai-assistant-service-unavailable.png",
+      "sha256": "e340f5e374480ef071a12396acd74c1255e65c21ac3e4f1cc1134969631ca497",
+      "bytes": 12856
+    },
+    {
+      "path": "docs/ui/screenshots/workflow-after/phone-dark/calendar.png",
+      "sha256": "b7e796b4c91e226f1c75969ac0774dcc8b2a8f9af7569eaab9c259f6eb574be5",
+      "bytes": 32108
+    },
+    {
+      "path": "docs/ui/screenshots/workflow-after/phone-dark/customer-detail.png",
+      "sha256": "b7d6a68a519f9a8b13dae5419d925b2b9a4200ac3e00f5fb62ac47380b239a8b",
+      "bytes": 43056
+    },
+    {
+      "path": "docs/ui/screenshots/workflow-after/phone-dark/customer-files.png",
+      "sha256": "b9e1797a92413c9f72df0ac95bcf5e592e9049c6f3b987b7a16275856e3d1684",
+      "bytes": 26132
+    },
+    {
+      "path": "docs/ui/screenshots/workflow-after/phone-dark/customer-information.png",
+      "sha256": "42e2a4a1a5d6d680c65c6f58efeb1a86d3f92a2cbeaf54bc3b993a104ecba3d4",
+      "bytes": 40245
+    },
+    {
+      "path": "docs/ui/screenshots/workflow-after/phone-dark/customer-orders.png",
+      "sha256": "1ed09fb4275ed566ab586ff9f62408d37725ed9b30d1fae095b1ab2f7c19ad18",
+      "bytes": 33829
+    },
+    {
+      "path": "docs/ui/screenshots/workflow-after/phone-dark/customer-timeline.png",
+      "sha256": "26aa9e508d31c3e84dc543435cec4621b4cac7eaa2230894e7c881012a18e524",
+      "bytes": 39792
+    },
+    {
+      "path": "docs/ui/screenshots/workflow-after/phone-dark/customers.png",
+      "sha256": "348d9e59c8fe8af9afdd651d5758747b5fd909955546826495763f2ee767d1e4",
+      "bytes": 71277
+    },
+    {
+      "path": "docs/ui/screenshots/workflow-after/phone-dark/dashboard-customers-drawer.png",
+      "sha256": "016c7600c2843bd32dc2bea829cde4252cd40c8dd1613ebdd1a9fbcaeaafc99a",
+      "bytes": 38872
+    },
+    {
+      "path": "docs/ui/screenshots/workflow-after/phone-dark/dashboard-tasks-drawer.png",
+      "sha256": "1a2e4f4aed1db24b21e32933f92826c1e9c18c87d9447766e2f09bdc409ee0a0",
+      "bytes": 30210
+    },
+    {
+      "path": "docs/ui/screenshots/workflow-after/phone-dark/dashboard.png",
+      "sha256": "1f04d02a8f0c97ea8f0f36059969ea950e8f1b6d666b787a99f362235cf2fca0",
+      "bytes": 51416
+    },
+    {
+      "path": "docs/ui/screenshots/workflow-after/phone-dark/file-actions.png",
+      "sha256": "f5fdee298abf111ae575c60bd57bd2c589519e2df9e307213a375bc2cb4a1378",
+      "bytes": 26706
+    },
+    {
+      "path": "docs/ui/screenshots/workflow-after/phone-dark/file-gallery.png",
+      "sha256": "29db7519a2281acc4b4a51c40f56e5a74db81afecdf6d6da8758945353aa4777",
+      "bytes": 31649
+    },
+    {
+      "path": "docs/ui/screenshots/workflow-after/phone-dark/files.png",
+      "sha256": "4e2fa04d9477b3a5da3497e14630acf4e99a7e9e38805bb06826ef212ed404d2",
+      "bytes": 26193
+    },
+    {
+      "path": "docs/ui/screenshots/workflow-after/phone-dark/financial-ledger.png",
+      "sha256": "345d8f5b6c87f29e96b9fc9f26b2997c2e4a28327910c1ac0a0cef0c895e0a74",
+      "bytes": 51331
+    },
+    {
+      "path": "docs/ui/screenshots/workflow-after/phone-dark/followup-dialog.png",
+      "sha256": "4eaf2a8d1b3b5101f4eaaaf468a7e7953af673cb84d36769b1b893a1998640cc",
+      "bytes": 43921
+    },
+    {
+      "path": "docs/ui/screenshots/workflow-after/phone-dark/matrix.png",
+      "sha256": "8324fc83210bd9bf4548299c5739f9096259f12dd9644a054ecb5cbfebe9c109",
+      "bytes": 60979
+    },
+    {
+      "path": "docs/ui/screenshots/workflow-after/phone-dark/me.png",
+      "sha256": "195cf0ee1adc90629bf815039b1616cdd855d0612702c585506d04c9ecc3830e",
+      "bytes": 22912
+    },
+    {
+      "path": "docs/ui/screenshots/workflow-after/phone-dark/memory-management-synthetic-source.png",
+      "sha256": "6c6459931f2fc3419318bb811aa3252cce82b4d7ab43213ec038c8571c172880",
+      "bytes": 56604
+    },
+    {
+      "path": "docs/ui/screenshots/workflow-after/phone-dark/new-customer-dialog.png",
+      "sha256": "bc67eb1c214ef9c95a3ff82d38cb750848e9a4957717b0b9bd5a2bc15ce7fd89",
+      "bytes": 65980
+    },
+    {
+      "path": "docs/ui/screenshots/workflow-after/phone-dark/new-order-dialog.png",
+      "sha256": "9dc6f6804cedc7963db2a41bd952906443eece3965eaa5a3d160e060e2115225",
+      "bytes": 59704
+    },
+    {
+      "path": "docs/ui/screenshots/workflow-after/phone-dark/order-detail.png",
+      "sha256": "c39ae1578d07126d259d1f9afdf722391618e812436363c54a7e255be225aab8",
+      "bytes": 44452
+    },
+    {
+      "path": "docs/ui/screenshots/workflow-after/phone-dark/order-files.png",
+      "sha256": "ede73ce075302487fc20153cf2ac3d002080453045e0c9c30154ebc041645efc",
+      "bytes": 20363
+    },
+    {
+      "path": "docs/ui/screenshots/workflow-after/phone-dark/orders.png",
+      "sha256": "56856d505629e0bfaaff6fb9ec1858fb55d808176d47d185b79ef9847d058923",
+      "bytes": 59031
+    },
+    {
+      "path": "docs/ui/screenshots/workflow-after/phone-dark/quick-capture.png",
+      "sha256": "16ccc13c163dc9e933e0fdc8e3ae1ca7baddafc79b29f95dfb4276ffdf241e89",
+      "bytes": 33189
+    },
+    {
+      "path": "docs/ui/screenshots/workflow-after/phone-dark/review.png",
+      "sha256": "115a43e3e038fb32b3b576310a7b81160c36861c9246f61e5c8db5f1efbb5cfe",
+      "bytes": 55926
+    },
+    {
+      "path": "docs/ui/screenshots/workflow-after/phone-dark/settings.png",
+      "sha256": "46ef6dd0a1a440e572ee3052d0c45a9402946a71b02d065ef99bdb4b5d5a3bdd",
+      "bytes": 15561
+    },
+    {
+      "path": "docs/ui/screenshots/workflow-after/phone-dark/task-detail.png",
+      "sha256": "16d310ad59a235120908203588fe5c6d58a5aebdcf9c3eef6ccd6f55f8d25f3a",
+      "bytes": 37069
+    },
+    {
+      "path": "docs/ui/screenshots/workflow-after/phone-dark/tasks.png",
+      "sha256": "6932a3a06e7a88a3cdbe7f51ef47f1de05194b900fbe57c711e118d6ca0173a8",
+      "bytes": 41217
+    },
+    {
+      "path": "docs/ui/screenshots/workflow-after/phone-light/ai-assistant-service-unavailable.png",
+      "sha256": "2b8144c0972821b1a2289fb3da614d182ba029bd6826d290aa40915f2e1cc25a",
+      "bytes": 13200
+    },
+    {
+      "path": "docs/ui/screenshots/workflow-after/phone-light/calendar.png",
+      "sha256": "ccd9ad79f3cbfd8a4a288c2ba0e72c16ed99198c856b448d23ff8ad616f4dd2e",
+      "bytes": 32767
+    },
+    {
+      "path": "docs/ui/screenshots/workflow-after/phone-light/customer-detail.png",
+      "sha256": "5ff3688d6f365001732b4bb50c113d8fda65af389c9b3fcf80d68ca74b626541",
+      "bytes": 42925
+    },
+    {
+      "path": "docs/ui/screenshots/workflow-after/phone-light/customer-files.png",
+      "sha256": "b5b622d1422b7f963dd9c154e6c0362ab45646048e9616c8c472172983e6b89e",
+      "bytes": 26166
+    },
+    {
+      "path": "docs/ui/screenshots/workflow-after/phone-light/customer-information.png",
+      "sha256": "0605508911e025e0916a492cb3d23dffc22a12afdf89722e03004aa3ae1cce52",
+      "bytes": 40064
+    },
+    {
+      "path": "docs/ui/screenshots/workflow-after/phone-light/customer-orders.png",
+      "sha256": "688b9823aaa06cecb93fec666d94588d2fd3f96ab83fbf9032d084ed88cc3c5e",
+      "bytes": 33686
+    },
+    {
+      "path": "docs/ui/screenshots/workflow-after/phone-light/customer-timeline.png",
+      "sha256": "a1088f62e17411fc3006aab2dd802cfc310bfbd9344197d78bdf87501536784c",
+      "bytes": 39594
+    },
+    {
+      "path": "docs/ui/screenshots/workflow-after/phone-light/customers.png",
+      "sha256": "07829e7d40054df850653df61a0ea273686c9666f4eb2f8c2456e1731fde1d45",
+      "bytes": 71593
+    },
+    {
+      "path": "docs/ui/screenshots/workflow-after/phone-light/dashboard-customers-drawer.png",
+      "sha256": "3b80c88060d605bfcd144d97c1aa3f4431a01601049e96aa81b281b69cb22ddd",
+      "bytes": 38425
+    },
+    {
+      "path": "docs/ui/screenshots/workflow-after/phone-light/dashboard-tasks-drawer.png",
+      "sha256": "c19054e90b4fd83497706a9c1c56c7a1378816e98b80c03a3a240d9b9bcca0ad",
+      "bytes": 30025
+    },
+    {
+      "path": "docs/ui/screenshots/workflow-after/phone-light/dashboard.png",
+      "sha256": "05208c10dcbd07ed8a78f524317d0d3ef9d06f530f88adda47f77330a3a8355d",
+      "bytes": 51365
+    },
+    {
+      "path": "docs/ui/screenshots/workflow-after/phone-light/file-actions.png",
+      "sha256": "b4dda017254699dd5ccba32e70bedef98a17d4302e0a2183d27d7fba1ad25930",
+      "bytes": 26404
+    },
+    {
+      "path": "docs/ui/screenshots/workflow-after/phone-light/file-gallery.png",
+      "sha256": "3b268301aaebf442edc4c6118a236faf7f74f143fb15f9e89cf279e0b214f9dd",
+      "bytes": 31391
+    },
+    {
+      "path": "docs/ui/screenshots/workflow-after/phone-light/files.png",
+      "sha256": "2cba061333e71dc39784cd1f82aac658c4b7fdf51739336d0c4c67f6a456e713",
+      "bytes": 26118
+    },
+    {
+      "path": "docs/ui/screenshots/workflow-after/phone-light/financial-ledger.png",
+      "sha256": "202dbecad7a0adac4b7749cdb9ad162372b1518b324ac0b1115ef916137cd48d",
+      "bytes": 51047
+    },
+    {
+      "path": "docs/ui/screenshots/workflow-after/phone-light/followup-dialog.png",
+      "sha256": "f65bd832b30d34986f4a917d889283f54176a27d7b54e556eff4854387b301c7",
+      "bytes": 43635
+    },
+    {
+      "path": "docs/ui/screenshots/workflow-after/phone-light/matrix.png",
+      "sha256": "d6dd048c974252d4d442ce1caeefac61165ca7b351ca85b79d2d4d43b438a8b5",
+      "bytes": 60825
+    },
+    {
+      "path": "docs/ui/screenshots/workflow-after/phone-light/me.png",
+      "sha256": "0020078670e689307df622dc1af089a3157d69c2d38633ee0f42daf9e8fd10cd",
+      "bytes": 22787
+    },
+    {
+      "path": "docs/ui/screenshots/workflow-after/phone-light/memory-management-synthetic-source.png",
+      "sha256": "407b1cf5c095d95581208f094059e26e577c7a7dec5987046a467ef27f21346a",
+      "bytes": 56837
+    },
+    {
+      "path": "docs/ui/screenshots/workflow-after/phone-light/new-customer-dialog.png",
+      "sha256": "d2c1e57346329155a1dc35417ee0b3d5dc909eec54351d6dd7392dad2a398c1a",
+      "bytes": 65443
+    },
+    {
+      "path": "docs/ui/screenshots/workflow-after/phone-light/new-order-dialog.png",
+      "sha256": "859cddc638375fb1282b5f7c075d4beb186979ebe2d3d1678fd791647cf74e52",
+      "bytes": 60121
+    },
+    {
+      "path": "docs/ui/screenshots/workflow-after/phone-light/order-detail.png",
+      "sha256": "7539bc8a02df8d331a8a56c38b9b819b7d66ff56433a8e772e0abf916f48e7b4",
+      "bytes": 43974
+    },
+    {
+      "path": "docs/ui/screenshots/workflow-after/phone-light/order-files.png",
+      "sha256": "8917958daad0090530a3b861b8d392595f2d8c086cfda26e27c54f72c02913df",
+      "bytes": 20354
+    },
+    {
+      "path": "docs/ui/screenshots/workflow-after/phone-light/orders.png",
+      "sha256": "4e7d6c8d005a795310a452ee55861b513d5796ca73726812e097072716193e0c",
+      "bytes": 58860
+    },
+    {
+      "path": "docs/ui/screenshots/workflow-after/phone-light/quick-capture.png",
+      "sha256": "d281c1a731d58ff8eef59492fb7b9124402eb34ef13346f0cf210a47bd20cf0f",
+      "bytes": 33976
+    },
+    {
+      "path": "docs/ui/screenshots/workflow-after/phone-light/review.png",
+      "sha256": "00c56831c7fba008cac249a4bd520f256952738f55d110f106ec2eed6f996da1",
+      "bytes": 55622
+    },
+    {
+      "path": "docs/ui/screenshots/workflow-after/phone-light/settings.png",
+      "sha256": "7405221d23558230539dbf7b17006cc73c6ca6f2b514d275ce8d0be253d30e8d",
+      "bytes": 15625
+    },
+    {
+      "path": "docs/ui/screenshots/workflow-after/phone-light/task-detail.png",
+      "sha256": "15a39c2e1dc1454c0979a90fe53adb9ab62f935fec19ca9ad9d57e99fa990aff",
+      "bytes": 37208
+    },
+    {
+      "path": "docs/ui/screenshots/workflow-after/phone-light/tasks.png",
+      "sha256": "06b830333b5cfd3019e176db7d7f6a013ddfb554fb637ebca1314ff169d5703e",
+      "bytes": 41472
+    }
+  ]
+}

@@ -1,3 +1,4 @@
+import 'business_files_panel.dart';
 import 'file_workspace_status.dart';
 import '../../../shared/design_system/workspace_intents.dart';
 import '../../../l10n/service_error_copy.dart';
@@ -1751,7 +1752,8 @@ class _FilesWorkspaceState extends ConsumerState<FilesWorkspace> {
                   ),
                 ),
               ),
-            _filePath(folders.valueOrNull ?? []),
+            if (collection != FileCollection.customers)
+              _filePath(folders.valueOrNull ?? []),
             if (importing)
               Row(
                 children: [
@@ -1795,71 +1797,79 @@ class _FilesWorkspaceState extends ConsumerState<FilesWorkspace> {
                 ),
               ),
             Expanded(
-              child: DropTarget(
-                enable:
-                    !_nativeDragActive &&
-                    !importing &&
-                    !_pickingMedia &&
-                    !_selecting &&
-                    !_batchBusy &&
-                    (ModalRoute.isCurrentOf(context) ?? true),
-                onDragDone: (details) =>
-                    attempt(() => _importDroppedFiles(details)),
-                child: StreamBuilder<List<FileBrowserEntry>>(
-                  stream: rows,
-                  builder: (context, snapshot) {
-                    if (snapshot.hasError) {
-                      return Center(
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Text(context.l10n.t('filesLoadError')),
-                            TextButton(
-                              onPressed: reload,
-                              child: Text(context.l10n.t('licenseRetryShort')),
-                            ),
-                          ],
-                        ),
-                      );
-                    }
-                    if (!snapshot.hasData) {
-                      return const Center(child: CircularProgressIndicator());
-                    }
-                    final entries = snapshot.data!;
-                    final directories = _desktopDirectories(
-                      folders.valueOrNull ?? [],
-                    );
-                    if (entries.isEmpty && directories.isEmpty) {
-                      return Center(
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Text(
-                              context.l10n.t(
-                                search.isNotEmpty ||
-                                        tags.isNotEmpty ||
-                                        customerTags.isNotEmpty
-                                    ? 'filesNoMatches'
-                                    : 'filesEmpty',
+              child: collection == FileCollection.customers
+                  ? BusinessFilesPanel(search: search)
+                  : DropTarget(
+                      enable:
+                          !_nativeDragActive &&
+                          !importing &&
+                          !_pickingMedia &&
+                          !_selecting &&
+                          !_batchBusy &&
+                          (ModalRoute.isCurrentOf(context) ?? true),
+                      onDragDone: (details) =>
+                          attempt(() => _importDroppedFiles(details)),
+                      child: StreamBuilder<List<FileBrowserEntry>>(
+                        stream: rows,
+                        builder: (context, snapshot) {
+                          if (snapshot.hasError) {
+                            return Center(
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Text(context.l10n.t('filesLoadError')),
+                                  TextButton(
+                                    onPressed: reload,
+                                    child: Text(
+                                      context.l10n.t('licenseRetryShort'),
+                                    ),
+                                  ),
+                                ],
                               ),
-                            ),
-                            if (search.isNotEmpty)
-                              TextButton(
-                                onPressed: () {
-                                  _desktopSearchController.clear();
-                                  search = '';
-                                  reload();
-                                },
-                                child: Text(context.l10n.t('clearSearch')),
+                            );
+                          }
+                          if (!snapshot.hasData) {
+                            return const Center(
+                              child: CircularProgressIndicator(),
+                            );
+                          }
+                          final entries = snapshot.data!;
+                          final directories = _desktopDirectories(
+                            folders.valueOrNull ?? [],
+                          );
+                          if (entries.isEmpty && directories.isEmpty) {
+                            return Center(
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Text(
+                                    context.l10n.t(
+                                      search.isNotEmpty ||
+                                              tags.isNotEmpty ||
+                                              customerTags.isNotEmpty
+                                          ? 'filesNoMatches'
+                                          : 'filesEmpty',
+                                    ),
+                                  ),
+                                  if (search.isNotEmpty)
+                                    TextButton(
+                                      onPressed: () {
+                                        _desktopSearchController.clear();
+                                        search = '';
+                                        reload();
+                                      },
+                                      child: Text(
+                                        context.l10n.t('clearSearch'),
+                                      ),
+                                    ),
+                                ],
                               ),
-                          ],
-                        ),
-                      );
-                    }
-                    return fileResults(entries);
-                  },
-                ),
-              ),
+                            );
+                          }
+                          return fileResults(entries);
+                        },
+                      ),
+                    ),
             ),
           ],
         ),
@@ -1873,7 +1883,10 @@ class _FilesWorkspaceState extends ConsumerState<FilesWorkspace> {
           fit: StackFit.expand,
           children: [
             browserContent,
-            if (!isMobilePlatform && _writableLocation && !_selecting)
+            if (!isMobilePlatform &&
+                _writableLocation &&
+                !_selecting &&
+                collection != FileCollection.customers)
               PositionedDirectional(
                 end: bounds.maxWidth < 700 ? 16 : 24,
                 bottom: bounds.maxHeight < 520 ? 16 : 24,
@@ -2261,7 +2274,6 @@ class _FilesWorkspaceState extends ConsumerState<FilesWorkspace> {
                 !_pickingMedia &&
                 !_batchBusy &&
                 (collection == FileCollection.folder ||
-                    collection == FileCollection.customers ||
                     collection == FileCollection.recent)
             ? _addOnPhone
             : null,
@@ -2281,7 +2293,8 @@ class _FilesWorkspaceState extends ConsumerState<FilesWorkspace> {
                   reload();
                 },
               ),
-              if (!_mobileHome) _filePath(all),
+              if (!_mobileHome && collection != FileCollection.customers)
+                _filePath(all),
               if (importing)
                 Row(
                   children: [
@@ -2305,75 +2318,87 @@ class _FilesWorkspaceState extends ConsumerState<FilesWorkspace> {
                   ],
                 ),
               Expanded(
-                child: folders.when(
-                  loading: () =>
-                      const Center(child: CircularProgressIndicator()),
-                  error: (error, _) =>
-                      Center(child: Text(context.flyError(error))),
-                  data: (items) => StreamBuilder<List<FileBrowserEntry>>(
-                    stream: rows,
-                    builder: (context, snapshot) {
-                      if (snapshot.hasError) {
-                        return Center(
-                          child: TextButton(
-                            onPressed: reload,
-                            child: Text(context.l10n.t('filesLoadError')),
-                          ),
-                        );
-                      }
-                      if (!snapshot.hasData) {
-                        return const Center(child: CircularProgressIndicator());
-                      }
-                      final entries = snapshot.data!;
-                      final directories = _phoneFolders(items, entries, crm);
-                      final visible = _mobileHome && search.trim().isEmpty
-                          ? <FileBrowserEntry>[]
-                          : entries;
-                      return fileResults(
-                        visible,
-                        precedingSlivers: [
-                          if (deletedFolders.isNotEmpty)
-                            SliverList.builder(
-                              itemCount: deletedFolders.length,
-                              itemBuilder: (_, index) {
-                                final folder = deletedFolders[index];
-                                return ListTile(
-                                  key: ValueKey(
-                                    'mobile-restore-folder-${folder.id}',
+                child: !_mobileHome && collection == FileCollection.customers
+                    ? BusinessFilesPanel(search: search)
+                    : folders.when(
+                        loading: () =>
+                            const Center(child: CircularProgressIndicator()),
+                        error: (error, _) =>
+                            Center(child: Text(context.flyError(error))),
+                        data: (items) => StreamBuilder<List<FileBrowserEntry>>(
+                          stream: rows,
+                          builder: (context, snapshot) {
+                            if (snapshot.hasError) {
+                              return Center(
+                                child: TextButton(
+                                  onPressed: reload,
+                                  child: Text(context.l10n.t('filesLoadError')),
+                                ),
+                              );
+                            }
+                            if (!snapshot.hasData) {
+                              return const Center(
+                                child: CircularProgressIndicator(),
+                              );
+                            }
+                            final entries = snapshot.data!;
+                            final directories = _phoneFolders(
+                              items,
+                              entries,
+                              crm,
+                            );
+                            final visible = _mobileHome && search.trim().isEmpty
+                                ? <FileBrowserEntry>[]
+                                : entries;
+                            return fileResults(
+                              visible,
+                              precedingSlivers: [
+                                if (deletedFolders.isNotEmpty)
+                                  SliverList.builder(
+                                    itemCount: deletedFolders.length,
+                                    itemBuilder: (_, index) {
+                                      final folder = deletedFolders[index];
+                                      return ListTile(
+                                        key: ValueKey(
+                                          'mobile-restore-folder-${folder.id}',
+                                        ),
+                                        leading: const Icon(
+                                          Icons.folder_outlined,
+                                        ),
+                                        title: Text(folder.name),
+                                        trailing: IconButton(
+                                          tooltip: context.l10n.t('restore'),
+                                          icon: const Icon(Icons.restore),
+                                          onPressed: () => attempt(
+                                            () => ref
+                                                .read(
+                                                  fileFolderRepositoryProvider,
+                                                )
+                                                .restore(folder.id),
+                                          ),
+                                        ),
+                                      );
+                                    },
                                   ),
-                                  leading: const Icon(Icons.folder_outlined),
-                                  title: Text(folder.name),
-                                  trailing: IconButton(
-                                    tooltip: context.l10n.t('restore'),
-                                    icon: const Icon(Icons.restore),
-                                    onPressed: () => attempt(
-                                      () => ref
-                                          .read(fileFolderRepositoryProvider)
-                                          .restore(folder.id),
+                                if (directories.isNotEmpty)
+                                  MobileFileFoldersSliver(
+                                    folders: directories,
+                                    list: viewMode == FileViewMode.list,
+                                  ),
+                                if (directories.isEmpty &&
+                                    visible.isEmpty &&
+                                    deletedFolders.isEmpty)
+                                  SliverFillRemaining(
+                                    hasScrollBody: false,
+                                    child: Center(
+                                      child: Text(context.l10n.t('filesEmpty')),
                                     ),
                                   ),
-                                );
-                              },
-                            ),
-                          if (directories.isNotEmpty)
-                            MobileFileFoldersSliver(
-                              folders: directories,
-                              list: viewMode == FileViewMode.list,
-                            ),
-                          if (directories.isEmpty &&
-                              visible.isEmpty &&
-                              deletedFolders.isEmpty)
-                            SliverFillRemaining(
-                              hasScrollBody: false,
-                              child: Center(
-                                child: Text(context.l10n.t('filesEmpty')),
-                              ),
-                            ),
-                        ],
-                      );
-                    },
-                  ),
-                ),
+                              ],
+                            );
+                          },
+                        ),
+                      ),
               ),
             ],
           ),

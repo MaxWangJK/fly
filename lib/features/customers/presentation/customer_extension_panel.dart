@@ -21,12 +21,14 @@ class CustomerExtensionPanel extends ConsumerStatefulWidget {
     required this.customerId,
     required this.type,
     required this.onClose,
+    this.embedded = false,
     super.key,
   });
 
   final String customerId;
   final DetailExtensionType type;
   final VoidCallback onClose;
+  final bool embedded;
 
   @override
   ConsumerState<CustomerExtensionPanel> createState() =>
@@ -275,15 +277,18 @@ class _CustomerExtensionPanelState
         return KeyEventResult.ignored;
       },
       child: Material(
-        elevation: FlyElevation.popup,
+        elevation: widget.embedded ? 0 : FlyElevation.popup,
         color: Theme.of(context).colorScheme.surface,
         child: Column(
           children: [
-            FlyExtensionHeader(
-              title: _notes ? context.crmCopy('客户备注') : context.crmCopy('跟进记录'),
-              onClose: _requestClose,
-              closeKey: const ValueKey('close-customer-extension'),
-            ),
+            if (!widget.embedded)
+              FlyExtensionHeader(
+                title: _notes
+                    ? context.crmCopy('客户备注')
+                    : context.crmCopy('跟进记录'),
+                onClose: _requestClose,
+                closeKey: const ValueKey('close-customer-extension'),
+              ),
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
               child: TextField(

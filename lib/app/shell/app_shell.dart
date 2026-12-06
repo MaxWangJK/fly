@@ -1,5 +1,4 @@
-import '../../shared/design_system/retained_details.dart';
-import '../../shared/design_system/record_identity.dart';
+import 'business_details.dart';
 import '../../shared/design_system/capsule_navigation.dart';
 import '../../features/customers/presentation/customer_view_state.dart';
 
@@ -14,7 +13,6 @@ import 'package:go_router/go_router.dart';
 import '../../features/account/presentation/local_profile_avatar.dart';
 import '../../features/sync/presentation/mobile_sync_button.dart';
 import '../../features/customers/presentation/customer_detail_panel.dart';
-import '../../features/customers/presentation/customer_extension_panel.dart';
 import '../../features/customers/presentation/customer_providers.dart';
 import '../../features/customers/presentation/customer_sidebar.dart';
 import '../../features/orders/presentation/order_detail_panel.dart';
@@ -337,7 +335,7 @@ class AppShell extends ConsumerWidget {
       return [_secondary(ref, const CustomerSidebar()), Expanded(child: child)];
     }
     final id = ref.watch(selectedCustomerIdProvider);
-    final extension = ref.watch(customerDetailExtensionProvider);
+
     return [
       _secondary(ref, const CustomerSidebar()),
       Expanded(
@@ -345,48 +343,9 @@ class AppShell extends ConsumerWidget {
           module: 'customers',
           recordId: id,
           list: child,
-          detail: FlyDetailNavigation(
-            visible: id != null,
-            labels: [
-              ref.context.l10n.isZh ? '概览' : 'Overview',
-              ref.context.l10n.t('notes'),
-              ref.context.l10n.isZh ? '跟进记录' : 'Follow-ups',
-            ],
-            selected: [
-              DetailExtensionType.none,
-              DetailExtensionType.notes,
-              DetailExtensionType.followUps,
-            ].indexOf(extension).clamp(0, 3),
-            onSelected: (index) =>
-                ref.read(customerDetailExtensionProvider.notifier).state = [
-                  DetailExtensionType.none,
-                  DetailExtensionType.notes,
-                  DetailExtensionType.followUps,
-                ][index],
-            child: FlyRetainedDetails(
-              identity: id,
-              active: extension.name,
-              overview: _customerDetail(ref),
-              panes: {
-                if (id != null)
-                  for (final type in [
-                    DetailExtensionType.notes,
-                    DetailExtensionType.followUps,
-                  ])
-                    type.name: Material(
-                      child: CustomerExtensionPanel(
-                        customerId: id,
-                        type: type,
-                        onClose: () =>
-                            ref
-                                .read(customerDetailExtensionProvider.notifier)
-                                .state = DetailExtensionType
-                                .none,
-                      ),
-                    ),
-              },
-            ),
-          ),
+          detail: id == null
+              ? _customerDetail(ref)
+              : CustomerDetailBody(id: id),
         ),
       ),
     ];
@@ -398,59 +357,16 @@ class AppShell extends ConsumerWidget {
     double windowWidth,
   ) {
     final id = ref.watch(selectedOrderIdProvider);
-    final extension = ref.watch(orderExtensionProvider);
+
     return [
       _secondary(ref, const OrderSidebar()),
       Expanded(
         child: FlyAdaptiveWorkspace(
           module: 'orders',
-          wideDetail: extension == OrderExtensionType.financial,
+
           recordId: id,
           list: child,
-          detail: FlyDetailNavigation(
-            visible: id != null,
-            labels: [
-              ref.context.l10n.isZh ? '概览' : 'Overview',
-              ref.context.l10n.isZh ? '财务' : 'Finance',
-              ref.context.l10n.isZh ? '明细' : 'Items',
-              ref.context.l10n.t('notes'),
-            ],
-            selected: [
-              OrderExtensionType.none,
-              OrderExtensionType.financial,
-              OrderExtensionType.orderDetails,
-              OrderExtensionType.notes,
-            ].indexOf(extension).clamp(0, 3),
-            onSelected: (index) =>
-                ref.read(orderExtensionProvider.notifier).state = [
-                  OrderExtensionType.none,
-                  OrderExtensionType.financial,
-                  OrderExtensionType.orderDetails,
-                  OrderExtensionType.notes,
-                ][index],
-            child: FlyRetainedDetails(
-              identity: id,
-              active: extension.name,
-              overview: _orderDetail(ref),
-              panes: {
-                if (id != null)
-                  for (final type in [
-                    OrderExtensionType.financial,
-                    OrderExtensionType.orderDetails,
-                    OrderExtensionType.notes,
-                  ])
-                    type.name: Material(
-                      child: OrderExtensionPanel(
-                        orderId: id,
-                        type: type,
-                        onClose: () =>
-                            ref.read(orderExtensionProvider.notifier).state =
-                                OrderExtensionType.none,
-                      ),
-                    ),
-              },
-            ),
-          ),
+          detail: id == null ? _orderDetail(ref) : OrderDetailBody(id: id),
         ),
       ),
     ];

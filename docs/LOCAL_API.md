@@ -1,5 +1,12 @@
 # Fly 本机 API v1
 
+## Desktop自动备份（Service1.8.1）
+
+- POST /internal/backup/automatic：仅已认证desktop身份，空JSON对象且无query。排队单个自动备份，不允许传入任意路径。重复请求返回当前进度，不重复启动工作。
+- GET /v1/status：desktop增加automaticBackup.state及可选error（固定脱敏错误码），状态包括idle/queued/snapshot/files/succeeded/not_due/disabled/deferred/failed。无需高频轮询。
+- GET /v1/health：features包含backup.background.v1；旧服务不具备能力时桌面提示升级后台，不回退为卡住界面的旧自动备份。
+- 手动备份在自动备份进行中返回409 backup_running，停止/恢复遵守原维护锁，未向浏览器或业务token开放此能力。
+
 ## Chrome 6E / Service1.8.0
 
 - Desktop专属POST /internal/browser/trust_enable（confirmed、hostSha256、migrateExisting）、trust_disable（confirmed）、trust_restore（confirmed、id）；list返回trustedAutoEnabled及revokedTrustedClients。原手动配对不替换。

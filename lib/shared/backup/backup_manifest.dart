@@ -1,27 +1,37 @@
+import 'backup_work_budget.dart';
+
 import 'dart:convert';
 import 'dart:io';
 
 import 'package:archive/archive_io.dart';
-import 'package:crypto/crypto.dart';
 import 'package:path/path.dart' as p;
 
 const backupManifestName = 'backup-manifest.json';
 
-Future<Map<String, Object?>> backupInventory(Directory root) async {
+Future<Map<String, Object?>> backupInventory(
+  Directory root, {
+  BackupWorkBudget budget = const BackupWorkBudget(),
+}) async {
   final result = <String, Object?>{};
   await for (final file in root.list(recursive: true, followLinks: false)) {
     if (file is! File || p.basename(file.path) == backupManifestName) continue;
     result[p.relative(file.path, from: root.path).replaceAll('\\', '/')] = {
       'size': await file.length(),
-      'sha256': (await sha256.bind(file.openRead()).first).toString(),
+      'sha256': await budget.hash(file),
     };
   }
   return result;
 }
 
-Future<void> writeBackupManifest(Directory root) async {
+Future<void> writeBackupManifest(
+  Directory root, {
+  BackupWorkBudget budget = const BackupWorkBudget(),
+}) async {
   await File(p.join(root.path, backupManifestName)).writeAsString(
-    jsonEncode({'version': 1, 'files': await backupInventory(root)}),
+    jsonEncode({
+      'version': 1,
+      'files': await backupInventory(root, budget: budget),
+    }),
     flush: true,
   );
 }

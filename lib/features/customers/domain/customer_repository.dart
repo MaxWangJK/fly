@@ -95,6 +95,7 @@ abstract interface class CustomerRepository {
 
   Future<CustomerNote> addNote(String customerId, {required String content});
   Future<void> saveNote(CustomerNote note);
+  Future<void> reorderNotes(String customerId, List<String> ids);
   Future<void> softDeleteNote(String noteId);
 
   Future<CustomerFollowUp> addFollowUp(

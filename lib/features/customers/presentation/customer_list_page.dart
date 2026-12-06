@@ -1,8 +1,11 @@
+import 'dart:async';
+
+import 'customer_followup_dialog.dart';
+import '../../../shared/design_system/scrollable_record_table.dart';
 import '../../../shared/design_system/overlay_anchor.dart';
 import '../../../shared/design_system/record_identity.dart';
 import '../../../shared/design_system/workspace_components.dart';
 import '../../../shared/design_system/success_feedback.dart';
-import '../../../shared/design_system/mobile_record_row.dart';
 import '../../../shared/design_system/adaptive_workspace.dart';
 import 'customer_view_preferences.dart';
 import 'customer_view_state.dart';
@@ -100,9 +103,22 @@ class _CustomerListPageState extends ConsumerState<CustomerListPage> {
   Future<void> _toggleFollowUp(Customer customer) async {
     if (!_followUpPending.add(customer.id)) return;
     try {
-      final completed = await ref
-          .read(customerRepositoryProvider)
-          .toggleTodayFollowUp(customer.id);
+      if (customer.followedUpToday(DateTime.now())) {
+        if (isPhoneLayout(context)) {
+          unawaited(showCustomerDetailSheet(context, customer.id));
+        }
+        ref.read(selectedCustomerIdProvider.notifier).state = customer.id;
+        ref.read(customerDetailExtensionProvider.notifier).state =
+            DetailExtensionType.followUps;
+        return;
+      }
+      final completed =
+          await showDialog<bool>(
+            context: context,
+            builder: (_) => CustomerFollowUpDialog(customer: customer),
+          ) ==
+          true;
+      if (!completed) return;
       if (!mounted) return;
       if (completed) showFlySuccess(context);
       final text = context.l10n.isZh
@@ -400,94 +416,108 @@ class _CustomerListPageState extends ConsumerState<CustomerListPage> {
                 ),
                 const SizedBox(height: FlySpacing.xs),
                 const CustomerFilterBar(),
-                if (!ref.watch(customerBoardViewProvider) || !canCreate)
-                  WorkspaceListHeader(
-                    key: const ValueKey('customer-list-columns'),
-                    child: WorkspaceListColumns(
-                      leadingWidth: 40,
-                      dateWidth: context.l10n.isZh ? 64 : 88,
-                      trailingWidth: 72,
-                      primary: Text(context.crmCopy('客户名称')),
-                      secondary: Text(context.crmCopy('国家')),
-                      status: Text(context.crmCopy('客户状态')),
-                      date: Text(
-                        context.crmCopy('最近跟进'),
-                        textAlign: TextAlign.right,
-                      ),
-                      nextDate: Text(
-                        context.crmCopy('下次跟进'),
-                        textAlign: TextAlign.right,
-                      ),
-                      trailing: Tooltip(
-                        message: context.crmCopy('下一步 / 优先级'),
-                        child: Text(
-                          context.crmCopy('优先级'),
-                          textAlign: TextAlign.right,
-                        ),
-                      ),
-                    ),
-                  ),
                 Expanded(
-                  child: customers.when(
-                    loading: () => const Center(
-                      child: CircularProgressIndicator.adaptive(),
-                    ),
-                    error: (error, stack) => Center(
-                      child: Text(
-                        context.l10n.isZh
-                            ? '客户读取失败：${context.flyError(error)}'
-                            : 'Unable to load customers: ${context.flyError(error)}',
-                      ),
-                    ),
-                    data: (items) => items.isEmpty
-                        ? (ref.watch(customerUiFiltersProvider).active ||
-                                  ref.watch(customerSearchProvider).isNotEmpty
-                              ? _filteredEmpty()
-                              : const _EmptyCustomerList())
-                        : ref.watch(customerBoardViewProvider) && canCreate
-                        ? CustomerBoard(customers: items, statuses: statuses)
-                        : ListView.separated(
-                            key: PageStorageKey(
-                              'customers-${widget.projection.name}-${widget.categoryId}',
+                  child: FlyScrollableRecordTable(
+                    children: [
+                      if (!ref.watch(customerBoardViewProvider) || !canCreate)
+                        WorkspaceListHeader(
+                          key: const ValueKey('customer-list-columns'),
+                          child: WorkspaceListColumns(
+                            leadingWidth: 40,
+                            dateWidth: context.l10n.isZh ? 64 : 88,
+                            trailingWidth: 72,
+                            primary: Text(context.crmCopy('客户名称')),
+                            secondary: Text(context.crmCopy('国家')),
+                            status: Text(context.crmCopy('客户状态')),
+                            date: Text(
+                              context.crmCopy('最近跟进'),
+                              textAlign: TextAlign.right,
                             ),
-                            padding: const EdgeInsets.only(bottom: 16),
-                            itemCount: items.length,
-                            separatorBuilder: (_, _) => Divider(
-                              height: 1,
-                              color: context.flyColors.divider.withValues(
-                                alpha: .55,
+                            nextDate: Text(
+                              context.crmCopy('下次跟进'),
+                              textAlign: TextAlign.right,
+                            ),
+                            trailing: Tooltip(
+                              message: context.crmCopy('下一步 / 优先级'),
+                              child: Text(
+                                context.crmCopy('优先级'),
+                                textAlign: TextAlign.right,
                               ),
                             ),
-                            itemBuilder: (context, index) => _CustomerRow(
-                              customer: items[index],
-                              status: statuses
-                                  .where(
-                                    (status) =>
-                                        status.id == items[index].statusId,
-                                  )
-                                  .firstOrNull,
-                              selected:
-                                  ref.watch(selectedCustomerIdProvider) ==
-                                  items[index].id,
-                              deletedView:
-                                  widget.projection ==
-                                  CustomerProjection.deleted,
-                              onSelect: () => _openCustomer(items[index]),
-                              onComplete: () => _toggleFollowUp(items[index]),
-                              onRestore: () => ref
-                                  .read(customerRepositoryProvider)
-                                  .restoreCustomer(items[index].id),
-                              onSecondaryTapDown:
-                                  widget.projection ==
-                                      CustomerProjection.deleted
-                                  ? null
-                                  : (details) => _showCustomerDeleteMenu(
-                                      items[index],
-                                      orderCounts[items[index].id] ?? 0,
-                                      details.globalPosition,
-                                    ),
+                          ),
+                        ),
+                      Expanded(
+                        child: customers.when(
+                          loading: () => const Center(
+                            child: CircularProgressIndicator.adaptive(),
+                          ),
+                          error: (error, stack) => Center(
+                            child: Text(
+                              context.l10n.isZh
+                                  ? '客户读取失败：${context.flyError(error)}'
+                                  : 'Unable to load customers: ${context.flyError(error)}',
                             ),
                           ),
+                          data: (items) => items.isEmpty
+                              ? (ref.watch(customerUiFiltersProvider).active ||
+                                        ref
+                                            .watch(customerSearchProvider)
+                                            .isNotEmpty
+                                    ? _filteredEmpty()
+                                    : const _EmptyCustomerList())
+                              : ref.watch(customerBoardViewProvider) &&
+                                    canCreate
+                              ? CustomerBoard(
+                                  customers: items,
+                                  statuses: statuses,
+                                )
+                              : ListView.separated(
+                                  key: PageStorageKey(
+                                    'customers-${widget.projection.name}-${widget.categoryId}',
+                                  ),
+                                  padding: const EdgeInsets.only(bottom: 16),
+                                  itemCount: items.length,
+                                  separatorBuilder: (_, _) => Divider(
+                                    height: 1,
+                                    color: context.flyColors.divider.withValues(
+                                      alpha: .55,
+                                    ),
+                                  ),
+                                  itemBuilder: (context, index) => _CustomerRow(
+                                    customer: items[index],
+                                    status: statuses
+                                        .where(
+                                          (status) =>
+                                              status.id ==
+                                              items[index].statusId,
+                                        )
+                                        .firstOrNull,
+                                    selected:
+                                        ref.watch(selectedCustomerIdProvider) ==
+                                        items[index].id,
+                                    deletedView:
+                                        widget.projection ==
+                                        CustomerProjection.deleted,
+                                    onSelect: () => _openCustomer(items[index]),
+                                    onComplete: () =>
+                                        _toggleFollowUp(items[index]),
+                                    onRestore: () => ref
+                                        .read(customerRepositoryProvider)
+                                        .restoreCustomer(items[index].id),
+                                    onSecondaryTapDown:
+                                        widget.projection ==
+                                            CustomerProjection.deleted
+                                        ? null
+                                        : (details) => _showCustomerDeleteMenu(
+                                            items[index],
+                                            orderCounts[items[index].id] ?? 0,
+                                            details.globalPosition,
+                                          ),
+                                  ),
+                                ),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ],
@@ -601,51 +631,72 @@ class _CustomerListPageState extends ConsumerState<CustomerListPage> {
               ),
               const CustomerFilterBar(),
               Expanded(
-                child: customers.when(
-                  loading: () =>
-                      const Center(child: CircularProgressIndicator.adaptive()),
-                  error: (e, _) => Center(child: Text(context.flyError(e))),
-                  data: (items) => items.isEmpty
-                      ? (ref.watch(customerUiFiltersProvider).active ||
-                                ref.watch(customerSearchProvider).isNotEmpty
-                            ? _filteredEmpty()
-                            : const _EmptyCustomerList())
-                      : ListView.builder(
-                          padding: const EdgeInsets.only(bottom: 104),
-                          itemCount: items.length,
-                          itemBuilder: (_, i) {
-                            final customer = items[i];
-                            return FlyMobileRecordRow(
-                              key: ValueKey('phone-customer-${customer.id}'),
-                              title: customer.name,
-                              subtitle: customer.country,
-                              status: CustomerLifecycle.label(
-                                customer.statusId,
-                                zh: zh,
-                                customName: statuses
-                                    .where((s) => s.id == customer.statusId)
-                                    .firstOrNull
-                                    ?.name,
-                              ),
-                              metadata: RelativeDateFormatter.lastFollowUp(
-                                customer.lastFollowUpAt,
-                                isZh: zh,
-                              ),
-                              onTap: () =>
-                                  showCustomerDetailSheet(context, customer.id),
-                              trailing:
-                                  widget.projection ==
-                                      CustomerProjection.deleted
-                                  ? IconButton(
-                                      icon: const Icon(Icons.restore),
-                                      onPressed: () => ref
-                                          .read(customerRepositoryProvider)
-                                          .restoreCustomer(customer.id),
-                                    )
-                                  : null,
-                            );
-                          },
+                child: FlyScrollableRecordTable(
+                  children: [
+                    WorkspaceListHeader(
+                      key: const ValueKey('phone-customer-columns'),
+                      child: WorkspaceListColumns(
+                        leadingWidth: 40,
+                        dateWidth: context.l10n.isZh ? 64 : 88,
+                        trailingWidth: 72,
+                        primary: Text(context.crmCopy('客户名称')),
+                        secondary: Text(context.crmCopy('国家')),
+                        status: Text(context.crmCopy('客户状态')),
+                        date: Text(
+                          context.crmCopy('最近跟进'),
+                          textAlign: TextAlign.right,
                         ),
+                        nextDate: Text(
+                          context.crmCopy('下次跟进'),
+                          textAlign: TextAlign.right,
+                        ),
+                        trailing: Text(context.crmCopy('优先级')),
+                      ),
+                    ),
+                    Expanded(
+                      child: customers.when(
+                        loading: () => const Center(
+                          child: CircularProgressIndicator.adaptive(),
+                        ),
+                        error: (e, _) =>
+                            Center(child: Text(context.flyError(e))),
+                        data: (items) => items.isEmpty
+                            ? (ref.watch(customerUiFiltersProvider).active ||
+                                      ref
+                                          .watch(customerSearchProvider)
+                                          .isNotEmpty
+                                  ? _filteredEmpty()
+                                  : const _EmptyCustomerList())
+                            : ListView.builder(
+                                padding: const EdgeInsets.only(bottom: 104),
+                                itemCount: items.length,
+                                itemBuilder: (_, i) {
+                                  final customer = items[i];
+                                  return _CustomerRow(
+                                    key: ValueKey(
+                                      'phone-customer-${customer.id}',
+                                    ),
+                                    customer: customer,
+                                    status: statuses
+                                        .where((s) => s.id == customer.statusId)
+                                        .firstOrNull,
+                                    selected:
+                                        ref.watch(selectedCustomerIdProvider) ==
+                                        customer.id,
+                                    deletedView:
+                                        widget.projection ==
+                                        CustomerProjection.deleted,
+                                    onSelect: () => _openCustomer(customer),
+                                    onComplete: () => _toggleFollowUp(customer),
+                                    onRestore: () => ref
+                                        .read(customerRepositoryProvider)
+                                        .restoreCustomer(customer.id),
+                                  );
+                                },
+                              ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ],
@@ -666,6 +717,7 @@ class _CustomerRow extends ConsumerWidget {
     required this.onComplete,
     required this.onRestore,
     this.onSecondaryTapDown,
+    super.key,
   });
   final Customer customer;
   final CustomerStatus? status;

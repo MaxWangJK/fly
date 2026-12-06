@@ -1,3 +1,5 @@
+import 'backup_work_budget.dart';
+
 import 'dart:convert';
 import 'dart:io';
 import 'dart:isolate';
@@ -128,6 +130,89 @@ class FlyBackupService {
         }
       });
 
+  Future<bool> automaticBackupDue() async {
+    final settings = await loadSettings();
+    if (!settings.enabled) return false;
+    final last = await (database.select(
+      database.appSettings,
+    )..where((s) => s.key.equals(_settingLastDate))).getSingleOrNull();
+    return last?.value != _dateKey(DateTime.now());
+  }
+
+  Future<void> markAutomaticBackupSucceeded() async {
+    await database
+        .into(database.appSettings)
+        .insertOnConflictUpdate(
+          AppSettingsCompanion.insert(
+            key: _settingLastDate,
+            value: _dateKey(DateTime.now()),
+            updatedAt: DateTime.now(),
+          ),
+        );
+  }
+
+  static Future<String> finishAutomaticSnapshot(String snapshot, String root) =>
+      Isolate.run(() async {
+        final db = AppDatabase(NativeDatabase(File(snapshot)));
+        try {
+          final backup = FlyBackupService(database: db, dataRootPath: root);
+          final settings = await backup.loadSettings();
+          final file = await backup.createBackup(
+            directory: settings.directory,
+            lowImpact: true,
+            validateReferences: true,
+          );
+          await backup.cleanup(
+            settings.retentionDays,
+            directory: settings.directory,
+            maximumCount: settings.maximumCount,
+            maximumBytes: settings.maximumBytes,
+          );
+          return file.path;
+        } finally {
+          await db.close();
+        }
+      });
+  Future<void> _validateSnapshotFiles(
+    Directory stage,
+    BackupWorkBudget budget,
+  ) async {
+    final manifest = jsonDecode(
+      await File(p.join(stage.path, LibraryBackupStore.manifestName))
+          .readAsString(),
+    ) as Map;
+    final library = {
+      for (final item in manifest['files'] as List)
+        (item as Map)['relativePath'].toString().replaceAll('\\', '/'): item,
+    };
+    final records = await (database.select(
+      database.attachments,
+    )..where((a) => a.deletedAt.isNull())).get();
+    for (final record in records) {
+      final relative = record.relativePath.replaceAll('\\', '/');
+      final path = p.normalize(p.join(stage.path, relative));
+      if (!p.isWithin(stage.path, path)) {
+        throw const FormatException('backup_reference_outside_root');
+      }
+      final indexed = library[relative];
+      if (indexed != null) {
+        if (indexed['size'] != record.fileSize ||
+            (record.sha256 != null && indexed['sha256'] != record.sha256)) {
+          throw const FormatException('backup_source_changed');
+        }
+      } else {
+        final file = File(path);
+        if (!await file.exists() || await file.length() != record.fileSize) {
+          throw const FormatException('backup_source_unavailable');
+        }
+        if (record.sha256 != null && await budget.hash(file) != record.sha256) {
+          throw const FormatException('backup_source_changed');
+        }
+      }
+      await budget.yieldFile();
+    }
+  }
+
   void _checkBackupDirectory(String directory) {
     final root = p.normalize(p.absolute(dataRootPath));
     final output = p.normalize(p.absolute(directory));
@@ -204,6 +289,8 @@ class FlyBackupService {
     final result = await createBackup(
       directory: settings.directory,
       now: current,
+      lowImpact: true,
+      validateReferences: true,
     );
     await database
         .into(database.appSettings)
@@ -228,7 +315,10 @@ class FlyBackupService {
     String? directory,
     DateTime? now,
     bool preRestore = false,
+    bool lowImpact = false,
+    bool validateReferences = false,
   }) async {
+    final budget = BackupWorkBudget(lowImpact: lowImpact);
     final createdAt = now ?? DateTime.now();
     final outputDirectory = Directory(
       directory == null || directory.trim().isEmpty
@@ -256,11 +346,12 @@ class FlyBackupService {
     try {
       final snapshot = p.join(stage.path, 'fly.db');
       await database.customStatement('VACUUM INTO ?', [snapshot]);
-      await _copyBusinessData(Directory(dataRootPath), stage);
+      await _copyBusinessData(Directory(dataRootPath), stage, budget: budget);
       await LibraryBackupStore().snapshot(
         dataRoot: dataRootPath,
         backupDirectory: outputDirectory.path,
         stage: stage.path,
+        budget: budget,
       );
       final metadata = BackupMetadata(
         backupVersion: backupVersion,
@@ -272,10 +363,43 @@ class FlyBackupService {
         const JsonEncoder.withIndent(' ').convert(metadata.toJson()),
         flush: true,
       );
-      await writeBackupManifest(stage);
+      if (validateReferences) await _validateSnapshotFiles(stage, budget);
+      await writeBackupManifest(stage, budget: budget);
+      final partial = File('${output.path}.partial');
       final encoder = ZipFileEncoder();
-      await encoder.zipDirectoryAsync(stage, filename: output.path);
-      return output;
+      var closed = false;
+      try {
+        encoder.create(
+          partial.path,
+          level: lowImpact ? ZipFileEncoder.STORE : ZipFileEncoder.GZIP,
+        );
+        // archive.zipDirectoryAsync opens a Future for every file. Explicitly
+        // await each entry to bound file handles, memory and compression bursts.
+        await for (final file in stage.list(
+          recursive: true,
+          followLinks: false,
+        )) {
+          if (file is File) {
+            await encoder.addFile(
+              file,
+              p.relative(file.path, from: stage.path),
+              lowImpact ? ZipFileEncoder.STORE : ZipFileEncoder.GZIP,
+            );
+            await budget.yieldFile();
+          }
+        }
+        await encoder.close();
+        closed = true;
+        await partial.rename(output.path);
+        return output;
+      } finally {
+        if (!closed) {
+          try {
+            await encoder.close();
+          } catch (_) {}
+        }
+        if (await partial.exists()) await partial.delete();
+      }
     } finally {
       if (await stage.exists()) await stage.delete(recursive: true);
     }
@@ -555,7 +679,11 @@ class FlyBackupService {
     }
   }
 
-  Future<void> _copyBusinessData(Directory source, Directory target) async {
+  Future<void> _copyBusinessData(
+    Directory source,
+    Directory target, {
+    BackupWorkBudget budget = const BackupWorkBudget(),
+  }) async {
     await for (final entity in source.list(followLinks: false)) {
       final name = p.basename(entity.path);
       if ({
@@ -573,21 +701,30 @@ class FlyBackupService {
       }.contains(name)) {
         continue;
       }
-      await _copyEntity(entity, p.join(target.path, name));
+      await _copyEntity(entity, p.join(target.path, name), budget: budget);
     }
   }
 
-  Future<void> _copyEntity(FileSystemEntity entity, String destination) async {
+  Future<void> _copyEntity(
+    FileSystemEntity entity,
+    String destination, {
+    BackupWorkBudget budget = const BackupWorkBudget(),
+  }) async {
     if (entity is File) {
       await File(destination).parent.create(recursive: true);
-      await entity.copy(destination);
+      await budget.copy(entity, destination);
+      await budget.yieldFile();
       return;
     }
     if (entity is Directory) {
       final directory = Directory(destination);
       await directory.create(recursive: true);
       await for (final child in entity.list(followLinks: false)) {
-        await _copyEntity(child, p.join(destination, p.basename(child.path)));
+        await _copyEntity(
+          child,
+          p.join(destination, p.basename(child.path)),
+          budget: budget,
+        );
       }
     }
   }

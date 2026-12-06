@@ -1,6 +1,6 @@
+import '../../../shared/design_system/scrollable_record_table.dart';
 import '../../../shared/design_system/record_identity.dart';
 import '../../../shared/design_system/workspace_components.dart';
-import '../../../shared/design_system/mobile_record_row.dart';
 import '../../../shared/design_system/adaptive_workspace.dart';
 import '../../../app/settings/workspace_preferences.dart';
 import '../../../shared/design_system/fly_color_scheme.dart';
@@ -301,112 +301,92 @@ class _OrderListPageState extends ConsumerState<OrderListPage> {
                 ),
               const SizedBox(height: FlySpacing.xs),
               const SizedBox(height: FlySpacing.xs),
-              if (!useCompactLayout(context))
-                WorkspaceListHeader(
-                  key: const ValueKey('order-list-columns'),
-                  child: WorkspaceListColumns(
-                    dateWidth: useCompactLayout(context) ? 64 : 88,
-                    leadingWidth: widget.projection == OrderProjection.deleted
-                        ? 40
-                        : 0,
-                    primary: Text(context.crmCopy('订单号')),
-                    secondary: Text(context.crmCopy('客户名称')),
-                    status: Text(context.crmCopy('订单状态')),
-                    date: Text(
-                      context.crmCopy('订单日期'),
-                      textAlign: TextAlign.right,
-                    ),
-                  ),
-                ),
               Expanded(
-                child: orders.when(
-                  loading: () =>
-                      const Center(child: CircularProgressIndicator.adaptive()),
-                  error: (error, stack) => Center(
-                    child: Text(
-                      context.l10n.isZh
-                          ? '订单读取失败：${context.flyError(error)}'
-                          : 'Unable to load orders: ${context.flyError(error)}',
-                    ),
-                  ),
-                  data: (items) => items.isEmpty
-                      ? const _EmptyOrders()
-                      : ListView.separated(
-                          key: PageStorageKey(
-                            'orders-${widget.projection.name}-${widget.tagId}',
-                          ),
-                          padding: EdgeInsets.only(
-                            bottom: isPhoneLayout(context) ? 104 : 16,
-                          ),
-                          itemCount: items.length,
-                          separatorBuilder: (_, _) => Divider(
-                            height: 1,
-                            color: context.flyColors.divider.withValues(
-                              alpha: .55,
-                            ),
-                          ),
-                          itemBuilder: (context, index) {
-                            final order = items[index];
-                            if (useCompactLayout(context)) {
-                              final customer = customers
-                                  .where((c) => c.id == order.customerId)
-                                  .firstOrNull;
-                              final status = statuses
-                                  .where((s) => s.id == order.statusId)
-                                  .firstOrNull;
-                              return FlyMobileRecordRow(
-                                key: ValueKey('phone-order-${order.id}'),
-                                avatar: false,
-                                title: order.orderNumber,
-                                subtitle: [
-                                  if (customer != null) customer.name,
-                                  _shortDate(
-                                    order.orderDate ?? order.createdAt,
-                                  ),
-                                ].join(' · '),
-                                status: context.crmCopy(status?.name ?? '—'),
-                                metadata:
-                                    '${order.currency} ${(order.salesAmount / 100).toStringAsFixed(2)}',
-                                onTap: () =>
-                                    showOrderDetailSheet(context, order.id),
-                                trailing:
-                                    widget.projection == OrderProjection.deleted
-                                    ? IconButton(
-                                        icon: const Icon(Icons.restore),
-                                        onPressed: () => ref
-                                            .read(orderRepositoryProvider)
-                                            .restoreOrder(order.id),
-                                      )
-                                    : null,
-                              );
-                            }
-                            return _OrderRow(
-                              order: order,
-                              customer: customers
-                                  .where((item) => item.id == order.customerId)
-                                  .firstOrNull,
-                              status: statuses
-                                  .where((item) => item.id == order.statusId)
-                                  .firstOrNull,
-                              selected:
-                                  ref.watch(selectedOrderIdProvider) ==
-                                  order.id,
-                              deletedView:
-                                  widget.projection == OrderProjection.deleted,
-                              onSelect: () => _openOrder(order),
-                              onRestore: () => ref
-                                  .read(orderRepositoryProvider)
-                                  .restoreOrder(order.id),
-                              onSecondaryTapDown:
-                                  widget.projection == OrderProjection.deleted
-                                  ? null
-                                  : (details) => _showOrderDeleteMenu(
-                                      order,
-                                      details.globalPosition,
-                                    ),
-                            );
-                          },
+                child: FlyScrollableRecordTable(
+                  children: [
+                    WorkspaceListHeader(
+                      key: const ValueKey('order-list-columns'),
+                      child: WorkspaceListColumns(
+                        dateWidth: useCompactLayout(context) ? 64 : 88,
+                        leadingWidth:
+                            widget.projection == OrderProjection.deleted
+                            ? 40
+                            : 0,
+                        primary: Text(context.crmCopy('订单号')),
+                        secondary: Text(context.crmCopy('客户名称')),
+                        status: Text(context.crmCopy('订单状态')),
+                        date: Text(
+                          context.crmCopy('订单日期'),
+                          textAlign: TextAlign.right,
                         ),
+                      ),
+                    ),
+                    Expanded(
+                      child: orders.when(
+                        loading: () => const Center(
+                          child: CircularProgressIndicator.adaptive(),
+                        ),
+                        error: (error, stack) => Center(
+                          child: Text(
+                            context.l10n.isZh
+                                ? '订单读取失败：${context.flyError(error)}'
+                                : 'Unable to load orders: ${context.flyError(error)}',
+                          ),
+                        ),
+                        data: (items) => items.isEmpty
+                            ? const _EmptyOrders()
+                            : ListView.separated(
+                                key: PageStorageKey(
+                                  'orders-${widget.projection.name}-${widget.tagId}',
+                                ),
+                                padding: EdgeInsets.only(
+                                  bottom: isPhoneLayout(context) ? 104 : 16,
+                                ),
+                                itemCount: items.length,
+                                separatorBuilder: (_, _) => Divider(
+                                  height: 1,
+                                  color: context.flyColors.divider.withValues(
+                                    alpha: .55,
+                                  ),
+                                ),
+                                itemBuilder: (context, index) {
+                                  final order = items[index];
+                                  return _OrderRow(
+                                    order: order,
+                                    customer: customers
+                                        .where(
+                                          (item) => item.id == order.customerId,
+                                        )
+                                        .firstOrNull,
+                                    status: statuses
+                                        .where(
+                                          (item) => item.id == order.statusId,
+                                        )
+                                        .firstOrNull,
+                                    selected:
+                                        ref.watch(selectedOrderIdProvider) ==
+                                        order.id,
+                                    deletedView:
+                                        widget.projection ==
+                                        OrderProjection.deleted,
+                                    onSelect: () => _openOrder(order),
+                                    onRestore: () => ref
+                                        .read(orderRepositoryProvider)
+                                        .restoreOrder(order.id),
+                                    onSecondaryTapDown:
+                                        widget.projection ==
+                                            OrderProjection.deleted
+                                        ? null
+                                        : (details) => _showOrderDeleteMenu(
+                                            order,
+                                            details.globalPosition,
+                                          ),
+                                  );
+                                },
+                              ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ],

@@ -1,3 +1,5 @@
+import 'backup_work_budget.dart';
+
 import 'dart:convert';
 import 'dart:io';
 
@@ -60,6 +62,7 @@ class LibraryBackupStore {
     required String dataRoot,
     required String backupDirectory,
     required String stage,
+    BackupWorkBudget budget = const BackupWorkBudget(),
   }) async {
     final library = Directory(p.join(dataRoot, 'files'));
     final entries = <Map<String, Object>>[];
@@ -69,16 +72,15 @@ class LibraryBackupStore {
         followLinks: false,
       )) {
         if (entity is! File || entity.path.endsWith('.importing')) continue;
-        final hash = (await sha256.bind(entity.openRead()).first).toString();
+        final hash = await budget.hash(entity);
         final size = await entity.length();
         final object = File(p.join(backupDirectory, objectDirectory, hash));
         if (!await object.exists()) {
           await object.parent.create(recursive: true);
           final partial = File('${object.path}.${const Uuid().v7()}.partial');
           try {
-            await entity.copy(partial.path);
-            if ((await sha256.bind(partial.openRead()).first).toString() !=
-                hash) {
+            await budget.copy(entity, partial.path);
+            if ((await budget.hash(partial)) != hash) {
               throw StateError('备份期间库文件发生变化，请重试');
             }
             await partial.rename(object.path);
@@ -86,9 +88,10 @@ class LibraryBackupStore {
             if (await partial.exists()) await partial.delete();
           }
         } else if (await object.length() != size ||
-            (await sha256.bind(object.openRead()).first).toString() != hash) {
+            (await budget.hash(object)) != hash) {
           throw StateError('文件备份对象校验失败：$hash');
         }
+        await budget.yieldFile();
         entries.add({
           'relativePath': p.relative(entity.path, from: dataRoot),
           'sha256': hash,

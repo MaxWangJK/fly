@@ -503,8 +503,8 @@ class DriftCustomerRepository implements CustomerRepository {
         return active;
       })
       ..orderBy([
-        (row) => OrderingTerm.desc(row.createdAt),
         (row) => OrderingTerm.desc(row.sortOrder),
+        (row) => OrderingTerm.desc(row.createdAt),
       ]);
     if (term.isEmpty) query.limit(limit, offset: offset);
     return query.watch().map((rows) {
@@ -521,7 +521,14 @@ class DriftCustomerRepository implements CustomerRepository {
 
   @override
   Stream<CustomerNote?> watchLatestNote(String customerId) =>
-      watchNotes(customerId, limit: 1).map((rows) => rows.firstOrNull);
+      (_db.select(_db.customerNotes)
+            ..where(
+              (n) => n.customerId.equals(customerId) & n.deletedAt.isNull(),
+            )
+            ..orderBy([(n) => OrderingTerm.desc(n.createdAt)])
+            ..limit(1))
+          .watchSingleOrNull()
+          .map((n) => n == null ? null : _mapNote(n));
 
   @override
   Stream<List<CrmTag>> watchCustomerTags(String customerId) {
@@ -1362,7 +1369,10 @@ class DriftCustomerRepository implements CustomerRepository {
       createdAt: now,
       updatedAt: now,
       colorValue: colors[existing.length % colors.length],
-      sortOrder: now.microsecondsSinceEpoch,
+      sortOrder: existing.isEmpty
+          ? 0
+          : existing.map((n) => n.sortOrder).reduce((a, b) => a < b ? a : b) -
+                1024,
       version: 1,
     );
     await _db
@@ -1382,20 +1392,54 @@ class DriftCustomerRepository implements CustomerRepository {
   }
 
   @override
-  Future<void> saveNote(CustomerNote note) async {
-    final now = DateTime.now();
+  Future<void> reorderNotes(String customerId, List<String> ids) =>
+      _db.transaction(() async {
+        final rows =
+            await (_db.select(_db.customerNotes)..where(
+                  (n) => n.customerId.equals(customerId) & n.deletedAt.isNull(),
+                ))
+                .get();
+        if (ids.toSet().length != ids.length ||
+            ids.length != rows.length ||
+            !rows.every((n) => ids.contains(n.id))) {
+          throw StateError('notes_changed_retry');
+        }
+        final byId = {for (final row in rows) row.id: row};
+        for (var i = 0; i < ids.length; i++) {
+          final row = byId[ids[i]]!;
+          await (_db.update(
+            _db.customerNotes,
+          )..where((n) => n.id.equals(row.id))).write(
+            CustomerNotesCompanion(
+              sortOrder: Value((ids.length - i) * 1024),
+              version: Value(row.version + 1),
+              updatedAt: Value(DateTime.now()),
+            ),
+          );
+        }
+      });
+
+  @override
+  Future<void> saveNote(CustomerNote note) => _db.transaction(() async {
+    final current =
+        await (_db.select(_db.customerNotes)..where(
+              (n) =>
+                  n.id.equals(note.id) &
+                  n.customerId.equals(note.customerId) &
+                  n.deletedAt.isNull(),
+            ))
+            .getSingle();
     await (_db.update(
       _db.customerNotes,
-    )..where((row) => row.id.equals(note.id))).write(
+    )..where((n) => n.id.equals(note.id))).write(
       CustomerNotesCompanion(
         content: Value(note.content.trim()),
         colorValue: Value(note.colorValue),
-        sortOrder: Value(note.sortOrder),
-        updatedAt: Value(now),
-        version: Value(note.version + 1),
+        updatedAt: Value(DateTime.now()),
+        version: Value(current.version + 1),
       ),
     );
-  }
+  });
 
   @override
   Future<void> softDeleteNote(String noteId) =>

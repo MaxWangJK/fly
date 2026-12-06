@@ -36,6 +36,7 @@ final class DesktopServiceController extends ChangeNotifier {
   bool busy = false;
   String? error;
   String? startupError;
+  String? automaticBackupState, automaticBackupError;
 
   /// Refresh the registration after an upgrade or directory move. Failure must
   /// never prevent users from opening their existing local business data.
@@ -58,9 +59,14 @@ final class DesktopServiceController extends ChangeNotifier {
   );
   Future<void> refresh() async {
     try {
-      await client
+      final status = await client
           .request('GET', '/v1/status')
           .timeout(const Duration(seconds: 3));
+      final backup = status['automaticBackup'];
+      if (backup is Map) {
+        automaticBackupState = backup['state'] as String?;
+        automaticBackupError = backup['error'] as String?;
+      }
       connected = true;
       error = null;
     } catch (_) {

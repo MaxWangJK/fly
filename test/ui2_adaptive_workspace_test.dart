@@ -67,7 +67,15 @@ void main() {
             greaterThan(initialWidth),
           );
         }
-        await tester.tap(find.byKey(const ValueKey('workspace-detail-full')));
+        expect(
+          find.byKey(const ValueKey('workspace-detail-full')),
+          findsNothing,
+        );
+        expect(
+          find.byKey(const ValueKey('workspace-detail-close')),
+          findsNothing,
+        );
+        tester.view.physicalSize = const Size(1100, 800);
         await tester.pumpAndSettle();
         expect(
           tester.state(
@@ -76,22 +84,10 @@ void main() {
           same(state),
         );
         expect(find.text('Unsaved input 15'), findsOneWidget);
-        await tester.tap(find.byKey(const ValueKey('workspace-detail-close')));
-        await tester.pumpAndSettle();
-        expect(find.text('Unsaved input 15'), findsNothing);
         await tester.enterText(
           find.byKey(const ValueKey('retained-list-search')),
           'Search draft',
         );
-        await tester.tap(find.byKey(const ValueKey('workspace-detail-reopen')));
-        await tester.pumpAndSettle();
-        expect(
-          tester.state(
-            find.descendant(of: draft, matching: find.byType(EditableText)),
-          ),
-          same(state),
-        );
-        expect(find.text('Unsaved input 15'), findsOneWidget);
         expect(find.text('Search draft'), findsOneWidget);
         expect(tester.takeException(), isNull);
         await tester.pumpWidget(const SizedBox.shrink());
@@ -101,7 +97,7 @@ void main() {
     );
   }
   testWidgets(
-    'adaptive panes use available space, preserve ratio, reset and close/full/reopen',
+    'adaptive panes use available space, preserve ratio, reset with no detail toolbar',
     (tester) async {
       tester.view.devicePixelRatio = 1;
       tester.view.physicalSize = const Size(1600, 900);
@@ -166,17 +162,12 @@ void main() {
         tester.getSize(find.byType(FlyResizablePane)).width,
         closeTo(initial, 1),
       );
-      await tester.tap(find.byKey(const ValueKey('workspace-detail-full')));
-      await tester.pumpAndSettle();
-      expect(find.text('List A'), findsNothing);
-      expect(find.text('Record A'), findsOneWidget);
-      await tester.tap(find.byKey(const ValueKey('workspace-detail-full')));
-      await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const ValueKey('workspace-detail-close')));
-      await tester.pumpAndSettle();
-      expect(find.text('Record A'), findsNothing);
-      await tester.tap(find.byKey(const ValueKey('workspace-detail-reopen')));
-      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('workspace-detail-full')), findsNothing);
+      expect(
+        find.byKey(const ValueKey('workspace-detail-close')),
+        findsNothing,
+      );
+      expect(find.text('List A'), findsOneWidget);
       expect(find.text('Record A'), findsOneWidget);
       final container = ProviderScope.containerOf(
         tester.element(find.byType(FlyAdaptiveWorkspace)),

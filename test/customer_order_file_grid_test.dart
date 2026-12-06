@@ -1,3 +1,4 @@
+import 'package:fly/features/customers/presentation/customer_providers.dart';
 import 'package:fly/features/customers/presentation/customer_detail_panel.dart';
 
 import 'support/ui_actions.dart';
@@ -143,6 +144,9 @@ void main() {
           );
           await ui.settle(tester);
         }
+        container.read(customerDetailExtensionProvider.notifier).state =
+            DetailExtensionType.orders;
+        await ui.settle(tester);
         final button = find.byKey(const ValueKey('create-order-for-customer'));
         if (button.evaluate().isEmpty) {
           await tester.scrollUntilVisible(

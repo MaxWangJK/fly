@@ -212,7 +212,12 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
                   final overdue = ref.watch(_overdueDashboardTasks);
                   return SingleChildScrollView(
                     key: const PageStorageKey('dashboard-cockpit'),
-                    padding: EdgeInsets.all(compact ? 16 : 28),
+                    padding: EdgeInsets.fromLTRB(
+                      compact ? 16 : 28,
+                      compact ? 8 : 12,
+                      compact ? 16 : 28,
+                      compact ? 16 : 28,
+                    ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [

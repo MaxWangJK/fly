@@ -13,7 +13,7 @@ final customerRepositoryProvider = Provider<CustomerRepository>(
 
 final selectedCustomerIdProvider = StateProvider<String?>((ref) => null);
 
-enum DetailExtensionType { none, notes, followUps }
+enum DetailExtensionType { none, notes, followUps, orders, information, files }
 
 final customerDetailExtensionProvider = StateProvider<DetailExtensionType>(
   (ref) => DetailExtensionType.none,

@@ -2,7 +2,6 @@ import '../../../shared/design_system/overlay_anchor.dart';
 import 'order_stage_strip.dart';
 import '../../../shared/design_system/record_identity.dart';
 import '../../../shared/design_system/fly_color_scheme.dart';
-import 'order_financial_overview.dart';
 import '../../../l10n/service_error_copy.dart';
 import '../../../l10n/fly_localizations.dart';
 
@@ -63,25 +62,12 @@ class OrderDetailPanel extends ConsumerWidget {
             ref.watch(orderItemsProvider(order.id)).valueOrNull ?? const [];
         final factories = ref.watch(factoriesProvider).valueOrNull ?? const [];
         final products = ref.watch(productsProvider).valueOrNull ?? const [];
-        final payments =
-            ref.watch(orderPaymentsProvider(order.id)).valueOrNull ?? const [];
-        final costEntries =
-            ref.watch(orderCostEntriesProvider(order.id)).valueOrNull ??
-            const [];
-        final files =
-            ref.watch(orderFilesProvider(order.id)).valueOrNull ?? const [];
         final latestNote = ref
             .watch(latestOrderNoteProvider(order.id))
             .valueOrNull;
         final customer = customers
             .where((item) => item.id == order.customerId)
             .firstOrNull;
-        final financial = OrderFinancialSummary(
-          order: order,
-          items: items,
-          payments: payments,
-          costEntries: costEntries,
-        );
         return Material(
           key: ValueKey('order-details-${order.id}'),
           color: Theme.of(context).colorScheme.surface,
@@ -194,13 +180,6 @@ class OrderDetailPanel extends ConsumerWidget {
                   ],
                 ),
                 const SizedBox(height: FlySpacing.md),
-                _FinancialPreview(
-                  order: order,
-                  summary: financial,
-                  onTap: () => ref.read(orderExtensionProvider.notifier).state =
-                      OrderExtensionType.financial,
-                ),
-                const SizedBox(height: FlySpacing.sm),
                 _OrderDetailsPreview(
                   items: items,
                   factories: factories,
@@ -215,11 +194,6 @@ class OrderDetailPanel extends ConsumerWidget {
                       OrderExtensionType.notes,
                 ),
                 const SizedBox(height: FlySpacing.md),
-                _OrderFilesSection(
-                  order: order,
-                  payments: payments,
-                  files: files,
-                ),
               ],
             ),
           ),
@@ -237,12 +211,14 @@ class OrderExtensionPanel extends ConsumerStatefulWidget {
     required this.orderId,
     required this.type,
     required this.onClose,
+    this.embedded = false,
     super.key,
   });
 
   final String orderId;
   final OrderExtensionType type;
   final VoidCallback onClose;
+  final bool embedded;
 
   @override
   ConsumerState<OrderExtensionPanel> createState() =>
@@ -340,7 +316,7 @@ class _OrderExtensionPanelState extends ConsumerState<OrderExtensionPanel> {
       OrderExtensionType.orderDetails => context.crmCopy('订单详情'),
       OrderExtensionType.financial => context.l10n.t('financialLedger'),
       OrderExtensionType.notes => context.crmCopy('订单备注'),
-      OrderExtensionType.none => '',
+      OrderExtensionType.none || OrderExtensionType.files => '',
     };
     final notes = widget.type == OrderExtensionType.notes
         ? ref.watch(
@@ -363,15 +339,16 @@ class _OrderExtensionPanelState extends ConsumerState<OrderExtensionPanel> {
         return KeyEventResult.ignored;
       },
       child: Material(
-        elevation: FlyElevation.popup,
+        elevation: widget.embedded ? 0 : FlyElevation.popup,
         color: Theme.of(context).colorScheme.surface,
         child: Column(
           children: [
-            FlyExtensionHeader(
-              title: title,
-              onClose: _close,
-              closeKey: const ValueKey('close-order-extension'),
-            ),
+            if (!widget.embedded)
+              FlyExtensionHeader(
+                title: title,
+                onClose: _close,
+                closeKey: const ValueKey('close-order-extension'),
+              ),
             Expanded(
               child: switch (widget.type) {
                 OrderExtensionType.orderDetails => _OrderItemsExtension(
@@ -418,7 +395,8 @@ class _OrderExtensionPanelState extends ConsumerState<OrderExtensionPanel> {
                       ref.read(orderRepositoryProvider).softDeleteNote(note.id),
                   onLoadMore: () => setState(() => _limit += 20),
                 ),
-                OrderExtensionType.none => const SizedBox.shrink(),
+                OrderExtensionType.none ||
+                OrderExtensionType.files => const SizedBox.shrink(),
               },
             ),
           ],
@@ -1640,29 +1618,6 @@ class _OrderDetailsPreview extends StatelessWidget {
             ),
     );
   }
-}
-
-class _FinancialPreview extends StatelessWidget {
-  const _FinancialPreview({
-    required this.order,
-    required this.summary,
-    required this.onTap,
-  });
-
-  final SalesOrder order;
-  final OrderFinancialSummary summary;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) => FlySummarySurface(
-    child: DetailSectionEntry(
-      key: const ValueKey('order-financial-preview'),
-      title: context.crmCopy('财务信息'),
-      icon: Icons.account_balance_wallet_outlined,
-      onTap: onTap,
-      preview: OrderFinancialOverview(summary: summary),
-    ),
-  );
 }
 
 class _OrderNotePreview extends StatelessWidget {

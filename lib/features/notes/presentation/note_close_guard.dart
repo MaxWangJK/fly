@@ -1,3 +1,4 @@
+import '../../customers/presentation/customer_note_drafts.dart';
 import '../../../l10n/fly_localizations.dart';
 
 import 'package:flutter/material.dart';
@@ -9,6 +10,9 @@ import '../../reviews/presentation/review_providers.dart';
 import '../../../core/local_service/desktop_service_controller.dart';
 
 Future<void> _flushDrafts(WidgetRef ref) async {
+  for (final session in ref.read(customerNoteDraftsProvider).values.toSet()) {
+    await session.flush();
+  }
   for (final session in List.of(ref.read(reviewSessionsProvider).values)) {
     await session.flush();
   }
@@ -63,6 +67,14 @@ class _NoteCloseGuardState extends ConsumerState<NoteCloseGuard> {
     super.initState();
     channel.setMethodCallHandler((call) async {
       if (call.method != 'prepareClose') throw MissingPluginException();
+      try {
+        for (final session
+            in ref.read(customerNoteDraftsProvider).values.toSet()) {
+          await session.flush();
+        }
+      } catch (_) {
+        return false;
+      }
       for (final session in List.of(ref.read(reviewSessionsProvider).values)) {
         try {
           await session.flush();

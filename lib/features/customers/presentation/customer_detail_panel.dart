@@ -1,3 +1,4 @@
+import 'customer_note_board.dart';
 import '../../../shared/design_system/record_identity.dart';
 import '../../../shared/design_system/workspace_components.dart';
 
@@ -9,8 +10,6 @@ import '../../../l10n/fly_localizations.dart';
 
 import 'dart:async';
 
-import 'package:desktop_drop/desktop_drop.dart';
-import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
 
 import '../../../l10n/crm_copy.dart';
@@ -20,12 +19,8 @@ import 'package:go_router/go_router.dart';
 
 import '../../../shared/design_system/design_tokens.dart';
 import '../../../shared/design_system/model_text_field.dart';
-import '../../../shared/design_system/detail_section_entry.dart';
 import '../../../shared/design_system/priority.dart';
 import '../../../shared/domain/priority.dart';
-import '../../../shared/formatters/relative_date_formatter.dart';
-import '../../../shared/attachments/attachment.dart';
-import '../../../shared/attachments/attachment_providers.dart';
 import '../../orders/domain/order.dart';
 import '../../orders/presentation/order_create_dialog.dart';
 import '../../orders/presentation/order_providers.dart';
@@ -40,8 +35,15 @@ import '../../ai/presentation/ai_workflow_panel.dart';
 import '../../ai/presentation/ai_client.dart';
 import '../../ai/presentation/ai_memory_panel.dart';
 
+enum CustomerDetailSection { overview, orders, information }
+
 class CustomerDetailPanel extends ConsumerStatefulWidget {
-  const CustomerDetailPanel({required this.customerId, super.key});
+  const CustomerDetailPanel({
+    required this.customerId,
+    this.section = CustomerDetailSection.overview,
+    super.key,
+  });
+  final CustomerDetailSection section;
   final String customerId;
 
   @override
@@ -133,28 +135,12 @@ class _CustomerDetailPanelState extends ConsumerState<CustomerDetailPanel> {
                 .watch(customerCustomFieldValuesProvider(customer.id))
                 .valueOrNull ??
             const [];
-        final latestNote = ref
-            .watch(latestCustomerNoteProvider(customer.id))
-            .valueOrNull;
-        final latestFollowUp = ref
-            .watch(latestCustomerFollowUpProvider(customer.id))
-            .valueOrNull;
         final latestNextAction = ref
             .watch(latestCustomerNextActionProvider(customer.id))
             .valueOrNull;
         final orders =
             ref.watch(customerOrdersProvider(customer.id)).valueOrNull ??
             const [];
-        final attachments =
-            ref
-                .watch(
-                  ownerAttachmentsProvider((
-                    ownerType: AttachmentOwnerType.customer,
-                    ownerId: customer.id,
-                  )),
-                )
-                .valueOrNull ??
-            const <FlyAttachment>[];
 
         return Material(
           key: ValueKey('customer-details-${customer.id}'),
@@ -196,180 +182,135 @@ class _CustomerDetailPanelState extends ConsumerState<CustomerDetailPanel> {
                       ],
                     ),
                     const SizedBox(height: 12),
-                    _NextAction(
-                      customer: customer,
-                      value: latestNextAction,
-                      onSave: _save,
-                    ),
+                    if (widget.section == CustomerDetailSection.overview)
+                      _NextAction(
+                        customer: customer,
+                        value: latestNextAction,
+                        onSave: _save,
+                      ),
                     if (_duplicates.isNotEmpty) ...[
                       const SizedBox(height: FlySpacing.xs),
                       _DuplicateWarning(customers: _duplicates),
                     ],
                     const SizedBox(height: FlySpacing.sm),
                     const SizedBox(height: FlySpacing.md),
-                    DetailSectionEntry(
-                      key: const ValueKey('customer-notes-preview'),
-                      title: context.crmCopy('备注'),
-                      icon: Icons.sticky_note_2_outlined,
-                      preview: Text(
-                        latestNote?.content ??
-                            context.crmCopy('记录客户偏好、谈判信息和长期观察'),
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontSize: 14, height: 1.4),
+                    if (widget.section == CustomerDetailSection.overview)
+                      CustomerNoteBoard(
+                        key: ValueKey('customer-note-board-${customer.id}'),
+                        customerId: customer.id,
                       ),
-                      meta: latestNote == null
-                          ? context.crmCopy('点击开始记录')
-                          : RelativeDateFormatter.dateTime(
-                              latestNote.createdAt,
-                              isZh: context.l10n.isZh,
-                            ),
-                      onTap: () =>
-                          ref
-                              .read(customerDetailExtensionProvider.notifier)
-                              .state = DetailExtensionType
-                              .notes,
-                    ),
-                    const SizedBox(height: FlySpacing.sm),
-                    DetailSectionEntry(
-                      key: const ValueKey('customer-followup-preview'),
-                      title: context.crmCopy('跟进记录'),
-                      icon: Icons.forum_outlined,
-                      preview: Text(
-                        latestFollowUp == null
-                            ? context.crmCopy('记录刚刚发生的客户沟通')
-                            : latestFollowUp.content.isNotEmpty
-                            ? latestFollowUp.content
-                            : (context.l10n.isZh
-                                  ? '下一步：${latestFollowUp.nextAction}'
-                                  : 'Next action: ${latestFollowUp.nextAction}'),
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontSize: 14, height: 1.4),
-                      ),
-                      meta: latestFollowUp == null
-                          ? context.crmCopy('点击开始记录')
-                          : '${latestFollowUp.channel} · ${RelativeDateFormatter.dateTime(latestFollowUp.followedUpAt, isZh: context.l10n.isZh)}',
-                      onTap: () =>
-                          ref
-                              .read(customerDetailExtensionProvider.notifier)
-                              .state = DetailExtensionType
-                              .followUps,
-                    ),
-                    const SizedBox(height: FlySpacing.md),
-                    _OrdersSummary(customer: customer, orders: orders),
-                    const SizedBox(height: FlySpacing.sm),
-                    _CustomerAttachmentsSection(
-                      customer: customer,
-                      attachments: attachments,
-                    ),
-                    const SizedBox(height: FlySpacing.sm),
-                    ExpansionTile(
-                      key: ValueKey('customer-properties-${customer.id}'),
-                      tilePadding: EdgeInsets.zero,
-                      title: Text(
-                        context.l10n.isZh
-                            ? '客户属性与跟进设置'
-                            : 'Properties & follow-up settings',
-                      ),
-                      children: [
-                        _ResponsiveFieldGrid(
-                          twoColumns: twoColumns,
-                          children: [
-                            _SelectField<String>(
-                              icon: Icons.grade_outlined,
-                              label: context.crmCopy('客户级别'),
-                              value: customer.categoryId,
-                              items: [
-                                for (final item in categories)
-                                  DropdownMenuItem(
-                                    value: item.id,
-                                    child: Text(item.name),
-                                  ),
-                              ],
-                              onChanged: (value) =>
-                                  _save(customer.copyWith(categoryId: value)),
-                            ),
-                            _SelectField<String>(
-                              icon: Icons.track_changes_outlined,
-                              label: context.crmCopy('客户状态'),
-                              value: customer.statusId,
-                              items: [
-                                for (final item in statuses)
-                                  DropdownMenuItem(
-                                    value: item.id,
-                                    child: Text(
-                                      CustomerLifecycle.label(
-                                        item.id,
-                                        zh: context.l10n.isZh,
-                                        customName: item.name,
+                    if (widget.section == CustomerDetailSection.orders)
+                      _OrdersSummary(customer: customer, orders: orders),
+                    if (widget.section == CustomerDetailSection.information)
+                      ExpansionTile(
+                        key: ValueKey('customer-properties-${customer.id}'),
+                        initiallyExpanded: true,
+                        tilePadding: EdgeInsets.zero,
+                        title: Text(
+                          context.l10n.isZh
+                              ? '客户属性与跟进设置'
+                              : 'Properties & follow-up settings',
+                        ),
+                        children: [
+                          _ResponsiveFieldGrid(
+                            twoColumns: twoColumns,
+                            children: [
+                              _SelectField<String>(
+                                icon: Icons.grade_outlined,
+                                label: context.crmCopy('客户级别'),
+                                value: customer.categoryId,
+                                items: [
+                                  for (final item in categories)
+                                    DropdownMenuItem(
+                                      value: item.id,
+                                      child: Text(item.name),
+                                    ),
+                                ],
+                                onChanged: (value) =>
+                                    _save(customer.copyWith(categoryId: value)),
+                              ),
+                              _SelectField<String>(
+                                icon: Icons.track_changes_outlined,
+                                label: context.crmCopy('客户状态'),
+                                value: customer.statusId,
+                                items: [
+                                  for (final item in statuses)
+                                    DropdownMenuItem(
+                                      value: item.id,
+                                      child: Text(
+                                        CustomerLifecycle.label(
+                                          item.id,
+                                          zh: context.l10n.isZh,
+                                          customName: item.name,
+                                        ),
                                       ),
                                     ),
-                                  ),
-                              ],
-                              onChanged: (value) =>
-                                  _save(customer.copyWith(statusId: value)),
-                            ),
-                            _CustomsInformationField(
-                              value: customer.customsInfo,
-                              onSave: (value) =>
-                                  _save(customer.copyWith(customsInfo: value)),
-                            ),
-                            _PriorityField(
-                              value: customer.priority,
-                              onChanged: (value) =>
-                                  _save(customer.copyWith(priority: value)),
-                            ),
-                            _DateField(customer: customer, onSave: _save),
-                            _RecurrenceField(
-                              value: customer.followUpRecurrence,
-                              onChanged: (value) {
-                                final nextDate =
-                                    customer.nextFollowUpDate == null &&
-                                        value != FollowUpRecurrence.never
-                                    ? nextCustomerFollowUpDate(
-                                        recurrence: value,
-                                        now: DateTime.now(),
-                                      )
-                                    : customer.nextFollowUpDate;
-                                _save(
-                                  customer.copyWith(
-                                    followUpRecurrence: value,
-                                    nextFollowUpDate: nextDate,
-                                  ),
-                                );
-                              },
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
-                    ExpansionTile(
-                      key: ValueKey('customer-basic-${customer.id}'),
-                      initiallyExpanded: false,
-                      tilePadding: EdgeInsets.zero,
-                      childrenPadding: const EdgeInsets.only(
-                        bottom: FlySpacing.md,
+                                ],
+                                onChanged: (value) =>
+                                    _save(customer.copyWith(statusId: value)),
+                              ),
+                              _CustomsInformationField(
+                                value: customer.customsInfo,
+                                onSave: (value) => _save(
+                                  customer.copyWith(customsInfo: value),
+                                ),
+                              ),
+                              _PriorityField(
+                                value: customer.priority,
+                                onChanged: (value) =>
+                                    _save(customer.copyWith(priority: value)),
+                              ),
+                              _DateField(customer: customer, onSave: _save),
+                              _RecurrenceField(
+                                value: customer.followUpRecurrence,
+                                onChanged: (value) {
+                                  final nextDate =
+                                      customer.nextFollowUpDate == null &&
+                                          value != FollowUpRecurrence.never
+                                      ? nextCustomerFollowUpDate(
+                                          recurrence: value,
+                                          now: DateTime.now(),
+                                        )
+                                      : customer.nextFollowUpDate;
+                                  _save(
+                                    customer.copyWith(
+                                      followUpRecurrence: value,
+                                      nextFollowUpDate: nextDate,
+                                    ),
+                                  );
+                                },
+                              ),
+                            ],
+                          ),
+                        ],
                       ),
-                      title: Text(
-                        context.crmCopy('基本信息'),
-                        style: TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w600,
+                    if (widget.section == CustomerDetailSection.information)
+                      ExpansionTile(
+                        key: ValueKey('customer-basic-${customer.id}'),
+                        initiallyExpanded: true,
+                        tilePadding: EdgeInsets.zero,
+                        childrenPadding: const EdgeInsets.only(
+                          bottom: FlySpacing.md,
                         ),
+                        title: Text(
+                          context.crmCopy('基本信息'),
+                          style: TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        children: [
+                          _BasicInformation(
+                            customer: customer,
+                            contacts: contacts,
+                            customDefinitions: customDefinitions,
+                            customValues: customValues,
+                            sources: sources,
+                            onSave: _save,
+                            onCheckDuplicates: _checkDuplicates,
+                          ),
+                        ],
                       ),
-                      children: [
-                        _BasicInformation(
-                          customer: customer,
-                          contacts: contacts,
-                          customDefinitions: customDefinitions,
-                          customValues: customValues,
-                          sources: sources,
-                          onSave: _save,
-                          onCheckDuplicates: _checkDuplicates,
-                        ),
-                      ],
-                    ),
                   ],
                 );
               },
@@ -379,212 +320,6 @@ class _CustomerDetailPanelState extends ConsumerState<CustomerDetailPanel> {
       },
     );
   }
-}
-
-class _CustomerAttachmentsSection extends ConsumerStatefulWidget {
-  const _CustomerAttachmentsSection({
-    required this.customer,
-    required this.attachments,
-  });
-
-  final Customer customer;
-  final List<FlyAttachment> attachments;
-
-  @override
-  ConsumerState<_CustomerAttachmentsSection> createState() =>
-      _CustomerAttachmentsSectionState();
-}
-
-class _CustomerAttachmentsSectionState
-    extends ConsumerState<_CustomerAttachmentsSection> {
-  bool _dragging = false;
-
-  Future<void> _pick() async {
-    final group = XTypeGroup(
-      label: context.crmCopy('客户附件'),
-      extensions: ['pdf', 'png', 'jpg', 'jpeg', 'xlsx', 'xls', 'docx', 'doc'],
-    );
-    final files = await openFiles(acceptedTypeGroups: [group]);
-    for (final file in files) {
-      await _import(file.path);
-    }
-  }
-
-  Future<void> _import(String path) async {
-    final stored = await ref
-        .read(attachmentStorageProvider)
-        .importFile(
-          ownerType: AttachmentOwnerType.customer,
-          ownerId: widget.customer.id,
-          sourcePath: path,
-        );
-    await ref
-        .read(attachmentRepositoryProvider)
-        .addMetadata(
-          id: stored.id,
-          ownerType: AttachmentOwnerType.customer,
-          ownerId: widget.customer.id,
-          fileName: stored.fileName,
-          originalName: stored.originalName,
-          relativePath: stored.relativePath,
-          mimeType: stored.mimeType,
-          fileSize: stored.fileSize,
-          documentType: _customerDocumentType(stored.originalName),
-        );
-  }
-
-  Future<void> _remove(FlyAttachment attachment) async {
-    final confirmed =
-        await showDialog<bool>(
-          context: context,
-          builder: (dialogContext) => AlertDialog(
-            title: Text(context.crmCopy('删除附件？')),
-            content: Text(
-              (context.l10n.isZh
-                  ? '将删除 ${attachment.originalName} 的记录和本地文件。'
-                  : 'The record and local file for ${attachment.originalName} will be deleted.'),
-            ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(dialogContext, false),
-                child: Text(context.crmCopy('取消')),
-              ),
-              FilledButton(
-                onPressed: () => Navigator.pop(dialogContext, true),
-                child: Text(context.crmCopy('删除')),
-              ),
-            ],
-          ),
-        ) ??
-        false;
-    if (!confirmed) return;
-    await ref.read(attachmentStorageProvider).delete(attachment.relativePath);
-    await ref.read(attachmentRepositoryProvider).removeMetadata(attachment.id);
-  }
-
-  @override
-  Widget build(BuildContext context) => DropTarget(
-    onDragEntered: (_) => setState(() => _dragging = true),
-    onDragExited: (_) => setState(() => _dragging = false),
-    onDragDone: (detail) async {
-      setState(() => _dragging = false);
-      for (final file in detail.files) {
-        await _import(file.path);
-      }
-    },
-    child: Container(
-      key: const ValueKey('customer-attachments'),
-      padding: const EdgeInsets.all(11),
-      decoration: BoxDecoration(
-        color: _dragging
-            ? FlyColors.accent.withValues(alpha: .08)
-            : Theme.of(context).colorScheme.surfaceContainerLowest,
-        borderRadius: BorderRadius.circular(FlyRadius.md),
-        border: Border.all(color: Theme.of(context).dividerColor),
-      ),
-      child: Column(
-        children: [
-          Row(
-            children: [
-              const Icon(Icons.attach_file_rounded, size: 17),
-              const SizedBox(width: 6),
-              Expanded(
-                child: Text(
-                  context.crmCopy('附件'),
-                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
-                ),
-              ),
-              TextButton.icon(
-                key: const ValueKey('add-customer-attachment'),
-                onPressed: _pick,
-                icon: const Icon(Icons.upload_file_outlined, size: 16),
-                label: Text(context.crmCopy('上传')),
-              ),
-            ],
-          ),
-          if (widget.attachments.isEmpty)
-            Align(
-              alignment: Alignment.centerLeft,
-              child: Text(
-                _dragging
-                    ? context.crmCopy('松开即可添加')
-                    : context.crmCopy('拖入样品、报价、名片、聊天截图或 PDF'),
-                style: Theme.of(context).textTheme.bodySmall,
-              ),
-            )
-          else
-            for (final attachment in widget.attachments)
-              ListTile(
-                dense: true,
-                minTileHeight: 38,
-                contentPadding: EdgeInsets.zero,
-                leading: const Icon(Icons.insert_drive_file_outlined, size: 17),
-                title: Text(
-                  attachment.originalName,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 12),
-                ),
-                subtitle: Text(
-                  '${attachment.documentType} · ${(attachment.fileSize / 1024).toStringAsFixed(0)} KB',
-                  style: const TextStyle(fontSize: 10.5),
-                ),
-                onTap: () => ref
-                    .read(attachmentOpenerProvider)
-                    .open(
-                      ref
-                          .read(attachmentStorageProvider)
-                          .absolutePath(attachment.relativePath),
-                    ),
-                trailing: PopupMenuButton<String>(
-                  tooltip: context.crmCopy('附件操作'),
-                  onSelected: (value) async {
-                    if (value == 'delete') {
-                      await _remove(attachment);
-                    } else {
-                      await ref
-                          .read(attachmentRepositoryProvider)
-                          .changeDocumentType(attachment.id, value);
-                    }
-                  },
-                  itemBuilder: (context) => [
-                    for (final value in const [
-                      '样品',
-                      '报价',
-                      '名片',
-                      '聊天截图',
-                      '合同',
-                      '图片',
-                      'PDF',
-                      '其它',
-                    ])
-                      PopupMenuItem(
-                        value: value,
-                        child: Text(context.crmCopy(value)),
-                      ),
-                    const PopupMenuDivider(),
-                    PopupMenuItem(
-                      value: 'delete',
-                      child: Text(context.crmCopy('删除')),
-                    ),
-                  ],
-                ),
-              ),
-        ],
-      ),
-    ),
-  );
-}
-
-String _customerDocumentType(String fileName) {
-  final lower = fileName.toLowerCase();
-  if (lower.endsWith('.pdf')) return 'PDF';
-  if (lower.endsWith('.png') ||
-      lower.endsWith('.jpg') ||
-      lower.endsWith('.jpeg')) {
-    return '图片';
-  }
-  return '其它';
 }
 
 class _CustomerHeader extends ConsumerWidget {
@@ -855,9 +590,11 @@ class _NextAction extends StatelessWidget {
             spacing: 4,
             children: [
               for (final preset in [
-                (1, 'tomorrow'),
-                (3, 'inThreeDays'),
-                (7, 'nextWeek'),
+                (3, '三天后', '3 days'),
+                (7, '一周后', '1 week'),
+                (14, '两周后', '2 weeks'),
+                (30, '一月后', '1 month'),
+                (60, '两月后', '2 months'),
               ])
                 TextButton(
                   onPressed: () async {
@@ -865,10 +602,9 @@ class _NextAction extends StatelessWidget {
                     try {
                       await onSave(
                         customer.copyWith(
-                          nextFollowUpDate: DateTime(
-                            now.year,
-                            now.month,
-                            now.day + preset.$1,
+                          nextFollowUpDate: customerFollowUpPresetDate(
+                            now,
+                            preset.$1,
                           ),
                         ),
                       );
@@ -880,7 +616,7 @@ class _NextAction extends StatelessWidget {
                       }
                     }
                   },
-                  child: Text(context.l10n.t(preset.$2)),
+                  child: Text(context.l10n.isZh ? preset.$2 : preset.$3),
                 ),
             ],
           ),
@@ -1216,6 +952,7 @@ class _OrdersSummary extends ConsumerWidget {
                 left.createdAt.isAfter(right.createdAt) ? left : right,
           );
     return Container(
+      key: const ValueKey('customer-order-summary'),
       padding: const EdgeInsets.all(11),
       decoration: BoxDecoration(
         border: Border(
@@ -1312,6 +1049,25 @@ class _OrdersSummary extends ConsumerWidget {
               ),
             ],
           ),
+          const SizedBox(height: 12),
+          for (final order in orders)
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: const Icon(Icons.receipt_long_outlined),
+              title: Text(order.orderNumber),
+              subtitle: Text(_money(order.salesAmount, order.currency)),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () {
+                ref.read(selectedOrderIdProvider.notifier).state = order.id;
+                if (isPhoneLayout(context)) {
+                  showOrderDetailSheet(context, order.id);
+                } else {
+                  ref.read(orderCustomerFilterProvider.notifier).state =
+                      customer.id;
+                  context.go('/orders/all');
+                }
+              },
+            ),
         ],
       ),
     );
@@ -1890,3 +1646,10 @@ String _dateText(DateTime value) =>
     '${value.year}-${value.month.toString().padLeft(2, '0')}-${value.day.toString().padLeft(2, '0')}';
 String _money(int minorUnits, String currency) =>
     '$currency ${(minorUnits / 100).toStringAsFixed(2)}';
+
+DateTime customerFollowUpPresetDate(DateTime now, int days) {
+  if (days < 30) return DateTime(now.year, now.month, now.day + days);
+  final month = now.month + (days == 30 ? 1 : 2);
+  final last = DateTime(now.year, month + 1, 0).day;
+  return DateTime(now.year, month, now.day > last ? last : now.day);
+}

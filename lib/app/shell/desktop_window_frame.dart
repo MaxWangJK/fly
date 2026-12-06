@@ -83,14 +83,7 @@ class _DesktopWindowFrameState extends State<DesktopWindowFrame> {
                           padding: const EdgeInsets.only(left: 18),
                           child: Align(
                             alignment: Alignment.centerLeft,
-                            child: Text(
-                              'Fly',
-                              style: TextStyle(
-                                color: colors.textSecondary,
-                                fontSize: 12,
-                                letterSpacing: 1,
-                              ),
-                            ),
+                            child: const SizedBox.expand(),
                           ),
                         ),
                       ),

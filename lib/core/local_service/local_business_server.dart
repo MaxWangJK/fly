@@ -67,6 +67,76 @@ final class LocalBusinessServer {
   Future<void>? _closing;
   int _requests = 0;
   int _sequence = 0;
+  Future<void>? _automaticBackup;
+  String automaticBackupState = 'idle';
+  String? automaticBackupError;
+  Future<void> _runAutomaticBackup() async {
+    Directory? stage;
+    try {
+      final backup = FlyBackupService(
+        database: database,
+        dataRootPath: owner.root,
+      );
+      if (!(await backup.loadSettings()).enabled) {
+        automaticBackupState = 'disabled';
+        return;
+      }
+      if (!await backup.automaticBackupDue()) {
+        automaticBackupState = 'not_due';
+        return;
+      }
+      if (_maintenance || ai.busy) {
+        automaticBackupState = 'deferred';
+        return;
+      }
+      automaticBackupState = 'snapshot';
+      stage = await Directory.systemTemp.createTemp('fly-auto-snapshot-');
+      final snapshot = '${stage.path}${Platform.pathSeparator}fly.db';
+      // SQLite creates a consistent standalone image on the sole executor.
+      // Desktop connections remain attached throughout the bounded snapshot.
+      await database.customStatement('VACUUM INTO ?', [snapshot]);
+      automaticBackupState = 'files';
+      await FlyBackupService.finishAutomaticSnapshot(snapshot, owner.root);
+      await backup.markAutomaticBackupSucceeded();
+      automaticBackupState = 'succeeded';
+      automaticBackupError = null;
+    } catch (e) {
+      automaticBackupState = 'failed';
+      automaticBackupError =
+          e is FormatException &&
+              {
+                'backup_source_changed',
+                'backup_source_unavailable',
+                'backup_reference_outside_root',
+              }.contains(e.message)
+          ? e.message
+          : 'automatic_backup_failed';
+    } finally {
+      if (stage != null && await stage.exists()) {
+        await stage.delete(recursive: true);
+      }
+    }
+  }
+
+  void _queueAutomaticBackup() {
+    if (_automaticBackup != null) return;
+    automaticBackupState = 'queued';
+    automaticBackupError = null;
+    final finished = Completer<void>();
+    _automaticBackup = finished.future;
+    unawaited(() async {
+      try {
+        await _runAutomaticBackup();
+      } catch (_) {
+        automaticBackupState = 'failed';
+        automaticBackupError = 'automatic_backup_failed';
+      } finally {
+        _automaticBackup = null;
+        finished.complete();
+      }
+    }());
+  }
+
   bool _maintenance = false;
   int _writes = 0;
   Future<void> get done => _done.future;
@@ -454,7 +524,7 @@ final class LocalBusinessServer {
               'facebook_business',
             ],
           if (operation == 'status' || operation == 'pair')
-            'serviceVersion': '1.8.0',
+            'serviceVersion': '1.8.1',
         });
         return await _reply(
           request,
@@ -511,8 +581,9 @@ final class LocalBusinessServer {
           data: {
             'service': 'fly-service',
             'protocol': 1,
-            'version': '1.8.0',
+            'version': '1.8.1',
             'features': [
+              'backup.background.v1',
               'ai.business.read.v1',
               'ai.memory.v1',
               'ai.business.workflow.v1',
@@ -524,6 +595,11 @@ final class LocalBusinessServer {
             ],
             'schema': database.schemaVersion,
             'status': _maintenance ? 'maintenance' : 'ready',
+            if (desktop)
+              'automaticBackup': {
+                'state': automaticBackupState,
+                if (automaticBackupError != null) 'error': automaticBackupError,
+              },
             'pid': pid,
             'startedAt': startedAt.toIso8601String(),
             'desktopConnections': _sockets.length,
@@ -606,7 +682,22 @@ final class LocalBusinessServer {
         });
         return await _reply(request, 200, data: {'ok': ok});
       }
+      if (request.method == 'POST' && path == '/internal/backup/automatic') {
+        if (!desktop) throw const BusinessFailure('desktop_only', status: 403);
+        if (request.uri.hasQuery || (await _body(request)).isNotEmpty) {
+          throw const BusinessFailure('invalid_request');
+        }
+        _queueAutomaticBackup();
+        return await _reply(
+          request,
+          200,
+          data: {'state': automaticBackupState},
+        );
+      }
       if (request.method == 'POST' && path == '/internal/backup' && desktop) {
+        if (_automaticBackup != null) {
+          throw const BusinessFailure('backup_running', status: 409);
+        }
         for (var i = 0; i < 50 && _sockets.isNotEmpty; i++) {
           await Future<void>.delayed(const Duration(milliseconds: 20));
         }
@@ -744,6 +835,7 @@ final class LocalBusinessServer {
     while (_requests > 0) {
       await Future<void>.delayed(const Duration(milliseconds: 20));
     }
+    await _automaticBackup;
     await files.close();
     tools.media.close();
     tools.screenshots.close();
