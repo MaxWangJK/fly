@@ -1,0 +1,17 @@
+{
+  "apkCrcVerified": true,
+  "appElf": [
+    {
+      "entry": "lib/arm64-v8a/libapp.so",
+      "debugSectionsAbsent": true
+    },
+    {
+      "entry": "lib/armeabi-v7a/libapp.so",
+      "debugSectionsAbsent": true
+    },
+    {
+      "entry": "lib/x86_64/libapp.so",
+      "debugSectionsAbsent": true
+    }
+  ]
+}

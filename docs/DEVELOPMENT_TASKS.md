@@ -1,7 +1,7 @@
 # 2026-12-07 完成反馈与任务详情
 
 - [x] 控件就近完成动效、移除底部成功提示、任务投影选择协调及隐藏复盘AI入口。
-- [x] 最终analyze零问题；行为回归和打包结果见COMPLETION_FEEDBACK_20261207_REPORT.md。
+- [x] analyze零问题；主要32项+补充8项（36个不同用例）通过，4组10张实际Flutter渲染；Windows456文件安装EXE及原签名APK完整核验，见COMPLETION_FEEDBACK_20261207_REPORT.md。
 - [ ] Windows10/Android真机测试，由用户安装测试。
 
 # 2026-12-07 首页原配色恢复
