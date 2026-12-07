@@ -1,3 +1,4 @@
+import '../../../shared/design_system/success_feedback.dart';
 import '../../tasks/presentation/widgets/task_completion_feedback.dart';
 
 import 'dart:math' as math;
@@ -398,10 +399,17 @@ class _MobileCalendarWorkspaceState
             : '${DateFormat.Hm().format(task.startDate ?? task.dueDate!)} — ${DateFormat.Hm().format(task.dueDate ?? task.startDate!)}',
       ),
       onTap: () => showTaskDetailSheet(context, task.id),
-      trailing: Checkbox(
-        value: task.isCompleted,
-        onChanged: (v) =>
-            completeTaskWithFeedback(context, ref, task.id, v == true),
+      trailing: Builder(
+        builder: (anchorContext) => Checkbox(
+          value: task.isCompleted,
+          onChanged: (v) => completeTaskWithFeedback(
+            context,
+            ref,
+            task.id,
+            v == true,
+            globalPosition: flySuccessPosition(anchorContext),
+          ),
+        ),
       ),
     ),
   );

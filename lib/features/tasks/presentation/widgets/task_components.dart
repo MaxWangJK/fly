@@ -1,3 +1,4 @@
+import '../../../../shared/design_system/success_feedback.dart';
 import '../../../../shared/design_system/fly_color_scheme.dart';
 import '../../../../shared/design_system/responsive_layout.dart';
 import '../../domain/task_date_range.dart';
@@ -71,6 +72,7 @@ class FlyTaskRowSurface extends StatefulWidget {
     required this.task,
     required this.onTap,
     this.onCompleted,
+    this.onCompletedAt,
     this.selected = false,
     this.compact = false,
     this.dateLabel,
@@ -85,6 +87,7 @@ class FlyTaskRowSurface extends StatefulWidget {
   final FlyTask task;
   final VoidCallback onTap;
   final ValueChanged<bool>? onCompleted;
+  final void Function(bool, Offset)? onCompletedAt;
   final bool selected;
   final bool compact;
   final String? dateLabel;
@@ -150,10 +153,17 @@ class _FlyTaskRowSurfaceState extends State<FlyTaskRowSurface> {
             ),
             child: Row(
               children: [
-                FlyTaskCheckbox(
-                  value: widget.task.isCompleted,
-                  compact: widget.compact,
-                  onChanged: widget.onCompleted,
+                Builder(
+                  builder: (anchorContext) => FlyTaskCheckbox(
+                    value: widget.task.isCompleted,
+                    compact: widget.compact,
+                    onChanged: widget.onCompletedAt == null
+                        ? widget.onCompleted
+                        : (value) => widget.onCompletedAt!(
+                            value,
+                            flySuccessPosition(anchorContext),
+                          ),
+                  ),
                 ),
                 SizedBox(width: widget.compact ? 2 : FlySpacing.xs),
                 Expanded(

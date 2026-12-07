@@ -261,6 +261,18 @@ class _TaskListPageState extends ConsumerState<TaskListPage> {
     final lists = ref.watch(taskListsProvider).valueOrNull ?? const [];
     final items =
         (searchTasks ?? visibleTasks).valueOrNull ?? const <FlyTask>[];
+    final currentResult = searchTasks ?? visibleTasks;
+    if (currentResult.hasValue &&
+        !currentResult.isLoading &&
+        !currentResult.hasError) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        final selected = ref.read(selectedTaskIdProvider);
+        if (selected != null && !items.any((task) => task.id == selected)) {
+          ref.read(selectedTaskIdProvider.notifier).state = null;
+        }
+      });
+    }
     final title = _title(context, lists);
     if (_initialSelectionPending &&
         query.isEmpty &&
@@ -746,9 +758,15 @@ class _TaskRow extends ConsumerWidget {
       disabled: inTrash,
       dateLabel: date == null ? null : context.l10n.shortDate(date),
       onTap: inTrash ? () {} : () => _open(context, ref),
-      onCompleted: inTrash
+      onCompletedAt: inTrash
           ? null
-          : (value) => completeTaskWithFeedback(context, ref, task.id, value),
+          : (value, position) => completeTaskWithFeedback(
+              context,
+              ref,
+              task.id,
+              value,
+              globalPosition: position,
+            ),
       onSecondaryTapDown: (details) => inTrash
           ? _showTrashContextMenu(context, ref, details.globalPosition)
           : _showContextMenu(context, ref, details.globalPosition),

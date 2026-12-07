@@ -1,16 +1,15 @@
+import '../../../shared/design_system/responsive_layout.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../l10n/fly_localizations.dart';
-import '../../../shared/design_system/responsive_layout.dart';
 import '../../tasks/presentation/widgets/task_view_links.dart';
 import '../domain/review_program.dart';
 import 'daily_review_page.dart';
 import 'guided_review_page.dart';
 import 'guided_review_providers.dart';
 import 'review_providers.dart';
-import '../../ai/presentation/ai_client.dart';
-import '../../ai/presentation/ai_workflow_panel.dart';
 
 /// Onboarding lives outside the existing basic editor and its history cards.
 class ReviewHomePage extends ConsumerStatefulWidget {
@@ -93,29 +92,6 @@ class _ReviewHomePageState extends ConsumerState<ReviewHomePage> {
       },
       child: Column(
         children: [
-          if (!isPhoneLayout(context) && ref.watch(aiClientProvider) != null)
-            Align(
-              alignment: Alignment.centerRight,
-              child: TextButton.icon(
-                onPressed: busy
-                    ? null
-                    : () async {
-                        try {
-                          await _flush();
-                          if (!context.mounted) return;
-                          await showBusinessWorkflow(
-                            context,
-                            ref.read(aiClientProvider)!,
-                            initial: 'daily_review',
-                          );
-                        } catch (_) {
-                          if (mounted) _error();
-                        }
-                      },
-                icon: const Icon(Icons.auto_awesome_outlined),
-                label: Text(context.systemCopy('AI 日 / 周 / 月复盘（选择范围）')),
-              ),
-            ),
           Expanded(
             child: preview
                 ? GuidedReviewPage(

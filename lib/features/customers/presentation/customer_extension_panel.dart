@@ -50,6 +50,7 @@ class _CustomerExtensionPanelState
   CustomerFollowUp? _editingFollowUp;
 
   bool _submitting = false;
+  final _saveKey = GlobalKey();
 
   bool get _notes => widget.type == DetailExtensionType.notes;
 
@@ -93,6 +94,7 @@ class _CustomerExtensionPanelState
 
   Future<void> _submit() async {
     if (_submitting) return;
+    final position = flySuccessPosition(_saveKey.currentContext ?? context);
     final content = _inputController.text.trim();
     final nextAction = _nextActionController.text.trim();
     final customerId = widget.customerId;
@@ -148,16 +150,7 @@ class _CustomerExtensionPanelState
         });
       }
       if (!notes) {
-        showFlySuccess(context);
-        ScaffoldMessenger.of(context)
-          ..hideCurrentSnackBar()
-          ..showSnackBar(
-            SnackBar(
-              content: Text(context.l10n.isZh ? '跟进记录已保存' : 'Follow-up saved'),
-              duration: const Duration(seconds: 2),
-              persist: false,
-            ),
-          );
+        showFlySuccess(context, globalPosition: position);
       }
       _inputFocus.requestFocus();
     } catch (error) {
@@ -451,15 +444,18 @@ class _CustomerExtensionPanelState
                             child: Text(context.crmCopy('取消编辑')),
                           ),
                         const SizedBox(width: 6),
-                        TextButton.icon(
-                          key: const ValueKey('save-customer-record'),
-                          onPressed: _submitting ? null : _submit,
-                          icon: Icon(
-                            _submitting ? Icons.hourglass_top : Icons.check,
-                            size: 16,
-                          ),
-                          label: Text(
-                            context.l10n.t(_submitting ? 'saving' : 'save'),
+                        SizedBox(
+                          key: _saveKey,
+                          child: TextButton.icon(
+                            key: const ValueKey('save-customer-record'),
+                            onPressed: _submitting ? null : _submit,
+                            icon: Icon(
+                              _submitting ? Icons.hourglass_top : Icons.check,
+                              size: 16,
+                            ),
+                            label: Text(
+                              context.l10n.t(_submitting ? 'saving' : 'save'),
+                            ),
                           ),
                         ),
                         Expanded(

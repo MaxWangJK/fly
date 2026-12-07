@@ -100,7 +100,7 @@ class _CustomerListPageState extends ConsumerState<CustomerListPage> {
     });
   }
 
-  Future<void> _toggleFollowUp(Customer customer) async {
+  Future<void> _toggleFollowUp(Customer customer, Offset position) async {
     if (!_followUpPending.add(customer.id)) return;
     try {
       if (customer.followedUpToday(DateTime.now())) {
@@ -120,19 +120,7 @@ class _CustomerListPageState extends ConsumerState<CustomerListPage> {
           true;
       if (!completed) return;
       if (!mounted) return;
-      if (completed) showFlySuccess(context);
-      final text = context.l10n.isZh
-          ? (completed
-                ? '已记录 ${customer.name} 的本次跟进'
-                : '已取消 ${customer.name} 的本次跟进')
-          : (completed
-                ? 'Follow-up recorded for ${customer.name}'
-                : 'Quick follow-up undone for ${customer.name}');
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          SnackBar(content: Text(text), duration: const Duration(seconds: 2)),
-        );
+      showFlySuccess(context, globalPosition: position);
     } catch (error) {
       if (!mounted) return;
       final text =
@@ -499,8 +487,8 @@ class _CustomerListPageState extends ConsumerState<CustomerListPage> {
                                         widget.projection ==
                                         CustomerProjection.deleted,
                                     onSelect: () => _openCustomer(items[index]),
-                                    onComplete: () =>
-                                        _toggleFollowUp(items[index]),
+                                    onComplete: (position) =>
+                                        _toggleFollowUp(items[index], position),
                                     onRestore: () => ref
                                         .read(customerRepositoryProvider)
                                         .restoreCustomer(items[index].id),
@@ -687,7 +675,8 @@ class _CustomerListPageState extends ConsumerState<CustomerListPage> {
                                         widget.projection ==
                                         CustomerProjection.deleted,
                                     onSelect: () => _openCustomer(customer),
-                                    onComplete: () => _toggleFollowUp(customer),
+                                    onComplete: (position) =>
+                                        _toggleFollowUp(customer, position),
                                     onRestore: () => ref
                                         .read(customerRepositoryProvider)
                                         .restoreCustomer(customer.id),
@@ -724,7 +713,7 @@ class _CustomerRow extends ConsumerWidget {
   final bool selected;
   final bool deletedView;
   final VoidCallback onSelect;
-  final VoidCallback onComplete;
+  final ValueChanged<Offset> onComplete;
   final VoidCallback onRestore;
   final GestureTapDownCallback? onSecondaryTapDown;
 
@@ -769,10 +758,13 @@ class _CustomerRow extends ConsumerWidget {
                     onPressed: onRestore,
                     icon: const Icon(Icons.restore, size: 19),
                   )
-                : Checkbox(
-                    value: followed,
-                    onChanged: (_) => onComplete(),
-                    visualDensity: VisualDensity.compact,
+                : Builder(
+                    builder: (anchorContext) => Checkbox(
+                      value: followed,
+                      onChanged: (_) =>
+                          onComplete(flySuccessPosition(anchorContext)),
+                      visualDensity: VisualDensity.compact,
+                    ),
                   ),
             primary: FlyRecordIdentity(
               id: customer.id,

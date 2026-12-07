@@ -1,3 +1,4 @@
+import '../../../shared/design_system/success_feedback.dart';
 import '../../tasks/presentation/widgets/task_completion_feedback.dart';
 import '../../../shared/design_system/workspace_surface.dart';
 
@@ -665,25 +666,32 @@ class _CalendarTask extends ConsumerWidget {
             child: Row(
               children: [
                 const SizedBox(width: 4),
-                InkResponse(
-                  onTap: () => completeTaskWithFeedback(
-                    context,
-                    ref,
-                    task.id,
-                    !task.isCompleted,
-                  ),
-                  radius: 12,
-                  child: Container(
-                    width: 13,
-                    height: 13,
-                    decoration: BoxDecoration(
-                      color: task.isCompleted ? color : Colors.transparent,
-                      border: Border.all(color: color),
-                      borderRadius: BorderRadius.circular(3),
+                Builder(
+                  builder: (anchorContext) => InkResponse(
+                    onTap: () => completeTaskWithFeedback(
+                      context,
+                      ref,
+                      task.id,
+                      !task.isCompleted,
+                      globalPosition: flySuccessPosition(anchorContext),
                     ),
-                    child: task.isCompleted
-                        ? const Icon(Icons.check, size: 10, color: Colors.white)
-                        : null,
+                    radius: 12,
+                    child: Container(
+                      width: 13,
+                      height: 13,
+                      decoration: BoxDecoration(
+                        color: task.isCompleted ? color : Colors.transparent,
+                        border: Border.all(color: color),
+                        borderRadius: BorderRadius.circular(3),
+                      ),
+                      child: task.isCompleted
+                          ? const Icon(
+                              Icons.check,
+                              size: 10,
+                              color: Colors.white,
+                            )
+                          : null,
+                    ),
                   ),
                 ),
                 const SizedBox(width: 5),

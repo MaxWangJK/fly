@@ -1,0 +1,23 @@
+{
+  "baseline": "6be1a5f",
+  "analyze": "No issues found",
+  "mainRegressionPassed": 32,
+  "supplementalCalendarAndFeedbackTests": 8,
+  "renderCasesPassed": 4,
+  "screenshots": 10,
+  "paidApiCalls": 0,
+  "productionDataModified": false,
+  "nativeDevicesVerified": false,
+  "sourceSha256": {
+    "lib/features/calendar/presentation/calendar_page.dart": "9f088a49e9cda004188e714703ebdac6c28de7988b456c5e4910286d61400606",
+    "lib/features/calendar/presentation/mobile_calendar_workspace.dart": "66a69f3ea592c7ac91a06361f4a57277ea6b88c94775d4c4a577b40d2545413f",
+    "lib/features/customers/presentation/customer_extension_panel.dart": "70a6b4039898471337f36ea0ab23ceda1a1b22c2eed4bec9a0b4333c95b20cc7",
+    "lib/features/customers/presentation/customer_list_page.dart": "5cbbd9dbf44110e2adaf2374f4fd26dbb6fabdd629b1fabc453caaccf95a19c4",
+    "lib/features/matrix/presentation/matrix_page.dart": "9c1ae4bb001e501400902a586147f4cf665f4bad8386d0ec5a75b98a7dc32c5a",
+    "lib/features/reviews/presentation/review_home_page.dart": "23fdca54de30f53cffae205a0abd0c4bfc010578f26178d2e13c4979ab2c1605",
+    "lib/features/tasks/presentation/task_list_page.dart": "d99c3cd87e3fcff1cad45745928ef821b2f738bd1227a6f78961ba45443ac5f5",
+    "lib/features/tasks/presentation/widgets/task_completion_feedback.dart": "4e30c2bc49035d0b5495b14486f21223e6115202ca7487068ac94b03f381e040",
+    "lib/features/tasks/presentation/widgets/task_components.dart": "5efce30893a3021fb7cb09cc0c609681fc98665420722e51faf38e365c1d4652",
+    "lib/shared/design_system/success_feedback.dart": "c4f09cf2dc5a8da99fff3617a58d3948c97def15e4e6c49badd5c88f717188aa"
+  }
+}

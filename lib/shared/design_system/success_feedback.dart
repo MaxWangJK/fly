@@ -25,19 +25,50 @@ class _FeedbackTicket {
 }
 
 /// Called only after persistence succeeds. One bounded, nonblocking burst.
-void showFlySuccess(BuildContext context) {
-  final overlay = Overlay.maybeOf(context);
-  if (overlay == null) return;
-  _feedback[overlay]?.dispose();
+Offset flySuccessPosition(BuildContext context) {
+  final box = context.findRenderObject()! as RenderBox;
+  return box.localToGlobal(box.size.center(Offset.zero));
+}
+
+void showFlySuccess(BuildContext context, {Offset? globalPosition}) =>
+    prepareFlySuccess(context, globalPosition: globalPosition)();
+
+/// Capture before awaiting persistence: the clicked row may unmount on success.
+VoidCallback prepareFlySuccess(BuildContext context, {Offset? globalPosition}) {
+  final overlay = Overlay.maybeOf(context, rootOverlay: true);
+  if (overlay == null) return () {};
   final reduced = MediaQuery.disableAnimationsOf(context);
   final color = context.flyColors.success;
   final surface = context.flyColors.surface;
-  final top = MediaQuery.paddingOf(context).top + 64;
+  final position = globalPosition ?? flySuccessPosition(context);
+  return () {
+    if (!overlay.mounted) return;
+    _showSuccess(overlay, position, reduced, color, surface);
+  };
+}
+
+void _showSuccess(
+  OverlayState overlay,
+  Offset position,
+  bool reduced,
+  Color color,
+  Color surface,
+) {
+  _feedback[overlay]?.dispose();
+  final box = overlay.context.findRenderObject()! as RenderBox;
+  final point = box.globalToLocal(position);
+  final left = (point.dx - 40)
+      .clamp(0.0, math.max(0.0, box.size.width - 80))
+      .toDouble();
+  final top = (point.dy - 40)
+      .clamp(0.0, math.max(0.0, box.size.height - 80))
+      .toDouble();
   final ticket = _FeedbackTicket(
     OverlayEntry(
       builder: (_) => Positioned(
         top: top,
-        right: 24,
+        left: left,
+        key: const ValueKey("fly-success-burst"),
         child: IgnorePointer(
           child: ExcludeSemantics(
             child: RepaintBoundary(

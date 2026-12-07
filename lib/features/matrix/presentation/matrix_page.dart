@@ -415,8 +415,13 @@ class _MatrixTask extends ConsumerWidget {
       },
       onSecondaryTapDown: (details) =>
           showTaskDeleteContextMenu(context, ref, task, details.globalPosition),
-      onCompleted: (value) =>
-          completeTaskWithFeedback(context, ref, task.id, value),
+      onCompletedAt: (value, position) => completeTaskWithFeedback(
+        context,
+        ref,
+        task.id,
+        value,
+        globalPosition: position,
+      ),
       metadata: RelativeDateFormatter.createdAt(
         task.createdAt,
         isZh: context.l10n.isZh,
