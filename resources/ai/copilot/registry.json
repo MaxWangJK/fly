@@ -1,0 +1,30 @@
+{
+  "quick_reply": {
+    "version": "1.0.0",
+    "schemaVersion": "1.0",
+    "maxOutput": 600,
+    "maxMessages": 12,
+    "contentHash": "7f2708adf6d0feeeab3eaf62981f764a1e23516f9511ec73bc7d136eb6673fc8"
+  },
+  "smart_analysis": {
+    "version": "1.0.0",
+    "schemaVersion": "1.0",
+    "maxOutput": 1800,
+    "maxMessages": 40,
+    "contentHash": "d99d686e87c3c1be4de99865067c7a31b2e5c79e6d7aaf3b42d910c3bab0496c"
+  },
+  "deep_analysis": {
+    "version": "1.0.0",
+    "schemaVersion": "1.0",
+    "maxOutput": 4500,
+    "maxMessages": 60,
+    "contentHash": "9d6c1f7ac452e61e11111c57f779016ee544a025d223d2a8682d8ce2d89b9f84"
+  },
+  "incremental_analysis": {
+    "version": "1.0.0",
+    "schemaVersion": "1.0",
+    "maxOutput": 1000,
+    "maxMessages": 60,
+    "contentHash": "d492fe8a14cb22f4b8014fa11a3e78e41e82498880bd52a0cd973914bdd4bb13"
+  }
+}

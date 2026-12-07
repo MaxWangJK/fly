@@ -1,0 +1,9 @@
+{
+  "source": "E:\\workSpace\\谷歌插件文档.txt",
+  "sha256": "0e33123090a0450bd71b0d879f84c0ef6b7272ef30c84f6235a93a834a99ca66",
+  "lines": 5158,
+  "baseline": "821ee8be81676e61107a7cde193be72df991ad06",
+  "extensionBase": "tracked HEAD extensions/fly-chrome",
+  "developmentDirectory": "extensions/fly-copilot",
+  "originalDirectoriesChanged": false
+}

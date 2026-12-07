@@ -1,3 +1,11 @@
+## 当前授权：Copilot / Intelligence V2（2026-12-07）
+
+- 用户授权整理E:/workSpace/谷歌插件文档.txt并开始其中开发，覆盖6E旧停止边界；完整去重需求见docs/chrome/COPILOT_V2_IMPLEMENTATION_PROMPT.md，继续按docs/ai-intelligence-v2-development-plan.md接续，不以首模块代表全量完成。
+- 首模块Service1.9.0/Extension0.6.0/Schema27：四任务Prompt/校验/有界上下文、Job认知派生复用、5分钟缓存/幂等、背景notes出站授权、三入口/采集统计/双语草稿。无新Schema，不自动收费/重试/发送。
+- 新源码在extensions/fly-copilot，从已验证Git恢复；保留用户删除的fly-chrome和fly-chrome1/2，不操作真实浏览器/Profile/服务/注册/生产库或原官网/书稿改动。
+- 最终35项相关Flutter、42项Node、analyze零问题，24张隔离Chrome合成UI、AOT Service和Host/SQLite通过；458文件Windows-Dev复用已验Desktop2.0.38+74并重编Service。不是新的全量安装包或真实平台/模型语义验收。
+- 自动身份/未入CRM会话、完整Snapshot版本/机会/重建、远程JSON、短语层级、快捷跟进及80原创策略/桌面管理待实施。实际边界见docs/ai-intelligence-v2-test-report.md，不推送/安装/部署。
+
 ## 最新安装包交付（2026-12-07）
 
 - Desktop/Android2.0.38+74、Service1.8.2/Schema27已完成Windows安装EXE及原签名APK构建，456文件载荷、签名/版本/CRC核验通过，最终analyze零问题。

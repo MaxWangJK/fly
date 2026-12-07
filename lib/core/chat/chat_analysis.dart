@@ -8,6 +8,8 @@ import '../ai/memory/memory_types.dart';
 import '../ai/trusted_job_context.dart';
 import '../ai/business/business_access.dart';
 import 'chat_repository.dart';
+import 'copilot_tasks.dart';
+import 'chat_background.dart';
 
 const chatAnalysisVersion = 'fly-chat-analysis-v1';
 const chatAnalysisRules =
@@ -114,6 +116,9 @@ final class ChatAnalysis {
         }
       }
     }
+    final background = core.business.allowed(permissions, c).contains('notes')
+        ? await ChatBackground(core.repository).read(conversation)
+        : null;
     return {
       'provider': provider,
       'baseUrl': config['baseUrl'],
@@ -123,6 +128,8 @@ final class ChatAnalysis {
       'permissionRevision':
           (permissions['grants'] as Map?)?[BusinessAccess.target(c)],
       'customer': customer,
+      if (background != null && background['text'] != '')
+        'background': background,
       'memories': memories,
       'useMemory': useMemory,
       'promptVersion': chatAnalysisVersion,
@@ -148,16 +155,25 @@ final class ChatAnalysis {
       'language',
       'useMemory',
       'force',
+      'task',
     });
     await check();
     final provider = memoryText(body['provider'], max: 40),
         model = memoryText(body['model'], max: 120);
-    final mode = body['mode'] ?? 'incremental';
-    if (!{'incremental', 'reply', 'reanalysis'}.contains(mode)) {
+    final task = CopilotTask.optional(body['task']);
+    final mode = task?.captureMode ?? body['mode'] ?? 'incremental';
+    if (!{
+          'incremental',
+          'reply',
+          'reanalysis',
+          'copilot_full',
+        }.contains(mode) ||
+        task == null && mode == 'copilot_full') {
       throw const AiFailure('CHAT_INVALID');
     }
     final controls = {
       'mode': mode,
+      if (task != null) 'task': task.revision,
       'question': memoryText(body['question'] ?? '', max: 1500, empty: true),
       'tone': memoryText(body['tone'] ?? 'professional', max: 80),
       'language': memoryText(body['language'] ?? 'English', max: 80),
@@ -176,11 +192,19 @@ final class ChatAnalysis {
     if (jobs.length >= 10000) throw const AiFailure('CHAT_HISTORY_LIMIT');
     final covered = <String>{};
     Json? cached;
+    Json? snapshotJob;
     for (final job in jobs) {
       if (!await valid(job, conversation, context)) continue;
       final meta =
           (jsonDecode(job['options_json'] as String) as Json)['chat'] as Json;
-      if (jsonEncode(meta['controls']) == jsonEncode(controls)) cached ??= job;
+      if (meta['task'] != null &&
+          (meta['controls'] as Json)['mode'] != 'reply') {
+        snapshotJob ??= job;
+      }
+      if (jsonEncode(meta['controls']) == jsonEncode(controls) &&
+          (task == null || cacheFresh(job))) {
+        cached ??= job;
+      }
       if ((meta['controls'] as Json)['mode'] != 'reply' &&
           jsonEncode(meta['controls']) == jsonEncode(controls)) {
         covered.addAll(
@@ -193,23 +217,31 @@ final class ChatAnalysis {
     final pending = <Json>[];
     int offset = 0;
     var totalPending = 0, bytes = 0;
+    var rangeFull = false;
     while (true) {
       final rows = await store.messages(
         cid,
         limit: 100,
         offset: offset,
-        descending: mode == 'reply',
+        descending: mode == 'reply' || mode == 'copilot_full',
       );
       for (final row in rows) {
         if (body['force'] != true &&
             mode != 'reanalysis' &&
             mode != 'reply' &&
+            mode != 'copilot_full' &&
             covered.contains('${row['id']}:${row['revision']}')) {
           continue;
         }
         totalPending++;
         final cost = utf8.encode(jsonEncode(evidence(row))).length + 1;
-        if (pending.length < 60 && bytes + cost <= 18000) {
+        if (task != null && cost > 18000 && pending.isEmpty) {
+          throw const AiFailure('CHAT_CONTEXT_LIMIT');
+        }
+        if (task != null && bytes + cost > 18000) rangeFull = true;
+        if (!rangeFull &&
+            pending.length < (task?.maxMessages ?? 60) &&
+            bytes + cost <= 18000) {
           pending.add(row);
           bytes += cost;
         }
@@ -227,7 +259,7 @@ final class ChatAnalysis {
       };
     }
     if (pending.isEmpty) throw const AiFailure('CHAT_NO_MESSAGES');
-    if (mode == 'reply') {
+    if (mode == 'reply' || mode == 'copilot_full') {
       final ordered = pending.reversed.toList();
       pending
         ..clear()
@@ -241,11 +273,29 @@ final class ChatAnalysis {
           'fingerprint': m['fingerprint'],
         },
     ];
+    if (task != null && cached != null && body['force'] != true) {
+      final old =
+          (jsonDecode(cached['options_json'] as String) as Json)['chat']
+              as Json;
+      if (jsonEncode(old['sources']) == jsonEncode(sources) &&
+          (snapshotJob == null ||
+              snapshotJob['id'] == cached['id'] ||
+              (old['prior'] as Json?)?['jobId'] == snapshotJob['id'])) {
+        await check();
+        return {
+          'cached': true,
+          'jobId': cached['id'],
+          'requests': 0,
+          'pending': totalPending,
+        };
+      }
+    }
     Json? prior;
     Json? priorText;
-    if (cached != null && mode == 'incremental') {
+    final priorJob = task != null ? snapshotJob : cached;
+    if (priorJob != null && (mode == 'incremental' || task != null)) {
       final oldMeta =
-          (jsonDecode(cached['options_json'] as String) as Json)['chat']
+          (jsonDecode(priorJob['options_json'] as String) as Json)['chat']
               as Json;
       final refs = <String, Json>{
         for (final s in [
@@ -254,19 +304,23 @@ final class ChatAnalysis {
         ].cast<Json>())
           s['id'] as String: s,
       };
-      final previous = parse(cached['content'] as String, oldMeta);
+      final previous = parse(priorJob['content'] as String, oldMeta);
       final summary = jsonEncode({
         'summary': previous['summary'],
         'findings': previous['findings'],
       });
       if (refs.length <= 300 && utf8.encode(summary).length <= 4000) {
         prior = {
-          'jobId': cached['id'],
-          'hash': chatHash(cached['content']),
+          'jobId': priorJob['id'],
+          'hash': chatHash(priorJob['content']),
           'sources': refs.values.toList(),
         };
         priorText = {
-          'jobId': cached['id'],
+          'jobId': priorJob['id'],
+          if (oldMeta['task'] != null)
+            'intelligence': (jsonDecode(
+              priorJob['content'] as String,
+            ) as Json)['intelligence'],
           'kind': 'prior_model_summary_not_raw_fact',
           'summary': previous['summary'],
           'findings': previous['findings'],
@@ -275,6 +329,9 @@ final class ChatAnalysis {
     }
     final payload = {
       'customer': context['customer'],
+      if (context['background'] != null)
+        'userBackground': context['background'],
+      'historyComplete': false,
       'memories': context['memories'],
       'controls': controls,
       'previousAnalysis': ?priorText,
@@ -294,9 +351,27 @@ final class ChatAnalysis {
       'controls': controls,
       'sources': sources,
       'force': body['force'] == true || mode == 'reanalysis',
+      if (task != null) 'task': task.revision,
       'prior': ?prior,
     };
     metadata['cacheKey'] = chatHash(metadata);
+    if (task != null && body['force'] != true) {
+      final hit = await core.repository.one(
+        "SELECT * FROM ai_jobs WHERE status='succeeded' AND json_extract(options_json,'\$.chat.cacheKey')=? ORDER BY created_at DESC LIMIT 1",
+        [metadata['cacheKey'] as String],
+      );
+      if (hit != null &&
+          cacheFresh(hit) &&
+          await valid(hit, conversation, context)) {
+        await check();
+        return {
+          'cached': true,
+          'jobId': hit['id'],
+          'requests': 0,
+          'pending': totalPending,
+        };
+      }
+    }
     _plans.removeWhere((_, p) => p.expires.isBefore(DateTime.now()));
     if (_plans.length >= 32) throw const AiFailure('CHAT_BUSY');
     final id = const Uuid().v4();
@@ -331,6 +406,10 @@ final class ChatAnalysis {
       await check();
     } catch (_) {
       throw const AiFailure('CHAT_AUTHORIZATION_CHANGED');
+    }
+    final task = CopilotTask.optional((meta['task'] as Json?)?['id']);
+    if (task != null && jsonEncode(task.revision) != jsonEncode(meta['task'])) {
+      throw const AiFailure('CHAT_CONTEXT_STALE');
     }
     final c = (await core.repository.one(
       'SELECT * FROM chat_conversations WHERE id=?',
@@ -376,6 +455,13 @@ final class ChatAnalysis {
         throw const AiFailure('CHAT_SOURCE_CHANGED');
       }
     }
+  }
+
+  bool cacheFresh(Json job) {
+    final created = DateTime.tryParse(job['created_at'] as String? ?? '');
+    if (created == null) return false;
+    final age = DateTime.now().toUtc().difference(created.toUtc());
+    return !age.isNegative && age < const Duration(minutes: 5);
   }
 
   Future<bool> valid(Json job, Json c, Json context) async {
@@ -481,6 +567,9 @@ final class ChatAnalysis {
           existing['status'] != 'succeeded' ||
           ((meta['force'] != true ||
                   existingMeta['previewId'] == body['previewId']) &&
+              (meta['task'] == null ||
+                  cacheFresh(existing) ||
+                  existingMeta['previewId'] == body['previewId']) &&
               await valid(existing, c, context));
       if (reusable) {
         await core.repository.execute(
@@ -504,7 +593,12 @@ final class ChatAnalysis {
         'task': 'customer_analysis',
         'input': plan.value['input'],
         'stream': false,
-        'options': {'thinking': false, 'maxOutput': 4096},
+        'options': {
+          'thinking': false,
+          'maxOutput':
+              CopilotTask.optional((meta['task'] as Json?)?['id'])?.maxOutput ??
+              4096,
+        },
         'confirmBudget': body['confirmBudget'] == true,
         'consent': {
           'provider': context['provider'],
@@ -518,7 +612,9 @@ final class ChatAnalysis {
           'previewId': body['previewId'],
           'startHash': startHash,
         },
-        rules: chatAnalysisRules,
+        rules:
+            CopilotTask.optional((meta['task'] as Json?)?['id'])?.rules ??
+            chatAnalysisRules,
         authorize: guard,
         commit: (id, text, finish) => commit(c, meta, id, text, finish),
       ),
@@ -530,6 +626,8 @@ final class ChatAnalysis {
     Json result;
     try {
       result = chatJson(jsonDecode(text));
+      final task = CopilotTask.optional((meta['task'] as Json?)?['id']);
+      if (task != null) result = task.normalize(result);
     } catch (_) {
       throw const AiFailure('CHAT_INVALID_OUTPUT');
     }

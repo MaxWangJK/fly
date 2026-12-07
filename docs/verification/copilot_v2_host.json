@@ -1,0 +1,16 @@
+{
+  "date": "2026-12-07T06:58:09.136552Z",
+  "realHost": true,
+  "realLoopbackService": true,
+  "realSQLite": true,
+  "chromeRegistered": false,
+  "realPlatformAccount": false,
+  "paidCalls": 0,
+  "featureNegotiation": true,
+  "paired": true,
+  "saved": 100,
+  "receiptReplay": true,
+  "pending": 100,
+  "revocationDenied": true,
+  "cleanProtocolStdout": true
+}

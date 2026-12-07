@@ -1,0 +1,259 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "schema_version": {
+      "const": "1.0"
+    },
+    "task": {
+      "const": "quick_reply"
+    },
+    "summary": {
+      "type": "string",
+      "maxLength": 4000,
+      "minLength": 1
+    },
+    "findings": {
+      "type": "array",
+      "maxItems": 20,
+      "items": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "enum": [
+              "fact",
+              "inference",
+              "unknown",
+              "suggestion"
+            ]
+          },
+          "topic": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "content": {
+            "type": "string",
+            "maxLength": 4000,
+            "minLength": 1
+          },
+          "sources": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 60,
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            }
+          }
+        },
+        "required": [
+          "kind",
+          "topic",
+          "content",
+          "sources"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "reply": {
+      "type": "object",
+      "properties": {
+        "should_send_now": {
+          "type": "boolean"
+        },
+        "language": {
+          "type": "string",
+          "maxLength": 4000
+        },
+        "content": {
+          "type": "string",
+          "maxLength": 4000
+        },
+        "translation": {
+          "type": "string",
+          "maxLength": 4000
+        }
+      },
+      "required": [
+        "should_send_now",
+        "language",
+        "content",
+        "translation"
+      ],
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "should_send_now": {
+                "const": false
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "content": {
+                "const": ""
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "content": {
+                "minLength": 1
+              },
+              "translation": {
+                "minLength": 1
+              }
+            }
+          }
+        }
+      ]
+    },
+    "memories": {
+      "type": "array",
+      "maxItems": 8,
+      "items": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "pattern": "^[a-zA-Z0-9_.:-]{1,100}$"
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 160
+          },
+          "content": {
+            "type": "string",
+            "maxLength": 4000,
+            "minLength": 1
+          },
+          "kind": {
+            "enum": [
+              "source_fact",
+              "preference",
+              "inference"
+            ]
+          },
+          "sources": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 60,
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            }
+          }
+        },
+        "required": [
+          "key",
+          "title",
+          "content",
+          "kind",
+          "sources"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "intelligence": {
+      "type": "object",
+      "properties": {
+        "sales_stage": {
+          "enum": [
+            "unknown",
+            "S0",
+            "S1",
+            "S2",
+            "S3",
+            "S4",
+            "S5",
+            "S6",
+            "S7",
+            "S8",
+            "S9",
+            "S10",
+            "S11"
+          ]
+        },
+        "purchase_intent": {
+          "enum": [
+            "unknown",
+            "high",
+            "medium",
+            "low",
+            "none"
+          ]
+        },
+        "main_obstacle": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 4000
+        },
+        "current_strategy": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 4000
+        },
+        "next_action": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 4000
+        },
+        "risk": {
+          "enum": [
+            "unknown",
+            "none",
+            "low",
+            "medium",
+            "high",
+            "critical"
+          ]
+        },
+        "confidence": {
+          "enum": [
+            "low",
+            "medium",
+            "high"
+          ]
+        }
+      },
+      "required": [
+        "sales_stage",
+        "purchase_intent",
+        "main_obstacle",
+        "current_strategy",
+        "next_action",
+        "risk",
+        "confidence"
+      ],
+      "additionalProperties": false
+    },
+    "coaching": {
+      "type": "null"
+    }
+  },
+  "required": [
+    "schema_version",
+    "task",
+    "summary",
+    "findings",
+    "reply",
+    "memories",
+    "intelligence",
+    "coaching"
+  ],
+  "additionalProperties": false
+}

@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Fly Workspace</title>
+  <link rel="stylesheet" href="bridge.css">
+  <link rel="stylesheet" href="workspace.css"><link rel="stylesheet" href="file-picker.css"><link rel="stylesheet" href="quick-tools.css">
+  <script type="module" src="workspace.js"></script>
+</head>
+<body class="workspace">
+  <header class="topbar">
+    <a class="brand" href="workspace.html">Fly<span>Workspace</span></a>
+    <nav aria-label="Workspace">
+      <button type="button" data-view="home" aria-current="page">Overview</button>
+      <button type="button" data-view="customers">Customers</button>
+      <button type="button" data-view="orders">Orders</button>
+      <button type="button" data-view="tasks">Tasks</button>
+      <button type="button" data-view="files">Files</button><button type="button" data-view="tools">Tools</button><button type="button" data-view="capture">Collect lead</button>
+    </nav>
+    <div class="topbar-actions"><button type="button" id="edit-layout">Edit layout</button><button type="button" id="connection">Connection</button></div>
+  </header>
+  <main>
+    <section class="bento" id="dashboard">
+      <div class="overview" data-widget="overview">
+        <p id="today-date"></p>
+        <h1>Work overview</h1>
+        <div class="metrics">
+          <button type="button" data-open="followups"><strong id="followups-total">—</strong><span>Customer follow-ups due</span></button>
+          <button type="button" data-open="today"><strong id="today-total">—</strong><span>Today's open tasks</span></button>
+        </div>
+      </div>
+      <section class="card followups" data-widget="followups">
+        <header><h2>Customer follow-ups</h2><button type="button" data-open="followups">View all</button></header>
+        <p class="preview-status" id="followups-status"></p><ul id="followups-items"></ul>
+      </section>
+      <section class="card tasks" data-widget="today">
+        <header><h2>Today's tasks</h2><button type="button" data-open="today">View all</button></header>
+        <p class="preview-status" id="today-status"></p><ul id="today-items"></ul>
+      </section>
+      <section class="card" data-widget="orders">
+        <header><h2>Orders <small id="orders-total">—</small></h2><button type="button" data-open="orders">View all</button></header>
+        <p class="preview-status" id="orders-status"></p><ul id="orders-items"></ul>
+      </section>
+      <section class="card" data-widget="files">
+        <header><h2>File library <small id="files-total">—</small></h2><button type="button" data-view-link="files">View all</button></header>
+        <p class="preview-status" id="files-status"></p><ul id="files-items"></ul>
+      </section>
+      <section class="card shortcuts" data-widget="shortcuts">
+        <h2>Web shortcuts</h2>
+        <div class="shortcuts-list">
+          <p>Add your websites in Edit layout.</p>
+        </div>
+      </section>
+    </section>
+    <section class="card records" id="records" hidden></section>
+  </main>
+  <dialog id="drawer" aria-labelledby="drawer-title">
+    <form method="dialog"><button type="submit">Close</button></form>
+    <h2 id="drawer-title"></h2><div id="drawer-content"></div>
+  </dialog>
+  <dialog id="bridge" aria-labelledby="bridge-title">
+    <form method="dialog"><button type="submit">Close</button></form>
+    <h2 id="bridge-title">Fly Service</h2>
+    <p id="state" role="status"></p><output id="code" hidden></output><p id="scopes" hidden></p>
+    <div class="actions"><button id="pair">Pair with Fly Desktop</button><button id="refresh">Refresh</button></div>
+  </dialog>
+</body>
+</html>

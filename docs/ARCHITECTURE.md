@@ -1,3 +1,10 @@
+## Copilot V2 首模块（2026-12-07）
+
+- [x] 整理5158行插件材料为统一开发提示词：docs/chrome/COPILOT_V2_IMPLEMENTATION_PROMPT.md（docs内引用去掉docs前缀）。
+- [x] Service1.9.0/Extension0.6.0/Schema27：四任务、结构化双语输出、背景/权限、有界上下文、Job认知复用及缓存；新开发目录extensions/fly-copilot保留原目录变动。
+- [x] 最终35项相关Flutter、42项Node、analyze零问题；3组24张隔离UI、独立Service/Host及458文件Windows开发目录核验。见ai-intelligence-v2-test-report.md及ai-intelligence-v2-release-notes.md，根目录文档从docs/查阅。
+- [ ] 自动身份/未入CRM会话、完整Snapshot、多产品机会、远程JSON、短语层级/跟进、80原创策略与桌面管理、最终安装包及真实平台/模型验收。不是整个任务书完成；后续按ai-intelligence-v2-development-plan.md继续。
+
 ## 当前客户/订单修订（2026-12-07）
 
 Schema27、Service1.8.2：新增可空利润确认月份，经既有订单仓储和Service单一executor事务保存，订单字段进入原同步outbox。首页按确认月与现有财务公式统计，不以订单日期认定收款利润；不自动生成收款记录。客户/订单导航和完成反馈仅调整表现层。见CRM_ORDER_20261207_REPORT.md。

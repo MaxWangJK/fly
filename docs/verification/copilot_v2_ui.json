@@ -1,0 +1,29 @@
+{
+  "date": "2026-12-07",
+  "reports": [
+    {
+      "theme": "light",
+      "width": 280,
+      "language": "zh-CN",
+      "overflow": false,
+      "errors": [],
+      "transport": "synthetic UI fixture, not end-to-end"
+    },
+    {
+      "theme": "dark",
+      "width": 380,
+      "language": "zh-CN",
+      "overflow": false,
+      "errors": [],
+      "transport": "synthetic UI fixture, not end-to-end"
+    },
+    {
+      "theme": "light",
+      "width": 600,
+      "language": "en-US",
+      "overflow": false,
+      "errors": [],
+      "transport": "synthetic UI fixture, not end-to-end"
+    }
+  ]
+}

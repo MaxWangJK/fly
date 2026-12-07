@@ -9,6 +9,7 @@ import '../ai/ai_types.dart';
 import '../ai/memory/memory_types.dart';
 import '../chat/chat_repository.dart';
 import '../chat/chat_analysis.dart';
+import '../chat/chat_background.dart';
 import 'browser_bridge.dart';
 import 'browser_chat_bindings.dart';
 import 'business_service.dart';
@@ -41,6 +42,8 @@ final class BrowserChatService {
     'chat_memories',
     'chat_memory_update',
     'chat_customer',
+    'background_get',
+    'background_save',
   };
 
   void checkScope(Object? view, String extension, String profile) {
@@ -48,6 +51,7 @@ final class BrowserChatService {
       'customers.read',
       'chat.bindings.read',
       switch (view) {
+        'background_get' || 'background_save' => 'customers.notes.write',
         'history_save' => 'chat.messages.write',
         'history_delete' => 'chat.messages.write',
         'analysis_preview' ||
@@ -209,6 +213,11 @@ final class BrowserChatService {
         }
         await check();
         result = {'items': channels};
+      case 'background_get':
+        memoryKeys(body, {});
+        result = await ChatBackground(core.repository).read(c);
+      case 'background_save':
+        result = await ChatBackground(core.repository).save(c, body, check);
       case 'history_status':
         memoryKeys(body, {});
         result = {
@@ -271,6 +280,12 @@ final class BrowserChatService {
               },
           ],
           'models': config['models'],
+          'copilotTasks': [
+            'quick_reply',
+            'smart_analysis',
+            'deep_analysis',
+            'incremental_analysis',
+          ],
         };
       case 'analysis_preview':
         if (body['useMemory'] == true) {
@@ -313,6 +328,7 @@ final class BrowserChatService {
                   'error',
                   'cost',
                   'currency',
+                  'usage_json',
                 ])
                   key: job[key],
               },
@@ -485,6 +501,9 @@ final class BrowserChatService {
       'valid': valid,
       'invalidReason': valid ? null : 'Sources, permissions, binding or context changed; failed jobs may have incurred cost',
       'result': parsed,
+      if (valid && meta['task'] != null)
+        'intelligence': jsonDecode(job['content'] as String),
+      'task': meta['task'],
       'sources': meta['sources'],
       'customerId': c['customer_id'],
       'conversationId': c['id'],
