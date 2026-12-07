@@ -110,11 +110,11 @@ final class ChatRepository {
     required String principal,
     required String account,
     required String identity,
-    required String customer,
+    required String? customer,
     required int binding,
-  }) async {
+  }) => ai.database.transaction(() async {
     platform = chatPlatform(platform);
-    final id = chatHash([
+    var id = chatHash([
       workspace,
       user,
       principal,
@@ -123,10 +123,45 @@ final class ChatRepository {
       identity,
       customer,
     ]);
-    final previous = await ai.one(
-      'SELECT * FROM chat_conversations WHERE id=?',
-      [id],
+    var previous = await ai.one(
+      'SELECT * FROM chat_conversations WHERE workspace_id=? AND user_id=? AND principal=? AND platform=? AND account_scope=? AND identity=? AND ${customer == null ? 'customer_id IS NULL' : 'customer_id=?'}',
+      [
+        workspace,
+        user,
+        principal,
+        platform,
+        account,
+        identity,
+        ?customer,
+      ],
     );
+    if (previous != null) id = previous['id'] as String;
+    if (previous == null && customer != null) {
+      previous = await ai.one(
+        'SELECT * FROM chat_conversations WHERE workspace_id=? AND user_id=? AND principal=? AND platform=? AND account_scope=? AND identity=? AND customer_id IS NULL',
+        [workspace, user, principal, platform, account, identity],
+      );
+      if (previous != null) {
+        id = previous['id'] as String;
+        final oldKey =
+            'copilot.background.${chatHash([workspace, user, principal, 'prospect:$identity'])}';
+        final newKey =
+            'copilot.background.${chatHash([workspace, user, principal, customer])}';
+        // Keep the original too: a failed/rolled-back promotion must not lose notes.
+        await ai.execute(
+          'INSERT OR IGNORE INTO app_settings(key,value,updated_at) SELECT ?,value,updated_at FROM app_settings WHERE key=?',
+          [newKey, oldKey],
+        );
+
+        await ai.execute(
+          'UPDATE chat_conversations SET customer_id=?,binding_version=?,version=version+1 WHERE id=?',
+          [customer, binding, id],
+        );
+        previous = await ai.one('SELECT * FROM chat_conversations WHERE id=?', [
+          id,
+        ]);
+      }
+    }
     if (previous == null) {
       await ai.execute(
         'INSERT INTO chat_conversations(id,workspace_id,user_id,principal,platform,account_scope,identity,customer_id,binding_version,created_at) VALUES(?,?,?,?,?,?,?,?,?,?)',
@@ -156,7 +191,7 @@ final class ChatRepository {
       );
     }
     return (await ai.one('SELECT * FROM chat_conversations WHERE id=?', [id]))!;
-  }
+  });
 
   Future<Json> save(
     Json conversation,

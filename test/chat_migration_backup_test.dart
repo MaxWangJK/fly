@@ -27,7 +27,7 @@ const chatTables = [
 void main() {
   for (final failure in [false, true]) {
     test(
-      'schema25 ->27 preserves business/bindings/grants; failure=$failure restores the pre-upgrade snapshot',
+      'schema25 ->28 preserves business/bindings/grants; failure=$failure restores the pre-upgrade snapshot',
       () async {
         final root = await Directory.systemTemp.createTemp(
           'fly-chat26-migration-',
@@ -97,7 +97,7 @@ void main() {
             );
             await server.close();
             server = null;
-            expect(DatabaseSafety.inspect('${root.path}/fly.db'), 27);
+            expect(DatabaseSafety.inspect('${root.path}/fly.db'), 28);
             expect(
               () => DatabaseSafety.inspect(
                 '${root.path}/fly.db',
@@ -110,7 +110,7 @@ void main() {
               .list()
               .toList();
           final snapshot = snapshots.singleWhere(
-            (s) => s.path.contains('BeforeSchema25To27'),
+            (s) => s.path.contains('BeforeSchema25To28'),
           );
           expect(DatabaseSafety.inspect(snapshot.path), 25);
           await DatabaseSafety.snapshot(
@@ -205,7 +205,7 @@ void main() {
         ))!['n'],
         100,
       );
-      expect(DatabaseSafety.supportedSchema, 27);
+      expect(DatabaseSafety.supportedSchema, 28);
     } finally {
       await server.close();
       await root.delete(recursive: true);

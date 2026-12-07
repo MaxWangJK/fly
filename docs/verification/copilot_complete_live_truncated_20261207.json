@@ -1,0 +1,42 @@
+{
+  "date": "2026-12-07T07:58:19.065434Z",
+  "syntheticOnly": true,
+  "maximumRequests": 3,
+  "jobs": [
+    {
+      "mode": "quick_reply",
+      "jobId": "7f123fb7-c0f5-4125-9bf0-92ed4d03a442",
+      "selectedMessages": 1,
+      "status": "failed",
+      "error": "CHAT_TRUNCATED_OUTPUT",
+      "valid": false,
+      "usage": {
+        "input": 1035,
+        "output": 600,
+        "cached": 0,
+        "reasoning": null,
+        "audioSeconds": null,
+        "imageTokens": null,
+        "audioInputTokens": null,
+        "audioOutputTokens": null,
+        "characters": null,
+        "known": true
+      },
+      "cost": null,
+      "currency": null,
+      "elapsedMs": 4099,
+      "hasCitedFindings": false,
+      "hasReply": false,
+      "mentions200mm": false,
+      "mentionsUSD": false,
+      "mentionsTarget15": false
+    }
+  ],
+  "officialFlyUpload": false,
+  "error": "LIVE_JOB_NOT_VERIFIED",
+  "complete": false,
+  "jobAttempts": 1,
+  "providerRequests": 1,
+  "scopedCredentialsRemoved": true,
+  "isolatedDataRemoved": true
+}

@@ -1,3 +1,16 @@
+## Copilot 联系人和工作工具补齐（2026-12-07）
+
+- 本轮本地交付：Desktop2.0.39+75/Service1.10.0/Extension0.7.0/Schema28；457文件安装EXE、44文件插件ZIP已核验。相关76+收尾28+历史7，共77不同用例闭环，非一次77全绿；Node45、analyze零问题、30张隔离UI及正式AOT Service/Host通过。本人账号/真实DOM/干净Win10/Mac/Android仍未验，详见docs/chrome/COPILOT_COMPLETE_REPORT.md。
+
+- 用户授权公开DOM手机号/平台ID匹配、未入CRM会话、短语层级、四跟进按钮、用量/缓存统计、用户Prompt与分析比较及测试包。基准86c2fd5 / copilot-v2-contact-baseline-20261207。
+- Desktop2.0.39+75、Service1.10.0、Extension0.7.0、Schema28；复用唯一executor/AiCore/ChatAnalysis/Job/Memory，无第二套数据库或发送通道。真实Profile/注册/后台/官网/书稿和原fly-chrome删除及fly-chrome1/2保留。
+- WhatsApp只按公开国际手机号精确匹配，重复不自动绑定；Facebook thread/profile标识分型，隐藏映射客户。LID不是手机号；联系人资料只能用户主动打开并复验。本人账号未知时明确未验证，浏览器本机作用域不能冒充已验证平台账号。
+- Schema28仅本地会话customer_id可空和缓存次数表，旧ID/外键保留。升级前一致快照，27真实NOT NULL/子表迁移及失败恢复仅隔离验证；回滚必须恢复升级前数据，不用旧程序直接开28。
+- 未入CRM记录不伪造客户，显式加入后沿用会话ID；历史结果只读且复验原文/权限，不能当当前缓存。对比按字段/单条分页保持有界，不发送AI请求。
+- 本轮真实DeepSeek合成请求共5次：快速/智能/深度思考各有成功；首次快速截断后精简Prompt/合理预算，另1次深度结构无效被拒绝。不是一次全部成功或完整商务语义验收。零请求缓存已验；Key与隔离数据清理，交付包不含Key。不得自动追加收费测试。
+- 正式API的user_id在JSON Body，使用本机用户/workspace哈希，不传姓名/邮箱/手机号。不是HTTP头。真实页面DOM及本人账号可靠识别仍需用户验证；不冒称自动获取两个月完整历史。
+- 实测、包版本和未完范围以docs/chrome/COPILOT_COMPLETE_REPORT.md为准。完成本轮后停止，不自动开启下一阶段、安装、推送或部署。
+
 ## 当前授权：Copilot / Intelligence V2（2026-12-07）
 
 - 用户授权整理E:/workSpace/谷歌插件文档.txt并开始其中开发，覆盖6E旧停止边界；完整去重需求见docs/chrome/COPILOT_V2_IMPLEMENTATION_PROMPT.md，继续按docs/ai-intelligence-v2-development-plan.md接续，不以首模块代表全量完成。

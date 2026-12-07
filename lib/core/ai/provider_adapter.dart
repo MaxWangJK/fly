@@ -481,6 +481,10 @@ Json buildGenerationBody(AiProviderConfig config, AiRequest request) {
   }
   final body = <String, dynamic>{
     'model': request.model.id,
+    if (config.id == 'deepseek' &&
+        request.options['userId'] is String &&
+        RegExp(r'^[a-f0-9]{64}$').hasMatch(request.options['userId'] as String))
+      'user_id': request.options['userId'],
     'stream': request.stream,
     if (responses) ...{
       'store': false,

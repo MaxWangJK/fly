@@ -177,6 +177,7 @@ class _TtsHttp implements AiHttpTransport {
 AiRequest _request(
   AiModel model, {
   bool stream = false,
+  Json options = const {},
   List<AiAttachment> attachments = const [],
 }) => AiRequest(
   requestId: const Uuid().v4(),
@@ -187,6 +188,7 @@ AiRequest _request(
     {'role': 'user', 'content': 'question'},
   ],
   attachments: attachments,
+  options: options,
   stream: stream,
 );
 
@@ -304,7 +306,7 @@ void main() {
                 id: model.provider,
                 baseUrl: officialAiBases[model.provider]!,
               ),
-              _request(model, stream: stream),
+              _request(model, stream: stream, options: {'userId': 'a' * 64}),
               'synthetic-key',
               AiCancellation(),
             )
@@ -318,6 +320,7 @@ void main() {
         }
         if (model.provider == 'deepseek') {
           expect(http.body!['thinking'], {'type': 'enabled'});
+          expect(http.body!['user_id'], 'a' * 64);
         }
       });
     }

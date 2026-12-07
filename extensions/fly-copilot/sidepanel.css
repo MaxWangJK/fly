@@ -41,3 +41,15 @@
 .task-segments{display:flex;gap:3px;padding:4px;border:1px solid #dce6df;background:#f1f5f1;border-radius:12px;margin-block:10px}.task-segments button{flex:1;min-width:0;border:0;padding:9px 3px;font-size:12px;border-radius:8px;background:transparent;color:#52685f}.task-segments button[aria-pressed=true]{background:#fff;color:#173f32;box-shadow:0 1px 5px #183b3215}.capture-now{padding:12px 4px}.capture-now p{font-size:12px;line-height:1.6;color:#667a70}.capture-now button{width:100%}.ai-draft{white-space:pre-wrap;line-height:1.7;background:#edf5ee;border-radius:12px;padding:14px;color:#183b32}.ai-label,.ai-usage{font-size:11px;color:#7b897f}.ai-translation{white-space:pre-wrap;line-height:1.6}#customer-background{resize:vertical;min-height:150px;line-height:1.7}.capture-now[data-saved=true]{animation:fly-confirm 300ms ease-out}@keyframes fly-confirm{50%{background:#dcefe2}}@media(prefers-reduced-motion:reduce){.capture-now{animation:none!important}}@media(prefers-color-scheme:dark){.task-segments{background:#182b24;border-color:#40574a}.task-segments button[aria-pressed=true]{background:#344e41;color:#e8f6e9}.ai-draft{background:#243f32;color:#eff8f0}}
 
 .tabs{grid-template-columns:repeat(3,minmax(0,1fr))}.tabs button{white-space:nowrap;min-width:0;padding-inline:5px}
+
+#copilot-management pre {white-space:pre-wrap;overflow-wrap:anywhere;max-height:340px;overflow:auto}
+#phrase-library article,#copilot-management article{padding:10px 12px;margin-block:8px;background:var(--surface,#f4f7f5);border:1px solid var(--border,#dce5df);border-radius:12px}
+#phrase-library input,#phrase-library textarea,#copilot-management textarea {box-sizing:border-box;width:100%}
+#phrase-library button,#copilot-management button{margin:3px}
+#followup-presets{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+#followup-presets button{padding:8px 2px;white-space:nowrap;font-size:11px}
+.crm-picker{max-width:calc(100vw - 48px);border:1px solid #bdd3c9;border-radius:18px;padding:20px;color:inherit;background:var(--surface,#fff)}
+.crm-picker::backdrop{background:#12332955;backdrop-filter:blur(3px)}
+[data-saved=true]{animation:copilot-saved .45s ease-out}
+@keyframes copilot-saved{50%{transform:scale(1.03);box-shadow:0 0 0 4px #8dc8ab55}}
+@media(prefers-reduced-motion:reduce){[data-saved=true]{animation:none}}

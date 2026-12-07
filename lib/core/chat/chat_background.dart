@@ -11,7 +11,7 @@ final class ChatBackground {
   const ChatBackground(this.repository);
   final AiRepository repository;
   String key(Json c) =>
-      'copilot.background.${chatHash([c['workspace_id'], c['user_id'], c['principal'], c['customer_id']])}';
+      'copilot.background.${chatHash([c['workspace_id'], c['user_id'], c['principal'], c['customer_id'] ?? 'prospect:${c['identity']}'])}';
   Future<Json> read(Json c) async {
     final row = await repository.one(
       'SELECT value FROM app_settings WHERE key=?',

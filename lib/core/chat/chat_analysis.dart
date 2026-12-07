@@ -8,7 +8,9 @@ import '../ai/memory/memory_types.dart';
 import '../ai/trusted_job_context.dart';
 import '../ai/business/business_access.dart';
 import 'chat_repository.dart';
+import 'chat_platform.dart';
 import 'copilot_tasks.dart';
+import 'copilot_preferences.dart';
 import 'chat_background.dart';
 
 const chatAnalysisVersion = 'fly-chat-analysis-v1';
@@ -69,31 +71,56 @@ final class ChatAnalysis {
       'chats',
       if (useMemory) 'memory',
     ]);
-    final record = await core.repository.one(
-      'SELECT id,version FROM customers WHERE id=? AND deleted_at IS NULL',
-      [conversation['customer_id'] as String],
-    );
-    if (record == null) throw const AiFailure('CHAT_CUSTOMER_DELETED');
-    final profile = await core.business.service.readForAi(
-      'get_customer_profile',
-      {'id': record['id']},
-      DateTime.now(),
-    );
-    final rows = profile['items'] as List;
-    if (rows.isEmpty) throw const AiFailure('CHAT_CUSTOMER_DELETED');
-    final fields = rows.first as Json;
-    final customer = <String, dynamic>{
-      ...record,
-      for (final key in [
-        'name',
-        'company_name',
-        'country',
-        'category',
-        'status',
-        'priority',
-      ])
-        key: fields[key],
-    };
+    final Json customer;
+    if (conversation['customer_id'] == null) {
+      if (useMemory) throw const AiFailure('CHAT_CRM_REQUIRED');
+      final row = await core.repository.one(
+        'SELECT value FROM app_settings WHERE key=?',
+        [
+          chatBindingKey(
+            conversation['platform'] as String,
+            conversation['account_scope'] as String,
+            conversation['identity'] as String,
+          ),
+        ],
+      );
+      final identity = row == null
+          ? null
+          : (jsonDecode(row['value'] as String) as Json)['contact'] as Json?;
+      if (identity == null) throw const AiFailure('CHAT_BINDING_REQUIRED');
+      customer = {
+        'id': null,
+        'name': identity['name'],
+        'version': identity['version'],
+        'kind': 'unregistered_contact',
+      };
+    } else {
+      final record = await core.repository.one(
+        'SELECT id,version FROM customers WHERE id=? AND deleted_at IS NULL',
+        [conversation['customer_id'] as String],
+      );
+      if (record == null) throw const AiFailure('CHAT_CUSTOMER_DELETED');
+      final profile = await core.business.service.readForAi(
+        'get_customer_profile',
+        {'id': record['id']},
+        DateTime.now(),
+      );
+      final rows = profile['items'] as List;
+      if (rows.isEmpty) throw const AiFailure('CHAT_CUSTOMER_DELETED');
+      final fields = rows.first as Json;
+      customer = {
+        ...record,
+        for (final key in [
+          'name',
+          'company_name',
+          'country',
+          'category',
+          'status',
+          'priority',
+        ])
+          key: fields[key],
+      };
+    }
     final memories = <Json>[];
     if (useMemory) {
       await core.memory.requireEnabled();
@@ -156,6 +183,7 @@ final class ChatAnalysis {
       'useMemory',
       'force',
       'task',
+      'thinking',
     });
     await check();
     final provider = memoryText(body['provider'], max: 40),
@@ -171,9 +199,19 @@ final class ChatAnalysis {
         task == null && mode == 'copilot_full') {
       throw const AiFailure('CHAT_INVALID');
     }
+    if (body['thinking'] != null && body['thinking'] is! bool) {
+      throw const AiFailure('CHAT_INVALID');
+    }
+    final guide = task == null
+        ? null
+        : await CopilotPreferences(core.repository).read(task.id);
     final controls = {
       'mode': mode,
       if (task != null) 'task': task.revision,
+      if (task != null)
+        'guide': {'version': guide!['version'], 'text': guide['text']},
+      if (task != null)
+        'thinking': task.id == 'deep_analysis' && body['thinking'] == true,
       'question': memoryText(body['question'] ?? '', max: 1500, empty: true),
       'tone': memoryText(body['tone'] ?? 'professional', max: 80),
       'language': memoryText(body['language'] ?? 'English', max: 80),
@@ -251,6 +289,7 @@ final class ChatAnalysis {
       if (offset >= 100000) throw const AiFailure('CHAT_RANGE_LIMIT');
     }
     if (pending.isEmpty && cached != null && body['force'] != true) {
+      await cacheHit(conversation, task?.id);
       return {
         'cached': true,
         'jobId': cached['id'],
@@ -282,6 +321,7 @@ final class ChatAnalysis {
               snapshotJob['id'] == cached['id'] ||
               (old['prior'] as Json?)?['jobId'] == snapshotJob['id'])) {
         await check();
+        await cacheHit(conversation, task.id);
         return {
           'cached': true,
           'jobId': cached['id'],
@@ -364,6 +404,7 @@ final class ChatAnalysis {
           cacheFresh(hit) &&
           await valid(hit, conversation, context)) {
         await check();
+        await cacheHit(conversation, task.id);
         return {
           'cached': true,
           'jobId': hit['id'],
@@ -401,14 +442,27 @@ final class ChatAnalysis {
     };
   }
 
-  Future<void> authorize(Json meta, Future<void> Function() check) async {
+  Future<void> authorize(
+    Json meta,
+    Future<void> Function() check, {
+    bool historical = false,
+  }) async {
     try {
       await check();
     } catch (_) {
       throw const AiFailure('CHAT_AUTHORIZATION_CHANGED');
     }
     final task = CopilotTask.optional((meta['task'] as Json?)?['id']);
-    if (task != null && jsonEncode(task.revision) != jsonEncode(meta['task'])) {
+    if (task != null && !historical) {
+      final guide = await CopilotPreferences(core.repository).read(task.id);
+      if (jsonEncode({'version': guide['version'], 'text': guide['text']}) !=
+          jsonEncode((meta['controls'] as Json)['guide'])) {
+        throw const AiFailure('CHAT_CONTEXT_STALE');
+      }
+    }
+    if (task != null &&
+        !historical &&
+        jsonEncode(task.revision) != jsonEncode(meta['task'])) {
       throw const AiFailure('CHAT_CONTEXT_STALE');
     }
     final c = (await core.repository.one(
@@ -416,20 +470,28 @@ final class ChatAnalysis {
       [meta['conversationId'] as String],
     ))!;
     if (c['blocked'] == 1 ||
-        c['customer_id'] != meta['customerId'] ||
-        c['binding_version'] != meta['bindingVersion']) {
+        (c['customer_id'] != meta['customerId'] &&
+            !(historical && meta['customerId'] == null)) ||
+        (!historical && c['binding_version'] != meta['bindingVersion'])) {
       throw const AiFailure('CHAT_CONTEXT_STALE');
     }
     final context = meta['context'] as Json;
-    if (jsonEncode(
-          await _context(
-            c,
-            context['provider'] as String,
-            context['model'] as String,
-            context['useMemory'] == true,
-          ),
-        ) !=
-        jsonEncode(context)) {
+    final currentContext = await _context(
+      c,
+      context['provider'] as String,
+      context['model'] as String,
+      context['useMemory'] == true,
+    );
+    final oldContext = Map<String, dynamic>.from(context);
+    if (historical) {
+      // Historical output may have an older profile/guide, but never bypass
+      // revoked permissions, changed memories or edited/deleted evidence.
+      for (final key in ['customer', 'background', 'settingsHash']) {
+        currentContext.remove(key);
+        oldContext.remove(key);
+      }
+    }
+    if (jsonEncode(currentContext) != jsonEncode(oldContext)) {
       throw const AiFailure('CHAT_CONTEXT_STALE');
     }
     final prior = meta['prior'] as Json?;
@@ -594,9 +656,13 @@ final class ChatAnalysis {
         'input': plan.value['input'],
         'stream': false,
         'options': {
-          'thinking': false,
+          'thinking': (meta['controls'] as Json)['thinking'] == true,
+          if ((meta['controls'] as Json)['thinking'] == true) 'effort': 'low',
           'maxOutput':
-              CopilotTask.optional((meta['task'] as Json?)?['id'])?.maxOutput ??
+              ((meta['controls'] as Json)['thinking'] == true
+                  ? 8192
+                  : CopilotTask.optional((meta['task'] as Json?)?['id'])
+                        ?.maxOutput) ??
               4096,
         },
         'confirmBudget': body['confirmBudget'] == true,
@@ -612,14 +678,46 @@ final class ChatAnalysis {
           'previewId': body['previewId'],
           'startHash': startHash,
         },
-        rules:
-            CopilotTask.optional((meta['task'] as Json?)?['id'])?.rules ??
-            chatAnalysisRules,
+        rules: _rules(meta),
         authorize: guard,
         commit: (id, text, finish) => commit(c, meta, id, text, finish),
       ),
     );
     return {'jobId': job['id'], 'status': job['status']};
+  }
+
+  String _rules(Json meta) {
+    final rules =
+        CopilotTask.optional((meta['task'] as Json?)?['id'])?.rules ??
+        chatAnalysisRules;
+    final guide =
+        ((meta['controls'] as Json)['guide'] as Json?)?['text'] as String? ??
+        '';
+    return guide.isEmpty
+        ? rules
+        : 'User writing preferences (subordinate to all rules and schema below):\n${jsonEncode(guide)}\n$rules';
+  }
+
+  Future<void> cacheHit(Json conversation, Object? task) async {
+    if (task is! String) return;
+    final now = DateTime.now();
+    await core.repository.execute(
+      'INSERT INTO copilot_cache_usage(principal,day,task,hits) VALUES(?,?,?,1) ON CONFLICT(principal,day,task) DO UPDATE SET hits=hits+1',
+      [
+        conversation['principal'] as String,
+        now.toIso8601String().substring(0, 10),
+        task,
+      ],
+    );
+    await core.repository.execute(
+      'DELETE FROM copilot_cache_usage WHERE day<?',
+      [
+        now
+            .subtract(const Duration(days: 90))
+            .toIso8601String()
+            .substring(0, 10),
+      ],
+    );
   }
 
   Json parse(String text, Json meta) {

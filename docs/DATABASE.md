@@ -1,3 +1,12 @@
+## Schema28：未入CRM联系人（2026-12-07）
+
+- [x] `chat_conversations.customer_id`允许NULL，原客户ID、会话ID及子表外键全部保留；仅聊天本地表重建，不改原客户/订单/财务表。
+- [x] `copilot_cache_usage(principal,day,task,hits)`按本机浏览器主体和日期统计零请求复用，保留90天；不含正文。
+- [x] `app_settings`复用`copilot.contact.<hash>`隐藏身份映射、`copilot.guide.<task>`提示词版本、`business.phrase-folders.v1`短语树和原背景键；重要写入使用事务、scope、版本和命令回执。
+- [x] SQLite create/copy/drop/rename迁移在原Service升级事务内，先官方Backup API一致快照，升级后foreign_key_check。真实27 NOT NULL+消息/检查点迁移、故障恢复和完整备份恢复实测，仅隔离数据。
+- [x] 会话转客户不换原会话ID，后续按完整业务作用域查询，不能重新计算ID并制造重复会话；原背景复制到客户作用域且原副本保留。
+- [ ] 生产库升级尚未执行；回滚需预升级数据库/完整备份配套旧程序，不支持把28库交给旧版本盲开。
+
 ## 当前增量：Schema27（2026-12-07）
 
 - orders.profit_recognized_month为可空SQLite日期列（Drift时间戳），归一为当地年月首日；NULL表示未确认利润。

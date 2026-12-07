@@ -992,6 +992,16 @@ class AiCore {
         limits['timeoutSeconds'] as int? ??
         120);
     if (timeout < 1 || timeout > 600) throw const AiFailure('INVALID_REQUEST');
+    if (config.id == 'deepseek') {
+      final identity = await memory.identity();
+      options['userId'] = sha256
+          .convert(
+            utf8.encode(
+              jsonEncode(['fly', identity['workspace'], identity['user']]),
+            ),
+          )
+          .toString();
+    }
     final request = AiRequest(
       requestId: id,
       providerId: config.id,

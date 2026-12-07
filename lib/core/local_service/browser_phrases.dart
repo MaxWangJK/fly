@@ -8,6 +8,7 @@ import '../ai/ai_types.dart';
 import '../ai/memory/memory_types.dart';
 import '../chat/chat_repository.dart';
 import 'browser_bridge.dart';
+import 'browser_phrase_folders.dart';
 
 const phraseVariables = {
   'customerName',
@@ -76,11 +77,18 @@ final class BrowserPhrases {
   final AiRepository repository;
   final BrowserBridge bridge;
   static const key = 'business.phrases.v1';
-  static const views = {'list', 'get', 'render', 'mutate'};
+  static const views = {
+    'list',
+    'get',
+    'render',
+    'mutate',
+    'folders_list',
+    'folders_mutate',
+  };
   void checkScope(Object? view, String extension, String profile) {
     if (!views.contains(view)) throw const AiFailure('PHRASE_INVALID');
     bridge.requireScope(extension, profile, 'phrases.read');
-    if (view == 'mutate') {
+    if (view == 'mutate' || view == 'folders_mutate') {
       bridge.requireScope(extension, profile, 'phrases.write');
     }
   }
@@ -126,6 +134,10 @@ final class BrowserPhrases {
       }
     }
 
+    if (view == 'folders_list' || view == 'folders_mutate') {
+      return BrowserPhraseFolders(repository)
+          .handle(view as String, body, () async => check());
+    }
     if (view == 'mutate') {
       return repository.database.transaction(() async {
         memoryKeys(body, {

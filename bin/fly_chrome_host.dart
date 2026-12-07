@@ -186,7 +186,7 @@ Future<Map<String, dynamic>> _callService(
   if (op == 'tools' && info['browserTools'] != 1) {
     return {'state': 'service_update_required'};
   }
-  if (op == 'chat' && !{26, 27}.contains(info['schema'])) {
+  if (op == 'chat' && !{26, 27, 28}.contains(info['schema'])) {
     return {'state': 'version_mismatch'};
   }
   final endpoint = Uri.parse(info['endpoint'] as String);

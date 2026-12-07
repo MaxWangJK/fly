@@ -1,7 +1,8 @@
+import {mountManagement} from './copilot-management.js';
 import {mountTaskControls,renderIntelligence} from './copilot-task-ui.js';
 import {CaptureSession,parseChatImport,messageBatches} from './chat-capture.js';
 
-export function initializeCopilot({call,inspect,stillCurrent,getGeneration,crossPlatform=()=>false}) {
+export function initializeCopilot({call,inspect,stillCurrent,getGeneration,crossPlatform=()=>false,ensureIdentity=async()=>true}) {
   const $=id=>document.getElementById(id);
   const zh=navigator.language.startsWith('zh');
   const t=(a,b)=>zh?a:b;
@@ -61,7 +62,10 @@ export function initializeCopilot({call,inspect,stillCurrent,getGeneration,cross
     if(context) {
       $('business').hidden=false;$('hero-name').textContent=context.customer.name;
       $('hero-country').textContent=context.customer.country??'';
-      $('hero-binding').textContent=t('已人工绑定 · 身份不明确时请重新核对','Manually bound · Reconfirm if account identity is uncertain');
+      $('hero-binding').textContent=context.customer.kind==='prospect'?t('未加入 CRM · 本机保存','Not in CRM · Saved locally'):t('已关联 CRM','Linked to CRM');
+      const prospect=context.customer.kind==='prospect';
+      $('use-memory').disabled=prospect;$('use-memory').checked=false;loadCustomer.hidden=prospect;
+      $('customer-memory').hidden=prospect;$('quick-actions').closest('details').hidden=prospect;
       state(t('本地保存与模型分析需要分别授权','Local capture and AI analysis require separate permissions'));
       refreshCounts().catch(error=>state(error.message));
       rpc('background_get').then(data=>{backgroundVersion=data.version;$('customer-background').value=data.text;}).catch(error=>{$('background-status').textContent=error.message;});
@@ -86,12 +90,14 @@ export function initializeCopilot({call,inspect,stillCurrent,getGeneration,cross
       }catch(error){body.textContent=error.message;}
     });return box;
   }
-  mountTaskControls({rpc,inspect,valid,getContext:()=>context,state,safely,refreshCounts,invalidatePlan:()=>{plan=null;$('analysis-confirm').hidden=true;}});
+  mountTaskControls({rpc,inspect,valid,ensureIdentity,getContext:()=>context,state,safely,refreshCounts,invalidatePlan:()=>{plan=null;$('analysis-confirm').hidden=true;}});
+  mountManagement({rpc,state,safely,invalidate:()=>{plan=null;$('analysis-confirm').hidden=true;}});
   $('save-background').addEventListener('click',safely(async()=>{
     const data=await rpc('background_save',{text:$('customer-background').value,expectedVersion:backgroundVersion,commandId:crypto.randomUUID(),confirmed:true});backgroundVersion=data.version;plan=null;$('analysis-confirm').hidden=true;$('background-status').textContent=t('背景已保存本机','Background saved locally');
   }));
   document.querySelectorAll('[data-tab]').forEach(button=>button.addEventListener('click',()=>{
     document.querySelectorAll('[data-tab]').forEach(b=>{b.setAttribute('aria-selected',String(b===button));});
+    if(['analysis','reply'].includes(button.dataset.tab)){document.getElementById(button.dataset.tab+'-slot').append($('business'));document.querySelector(`[data-task=${button.dataset.tab==='reply'?'quick_reply':'smart_analysis'}]`).click();}
     document.querySelectorAll('[data-tab-panel]').forEach(p=>{p.hidden=p.dataset.tabPanel!==button.dataset.tab;});
   }));
   const tabs=[...document.querySelectorAll('[data-tab]:not([hidden])')];document.querySelector('.tabs').setAttribute('role','tablist');
@@ -180,7 +186,7 @@ export function initializeCopilot({call,inspect,stillCurrent,getGeneration,cross
     $('preview-panel').querySelector('details').open=false;
     if(!$('model').value)await loadModels();
     const model=JSON.parse($('model').value||'null');if(!model)throw Error(t('请先加载并选择模型','Load and select a model'));
-    plan=await rpc('analysis_preview',{...model,task:$('analysis-mode').value,question:$('analysis-question').value,
+    plan=await rpc('analysis_preview',{...model,task:$('analysis-mode').value,thinking:$('analysis-mode').value==='deep_analysis'&&$('deep-thinking').checked,question:$('analysis-question').value,
       language:$('reply-language').value,tone:$('reply-tone').value,useMemory:$('use-memory').checked,force:$('force-analysis').checked});
     if(plan.cached){await showJob(plan.jobId);state(t('已复用本机结果，模型请求 0 次','Reused local analysis; 0 model requests'));return;}
     $('send-preview').textContent=JSON.stringify(plan.context,null,2);
@@ -205,7 +211,8 @@ export function initializeCopilot({call,inspect,stillCurrent,getGeneration,cross
     const job=await rpc('analysis_job',{jobId:id});jobId=id;
     const root=$('analysis-result');root.replaceChildren();
     state(`${job.status}${job.error?' · '+job.error:''} · ${job.cost==null?t('费用未知','Cost unknown'):job.cost+' '+job.currency}`);
-    if(!job.valid){const p=document.createElement('p');p.textContent=job.invalidReason??'';root.append(p);return job;}
+    if(!job.valid&&!job.historical){const p=document.createElement('p');p.textContent=job.invalidReason??'';root.append(p);return job;}
+    if(job.historical){const note=document.createElement('p');note.textContent=t('历史快照，当前背景可能已变化；不会自动复用','Historical snapshot; context may have changed. Not reused automatically.');root.append(note);}
     renderIntelligence(root,job,state);
     const title=document.createElement('h3');title.textContent=job.result.summary;root.append(title);
     for(const finding of job.result.findings) {

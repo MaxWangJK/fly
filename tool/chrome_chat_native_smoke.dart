@@ -4,6 +4,7 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:uuid/uuid.dart';
+import 'package:crypto/crypto.dart';
 import 'package:fly/core/ai/ai_types.dart';
 import 'package:fly/core/local_service/browser_bridge.dart';
 import 'package:fly/core/local_service/credential_vault.dart';
@@ -46,6 +47,7 @@ Future<void> main(List<String> args) async {
   final evidence = <String, dynamic>{
     'date': DateTime.now().toUtc().toIso8601String(),
     'realHost': true,
+    'hostSha256': sha256.convert(await File(args[0]).readAsBytes()).toString(),
     'realLoopbackService': true,
     'realSQLite': true,
     'chromeRegistered': false,

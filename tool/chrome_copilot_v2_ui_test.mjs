@@ -8,7 +8,7 @@ import assert from 'node:assert/strict';
 const require=createRequire(import.meta.url);
 const {chromium}=require(process.env.PLAYWRIGHT_MODULE??'playwright');
 const root=path.resolve('extensions/fly-copilot');
-const output=path.resolve('build/copilot-v2/ui');await mkdir(output,{recursive:true});
+const output=path.resolve('build/copilot-complete/ui');await mkdir(output,{recursive:true});
 const server=createServer(async(req,res)=>{
   try{const name=new URL(req.url,'http://localhost').pathname.slice(1)||'sidepanel.html';
     if(name.includes('..')||!/^[-a-z0-9.]+$/.test(name))throw Error('path');
@@ -95,6 +95,6 @@ try {
   assert.equal(overflow,false);assert.deepEqual(errors,[]);reports.push({theme,width,language,overflow,errors,transport:'synthetic UI fixture, not end-to-end'});
   await context.close();
  }
- await writeFile('docs/verification/copilot_v2_ui.json',JSON.stringify({date:'2026-12-07',reports},null,2));
+ await writeFile('docs/verification/copilot_manual_compat_ui.json',JSON.stringify({date:'2026-12-07',reports},null,2));
  console.log(JSON.stringify(reports));
 } finally {await browser.close();await new Promise(r=>server.close(r));}

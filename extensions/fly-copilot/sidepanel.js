@@ -54,6 +54,7 @@ function resetBinding() {
   document.dispatchEvent(new CustomEvent('fly:chat-context',{detail:null}));
   generation++;
   credentials = undefined;
+  const add=document.getElementById('add-crm');if(add)add.hidden=true;
   version = 0;
   identity.reset();
   search.reset();
@@ -95,7 +96,7 @@ function showTemporaryPreview(snapshot){
 function useSnapshot(snapshot) {
   sitesView?.observe(snapshot);
   currentSiteView?.observe(snapshot);
-  if (snapshot.state === 'chat_ready' && current && key(current) === key(snapshot)) return;
+  if (snapshot.state === 'chat_ready' && current && key(current) === key(snapshot)) {if(!credentials&&snapshot.publicContact&&!resolving)autoResolve();return;}
   resetBinding();
   current = snapshot.state === 'chat_ready' ? snapshot : undefined;
   byId('chat-title').textContent = current?.label ?? translate('Current chat');
@@ -118,6 +119,41 @@ function useSnapshot(snapshot) {
   else if(identity.hidden)byId('binding-status').textContent=translate('Upgrade Fly Service to 1.7.0 for this platform.');
   byId('selected').disabled=byId('rendered').disabled=!!current?.manual;
   byId('preview-panel').hidden = !current;
+  if(current?.publicContact&&!bindingAvailability)autoResolve();
+}
+
+
+let resolving=false;
+const addCrm=document.createElement('button');addCrm.id='add-crm';addCrm.hidden=true;addCrm.textContent=zh?'添加到 Fly':'Add to Fly';byId('show-customer').after(addCrm);
+addCrm.addEventListener('click',()=>autoResolve(false,true));
+async function autoResolve(explicit=false,register=false){
+ if(resolving)return false;resolving=true;
+ try{
+  if(explicit&&!current?.publicContact){const snap=await inspect('contact');useSnapshot(snap);}
+  if(!current?.publicContact||bindingAvailability)return false;
+  const expected=generation,snapshot=current;
+  const stored=await chrome.storage.local.get('profile');
+  if(!/^[a-f0-9]{32}$/.test(stored.profile??''))throw Error('browser_unpaired');
+  const account=await fingerprint('fly-browser-account:'+stored.profile+':'+current.platform);
+  let categoryId=null;
+  if(register){
+   if(!confirm(zh?`将 ${current.label} 添加到 Fly 客户？`:`Add ${current.label} to Fly CRM?`))return false;
+   const options=await call('tools',{view:'actions.options',payload:{}});
+   if(options.state!=='ready')throw Error(options.error??options.state);
+   const categories=options.data.categories??[];
+   const picker=document.createElement('dialog');picker.className='crm-picker';
+   const title=document.createElement('h3');title.textContent=zh?'选择客户级别':'Customer category';
+   const select=document.createElement('select'),fallback=document.createElement('option');fallback.value='';fallback.textContent=zh?'平台默认分类':'Platform default';select.append(fallback);
+   for(const c of categories){const option=document.createElement('option');option.value=c.id;option.textContent=c.name;select.append(option);}
+   const done=document.createElement('button'),cancel=document.createElement('button');done.textContent=zh?'添加':'Add';cancel.textContent=zh?'取消':'Cancel';picker.append(title,select,done,cancel);document.body.append(picker);
+   const choice=await new Promise(resolve=>{done.onclick=()=>resolve(select.value);cancel.onclick=()=>resolve(null);picker.oncancel=e=>{e.preventDefault();resolve(null);};picker.showModal();});picker.remove();if(choice===null)return false;categoryId=choice||null;
+  }
+  if(generation!==expected||!await stillCurrent(expected))return false;
+  const result=await call('workspace',{view:register?'chat_register':'chat_resolve',platform:snapshot.platform,account,contact:snapshot.publicContact,...(register?{confirmed:true,categoryId,command:crypto.randomUUID().replaceAll('-','')}:{})});
+  if(generation!==expected||!await stillCurrent(expected))return false;
+  if(result.state!=='ready')throw Error(result.error??result.state);
+  credentials={platform:snapshot.platform,account:result.data.account,conversation:result.data.conversation};showBinding(result);return true;
+ }catch(e){byId('business-status').textContent=e.message;return false;}finally{resolving=false;}
 }
 
 async function refreshChat() {
@@ -169,12 +205,18 @@ function showBinding(answer) {
     return;
   }
   version = answer.data.version;
-  const customer = answer.data.customer;
-  search.hidden = !canWrite;
-  byId('unbind').hidden = !canWrite || (!customer && !answer.data.missingCustomer);
+  const customer = answer.data.customer??answer.data.contact;
+  const automatic=!!current?.publicContact;
+  identity.hidden=automatic;
+  if(automatic)byId('chat-status').textContent=zh?'已识别联系人公开标识；本人平台账号尚未验证，更换账号后请重新核对。':'Public contact identifier found; your platform account is not verified. Reconfirm after switching accounts.';
+  search.hidden = automatic||!canWrite;
+  byId('unbind').hidden = automatic||!canWrite || (!customer && !answer.data.missingCustomer);
   byId('binding-status').textContent = answer.data.missingCustomer ? labels.customer_not_found
     : customer ? translate('Bound to Fly customer') : translate('No customer is bound.');
   if (!customer) return;
+  byId('hero-binding').textContent=answer.data.customer?'CRM · '+customer.name:(zh?'未加入 CRM':'Not in CRM');
+  byId('add-crm').hidden=!!answer.data.customer||!automatic||answer.data.ambiguous;
+  if(answer.data.ambiguous)byId('binding-status').textContent=zh?'手机号对应多个客户，请在桌面修正重复号码':'Duplicate phone matches; resolve duplicates in Desktop';
   siteConnections.details.open=false;
   if(servicePlatforms.length){const expected=generation,expectedVersion=version;
     call('chat',{view:'chat_channels',...credentials,bindingVersion:version,payload:{}}).then(answer=>{
@@ -288,6 +330,7 @@ document.addEventListener('fly:bridge', event => {
     bindingRequest('chat_lookup');
   } else {
     byId('binding-status').textContent = '';
+    if(current?.publicContact)autoResolve();
   }
 });
 currentWindow = (await chrome.windows.getCurrent()).id;
@@ -307,7 +350,7 @@ mountBrowserPreferences(byId('site-connections'));
 window.addEventListener('pagehide',()=>siteConnections.destroy(),{once:true});
 refreshChat();
 setInterval(() => { if (!document.hidden) refreshChat(); }, 5000);
-initializeCopilot({call,inspect,stillCurrent,getGeneration:()=>generation,crossPlatform:()=>servicePlatforms.length>0});
+initializeCopilot({call,inspect,stillCurrent,getGeneration:()=>generation,crossPlatform:()=>servicePlatforms.length>0,ensureIdentity:()=>credentials?Promise.resolve(true):autoResolve(true)});
 
 const filePicker=new DesktopFilesShortcut(document.getElementById('file-picker'));
 

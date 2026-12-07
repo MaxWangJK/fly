@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Fly Copilot (Development)",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "minimum_chrome_version": "116",
   "incognito": "not_allowed",
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAzfSffTyuCs8zGVVioq7j+tJku71gBT+LGFH2A7oLHSU3+SxjK8FBXEmmv68b26WkcxmdOfQJ1jf3Z+zvFRM0INBQaWuGsH6OFKT6Mra2z2i4vtqKIVU6xnNugiAN2Td9ssdlFVeNpWoEE/oODHAqmVXmFx2hUYtWjL9SMkiUjOdGBEHI3ljw+Ru1JcUHbLZKsFSVm+7eDS5Q5C5CLDb7ja0TCMhWrbX9oU5EVB9AWueiiGBgH8tbNMQFsyIgVGF+2+TxmYrHeVzFej63EsYiVLzDB30FZgPI1Mty5cVmrWzdmAh+xKK9Hm2w4Td++74330a58aPLG64ragiswmAhCQIDAQAB",

@@ -84,7 +84,7 @@ class AppDatabase extends _$AppDatabase {
   );
 
   @override
-  int get schemaVersion => 27;
+  int get schemaVersion => 28;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -431,6 +431,7 @@ class AppDatabase extends _$AppDatabase {
           }
           await createSyncSchema(this);
         }
+        if (from < 28) await migrateUnregisteredConversations(this);
         await _createIndexes();
         final violations = await customSelect('PRAGMA foreign_key_check').get();
         if (violations.isNotEmpty) {

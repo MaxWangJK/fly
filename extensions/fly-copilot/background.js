@@ -1,3 +1,4 @@
+import {inspectPublicContact} from './public-contact.js';
 import {detectPlatform,platforms} from './platform-registry.js';
 import {inspectPlatform} from './platform-runtime.js';
 import { validatePageRequest, decodeReply } from './bridge-protocol.js';
@@ -177,7 +178,7 @@ chrome.runtime.onMessage.addListener((message, sender, respond) => {
   }
   if (message.op === 'inspectChat' && ['popup.html', 'sidepanel.html'].includes(page)) {
     const { windowId, selection } = message.data ?? {};
-    if (!Number.isInteger(windowId) || windowId < 0 || ![true,false,'rendered'].includes(selection)) return false;
+    if (!Number.isInteger(windowId) || windowId < 0 || ![true,false,'rendered','contact'].includes(selection)) return false;
     inspectChat(windowId, selection).then(respond, () => respond({ state: 'adapter_unavailable' }));
     return true;
   }
@@ -232,6 +233,12 @@ async function inspectChat(windowId, selection) {
   const allowed=await chrome.permissions.contains({origins:[platforms[platform].origin]});
   if(!allowed)return {state:'site_permission_required',platform};
   try{
+    if(selection==='contact'){
+      const [identity]=await chrome.scripting.executeScript({target:{tabId:tab.id,frameIds:[0]},world:'ISOLATED',func:inspectPublicContact});
+      const [active]=await chrome.tabs.query({active:true,windowId});
+      if(active?.id!==tab.id||active.url!==tab.url||identity?.frameId!==0)return {state:'stale_chat'};
+      if(identity?.result?.state==='stale_chat')return {state:'stale_chat'};
+    }
     let handshake;
     try{handshake=await chrome.tabs.sendMessage(tab.id,{op:'flyPlatformHandshake'},{frameId:0});}catch{}
     const [snapshot]=await chrome.scripting.executeScript({target:{tabId:tab.id,frameIds:[0]},world:'ISOLATED',func:inspectPlatform,args:[selection]});

@@ -11,6 +11,7 @@ import '../chat/chat_repository.dart';
 import '../chat/chat_analysis.dart';
 import '../chat/chat_background.dart';
 import 'browser_bridge.dart';
+import 'browser_analysis_management.dart';
 import 'browser_chat_bindings.dart';
 import 'business_service.dart';
 
@@ -26,6 +27,7 @@ final class BrowserChatService {
   final ChatRepository store;
   final ChatAnalysis analysis;
   static const views = {
+    ...BrowserAnalysisManagement.views,
     'chat_sources',
     'chat_channels',
     'history_status',
@@ -51,6 +53,11 @@ final class BrowserChatService {
       'customers.read',
       'chat.bindings.read',
       switch (view) {
+        'prompt_save' => 'chat.analysis.invoke',
+        'analysis_usage' ||
+        'analysis_compare' ||
+        'prompt_get' => 'chat.analysis.read',
+        'followup_create' => 'tasks.create',
         'background_get' || 'background_save' => 'customers.notes.write',
         'history_save' => 'chat.messages.write',
         'history_delete' => 'chat.messages.write',
@@ -103,7 +110,11 @@ final class BrowserChatService {
       bridge,
     ).handle({'view': 'chat_lookup', ...identities}, extension, profile);
     final bound = await binding();
-    final customer = bound['customer'] as Json?;
+    if (bound['missingCustomer'] == true) {
+      throw const AiFailure('CHAT_CUSTOMER_DELETED');
+    }
+    final customer = (bound['customer'] ?? bound['contact']) as Json?;
+    final crmId = (bound['customer'] as Json?)?['id'] as String?;
     if (customer == null || args['bindingVersion'] != bound['version']) {
       throw const AiFailure('CHAT_BINDING_REQUIRED');
     }
@@ -115,7 +126,8 @@ final class BrowserChatService {
       }
       final live = await binding();
       if (live['version'] != bound['version'] ||
-          (live['customer'] as Json?)?['id'] != customer['id']) {
+          ((live['customer'] ?? live['contact']) as Json?)?['id'] !=
+              customer['id']) {
         throw const AiFailure('CHAT_BINDING_CHANGED');
       }
     }
@@ -128,10 +140,53 @@ final class BrowserChatService {
       principal: '$extension:$profile',
       account: args['account'] as String,
       identity: args['conversation'] as String,
-      customer: customer['id'] as String,
+      customer: crmId,
       binding: bound['version'] as int,
     );
     final body = chatJson(args['payload'] ?? <String, dynamic>{});
+    if (view == 'analysis_compare') {
+      for (final field in ['left', 'right']) {
+        final job = body[field] is String
+            ? await core.repository.job(body[field] as String)
+            : null;
+        final meta = job == null
+            ? null
+            : (jsonDecode(job['options_json'] as String) as Json)['chat']
+                  as Json?;
+        if ((meta?['context'] as Json?)?['useMemory'] == true) {
+          bridge.requireScope(extension, profile, 'memory.read');
+        }
+      }
+    }
+    if (BrowserAnalysisManagement.views.contains(view)) {
+      final result = await BrowserAnalysisManagement(
+        core,
+        business,
+      ).handle(view as String, body, c, customer, check);
+      await check();
+      return result;
+    }
+    if (crmId == null &&
+        {
+          'chat_memories',
+          'chat_memory_update',
+          'chat_customer',
+          'chat_channels',
+        }.contains(view)) {
+      await check();
+      if (view == 'chat_channels') return {'items': <Json>[]};
+      if (view == 'chat_memories') return {'items': <Json>[], 'total': 0};
+      if (view == 'chat_customer') {
+        return {
+          'customer': customer,
+          'followupsRestricted': true,
+          'ordersRestricted': true,
+          'followups': <Json>[],
+          'orders': <Json>[],
+        };
+      }
+      throw const AiFailure('CHAT_CRM_REQUIRED');
+    }
     Json result;
     switch (view) {
       case 'chat_sources':
@@ -146,13 +201,13 @@ final class BrowserChatService {
         final sources = <Json>[];
         for (final id in ids) {
           final row = await core.repository.one(
-            "SELECT m.id,m.revision,m.json,c.platform,c.account_scope,c.identity FROM chat_messages m JOIN chat_conversations c ON c.id=m.conversation_id WHERE m.id=? AND m.lifecycle!='deleted' AND c.blocked=0 AND c.workspace_id=? AND c.user_id=? AND c.principal=? AND c.customer_id=?",
+            "SELECT m.id,m.revision,m.json,c.platform,c.account_scope,c.identity FROM chat_messages m JOIN chat_conversations c ON c.id=m.conversation_id WHERE m.id=? AND m.lifecycle!='deleted' AND c.blocked=0 AND c.workspace_id=? AND c.user_id=? AND c.principal=? AND ${crmId == null ? 'c.id=?' : 'c.customer_id=?'}",
             [
               id,
               who['workspace'],
               who['user'],
               '$extension:$profile',
-              customer['id'],
+              crmId ?? c['id'] as String,
             ],
           );
           if (row == null) continue;
@@ -167,7 +222,9 @@ final class BrowserChatService {
                 extension,
                 profile,
               );
-          if ((sourceBinding['customer'] as Json?)?['id'] != customer['id']) {
+          if (((sourceBinding['customer'] ?? sourceBinding['contact'])
+                  as Json?)?['id'] !=
+              customer['id']) {
             continue;
           }
           sources.add({
@@ -329,6 +386,8 @@ final class BrowserChatService {
                   'cost',
                   'currency',
                   'usage_json',
+                  'provider',
+                  'model',
                 ])
                   key: job[key],
               },
@@ -484,7 +543,12 @@ final class BrowserChatService {
         await analysis.authorize(meta, () async {});
         parsed = analysis.parse(job['content'] as String, meta);
         valid = true;
-      } catch (_) {}
+      } catch (_) {
+        try {
+          await analysis.authorize(meta, () async {}, historical: true);
+          parsed = analysis.parse(job['content'] as String, meta);
+        } catch (_) {}
+      }
     }
     return {
       for (final k in [
@@ -499,9 +563,10 @@ final class BrowserChatService {
       ])
         k: job[k],
       'valid': valid,
+      'historical': !valid && parsed != null,
       'invalidReason': valid ? null : 'Sources, permissions, binding or context changed; failed jobs may have incurred cost',
       'result': parsed,
-      if (valid && meta['task'] != null)
+      if (parsed != null && meta['task'] != null)
         'intelligence': jsonDecode(job['content'] as String),
       'task': meta['task'],
       'sources': meta['sources'],
@@ -512,6 +577,40 @@ final class BrowserChatService {
 
   Future<void> _deleteAnalysis(String job) async {
     core.cancel(job);
+    final row = await core.repository.job(job);
+    final meta = row == null
+        ? null
+        : (jsonDecode(row['options_json'] as String) as Json)['chat'] as Json?;
+    if (row != null && meta != null) {
+      final conversation = await core.repository.one(
+        'SELECT workspace_id,user_id FROM chat_conversations WHERE id=?',
+        [meta['conversationId'] as String],
+      );
+      if (conversation != null) {
+        final receipt = {
+          ...conversation,
+          'principal': meta['principal'],
+          'taskId': (meta['task'] as Json?)?['id'] ?? 'legacy',
+          for (final field in [
+            'status',
+            'created_at',
+            'usage_json',
+            'cost',
+            'currency',
+            'duration_ms',
+          ])
+            field: row[field],
+        };
+        await core.repository.execute(
+          'INSERT OR IGNORE INTO app_settings(key,value,updated_at) VALUES(?,?,?)',
+          [
+            'copilot.usage.$job',
+            jsonEncode(receipt),
+            DateTime.now().millisecondsSinceEpoch ~/ 1000,
+          ],
+        );
+      }
+    }
     await core.repository.execute(
       'DELETE FROM chat_analysis_checkpoints WHERE job_id=?',
       [job],

@@ -6,6 +6,7 @@ import 'package:crypto/crypto.dart';
 
 import 'browser_bridge.dart';
 import 'business_service.dart';
+import 'browser_contact_resolver.dart';
 import '../database/app_database.dart';
 
 /// Service-local identity mapping. Keys are account and conversation digests,
@@ -14,7 +15,12 @@ final class BrowserChatBindings {
   const BrowserChatBindings(this.business, this.bridge);
   final LocalBusinessService business;
   final BrowserBridge bridge;
-  static const views = {'chat_lookup', 'chat_bind', 'chat_unbind'};
+  static const views = {
+    'chat_lookup',
+    'chat_bind',
+    'chat_unbind',
+    ...BrowserContactResolver.views,
+  };
 
   void checkScope(Object? view, String extension, String profile) {
     bridge.requireScope(extension, profile, 'customers.read');
@@ -29,6 +35,12 @@ final class BrowserChatBindings {
     String extension,
     String profile,
   ) async {
+    if (BrowserContactResolver.views.contains(args['view'])) {
+      return BrowserContactResolver(
+        business,
+        bridge,
+      ).handle(args, extension, profile);
+    }
     final platform = chatPlatform(args['platform']);
     final view = args['view'];
     if (!views.contains(view)) throw const BusinessFailure('invalid_view');
@@ -129,6 +141,13 @@ final class BrowserChatBindings {
         'version': version,
         'missingCustomer': customerId != null && customer == null,
         'customer': customer,
+        if (previous['contact'] is Map)
+          'contact': {
+            'id': previous['contact']['id'],
+            'name': previous['contact']['name'],
+            'kind': 'prospect',
+            'version': previous['contact']['version'],
+          },
       };
     });
   }

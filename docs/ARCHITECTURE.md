@@ -1,3 +1,17 @@
+- [x] 本轮最终交付：Desktop2.0.39+75 / Service1.10.0 / Extension0.7.0 / Schema28，457文件Windows安装EXE和44文件独立插件ZIP均核验；最终analyze零问题，Node45，相关76+收尾28+历史7（77不同用例闭环，非一次77全绿），30张隔离UI，AOT Service/Host实测通过。见chrome/COPILOT_COMPLETE_REPORT.md（根目录文档通过docs/进入）。
+
+## Copilot 联系人与工作工具（2026-12-07）
+
+- [x] 公开手机号精确CRM匹配、重复保护，Meta thread/profile分型隐藏映射。
+- [x] 未入CRM会话本地持久化、明确新增CRM后保留聊天/背景/分析历史；Schema28升级及失败恢复测试。
+- [x] 短语层级CRUD/移动、空目录保护、四预设跟进任务、提示词偏好/历史/版本冲突。
+- [x] 当月跨任务已知Token/费用分币种/未知计数/本机复用统计；同会话分析逐字段/单条分页比较。
+- [x] JSON Body user_id匿名本机用户哈希；三个真实模型任务各有成功，5次总调用含2次失败，未自动重试。
+- [ ] 真实平台多版本DOM与本人账户可靠识别验收、跨浏览器账户归并；无稳定公开身份时保留手动降级。
+- [ ] 旧总需求的独立Snapshot重建、多产品机会、远程适配JSON、80原创策略和桌面管理仍未在本轮完成。
+
+详细结果：chrome/COPILOT_COMPLETE_REPORT.md；安装测试：chrome/COPILOT_COMPLETE_TESTING.md。
+
 ## Copilot V2 首模块（2026-12-07）
 
 - [x] 整理5158行插件材料为统一开发提示词：docs/chrome/COPILOT_V2_IMPLEMENTATION_PROMPT.md（docs内引用去掉docs前缀）。

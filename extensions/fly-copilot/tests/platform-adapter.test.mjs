@@ -73,3 +73,10 @@ test('Facebook independent thread routes remain stable across rendered history c
  assert.equal(inspectPlatform(false).token,first.token);
  location.pathname='/messages/e2ee/t/thread-two';assert.notEqual(inspectPlatform(false).token,first.token);
 });
+
+
+test('public phone is exact only; LID and same-name titles do not guess phone or self account',()=>{
+ const f=setup();f.root.queries.set('[data-id]',[node('',{'data-id':'false_61412345678@c.us_seed'})]);
+ const found=inspectPlatform(false);assert.deepEqual(found.publicContact,{kind:'phone',value:'+61412345678',name:'Synthetic customer'});assert.equal(found.selfIdentity.verified,false);
+ f.root.queries.set('[data-id]',[node('',{'data-id':'false_987654321012@lid_seed'})]);assert.equal(inspectPlatform(false).publicContact,undefined);
+});

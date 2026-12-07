@@ -5,6 +5,7 @@ const fields={
  'ai.models':[],'ai.terms':['offset','query'],
  'ai.preview':['task','input','provider','model','sourceLanguage','targetLanguage','style','instruction','termIds','context','useMemory','force'],
  'ai.start':['requestId','previewId','confirmed','confirmBudget'],'ai.job':['jobId'],'ai.cancel':['jobId'],'ai.delete':['jobId','confirmed'],'ai.history':['offset'],
+ 'phrases.folders_list':[],'phrases.folders_mutate':['action','id','name','parentId','expectedVersion','commandId','confirmed'],
  'phrases.list':['query','category','favoritesOnly','offset'],'phrases.get':['id'],'phrases.render':['id','expectedVersion','variables'],
  'phrases.mutate':['commandId','action','id','expectedVersion','draft','confirmed'],
  'actions.options':[],'actions.context':['context','customerId'],'actions.duplicates':['name','companyName','website'],
@@ -37,6 +38,7 @@ export function validToolReply(view,data){
  case 'ai.job':case 'ai.cancel':return typeof data.id==='string'&&typeof data.status==='string'&&typeof data.valid==='boolean';
  case 'ai.delete':return data.deleted===true;
  case 'ai.history':return Array.isArray(data.items)&&data.items.length<=10;
+ case 'phrases.folders_list':case 'phrases.folders_mutate':return Array.isArray(data.items)&&data.items.length<=100;
  case 'phrases.list':return Array.isArray(data.items)&&data.items.length<=20&&Array.isArray(data.categories);
  case 'phrases.get':return typeof data.id==='string'&&typeof data.text==='string'&&Array.isArray(data.requiredVariables);
  case 'phrases.render':return Array.isArray(data.missing)&&(data.text===null||typeof data.text==='string');

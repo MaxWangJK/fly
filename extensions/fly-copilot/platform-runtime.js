@@ -1,7 +1,7 @@
 // Serialized into Chrome's ISOLATED world. No imports, MAIN-world store access,
 // private APIs or automatic message capture. Only explicit read modes read text.
 export function inspectPlatform(mode=false,choice=null){
- const version='6e.1';
+ const version='copilot-v2.2';
  const host=location.hostname;
  const platform=location.protocol!=='https:'?null:host==='web.whatsapp.com'?'whatsapp':host==='www.messenger.com'?'messenger':host==='www.facebook.com'?'facebook':host==='business.facebook.com'&&/^\/latest\/inbox(?:\/|$)/.test(location.pathname)?'facebook_business':null;
  if(!platform)return {state:'unsupported_page'};
@@ -56,7 +56,17 @@ export function inspectPlatform(mode=false,choice=null){
  const messageKey=first?.getAttribute(platform==='whatsapp'?'data-id':'data-message-id')??first?.getAttribute('id');
  const contactKey=platform==='whatsapp'&&messageKey?.match(/^(?:true|false)_([^_]+@[^_]+)_/)?.[1];
  const route=platform==='messenger'&&/^\/t\/[^/]+\/?$/.test(location.pathname)?location.pathname:platform==='facebook'&&/^\/messages\/(?:e2ee\/)?t\/[^/]+\/?$/.test(location.pathname)?location.pathname:null;
- const scope=root.getAttribute('data-thread-id')||contactKey||route||messageKey;
+ let publicContact=null;
+ if(platform==='whatsapp'){
+  const phone=contactKey?.match(/^([1-9]\d{6,14})@(?:c\.us|s\.whatsapp\.net)$/)?.[1];
+  if(phone)publicContact={kind:'phone',value:'+'+phone,name:label};
+  else{
+   const proof=globalThis.__flyPublicContactProof;
+   if(proof?.root===root&&proof.header===header&&proof.label===label&&proof.peer===contactKey)publicContact=proof.contact;
+
+  }
+ }else if(route||platform==='facebook_business'){const thread=route?route.split('/').filter(Boolean).at(-1):new URL(location.href).searchParams.get('selected_item_id');if(/^[A-Za-z0-9._-]{1,180}$/.test(thread??''))publicContact={kind:'facebook_thread',value:thread,name:label};}
+ const scope=root.getAttribute('data-thread-id')||publicContact?.value||contactKey||route||messageKey;
  const anchored=!!scope&&scope.length<=2000;
  const stamp=runtime.headings.get(heading);
  if(anchored&&(!stamp||stamp.label!==label||stamp.scope!==scope||stamp.editor!==editor||stamp.region!==region))runtime.headings.set(heading,{label,scope,editor,region,token:crypto.randomUUID()});
@@ -66,6 +76,7 @@ export function inspectPlatform(mode=false,choice=null){
  if(mode==='rendered'){
   const nodes=platform==='whatsapp'?[...region.querySelectorAll('[data-id]')]:[...region.querySelectorAll('[data-message-id],[role="row"]')];let bytes=0;
   for(const node of nodes.slice(-100)){
+   if(node.querySelector('[data-testid="image-thumb"],[data-testid="document-thumb"],video,audio,[data-testid="system_message"]'))continue;
    if(node.closest('header,footer,[role="search"]')||node.querySelector('[contenteditable="true"]'))continue;
    const content=node.querySelector(platform==='whatsapp'?'.copyable-text .selectable-text':'[data-message-text],[dir="auto"]')??(platform==='whatsapp'?node.querySelector('[data-testid="msg-text"], [data-pre-plain-text] .selectable-text'):null);
    const rawText=content?.textContent?.trim().slice(0,8000);if(!rawText)continue;
@@ -77,6 +88,6 @@ export function inspectPlatform(mode=false,choice=null){
    messages.push({...(platformMessageId?{platformMessageId}:{}),rawText,observedOrder:messages.length,direction,timestamp:reliable?datetime:null,timestampPrecision:reliable?'second':'unknown'});
   }
  }
- return {...base,...diagnostics,state:anchored?'chat_ready':'chat_unverified',hasConversationAnchor:anchored,label,...(anchored?{token:runtime.headings.get(heading).token}:{}),structure:{...structural,rejection:anchored?null:'identity_anchor_missing'},text,...(mode==='rendered'?{messages}:{}),
+ return {...base,...diagnostics,...(publicContact?{publicContact}:{}),selfIdentity:{verified:false},state:anchored?'chat_ready':'chat_unverified',hasConversationAnchor:anchored,label,...(anchored?{token:runtime.headings.get(heading).token}:{}),structure:{...structural,rejection:anchored?null:'identity_anchor_missing'},text,...(mode==='rendered'?{messages}:{}),
   visibleHistoryOnly:true,continuity:'unknown'};
 }

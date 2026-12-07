@@ -1,3 +1,5 @@
+- [x] 本轮最终交付：Desktop2.0.39+75 / Service1.10.0 / Extension0.7.0 / Schema28，457文件Windows安装EXE和44文件独立插件ZIP均核验；最终analyze零问题，Node45，相关76+收尾28+历史7（77不同用例闭环，非一次77全绿），30张隔离UI，AOT Service/Host实测通过。见chrome/COPILOT_COMPLETE_REPORT.md（根目录文档通过docs/进入）。
+
 # Copilot / AI Intelligence V2 实施计划
 
 基准821ee8b / copilot-v2-baseline-20261207，Service1.8.2、Schema27。统一需求见chrome/COPILOT_V2_IMPLEMENTATION_PROMPT.md。
@@ -16,7 +18,8 @@
 - [x] B2首步：Job内精简认知派生复用、历史来源有效性、5分钟缓存、候选/错误不推进覆盖，Schema27不变。
 - [ ] B2完整：独立版本/差异/重建API、多产品机会、跨会话认知及统计管理。
 - [x] C首步：三任务侧栏、圆形入口样式、主动文本采集统计、背景保存及模型notes授权、双语回复与本机历史/实际用量展示；三组隔离UI通过。
-- [ ] C剩余：可靠身份自动匹配/未入CRM会话、短语层级、快捷跟进和远程JSON适配。
+- [x] C本轮：公开手机/分型平台ID匹配、未入CRM持久化、短语层级、四跟进预设、Prompt/用量/分页比较，见chrome/COPILOT_COMPLETE_REPORT.md。
+- [ ] C真实平台/本人账户可靠识别验收与远程JSON适配仍未完成。
 - [ ] D：80原创策略、检索、桌面管理及导入导出/备份；实数统计，不以计划代完成。
 - [x] E首步：最终35项相关Flutter/42项Node通过，analyze零问题，Service1.9.0及458文件独立Windows开发目录、隔离AOT/Host/UI验证。
 - [ ] E最终：全量需求回归、完整安装器/手机与真实平台/Provider验收。

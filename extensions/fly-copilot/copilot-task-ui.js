@@ -7,7 +7,7 @@ export function captureStats(messages) {
  return {total:messages.length,incoming,outgoing,unknownDirection:messages.length-incoming-outgoing,unknownTime:messages.length-times.length,earliest:times[0]??null,latest:times.at(-1)??null};
 }
 
-export function mountTaskControls({rpc,inspect,valid,getContext,state,safely,refreshCounts,invalidatePlan}) {
+export function mountTaskControls({rpc,inspect,valid,getContext,state,safely,refreshCounts,invalidatePlan,ensureIdentity}) {
  const $=id=>document.getElementById(id),zh=navigator.language.startsWith('zh'),t=(a,b)=>zh?a:b;
  for(const id of ['analysis-question','reply-language','reply-tone','model','use-memory','force-analysis'])$(id).addEventListener('input',invalidatePlan);
  for(const button of document.querySelectorAll('[data-task]'))button.addEventListener('click',()=>{
@@ -17,6 +17,7 @@ export function mountTaskControls({rpc,inspect,valid,getContext,state,safely,ref
  });
  $('incremental-mode').addEventListener('click',()=>{invalidatePlan();$('analysis-mode').value='incremental_analysis';document.querySelectorAll('[data-task]').forEach(b=>b.setAttribute('aria-pressed','false'));$('analyze-preview').textContent=t('预览认知更新','Preview intelligence update');});
  $('capture-latest').addEventListener('click',safely(async()=>{
+  if(!await ensureIdentity())throw Error(t('无法识别手机号，请打开联系人资料或手动确认','Open contact info to identify the phone, or confirm manually'));
   const expected=getContext();if(!await valid(expected))throw Error(t('请先确认当前账号和客户身份','Confirm current account and customer identity first'));
   const snap=await inspect('rendered');
   if(!await valid(expected)||snap.token!==expected.token||snap.documentId!==expected.documentId)throw Error('CHAT_CONTEXT_CHANGED');

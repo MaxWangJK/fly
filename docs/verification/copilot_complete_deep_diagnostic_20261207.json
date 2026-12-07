@@ -1,0 +1,41 @@
+{
+  "date": "2026-12-07T08:10:33.220829Z",
+  "syntheticOnly": true,
+  "maximumRequests": 1,
+  "jobs": [
+    {
+      "mode": "deep_analysis",
+      "jobId": "549fbf23-5227-4707-81eb-cc0be6fd5e86",
+      "selectedMessages": 1,
+      "status": "succeeded",
+      "error": null,
+      "valid": true,
+      "usage": {
+        "input": 1109,
+        "output": 1710,
+        "cached": 0,
+        "reasoning": 635,
+        "audioSeconds": null,
+        "imageTokens": null,
+        "audioInputTokens": null,
+        "audioOutputTokens": null,
+        "characters": null,
+        "known": true
+      },
+      "cost": null,
+      "currency": null,
+      "elapsedMs": 13427,
+      "hasCitedFindings": true,
+      "hasReply": false,
+      "mentions200mm": true,
+      "mentionsUSD": true,
+      "mentionsTarget15": true
+    }
+  ],
+  "officialFlyUpload": false,
+  "complete": true,
+  "jobAttempts": 1,
+  "providerRequests": 1,
+  "scopedCredentialsRemoved": true,
+  "isolatedDataRemoved": true
+}

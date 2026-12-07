@@ -26,7 +26,7 @@ test('V2 UI keeps fixed extension identity and three task buttons, incremental i
  const base=new URL('../',import.meta.url);
  const manifest=JSON.parse(await readFile(new URL('manifest.json',base),'utf8'));
  const html=await readFile(new URL('sidepanel.html',base),'utf8');
- assert.equal(manifest.version,'0.6.0');assert.ok(manifest.key);
+ assert.equal(manifest.version,'0.7.0');assert.ok(manifest.key);
  assert.equal((html.match(/data-task=/g)??[]).length,3);
  assert.match(html,/id="incremental-mode"/);assert.match(html,/class="retention" hidden/);
  assert.equal(manifest.host_permissions,undefined);
