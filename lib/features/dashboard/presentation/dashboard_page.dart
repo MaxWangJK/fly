@@ -195,7 +195,9 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
   Widget build(BuildContext context) {
     final zh = context.l10n.isZh;
     return Material(
-      color: Theme.of(context).scaffoldBackgroundColor,
+      color: Theme.of(context).brightness == Brightness.light
+          ? const Color(0xFFF5F5F0)
+          : Theme.of(context).scaffoldBackgroundColor,
       child: SafeArea(
         child: ref
             .watch(dashboardProvider)
@@ -303,11 +305,10 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
   }
 
   Widget _hero(DashboardSnapshot data) {
-    final colors = context.flyColors;
     return Builder(
       builder: (source) => _CockpitCard(
         key: const ValueKey('dashboard-metric-outstanding-hero'),
-        background: colors.inkSurface,
+        background: const Color(0xFF183B32),
         foreground: Colors.white,
         onTap: () => openQueue('outstanding', source),
         child: Column(
@@ -372,7 +373,7 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
                     const SizedBox(height: 6),
                     FlyMoneyText(
                       'RMB ${(data.monthProfitRmb / 100).toStringAsFixed(2)}',
-                      color: colors.jade,
+                      color: const Color(0xFFBBDCC8),
                     ),
                   ],
                 ),
@@ -406,7 +407,7 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
             if (data.monthMissingRateCount > 0)
               Text(
                 '${data.monthMissingRateCount} ${context.l10n.t('missingRateOrders')}',
-                style: TextStyle(color: colors.jade),
+                style: const TextStyle(color: Color(0xFFBBDCC8)),
               ),
           ],
         ),
@@ -417,8 +418,8 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
   Widget _followUps(DashboardSnapshot data) => Builder(
     builder: (source) => _CockpitCard(
       key: const ValueKey('dashboard-metric-customers'),
-      background: context.flyColors.jade,
-      foreground: context.flyColors.onJade,
+      background: const Color(0xFFBBDCC8),
+      foreground: const Color(0xFF183B32),
       onTap: () => openQueue('customers', source),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -458,7 +459,7 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
                     child: CircleAvatar(
                       radius: 18,
                       backgroundColor: Colors.white.withValues(alpha: .55),
-                      foregroundColor: context.flyColors.onJade,
+                      foregroundColor: const Color(0xFF183B32),
                       child: Text(
                         e.title.characters.take(1).toString().toUpperCase(),
                       ),
@@ -491,18 +492,17 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
     builder: (source) {
       final count = _entries(data, kind, overdue).length;
       final colors = context.flyColors;
-      final tone = switch (kind) {
-        'overdue' => colors.warning,
-        'important' => colors.danger,
-        'outstanding' => colors.information,
-        _ => colors.success,
-      };
+      final light = Theme.of(context).brightness == Brightness.light;
+      final tone = light
+          ? (kind == 'overdue'
+                ? const Color(0xFF59431E)
+                : const Color(0xFF202824))
+          : colors.textPrimary;
       return _CockpitCard(
         key: ValueKey('dashboard-metric-$kind'),
-        background: Color.alphaBlend(
-          tone.withValues(alpha: .10),
-          colors.surface,
-        ),
+        background: kind == 'overdue'
+            ? (light ? const Color(0xFFF3DFB2) : colors.amberSurface)
+            : colors.surface,
         foreground: colors.textPrimary,
         onTap: () => openQueue(kind, source),
         compact: true,

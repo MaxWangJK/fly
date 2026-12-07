@@ -1,0 +1,46 @@
+{
+  "source": "isolated Flutter rendering",
+  "count": 10,
+  "entries": [
+    {
+      "path": "docs/ui/screenshots/dashboard-color-20261207/desktop-dark/customers.png",
+      "sha256": "514e0f64e45bc986c3d1841052c491e7f2eeec410260f27f4fbf0c66434abc4a"
+    },
+    {
+      "path": "docs/ui/screenshots/dashboard-color-20261207/desktop-dark/dashboard-hover.png",
+      "sha256": "6daa9a228e9430afc46fd650124d2d3cc20241b4d3e716654dd277a66cdd62f7"
+    },
+    {
+      "path": "docs/ui/screenshots/dashboard-color-20261207/desktop-dark/dashboard.png",
+      "sha256": "cfce04d122f7e3c96922aae0d626c38c603b71230423f2c8d64900972e4672de"
+    },
+    {
+      "path": "docs/ui/screenshots/dashboard-color-20261207/desktop-light/customers.png",
+      "sha256": "4faeb7b0ec20c9323d784b9c058f5aafbaaeb6001badb6b5e3a93422a0c95a3c"
+    },
+    {
+      "path": "docs/ui/screenshots/dashboard-color-20261207/desktop-light/dashboard-hover.png",
+      "sha256": "61ede6c9b6073ae30f8cbf4e6b8e6d1d155d319d05ea232cb3424581bf2a1208"
+    },
+    {
+      "path": "docs/ui/screenshots/dashboard-color-20261207/desktop-light/dashboard.png",
+      "sha256": "8d046e6646f0c852c6022f03d5cf77c73f6a5ac0b68c766275f0ca91ecacad1b"
+    },
+    {
+      "path": "docs/ui/screenshots/dashboard-color-20261207/phone-dark/customers.png",
+      "sha256": "e26fe5e40291a7eebe42695c43c417a817796038c041437897567490083c9ae8"
+    },
+    {
+      "path": "docs/ui/screenshots/dashboard-color-20261207/phone-dark/dashboard.png",
+      "sha256": "e0953cded88941dbe6180e7cc2b996337760246ece01f61b74a5018d0988f063"
+    },
+    {
+      "path": "docs/ui/screenshots/dashboard-color-20261207/phone-light/customers.png",
+      "sha256": "fb88131beec8f5e6dca0292676cff71bf5cb7b54d8982d1ff36490dec1d4db21"
+    },
+    {
+      "path": "docs/ui/screenshots/dashboard-color-20261207/phone-light/dashboard.png",
+      "sha256": "07751ef44339d55ce9a02c46e01c33c382926a5933218701783f31c3dce4fb1f"
+    }
+  ]
+}

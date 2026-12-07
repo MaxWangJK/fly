@@ -2,6 +2,10 @@
   #define AppVersion "1.0.0"
 #endif
 
+#ifndef AppSourceDir
+  #define AppSourceDir "..\build\windows\x64\runner\Release"
+#endif
+
 #define AppName "Fly"
 #define AppPublisher "Fly"
 #define AppExeName "fly.exe"
@@ -58,7 +62,7 @@ chinesesimp.MissingRuntime=未检测到 Microsoft Visual C++ 2015-2022 x64 运�
 english.MissingRuntime=Microsoft Visual C++ 2015-2022 x64 Runtime was not detected. Fly may not start. Install the runtime from Microsoft first. Continue anyway?
 
 [Files]
-Source: "..\build\windows\x64\runner\Release\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "{#AppSourceDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 
 [Icons]
 Name: "{group}\Fly"; Filename: "{app}\{#AppExeName}"; WorkingDir: "{app}"; AppUserModelID: "Fly.Desktop.Productivity.1"
