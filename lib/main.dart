@@ -101,7 +101,7 @@ class _FlyBootstrapState extends State<FlyBootstrap> {
       final saved = await widget.dataRootService.loadDataRoot();
       final recommended = await widget.dataRootService.recommendedDataRoot();
       if (!mounted) return;
-      _recommendedRoot = recommended;
+      _recommendedRoot = saved ?? recommended;
       if (saved == null) {
         setState(() => _loading = false);
       } else {
@@ -568,8 +568,19 @@ class _FlyBootstrapState extends State<FlyBootstrap> {
               service: widget.dataRootService,
               recommendedRoot: _recommendedRoot ?? '',
               error: _error,
-              onReady: (path, seedDemo) =>
-                  _startRuntime(path, seedDemo: seedDemo),
+              onReady: (path, seedDemo) async {
+                try {
+                  await _startRuntime(path, seedDemo: seedDemo);
+                } on Object catch (error) {
+                  if (mounted) {
+                    setState(() {
+                      _loading = false;
+                      _recommendedRoot = path;
+                      _error = localizedServiceError(error, isZh: true);
+                    });
+                  }
+                }
+              },
             ),
     );
   }
@@ -690,6 +701,12 @@ class _FlyFirstRunPageState extends State<FlyFirstRunPage> {
     super.initState();
     _path = TextEditingController(text: widget.recommendedRoot);
     _error = widget.error;
+  }
+
+  @override
+  void didUpdateWidget(covariant FlyFirstRunPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.error != widget.error) _error = widget.error;
   }
 
   @override

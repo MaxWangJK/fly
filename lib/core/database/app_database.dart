@@ -841,8 +841,12 @@ class AppDatabase extends _$AppDatabase {
     required DateTime now,
   }) async {
     final existing =
-        await (select(tags)
-              ..where((row) => row.name.equals(name) & row.deletedAt.isNull()))
+        await (select(tags)..where(
+              (row) =>
+                  row.scope.equals('customer') &
+                  row.name.equals(name) &
+                  row.deletedAt.isNull(),
+            ))
             .getSingleOrNull();
     if (existing != null) return existing.id;
     await into(tags).insert(

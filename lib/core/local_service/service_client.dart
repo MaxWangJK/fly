@@ -105,7 +105,10 @@ final class ServiceClient {
       mode: ProcessStartMode.detached,
       runInShell: false,
     );
-    for (var attempt = 0; attempt < 40; attempt++) {
+    // An old database may need a consistent snapshot and several migrations.
+    // Bound total startup time instead of assuming a fresh database's ~8s boot.
+    final startup = Stopwatch()..start();
+    while (startup.elapsed < const Duration(seconds: 60)) {
       await Future<void>.delayed(const Duration(milliseconds: 200));
       final client = await discover();
       if (client != null) return client;
