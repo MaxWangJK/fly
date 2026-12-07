@@ -363,8 +363,8 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
                   children: [
                     Text(
                       (context.l10n.isZh
-                          ? '本月预估利润'
-                          : 'Estimated profit · month'),
+                          ? '本月确认利润'
+                          : 'Recognized profit · month'),
                       style: const TextStyle(
                         color: Color(0xFFD5E0D7),
                         fontSize: 12,
@@ -401,7 +401,7 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
             ),
             const SizedBox(height: 14),
             Text(
-              context.l10n.t('estimatedProfitNotice'),
+              context.l10n.isZh ? '按订单利润确认月份统计；收到尾款后在订单中确认' : 'By recognition month; confirm each order after final payment',
               style: const TextStyle(fontSize: 12, color: Color(0xFFD5E0D7)),
             ),
             if (data.monthMissingRateCount > 0)

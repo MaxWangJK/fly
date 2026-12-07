@@ -189,6 +189,13 @@ final appRouterProvider = Provider<GoRouter>((ref) {
                 const OrderListPage(projection: OrderProjection.all),
           ),
           GoRoute(
+            path: '/orders/status/:id',
+            builder: (context, state) => OrderListPage(
+              projection: OrderProjection.status,
+              tagId: state.pathParameters['id'],
+            ),
+          ),
+          GoRoute(
             path: '/orders/important',
             builder: (context, state) =>
                 const OrderListPage(projection: OrderProjection.important),

@@ -230,7 +230,7 @@ void main() {
         call('business_detail', {'kind': 'customers', 'id': id}),
         failure('browser_unpaired'),
       );
-      expect(server.database.schemaVersion, 26);
+      expect(server.database.schemaVersion, 27);
     } finally {
       await server.close();
       await root.delete(recursive: true);

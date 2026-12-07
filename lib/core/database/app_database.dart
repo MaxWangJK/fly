@@ -84,7 +84,7 @@ class AppDatabase extends _$AppDatabase {
   );
 
   @override
-  int get schemaVersion => 26;
+  int get schemaVersion => 27;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -422,6 +422,14 @@ class AppDatabase extends _$AppDatabase {
             ).get();
             if (exists.isEmpty) await migrator.createTable(table);
           }
+        }
+        if (from < 27 &&
+            !await _columnExists('orders', 'profit_recognized_month')) {
+          await migrator.addColumn(orders, orders.profitRecognizedMonth);
+          for (final event in ['insert', 'update', 'delete']) {
+            await customStatement('DROP TRIGGER IF EXISTS sync_orders_$event');
+          }
+          await createSyncSchema(this);
         }
         await _createIndexes();
         final violations = await customSelect('PRAGMA foreign_key_check').get();

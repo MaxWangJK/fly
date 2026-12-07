@@ -269,7 +269,21 @@ class _TaskListPageState extends ConsumerState<TaskListPage> {
         if (!mounted) return;
         final selected = ref.read(selectedTaskIdProvider);
         if (selected != null && !items.any((task) => task.id == selected)) {
-          ref.read(selectedTaskIdProvider.notifier).state = null;
+          ref
+              .read(selectedTaskIdProvider.notifier)
+              .state = widget.collection == TaskCollection.today
+              ? items
+                    .where(
+                      (task) =>
+                          !task.isCompleted &&
+                          TaskDateRange.isToday(
+                            task,
+                            ref.read(localTodayProvider),
+                          ),
+                    )
+                    .firstOrNull
+                    ?.id
+              : null;
         }
       });
     }

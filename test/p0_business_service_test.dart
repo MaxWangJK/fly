@@ -200,7 +200,7 @@ void main() {
           (await LocalBusinessService(old).task(task.id))!['title'],
           'retained',
         );
-        expect(old.schemaVersion, 26);
+        expect(old.schemaVersion, 27);
         expect(
           (await old
                   .customSelect(

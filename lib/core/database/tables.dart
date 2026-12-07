@@ -501,6 +501,7 @@ class Orders extends Table {
   IntColumn get portCharges => integer().withDefault(const Constant(0))();
   IntColumn get otherCost => integer().withDefault(const Constant(0))();
   IntColumn get otherIncome => integer().withDefault(const Constant(0))();
+  DateTimeColumn get profitRecognizedMonth => dateTime().nullable()();
   DateTimeColumn get orderDate => dateTime().nullable()();
   DateTimeColumn get deliveryDate => dateTime().nullable()();
   TextColumn get notes => text().withDefault(const Constant(''))();

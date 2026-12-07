@@ -56,7 +56,7 @@ void _showSuccess(
 ) {
   _feedback[overlay]?.dispose();
   final box = overlay.context.findRenderObject()! as RenderBox;
-  final point = box.globalToLocal(position);
+  final point = box.size.center(Offset.zero);
   final left = (point.dx - 40)
       .clamp(0.0, math.max(0.0, box.size.width - 80))
       .toDouble();

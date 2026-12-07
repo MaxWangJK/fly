@@ -75,7 +75,7 @@ void main() {
     db = AppDatabase(NativeDatabase(File('${root.path}/fly.db')));
     expect(await LocalBusinessService(db).task(later.id), isNull);
     expect(await File('${root.path}/files/photo.jpg').exists(), isTrue);
-    expect(DatabaseSafety.inspect(snapshot.path), 26);
+    expect(DatabaseSafety.inspect(snapshot.path), 27);
   });
 
   test(

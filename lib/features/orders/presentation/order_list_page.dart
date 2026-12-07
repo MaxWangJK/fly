@@ -1,3 +1,4 @@
+import '../domain/order_lifecycle.dart';
 import '../../../shared/design_system/scrollable_record_table.dart';
 import '../../../shared/design_system/record_identity.dart';
 import '../../../shared/design_system/workspace_components.dart';
@@ -185,6 +186,10 @@ class _OrderListPageState extends ConsumerState<OrderListPage> {
         .where((item) => item.id == widget.tagId)
         .firstOrNull;
     final title = switch (widget.projection) {
+      OrderProjection.status => OrderLifecycle.label(
+        widget.tagId,
+        zh: context.l10n.isZh,
+      ),
       OrderProjection.all => context.crmCopy('全部订单'),
       OrderProjection.important => context.crmCopy('重要订单'),
       OrderProjection.urgent => context.crmCopy('紧急订单'),
@@ -213,8 +218,16 @@ class _OrderListPageState extends ConsumerState<OrderListPage> {
                     children: [
                       for (final item in [
                         ('/orders/all', '全部'),
-                        ('/orders/important', context.crmCopy('重要订单')),
-                        ('/orders/normal', context.crmCopy('一般订单')),
+                        for (final stage in OrderLifecycle.stages.where(
+                          (s) => s.$1 != 'order-shipped',
+                        ))
+                          (
+                            '/orders/status/${stage.$1}',
+                            OrderLifecycle.label(
+                              stage.$1,
+                              zh: context.l10n.isZh,
+                            ),
+                          ),
                       ])
                         Padding(
                           padding: const EdgeInsets.only(right: 6),
@@ -542,26 +555,6 @@ class _OrderRow extends ConsumerWidget {
                   textAlign: TextAlign.right,
                   style: Theme.of(context).textTheme.labelSmall,
                 ),
-                if (order.importance || order.urgency) ...[
-                  const SizedBox(height: 3),
-                  Wrap(
-                    key: ValueKey('order-flags-${order.id}'),
-                    spacing: 3,
-                    alignment: WrapAlignment.end,
-                    children: [
-                      if (order.urgency)
-                        _OrderFlagBadge(
-                          label: context.crmCopy('紧急'),
-                          color: FlyColors.warning,
-                        ),
-                      if (!order.urgency && order.importance)
-                        _OrderFlagBadge(
-                          label: context.crmCopy('重要'),
-                          color: FlyColors.danger,
-                        ),
-                    ],
-                  ),
-                ],
               ],
             ),
           ),
@@ -569,31 +562,6 @@ class _OrderRow extends ConsumerWidget {
       ),
     );
   }
-}
-
-class _OrderFlagBadge extends StatelessWidget {
-  const _OrderFlagBadge({required this.label, required this.color});
-
-  final String label;
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
-    decoration: BoxDecoration(
-      color: color.withValues(alpha: .11),
-      borderRadius: BorderRadius.circular(99),
-    ),
-    child: Text(
-      label,
-      style: TextStyle(
-        fontSize: 12,
-        color: color,
-        fontWeight: FontWeight.w600,
-        height: 1.15,
-      ),
-    ),
-  );
 }
 
 class _OrderSortButton extends StatelessWidget {

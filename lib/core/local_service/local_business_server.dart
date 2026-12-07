@@ -524,7 +524,7 @@ final class LocalBusinessServer {
               'facebook_business',
             ],
           if (operation == 'status' || operation == 'pair')
-            'serviceVersion': '1.8.1',
+            'serviceVersion': '1.8.2',
         });
         return await _reply(
           request,
@@ -581,7 +581,7 @@ final class LocalBusinessServer {
           data: {
             'service': 'fly-service',
             'protocol': 1,
-            'version': '1.8.1',
+            'version': '1.8.2',
             'features': [
               'backup.background.v1',
               'ai.business.read.v1',

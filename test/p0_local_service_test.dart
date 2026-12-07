@@ -66,7 +66,7 @@ void main() {
       expect(await File('${root.path}/.fly-service.json').exists(), isFalse);
       final files = await Directory('${root.path}/backups').list().toList();
       expect(
-        files.any((file) => file.path.contains('BeforeSchema21To26')),
+        files.any((file) => file.path.contains('BeforeSchema21To27')),
         isTrue,
       );
       expect(files.any((file) => file.path.contains('FailedUpgrade-')), isTrue);
@@ -161,7 +161,7 @@ void main() {
         '/internal/backup',
         body: {'databaseOnly': true},
       );
-      expect(DatabaseSafety.inspect(backup['path'] as String), 26);
+      expect(DatabaseSafety.inspect(backup['path'] as String), 27);
       final again = AppDatabase(await client.databaseConnection());
       expect(await again.select(again.tasks).get(), hasLength(12));
       await again.close();

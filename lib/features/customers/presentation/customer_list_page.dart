@@ -28,10 +28,8 @@ import '../../../l10n/fly_localizations.dart';
 
 import '../../../shared/design_system/design_tokens.dart';
 import '../../../shared/design_system/destructive_action.dart';
-import '../../../shared/design_system/priority.dart';
 import '../../../shared/formatters/relative_date_formatter.dart';
 import '../../../shared/export/fly_excel_export_action.dart';
-import '../../../shared/domain/priority.dart';
 import '../../orders/domain/order.dart';
 import '../../orders/presentation/order_providers.dart';
 import '../../orders/presentation/order_create_dialog.dart';
@@ -413,7 +411,7 @@ class _CustomerListPageState extends ConsumerState<CustomerListPage> {
                           child: WorkspaceListColumns(
                             leadingWidth: 40,
                             dateWidth: context.l10n.isZh ? 64 : 88,
-                            trailingWidth: 72,
+                            trailingWidth: 0,
                             primary: Text(context.crmCopy('客户名称')),
                             secondary: Text(context.crmCopy('国家')),
                             status: Text(context.crmCopy('客户状态')),
@@ -424,13 +422,6 @@ class _CustomerListPageState extends ConsumerState<CustomerListPage> {
                             nextDate: Text(
                               context.crmCopy('下次跟进'),
                               textAlign: TextAlign.right,
-                            ),
-                            trailing: Tooltip(
-                              message: context.crmCopy('下一步 / 优先级'),
-                              child: Text(
-                                context.crmCopy('优先级'),
-                                textAlign: TextAlign.right,
-                              ),
                             ),
                           ),
                         ),
@@ -626,7 +617,7 @@ class _CustomerListPageState extends ConsumerState<CustomerListPage> {
                       child: WorkspaceListColumns(
                         leadingWidth: 40,
                         dateWidth: context.l10n.isZh ? 64 : 88,
-                        trailingWidth: 72,
+                        trailingWidth: 0,
                         primary: Text(context.crmCopy('客户名称')),
                         secondary: Text(context.crmCopy('国家')),
                         status: Text(context.crmCopy('客户状态')),
@@ -638,7 +629,6 @@ class _CustomerListPageState extends ConsumerState<CustomerListPage> {
                           context.crmCopy('下次跟进'),
                           textAlign: TextAlign.right,
                         ),
-                        trailing: Text(context.crmCopy('优先级')),
                       ),
                     ),
                     Expanded(
@@ -721,7 +711,6 @@ class _CustomerRow extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final compactRows = ref.watch(workspacePreferencesProvider).compactRows;
     final followed = customer.followedUpToday(DateTime.now());
-    final priorityColor = PriorityColorTokens.accent(customer.priority);
     final statusLabel = CustomerLifecycle.label(
       customer.statusId,
       zh: context.l10n.isZh,
@@ -742,7 +731,7 @@ class _CustomerRow extends ConsumerWidget {
             key: ValueKey('customer-list-row-${customer.id}'),
             leadingWidth: 40,
             dateWidth: context.l10n.isZh ? 64 : 88,
-            trailingWidth: 72,
+            trailingWidth: 0,
             marker: AnimatedContainer(
               duration: FlyMotion.duration(context, FlyMotion.fast),
               width: 3,
@@ -801,77 +790,12 @@ class _CustomerRow extends ConsumerWidget {
               textAlign: TextAlign.right,
               style: Theme.of(context).textTheme.labelSmall,
             ),
-            trailing: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                if (customer.nextActionType != null)
-                  Container(
-                    key: ValueKey('customer-next-action-${customer.id}'),
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 6,
-                      vertical: 2,
-                    ),
-                    decoration: BoxDecoration(
-                      color: _nextActionColor(customer.nextActionType!)
-                          .withValues(alpha: .12),
-                      borderRadius: BorderRadius.circular(99),
-                    ),
-                    child: Text(
-                      customer.nextActionType!.label,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 10.5,
-                        color: _nextActionColor(customer.nextActionType!),
-                      ),
-                    ),
-                  ),
-                if (customer.nextActionType != null) const SizedBox(height: 3),
-                Container(
-                  key: ValueKey('customer-priority-${customer.id}'),
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 6,
-                    vertical: 2,
-                  ),
-                  decoration: BoxDecoration(
-                    color: priorityColor.withValues(alpha: .10),
-                    borderRadius: BorderRadius.circular(99),
-                  ),
-                  child: Text(
-                    switch (customer.priority) {
-                      PriorityLevel.high => context.crmCopy('高'),
-                      PriorityLevel.medium => context.crmCopy('中'),
-                      PriorityLevel.low => context.crmCopy('一般'),
-                    },
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 10.5,
-                      height: 1.1,
-                      color: priorityColor,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ),
-              ],
-            ),
           ),
         ),
       ),
     );
   }
 }
-
-Color _nextActionColor(NextActionType type) => switch (type) {
-  NextActionType.paymentFollowUp => FlyColors.warning,
-  NextActionType.sendSample => const Color(0xFF4F78A8),
-  NextActionType.waitingReply => const Color(0xFF6B7280),
-  NextActionType.sendQuote => const Color(0xFF7B61A8),
-  NextActionType.contactAgain => const Color(0xFF4D7A71),
-  NextActionType.confirmOrder => FlyColors.success,
-  NextActionType.other => const Color(0xFF667085),
-};
 
 class _SortButton extends StatelessWidget {
   const _SortButton({required this.value, required this.onChanged});
@@ -892,10 +816,7 @@ class _SortButton extends StatelessWidget {
         value: CustomerSort.manual,
         child: Text(context.crmCopy('手动排序')),
       ),
-      PopupMenuItem(
-        value: CustomerSort.priority,
-        child: Text(context.crmCopy('优先级')),
-      ),
+
       PopupMenuItem(
         value: CustomerSort.nextFollowUp,
         child: Text(context.crmCopy('下次跟进')),

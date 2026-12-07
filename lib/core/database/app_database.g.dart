@@ -12789,6 +12789,17 @@ class $OrdersTable extends Orders with TableInfo<$OrdersTable, OrderRecord> {
     requiredDuringInsert: false,
     defaultValue: const Constant(0),
   );
+  static const VerificationMeta _profitRecognizedMonthMeta =
+      const VerificationMeta('profitRecognizedMonth');
+  @override
+  late final GeneratedColumn<DateTime> profitRecognizedMonth =
+      GeneratedColumn<DateTime>(
+        'profit_recognized_month',
+        aliasedName,
+        true,
+        type: DriftSqlType.dateTime,
+        requiredDuringInsert: false,
+      );
   static const VerificationMeta _orderDateMeta = const VerificationMeta(
     'orderDate',
   );
@@ -12896,6 +12907,7 @@ class $OrdersTable extends Orders with TableInfo<$OrdersTable, OrderRecord> {
     portCharges,
     otherCost,
     otherIncome,
+    profitRecognizedMonth,
     orderDate,
     deliveryDate,
     notes,
@@ -13041,6 +13053,15 @@ class $OrdersTable extends Orders with TableInfo<$OrdersTable, OrderRecord> {
         ),
       );
     }
+    if (data.containsKey('profit_recognized_month')) {
+      context.handle(
+        _profitRecognizedMonthMeta,
+        profitRecognizedMonth.isAcceptableOrUnknown(
+          data['profit_recognized_month']!,
+          _profitRecognizedMonthMeta,
+        ),
+      );
+    }
     if (data.containsKey('order_date')) {
       context.handle(
         _orderDateMeta,
@@ -13179,6 +13200,10 @@ class $OrdersTable extends Orders with TableInfo<$OrdersTable, OrderRecord> {
         DriftSqlType.int,
         data['${effectivePrefix}other_income'],
       )!,
+      profitRecognizedMonth: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}profit_recognized_month'],
+      ),
       orderDate: attachedDatabase.typeMapping.read(
         DriftSqlType.dateTime,
         data['${effectivePrefix}order_date'],
@@ -13238,6 +13263,7 @@ class OrderRecord extends DataClass implements Insertable<OrderRecord> {
   final int portCharges;
   final int otherCost;
   final int otherIncome;
+  final DateTime? profitRecognizedMonth;
   final DateTime? orderDate;
   final DateTime? deliveryDate;
   final String notes;
@@ -13264,6 +13290,7 @@ class OrderRecord extends DataClass implements Insertable<OrderRecord> {
     required this.portCharges,
     required this.otherCost,
     required this.otherIncome,
+    this.profitRecognizedMonth,
     this.orderDate,
     this.deliveryDate,
     required this.notes,
@@ -13297,6 +13324,11 @@ class OrderRecord extends DataClass implements Insertable<OrderRecord> {
     map['port_charges'] = Variable<int>(portCharges);
     map['other_cost'] = Variable<int>(otherCost);
     map['other_income'] = Variable<int>(otherIncome);
+    if (!nullToAbsent || profitRecognizedMonth != null) {
+      map['profit_recognized_month'] = Variable<DateTime>(
+        profitRecognizedMonth,
+      );
+    }
     if (!nullToAbsent || orderDate != null) {
       map['order_date'] = Variable<DateTime>(orderDate);
     }
@@ -13337,6 +13369,9 @@ class OrderRecord extends DataClass implements Insertable<OrderRecord> {
       portCharges: Value(portCharges),
       otherCost: Value(otherCost),
       otherIncome: Value(otherIncome),
+      profitRecognizedMonth: profitRecognizedMonth == null && nullToAbsent
+          ? const Value.absent()
+          : Value(profitRecognizedMonth),
       orderDate: orderDate == null && nullToAbsent
           ? const Value.absent()
           : Value(orderDate),
@@ -13379,6 +13414,9 @@ class OrderRecord extends DataClass implements Insertable<OrderRecord> {
       portCharges: serializer.fromJson<int>(json['portCharges']),
       otherCost: serializer.fromJson<int>(json['otherCost']),
       otherIncome: serializer.fromJson<int>(json['otherIncome']),
+      profitRecognizedMonth: serializer.fromJson<DateTime?>(
+        json['profitRecognizedMonth'],
+      ),
       orderDate: serializer.fromJson<DateTime?>(json['orderDate']),
       deliveryDate: serializer.fromJson<DateTime?>(json['deliveryDate']),
       notes: serializer.fromJson<String>(json['notes']),
@@ -13410,6 +13448,9 @@ class OrderRecord extends DataClass implements Insertable<OrderRecord> {
       'portCharges': serializer.toJson<int>(portCharges),
       'otherCost': serializer.toJson<int>(otherCost),
       'otherIncome': serializer.toJson<int>(otherIncome),
+      'profitRecognizedMonth': serializer.toJson<DateTime?>(
+        profitRecognizedMonth,
+      ),
       'orderDate': serializer.toJson<DateTime?>(orderDate),
       'deliveryDate': serializer.toJson<DateTime?>(deliveryDate),
       'notes': serializer.toJson<String>(notes),
@@ -13439,6 +13480,7 @@ class OrderRecord extends DataClass implements Insertable<OrderRecord> {
     int? portCharges,
     int? otherCost,
     int? otherIncome,
+    Value<DateTime?> profitRecognizedMonth = const Value.absent(),
     Value<DateTime?> orderDate = const Value.absent(),
     Value<DateTime?> deliveryDate = const Value.absent(),
     String? notes,
@@ -13465,6 +13507,9 @@ class OrderRecord extends DataClass implements Insertable<OrderRecord> {
     portCharges: portCharges ?? this.portCharges,
     otherCost: otherCost ?? this.otherCost,
     otherIncome: otherIncome ?? this.otherIncome,
+    profitRecognizedMonth: profitRecognizedMonth.present
+        ? profitRecognizedMonth.value
+        : this.profitRecognizedMonth,
     orderDate: orderDate.present ? orderDate.value : this.orderDate,
     deliveryDate: deliveryDate.present ? deliveryDate.value : this.deliveryDate,
     notes: notes ?? this.notes,
@@ -13513,6 +13558,9 @@ class OrderRecord extends DataClass implements Insertable<OrderRecord> {
       otherIncome: data.otherIncome.present
           ? data.otherIncome.value
           : this.otherIncome,
+      profitRecognizedMonth: data.profitRecognizedMonth.present
+          ? data.profitRecognizedMonth.value
+          : this.profitRecognizedMonth,
       orderDate: data.orderDate.present ? data.orderDate.value : this.orderDate,
       deliveryDate: data.deliveryDate.present
           ? data.deliveryDate.value
@@ -13546,6 +13594,7 @@ class OrderRecord extends DataClass implements Insertable<OrderRecord> {
           ..write('portCharges: $portCharges, ')
           ..write('otherCost: $otherCost, ')
           ..write('otherIncome: $otherIncome, ')
+          ..write('profitRecognizedMonth: $profitRecognizedMonth, ')
           ..write('orderDate: $orderDate, ')
           ..write('deliveryDate: $deliveryDate, ')
           ..write('notes: $notes, ')
@@ -13577,6 +13626,7 @@ class OrderRecord extends DataClass implements Insertable<OrderRecord> {
     portCharges,
     otherCost,
     otherIncome,
+    profitRecognizedMonth,
     orderDate,
     deliveryDate,
     notes,
@@ -13607,6 +13657,7 @@ class OrderRecord extends DataClass implements Insertable<OrderRecord> {
           other.portCharges == this.portCharges &&
           other.otherCost == this.otherCost &&
           other.otherIncome == this.otherIncome &&
+          other.profitRecognizedMonth == this.profitRecognizedMonth &&
           other.orderDate == this.orderDate &&
           other.deliveryDate == this.deliveryDate &&
           other.notes == this.notes &&
@@ -13635,6 +13686,7 @@ class OrdersCompanion extends UpdateCompanion<OrderRecord> {
   final Value<int> portCharges;
   final Value<int> otherCost;
   final Value<int> otherIncome;
+  final Value<DateTime?> profitRecognizedMonth;
   final Value<DateTime?> orderDate;
   final Value<DateTime?> deliveryDate;
   final Value<String> notes;
@@ -13662,6 +13714,7 @@ class OrdersCompanion extends UpdateCompanion<OrderRecord> {
     this.portCharges = const Value.absent(),
     this.otherCost = const Value.absent(),
     this.otherIncome = const Value.absent(),
+    this.profitRecognizedMonth = const Value.absent(),
     this.orderDate = const Value.absent(),
     this.deliveryDate = const Value.absent(),
     this.notes = const Value.absent(),
@@ -13690,6 +13743,7 @@ class OrdersCompanion extends UpdateCompanion<OrderRecord> {
     this.portCharges = const Value.absent(),
     this.otherCost = const Value.absent(),
     this.otherIncome = const Value.absent(),
+    this.profitRecognizedMonth = const Value.absent(),
     this.orderDate = const Value.absent(),
     this.deliveryDate = const Value.absent(),
     this.notes = const Value.absent(),
@@ -13722,6 +13776,7 @@ class OrdersCompanion extends UpdateCompanion<OrderRecord> {
     Expression<int>? portCharges,
     Expression<int>? otherCost,
     Expression<int>? otherIncome,
+    Expression<DateTime>? profitRecognizedMonth,
     Expression<DateTime>? orderDate,
     Expression<DateTime>? deliveryDate,
     Expression<String>? notes,
@@ -13752,6 +13807,8 @@ class OrdersCompanion extends UpdateCompanion<OrderRecord> {
       if (portCharges != null) 'port_charges': portCharges,
       if (otherCost != null) 'other_cost': otherCost,
       if (otherIncome != null) 'other_income': otherIncome,
+      if (profitRecognizedMonth != null)
+        'profit_recognized_month': profitRecognizedMonth,
       if (orderDate != null) 'order_date': orderDate,
       if (deliveryDate != null) 'delivery_date': deliveryDate,
       if (notes != null) 'notes': notes,
@@ -13782,6 +13839,7 @@ class OrdersCompanion extends UpdateCompanion<OrderRecord> {
     Value<int>? portCharges,
     Value<int>? otherCost,
     Value<int>? otherIncome,
+    Value<DateTime?>? profitRecognizedMonth,
     Value<DateTime?>? orderDate,
     Value<DateTime?>? deliveryDate,
     Value<String>? notes,
@@ -13810,6 +13868,8 @@ class OrdersCompanion extends UpdateCompanion<OrderRecord> {
       portCharges: portCharges ?? this.portCharges,
       otherCost: otherCost ?? this.otherCost,
       otherIncome: otherIncome ?? this.otherIncome,
+      profitRecognizedMonth:
+          profitRecognizedMonth ?? this.profitRecognizedMonth,
       orderDate: orderDate ?? this.orderDate,
       deliveryDate: deliveryDate ?? this.deliveryDate,
       notes: notes ?? this.notes,
@@ -13876,6 +13936,11 @@ class OrdersCompanion extends UpdateCompanion<OrderRecord> {
     if (otherIncome.present) {
       map['other_income'] = Variable<int>(otherIncome.value);
     }
+    if (profitRecognizedMonth.present) {
+      map['profit_recognized_month'] = Variable<DateTime>(
+        profitRecognizedMonth.value,
+      );
+    }
     if (orderDate.present) {
       map['order_date'] = Variable<DateTime>(orderDate.value);
     }
@@ -13926,6 +13991,7 @@ class OrdersCompanion extends UpdateCompanion<OrderRecord> {
           ..write('portCharges: $portCharges, ')
           ..write('otherCost: $otherCost, ')
           ..write('otherIncome: $otherIncome, ')
+          ..write('profitRecognizedMonth: $profitRecognizedMonth, ')
           ..write('orderDate: $orderDate, ')
           ..write('deliveryDate: $deliveryDate, ')
           ..write('notes: $notes, ')
@@ -42477,6 +42543,7 @@ typedef $$OrdersTableCreateCompanionBuilder = OrdersCompanion Function({
   Value<int> portCharges,
   Value<int> otherCost,
   Value<int> otherIncome,
+  Value<DateTime?> profitRecognizedMonth,
   Value<DateTime?> orderDate,
   Value<DateTime?> deliveryDate,
   Value<String> notes,
@@ -42505,6 +42572,7 @@ typedef $$OrdersTableUpdateCompanionBuilder = OrdersCompanion Function({
   Value<int> portCharges,
   Value<int> otherCost,
   Value<int> otherIncome,
+  Value<DateTime?> profitRecognizedMonth,
   Value<DateTime?> orderDate,
   Value<DateTime?> deliveryDate,
   Value<String> notes,
@@ -42753,6 +42821,11 @@ class $$OrdersTableFilterComposer
 
   ColumnFilters<int> get otherIncome => $composableBuilder(
     column: $table.otherIncome,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get profitRecognizedMonth => $composableBuilder(
+    column: $table.profitRecognizedMonth,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -43077,6 +43150,11 @@ class $$OrdersTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<DateTime> get profitRecognizedMonth => $composableBuilder(
+    column: $table.profitRecognizedMonth,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<DateTime> get orderDate => $composableBuilder(
     column: $table.orderDate,
     builder: (column) => ColumnOrderings(column),
@@ -43233,6 +43311,11 @@ class $$OrdersTableAnnotationComposer
 
   GeneratedColumn<int> get otherIncome => $composableBuilder(
     column: $table.otherIncome,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get profitRecognizedMonth => $composableBuilder(
+    column: $table.profitRecognizedMonth,
     builder: (column) => column,
   );
 
@@ -43514,6 +43597,7 @@ class $$OrdersTableTableManager
                 Value<int> portCharges = const Value.absent(),
                 Value<int> otherCost = const Value.absent(),
                 Value<int> otherIncome = const Value.absent(),
+                Value<DateTime?> profitRecognizedMonth = const Value.absent(),
                 Value<DateTime?> orderDate = const Value.absent(),
                 Value<DateTime?> deliveryDate = const Value.absent(),
                 Value<String> notes = const Value.absent(),
@@ -43541,6 +43625,7 @@ class $$OrdersTableTableManager
                 portCharges: portCharges,
                 otherCost: otherCost,
                 otherIncome: otherIncome,
+                profitRecognizedMonth: profitRecognizedMonth,
                 orderDate: orderDate,
                 deliveryDate: deliveryDate,
                 notes: notes,
@@ -43570,6 +43655,7 @@ class $$OrdersTableTableManager
                 Value<int> portCharges = const Value.absent(),
                 Value<int> otherCost = const Value.absent(),
                 Value<int> otherIncome = const Value.absent(),
+                Value<DateTime?> profitRecognizedMonth = const Value.absent(),
                 Value<DateTime?> orderDate = const Value.absent(),
                 Value<DateTime?> deliveryDate = const Value.absent(),
                 Value<String> notes = const Value.absent(),
@@ -43597,6 +43683,7 @@ class $$OrdersTableTableManager
                 portCharges: portCharges,
                 otherCost: otherCost,
                 otherIncome: otherIncome,
+                profitRecognizedMonth: profitRecognizedMonth,
                 orderDate: orderDate,
                 deliveryDate: deliveryDate,
                 notes: notes,

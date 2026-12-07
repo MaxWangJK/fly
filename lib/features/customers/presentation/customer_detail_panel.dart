@@ -19,8 +19,6 @@ import 'package:go_router/go_router.dart';
 
 import '../../../shared/design_system/design_tokens.dart';
 import '../../../shared/design_system/model_text_field.dart';
-import '../../../shared/design_system/priority.dart';
-import '../../../shared/domain/priority.dart';
 import '../../orders/domain/order.dart';
 import '../../orders/presentation/order_create_dialog.dart';
 import '../../orders/presentation/order_providers.dart';
@@ -176,9 +174,6 @@ class _CustomerDetailPanelState extends ConsumerState<CustomerDetailPanel> {
                                 ?.name,
                           ),
                         ),
-                        FlyStatusChip(
-                          label: context.crmCopy(customer.priority.label),
-                        ),
                       ],
                     ),
                     const SizedBox(height: 12),
@@ -255,11 +250,7 @@ class _CustomerDetailPanelState extends ConsumerState<CustomerDetailPanel> {
                                   customer.copyWith(customsInfo: value),
                                 ),
                               ),
-                              _PriorityField(
-                                value: customer.priority,
-                                onChanged: (value) =>
-                                    _save(customer.copyWith(priority: value)),
-                              ),
+
                               _DateField(customer: customer, onSave: _save),
                               _RecurrenceField(
                                 value: customer.followUpRecurrence,
@@ -567,24 +558,41 @@ class _NextAction extends StatelessWidget {
                 ?.copyWith(color: context.flyColors.primary),
           ),
           const SizedBox(height: 6),
-          Text(
-            [
-                  if (type != null) context.crmCopy(type.label),
-                  if (action.isNotEmpty) action,
-                ].join(' · ').isEmpty
-                ? (context.l10n.isZh
-                      ? '安排下一次跟进，继续推进'
-                      : 'Schedule a follow-up to keep things moving')
-                : [
-                    if (type != null) context.crmCopy(type.label),
-                    if (action.isNotEmpty) action,
-                  ].join(' · '),
+          Text.rich(
+            TextSpan(
+              children: customer.nextFollowUpDate == null
+                  ? [
+                      TextSpan(
+                        text: context.l10n.isZh
+                            ? '请设置跟进时间'
+                            : 'Please set a follow-up date',
+                        style: TextStyle(color: context.flyColors.danger),
+                      ),
+                    ]
+                  : [
+                      TextSpan(
+                        text: context.l10n.isZh ? '将在 ' : 'Follow up on ',
+                      ),
+                      TextSpan(
+                        text: context.l10n.isZh
+                            ? '${customer.nextFollowUpDate!.month}月${customer.nextFollowUpDate!.day}日'
+                            : context.l10n.shortDate(
+                                customer.nextFollowUpDate!,
+                              ),
+                        style: TextStyle(color: context.flyColors.danger),
+                      ),
+                      TextSpan(text: context.l10n.isZh ? ' 跟进' : ''),
+                    ],
+            ),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
           ),
-          const SizedBox(height: 4),
-          if (customer.nextFollowUpDate != null)
+          if (action.isNotEmpty || type != null)
             Text(
-              context.l10n.shortDate(customer.nextFollowUpDate!),
-              style: Theme.of(context).textTheme.bodySmall,
+              [
+                if (type != null) context.crmCopy(type.label),
+                if (action.isNotEmpty) action,
+              ].join(' · '),
             ),
           Wrap(
             spacing: 4,
@@ -594,7 +602,6 @@ class _NextAction extends StatelessWidget {
                 (7, '一周后', '1 week'),
                 (14, '两周后', '2 weeks'),
                 (30, '一月后', '1 month'),
-                (60, '两月后', '2 months'),
               ])
                 TextButton(
                   onPressed: () async {
@@ -838,19 +845,6 @@ class _CustomsInformationDialogState extends State<_CustomsInformationDialog> {
         child: Text(context.crmCopy('保存')),
       ),
     ],
-  );
-}
-
-class _PriorityField extends StatelessWidget {
-  const _PriorityField({required this.value, required this.onChanged});
-  final PriorityLevel value;
-  final ValueChanged<PriorityLevel> onChanged;
-
-  @override
-  Widget build(BuildContext context) => _FieldSurface(
-    icon: Icons.flag_outlined,
-    label: context.crmCopy('优先级'),
-    child: PrioritySelector(value: value, onChanged: onChanged, compact: true),
   );
 }
 

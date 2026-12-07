@@ -3,6 +3,7 @@ import 'financial_attachment_ids.dart';
 
 enum OrderProjection {
   all,
+  status,
   important,
   urgent,
   outstanding,
@@ -89,6 +90,7 @@ class SalesOrder {
     required this.version,
     this.customerId,
     this.statusId,
+    this.profitRecognizedMonth,
     this.orderDate,
     this.deliveryDate,
     this.deletedAt,
@@ -111,6 +113,7 @@ class SalesOrder {
   final int portCharges;
   final int otherCost;
   final int otherIncome;
+  final DateTime? profitRecognizedMonth;
   final DateTime? orderDate;
   final DateTime? deliveryDate;
   final String notes;
@@ -138,6 +141,7 @@ class SalesOrder {
     int? portCharges,
     int? otherCost,
     int? otherIncome,
+    Object? profitRecognizedMonth = _unset,
     Object? orderDate = _unset,
     Object? deliveryDate = _unset,
     String? notes,
@@ -166,6 +170,9 @@ class SalesOrder {
     portCharges: portCharges ?? this.portCharges,
     otherCost: otherCost ?? this.otherCost,
     otherIncome: otherIncome ?? this.otherIncome,
+    profitRecognizedMonth: identical(profitRecognizedMonth, _unset)
+        ? this.profitRecognizedMonth
+        : profitRecognizedMonth as DateTime?,
     orderDate: identical(orderDate, _unset)
         ? this.orderDate
         : orderDate as DateTime?,

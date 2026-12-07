@@ -1,3 +1,5 @@
+import '../../orders/domain/order_lifecycle.dart';
+
 import 'package:drift/drift.dart';
 
 import '../../../core/database/app_database.dart';
@@ -135,8 +137,11 @@ class DashboardService {
           ),
         );
       }
-      final date = order.orderDate ?? order.createdAt;
-      if (!date.isBefore(today.copyWith(day: 1)) && date.isBefore(monthEnd)) {
+      final date = order.profitRecognizedMonth;
+      if (date != null &&
+          OrderLifecycle.normalize(order.statusId) != 'order-cancelled' &&
+          !date.isBefore(today.copyWith(day: 1)) &&
+          date.isBefore(monthEnd)) {
         final profit = summary.profit;
         if (profit == null) {
           monthMissingRate += 1;
@@ -189,6 +194,7 @@ class DashboardService {
       (value) => value.name == row.priority,
       orElse: () => PriorityLevel.low,
     ),
+    profitRecognizedMonth: row.profitRecognizedMonth,
     importance: row.importance,
     urgency: row.urgency,
     currency: row.currency,

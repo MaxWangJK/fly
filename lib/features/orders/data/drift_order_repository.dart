@@ -370,6 +370,8 @@ class DriftOrderRepository implements OrderRepository {
       final result = orders.values.where((order) {
         final projectionMatch = switch (query.projection) {
           OrderProjection.all || OrderProjection.deleted => true,
+          OrderProjection.status =>
+            OrderLifecycle.normalize(order.statusId) == query.tagId,
           OrderProjection.important => order.importance,
           OrderProjection.urgent => order.urgency,
           OrderProjection.outstanding =>
@@ -684,12 +686,20 @@ class DriftOrderRepository implements OrderRepository {
   });
 
   @override
-  Future<void> saveOrder(SalesOrder order) async {
+  Future<void> saveOrder(SalesOrder order) => _db.transaction(() async {
     final current = await (_db.select(
       _db.orders,
     )..where((row) => row.id.equals(order.id))).getSingleOrNull();
     if (current == null) return;
+    if (order.version != current.version &&
+        order.profitRecognizedMonth != current.profitRecognizedMonth) {
+      throw StateError('订单已更新，请刷新后重试');
+    }
+    final recognized = order.profitRecognizedMonth;
     final next = order.copyWith(
+      profitRecognizedMonth: recognized == null
+          ? null
+          : DateTime(recognized.year, recognized.month),
       exchangeRateMicros: roundExchangeRateMicros(order.exchangeRateMicros),
       updatedAt: DateTime.now(),
       version: current.version + 1,
@@ -697,7 +707,7 @@ class DriftOrderRepository implements OrderRepository {
     await (_db.update(
       _db.orders,
     )..where((row) => row.id.equals(order.id))).write(_toCompanion(next));
-  }
+  });
 
   @override
   Future<void> setFinancialCurrency(String orderId, String currency) async {
@@ -1398,6 +1408,7 @@ class DriftOrderRepository implements OrderRepository {
       (value) => value.name == row.priority,
       orElse: () => PriorityLevel.low,
     ),
+    profitRecognizedMonth: row.profitRecognizedMonth,
     importance: row.importance,
     urgency: row.urgency,
     currency: row.currency,
@@ -1426,6 +1437,7 @@ class DriftOrderRepository implements OrderRepository {
     customerId: Value(value.customerId),
     statusId: Value(OrderLifecycle.normalize(value.statusId)),
     priority: Value(value.priority.name),
+    profitRecognizedMonth: Value(value.profitRecognizedMonth),
     importance: Value(value.importance),
     urgency: Value(value.urgency),
     currency: Value(value.currency),

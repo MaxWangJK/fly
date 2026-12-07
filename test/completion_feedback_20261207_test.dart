@@ -17,11 +17,10 @@ import 'input_continuity_widget_test.dart' as ui;
 void main() {
   for (final reduced in [false, true]) {
     testWidgets(
-      'burst follows saved global anchor after trigger unmounts reduced=$reduced',
+      'burst stays centered after trigger unmounts reduced=$reduced',
       (tester) async {
         final done = Completer<void>();
         final visible = ValueNotifier(true);
-        late Offset anchor;
         await tester.pumpWidget(
           ui.app(
             MediaQuery(
@@ -37,7 +36,7 @@ void main() {
                         child: Builder(
                           builder: (context) => TextButton(
                             onPressed: () async {
-                              anchor = flySuccessPosition(context);
+                              final anchor = flySuccessPosition(context);
                               final success = prepareFlySuccess(
                                 context,
                                 globalPosition: anchor,
@@ -62,7 +61,7 @@ void main() {
         await tester.pump();
         expect(
           (tester.getCenter(find.byKey(const ValueKey('fly-success-burst'))) -
-                  anchor)
+                  tester.getCenter(find.byType(Scaffold)))
               .distance,
           lessThan(1),
         );
@@ -94,6 +93,14 @@ void main() {
           }
           return task;
         });
+        final nextTask = collection == TaskCollection.today
+            ? await tester.runAsync(
+                () => repo.createTask(
+                  title: 'Next today fixture',
+                  dueDate: DateTime.now(),
+                ),
+              )
+            : null;
         final scope = ProviderContainer(
           overrides: [
             databaseProvider.overrideWithValue(db),
@@ -113,17 +120,19 @@ void main() {
               of: find.byType(FlyTaskRowSurface),
               matching: find.byType(Checkbox),
             )
-            .first;
-        final anchor = tester.getCenter(checkbox);
+            .last;
         await tester.tap(checkbox);
         await ui.settle(tester);
-        expect(scope.read(selectedTaskIdProvider), isNull);
-        expect(find.byType(FlyTaskRowSurface), findsNothing);
+        expect(scope.read(selectedTaskIdProvider), nextTask?.id);
+        expect(
+          find.byType(FlyTaskRowSurface),
+          collection == TaskCollection.today ? findsOneWidget : findsNothing,
+        );
         expect(find.byType(SnackBar), findsNothing);
         if (collection == TaskCollection.today) {
           expect(
             (tester.getCenter(find.byKey(const ValueKey('fly-success-burst'))) -
-                    anchor)
+                    tester.getCenter(find.byType(Scaffold)))
                 .distance,
             lessThan(1),
           );

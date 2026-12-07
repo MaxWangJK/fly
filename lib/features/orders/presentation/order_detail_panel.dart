@@ -27,7 +27,6 @@ import '../../../shared/design_system/design_tokens.dart';
 import '../../../shared/design_system/model_text_field.dart';
 import '../../../shared/design_system/detail_section_entry.dart';
 import '../../../shared/design_system/extension_panel.dart';
-import '../../../shared/domain/priority.dart';
 import '../../../shared/formatters/relative_date_formatter.dart';
 import '../../../shared/search/fuzzy_match.dart';
 import '../../customers/domain/customer.dart';
@@ -54,8 +53,6 @@ class OrderDetailPanel extends ConsumerWidget {
       ),
       data: (order) {
         if (order == null) return Center(child: Text(context.crmCopy('订单不存在')));
-        final statuses =
-            ref.watch(orderStatusesProvider).valueOrNull ?? const [];
         final customers =
             ref.watch(allCustomersProvider).valueOrNull ?? const [];
         final items =
@@ -144,14 +141,21 @@ class OrderDetailPanel extends ConsumerWidget {
                   ],
                 ),
                 const SizedBox(height: FlySpacing.sm),
-                OrderStageStrip(statusId: order.statusId),
-                _CustomerStatusRow(
-                  customer: customer,
-                  statuses: statuses,
+                OrderStageStrip(
                   statusId: order.statusId,
-                  onStatusChanged: (value) =>
-                      _save(ref, order.copyWith(statusId: value)),
+                  onChanged: (status) async {
+                    try {
+                      await _save(ref, order.copyWith(statusId: status));
+                    } catch (error) {
+                      if (context.mounted) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(content: Text(context.flyError(error))),
+                        );
+                      }
+                    }
+                  },
                 ),
+                _CustomerStatusRow(customer: customer),
                 const SizedBox(height: FlySpacing.sm),
                 _PriorityFlagsRow(
                   order: order,
@@ -1395,16 +1399,8 @@ class _OrderNotesExtension extends StatelessWidget {
 }
 
 class _CustomerStatusRow extends ConsumerWidget {
-  const _CustomerStatusRow({
-    required this.customer,
-    required this.statuses,
-    required this.statusId,
-    required this.onStatusChanged,
-  });
+  const _CustomerStatusRow({required this.customer});
   final Customer? customer;
-  final List<OrderStatusConfig> statuses;
-  final String? statusId;
-  final ValueChanged<String?> onStatusChanged;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) => Row(
@@ -1449,24 +1445,6 @@ class _CustomerStatusRow extends ConsumerWidget {
           ),
         ),
       ),
-      const SizedBox(width: 8),
-      Expanded(
-        child: _CompactField(
-          label: context.crmCopy('订单状态'),
-          child: DropdownButtonHideUnderline(
-            child: DropdownButton<String>(
-              value: statusId,
-              isDense: true,
-              isExpanded: true,
-              items: [
-                for (final status in statuses)
-                  DropdownMenuItem(value: status.id, child: Text(status.name)),
-              ],
-              onChanged: onStatusChanged,
-            ),
-          ),
-        ),
-      ),
     ],
   );
 }
@@ -1499,63 +1477,59 @@ class _CompactField extends StatelessWidget {
 
 class _PriorityFlagsRow extends StatelessWidget {
   const _PriorityFlagsRow({required this.order, required this.onSave});
-
   final SalesOrder order;
-  final ValueChanged<SalesOrder> onSave;
+  final Future<void> Function(SalesOrder) onSave;
+  Future<void> save(BuildContext context, SalesOrder value) async {
+    try {
+      await onSave(value);
+    } catch (error) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(context.flyError(error))));
+      }
+    }
+  }
 
   @override
-  Widget build(BuildContext context) {
-    final selected = order.urgency
-        ? 'urgent'
-        : order.importance
-        ? 'important'
-        : 'normal';
-    return Row(
-      children: [
-        SizedBox(
-          width: 54,
-          child: Text(context.crmCopy('级别'), style: TextStyle(fontSize: 12)),
+  Widget build(BuildContext context) => Column(
+    children: [
+      SwitchListTile.adaptive(
+        contentPadding: EdgeInsets.zero,
+        title: Text(context.l10n.isZh ? '是否紧急' : 'Urgent'),
+        value: order.urgency,
+        onChanged: (value) => save(context, order.copyWith(urgency: value)),
+      ),
+      CheckboxListTile(
+        contentPadding: EdgeInsets.zero,
+        controlAffinity: ListTileControlAffinity.leading,
+        key: const ValueKey('order-profit-recognition'),
+        title: Text(
+          context.l10n.isZh ? '计入本月利润' : 'Recognize profit this month',
         ),
-        Expanded(
-          child: SegmentedButton<String>(
-            key: const ValueKey('order-level-selector'),
-            segments: [
-              ButtonSegment(
-                value: 'normal',
-                label: Text(context.crmCopy('一般')),
-              ),
-              ButtonSegment(
-                value: 'important',
-                label: Text(context.crmCopy('重要')),
-              ),
-              ButtonSegment(
-                value: 'urgent',
-                label: Text(context.crmCopy('紧急')),
-              ),
-            ],
-            selected: {selected},
-            showSelectedIcon: true,
-            style: ButtonStyle(
-              visualDensity: const VisualDensity(horizontal: -1, vertical: -1),
-              textStyle: WidgetStatePropertyAll(
-                Theme.of(context).textTheme.labelMedium!.copyWith(fontSize: 14),
-              ),
+        subtitle: Text(
+          order.profitRecognizedMonth == null
+              ? (context.l10n.isZh
+                    ? '收到尾款后勾选，按确认月份统计'
+                    : 'Confirm after final payment; counted in the recognition month')
+              : (context.l10n.isZh
+                    ? '利润归属：${order.profitRecognizedMonth!.year}年${order.profitRecognizedMonth!.month}月'
+                    : 'Recognized: ${order.profitRecognizedMonth!.year}-${order.profitRecognizedMonth!.month}'),
+        ),
+        value: order.profitRecognizedMonth != null,
+        onChanged: (value) {
+          final now = DateTime.now();
+          save(
+            context,
+            order.copyWith(
+              profitRecognizedMonth: value == true
+                  ? DateTime(now.year, now.month)
+                  : null,
             ),
-            onSelectionChanged: (values) {
-              final value = values.first;
-              onSave(
-                order.copyWith(
-                  priority: PriorityLevel.low,
-                  importance: value == 'important',
-                  urgency: value == 'urgent',
-                ),
-              );
-            },
-          ),
-        ),
-      ],
-    );
-  }
+          );
+        },
+      ),
+    ],
+  );
 }
 
 class _OrderDetailsPreview extends StatelessWidget {

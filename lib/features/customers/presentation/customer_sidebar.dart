@@ -19,7 +19,7 @@ class CustomerSidebar extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final path = GoRouter.of(context).routeInformationProvider.value.uri.path;
+    final path = GoRouterState.of(context).uri.path;
     final categories =
         ref.watch(customerCategoriesProvider).valueOrNull ?? const [];
     return Material(
@@ -62,22 +62,10 @@ class CustomerSidebar extends ConsumerWidget {
                 onTap: () => _go(context, ref, '/customers/today'),
               ),
               _SideItem(
-                label: context.crmCopy('最近7天'),
-                icon: Icons.date_range_outlined,
-                selected: path == '/customers/next7days',
-                onTap: () => _go(context, ref, '/customers/next7days'),
-              ),
-              _SideItem(
                 label: context.crmCopy('全部客户'),
                 icon: Icons.people_outline,
                 selected: path == '/customers/all',
                 onTap: () => _go(context, ref, '/customers/all'),
-              ),
-              _SideItem(
-                label: context.crmCopy('收集箱'),
-                icon: Icons.inbox_outlined,
-                selected: path == '/customers/inbox',
-                onTap: () => _go(context, ref, '/customers/inbox'),
               ),
               const SizedBox(height: FlySpacing.lg),
               Padding(
@@ -284,7 +272,7 @@ class _CategoryItem extends StatelessWidget {
           borderRadius: BorderRadius.circular(FlyRadius.sm),
         ),
         contentPadding: const EdgeInsets.only(left: 12, right: 2),
-        leading: Icon(Icons.circle, size: 9, color: Color(category.colorValue)),
+
         title: Text(
           category.name,
           maxLines: 1,

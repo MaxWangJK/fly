@@ -1,3 +1,10 @@
+## 当前增量：Schema27（2026-12-07）
+
+- orders.profit_recognized_month为可空SQLite日期列（Drift时间戳），归一为当地年月首日；NULL表示未确认利润。
+- 旧26升级仅加列、重建orders同步触发器，不清空outbox、不回填历史订单。取消订单不计入首页确认利润。
+- 保存经原订单仓储、Service唯一executor及事务；旧版本对象不得覆盖新利润归属。升级前Backup API一致快照及失败恢复沿用DatabaseSafety，旧26程序不能直接打开27库。
+- 实测证据见CRM_ORDER_20261207_REPORT.md；历史阶段的Schema26描述仅属历史。
+
 # Fly 数据库、存储与迁移设计
 
 ## Chrome 6D：Schema26保持

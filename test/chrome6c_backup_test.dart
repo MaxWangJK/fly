@@ -155,7 +155,7 @@ void main() {
       } finally {
         await db.close();
       }
-      expect(DatabaseSafety.inspect('${restored.path}/fly.db'), 26);
+      expect(DatabaseSafety.inspect('${restored.path}/fly.db'), 27);
       server = await LocalBusinessServer.start(
         restored.path,
         vault: vault,

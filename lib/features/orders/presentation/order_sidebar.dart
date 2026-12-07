@@ -18,7 +18,7 @@ class OrderSidebar extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final path = GoRouter.of(context).routeInformationProvider.value.uri.path;
+    final path = GoRouterState.of(context).uri.path;
     return Material(
       key: const ValueKey('order-secondary-sidebar'),
       color: context.flyColors.secondarySidebar,
@@ -58,18 +58,15 @@ class OrderSidebar extends ConsumerWidget {
                 selected: path == '/orders/all',
                 onTap: () => _go(context, ref, '/orders/all'),
               ),
-              _OrderSideItem(
-                label: context.crmCopy('重要订单'),
-                icon: Icons.flag_outlined,
-                selected: path == '/orders/important',
-                onTap: () => _go(context, ref, '/orders/important'),
-              ),
-              _OrderSideItem(
-                label: context.crmCopy('一般订单'),
-                icon: Icons.outlined_flag,
-                selected: path == '/orders/normal',
-                onTap: () => _go(context, ref, '/orders/normal'),
-              ),
+              for (final stage in OrderLifecycle.stages.where(
+                (s) => s.$1 != 'order-shipped',
+              ))
+                _OrderSideItem(
+                  label: OrderLifecycle.label(stage.$1, zh: context.l10n.isZh),
+                  icon: Icons.circle_outlined,
+                  selected: path == '/orders/status/${stage.$1}',
+                  onTap: () => _go(context, ref, '/orders/status/${stage.$1}'),
+                ),
               const Spacer(),
               const Divider(height: 1),
               const SizedBox(height: FlySpacing.xs),

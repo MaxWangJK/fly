@@ -254,7 +254,7 @@ void main() {
       );
       final snapshots = await Directory('${root.path}/backups').list().toList();
       final backup = snapshots.singleWhere(
-        (s) => s.path.contains('BeforeSchema24To26'),
+        (s) => s.path.contains('BeforeSchema24To27'),
       );
       expect(DatabaseSafety.inspect(backup.path), 24);
       await server.close();
@@ -318,7 +318,7 @@ void main() {
       }
       expect(await File('${root.path}/.fly-service.json').exists(), isFalse);
       final backups = await Directory('${root.path}/backups').list().toList();
-      expect(backups.any((e) => e.path.contains('BeforeSchema24To26')), isTrue);
+      expect(backups.any((e) => e.path.contains('BeforeSchema24To27')), isTrue);
       expect(backups.any((e) => e.path.contains('FailedUpgrade-')), isTrue);
     } finally {
       await root.delete(recursive: true);

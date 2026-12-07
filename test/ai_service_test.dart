@@ -93,7 +93,7 @@ void main() {
           vault: _Vault(),
         );
         try {
-          expect(server.database.schemaVersion, 26);
+          expect(server.database.schemaVersion, 27);
           expect(
             (await server.ai.getJob(request))['content'],
             'retained answer',
@@ -101,7 +101,7 @@ void main() {
           expect((await server.ai.repository.usage()).single['id'], request);
           expect(
             (await Directory('${root.path}/backups').list().toList()).any(
-              (e) => e.path.contains('BeforeSchema23To26'),
+              (e) => e.path.contains('BeforeSchema23To27'),
             ),
             true,
           );
