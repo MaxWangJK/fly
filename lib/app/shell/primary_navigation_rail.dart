@@ -1,3 +1,5 @@
+import '../../shared/design_system/reorderable_navigation.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -46,6 +48,30 @@ class PrimaryNavigationRail extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final settings = ref.watch(navigationSettingsProvider).value;
+    final entries = <(String, Widget)>[
+      for (final module in PrimaryModule.values)
+        if ((module != PrimaryModule.dashboard || settings.dashboardVisible) &&
+            (module != PrimaryModule.notes || settings.knowledgeVisible) &&
+            (module != PrimaryModule.tools || settings.toolsVisible) &&
+            ((module != PrimaryModule.customers &&
+                    module != PrimaryModule.orders) ||
+                settings.crmVisible))
+          (
+            module.name,
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 2),
+              child: NavigationRailItem(
+                module: module,
+                icon: _icons[module]!,
+                selectedIcon: _icons[module]!,
+                tooltip: context.l10n.t(_labels[module]!),
+                selected: selectedModule == module,
+                onTap: () => onSelected(module),
+              ),
+            ),
+          ),
+    ];
     return Material(
       key: const ValueKey('primary-navigation-rail'),
       color: context.flyColors.navigationSurface,
@@ -58,112 +84,10 @@ class PrimaryNavigationRail extends ConsumerWidget {
               const SizedBox(height: FlySpacing.sm),
               Expanded(
                 child: SingleChildScrollView(
-                  child: Column(
-                    children: [
-                      const SizedBox(height: FlySpacing.xs),
-                      if (ref
-                          .watch(navigationSettingsProvider)
-                          .value
-                          .dashboardVisible)
-                        NavigationRailItem(
-                          module: PrimaryModule.dashboard,
-                          icon: Icons.home_outlined,
-                          selectedIcon: Icons.home_rounded,
-                          tooltip: context.l10n.t('workspaceToday'),
-                          selected: selectedModule == PrimaryModule.dashboard,
-                          onTap: () => onSelected(PrimaryModule.dashboard),
-                        ),
-                      const SizedBox(height: FlySpacing.xs),
-                      if (ref
-                          .watch(navigationSettingsProvider)
-                          .value
-                          .crmVisible)
-                        NavigationRailItem(
-                          module: PrimaryModule.customers,
-                          icon: Icons.people_outline,
-                          selectedIcon: Icons.people,
-                          tooltip: context.l10n.t('navCustomers'),
-                          selected: selectedModule == PrimaryModule.customers,
-                          onTap: () => onSelected(PrimaryModule.customers),
-                        ),
-                      const SizedBox(height: FlySpacing.xs),
-                      if (ref
-                          .watch(navigationSettingsProvider)
-                          .value
-                          .crmVisible)
-                        NavigationRailItem(
-                          module: PrimaryModule.orders,
-                          icon: Icons.receipt_long_outlined,
-                          selectedIcon: Icons.receipt_long,
-                          tooltip: context.l10n.t('navOrders'),
-                          selected: selectedModule == PrimaryModule.orders,
-                          onTap: () => onSelected(PrimaryModule.orders),
-                        ),
-                      const SizedBox(height: FlySpacing.xs),
-                      NavigationRailItem(
-                        module: PrimaryModule.tasks,
-                        icon: Icons.check_box_outlined,
-                        selectedIcon: Icons.check_box,
-                        tooltip: context.l10n.t('tasks'),
-                        selected: selectedModule == PrimaryModule.tasks,
-                        onTap: () => onSelected(PrimaryModule.tasks),
-                      ),
-                      const SizedBox(height: FlySpacing.xs),
-                      NavigationRailItem(
-                        module: PrimaryModule.calendar,
-                        icon: Icons.calendar_month_outlined,
-                        selectedIcon: Icons.calendar_month,
-                        tooltip: context.l10n.t('calendar'),
-                        selected: selectedModule == PrimaryModule.calendar,
-                        onTap: () => onSelected(PrimaryModule.calendar),
-                      ),
-                      const SizedBox(height: FlySpacing.xs),
-                      NavigationRailItem(
-                        module: PrimaryModule.matrix,
-                        icon: Icons.grid_view_outlined,
-                        selectedIcon: Icons.grid_view,
-                        tooltip: context.l10n.t('matrix'),
-                        selected: selectedModule == PrimaryModule.matrix,
-                        onTap: () => onSelected(PrimaryModule.matrix),
-                      ),
-                      const SizedBox(height: FlySpacing.xs),
-                      NavigationRailItem(
-                        module: PrimaryModule.files,
-                        icon: Icons.folder_outlined,
-                        selectedIcon: Icons.folder,
-                        tooltip: context.l10n.t('navFiles'),
-                        selected: selectedModule == PrimaryModule.files,
-                        onTap: () => onSelected(PrimaryModule.files),
-                      ),
-                      const SizedBox(height: FlySpacing.xs),
-                      if (ref
-                          .watch(navigationSettingsProvider)
-                          .value
-                          .knowledgeVisible)
-                        NavigationRailItem(
-                          module: PrimaryModule.notes,
-                          icon: Icons.menu_book_outlined,
-                          selectedIcon: Icons.menu_book_rounded,
-                          tooltip: context.l10n.t('navNotes'),
-                          selected: selectedModule == PrimaryModule.notes,
-                          onTap: () => onSelected(PrimaryModule.notes),
-                        ),
-                    ],
-                  ),
+                  child: FlyNavigationGroup(group: 'primary', items: entries),
                 ),
               ),
               const SizedBox(width: 28, child: Divider()),
-              const SizedBox(height: FlySpacing.xs),
-              if (ref.watch(navigationSettingsProvider).value.toolsVisible)
-                NavigationRailItem(
-                  module: PrimaryModule.tools,
-                  icon: Icons.handyman_outlined,
-                  selectedIcon: Icons.handyman_rounded,
-                  tooltip: context.l10n.t('tools'),
-                  selected: selectedModule == PrimaryModule.tools,
-                  onTap: () => onSelected(PrimaryModule.tools),
-                ),
-              const SizedBox(height: FlySpacing.sm),
               _SettingsMenu(ref: ref),
             ],
           ),
@@ -171,6 +95,29 @@ class PrimaryNavigationRail extends ConsumerWidget {
       ),
     );
   }
+
+  static const _icons = {
+    PrimaryModule.dashboard: Icons.home_outlined,
+    PrimaryModule.customers: Icons.people_outline,
+    PrimaryModule.orders: Icons.receipt_long_outlined,
+    PrimaryModule.tasks: Icons.check_box_outlined,
+    PrimaryModule.calendar: Icons.calendar_month_outlined,
+    PrimaryModule.matrix: Icons.grid_view_outlined,
+    PrimaryModule.files: Icons.folder_outlined,
+    PrimaryModule.notes: Icons.menu_book_outlined,
+    PrimaryModule.tools: Icons.handyman_outlined,
+  };
+  static const _labels = {
+    PrimaryModule.dashboard: 'workspaceToday',
+    PrimaryModule.customers: 'navCustomers',
+    PrimaryModule.orders: 'navOrders',
+    PrimaryModule.tasks: 'tasks',
+    PrimaryModule.calendar: 'calendar',
+    PrimaryModule.matrix: 'matrix',
+    PrimaryModule.files: 'navFiles',
+    PrimaryModule.notes: 'navNotes',
+    PrimaryModule.tools: 'tools',
+  };
 }
 
 class NavigationRailItem extends StatefulWidget {

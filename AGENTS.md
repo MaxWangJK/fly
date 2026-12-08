@@ -1,3 +1,11 @@
+## 当前授权：导航拖动与基础手机端（2026-12-08）
+
+- 用户授权导航/标签拖动、客户今日列表改期不移除、MacBook 迁移说明和 Windows 安装 EXE/原签名 APK；不开展插件新阶段、真实模型调用、推送或安装。
+- 基准 3f1ab19，源码快照 build/navigation-mobile-20261208/baseline-source.zip。仅本机 app_settings 显示顺序和当天客户列表成员，不改 Schema28/Service1.10.0、既有 ID/关系或当前 E:/workSpace/fly2.1 正式库。
+- 手机不提供 AI，保留客户/订单/任务/文件/电脑同步，不能因桌面偏好在平板重新显示桌面模块。Apple 构建/签名/后台仍须在 Mac 验证，清单见 docs/MACBOOK_TRANSFER_AND_BUILD.md。
+- 本轮完成：29 个不同相关用例分批通过（非一次全仓）、最终 analyze 零问题、454 文件安装 EXE/原签名三架构 APK 核验，隔离 AOT Service 单实例/复连/恢复通过。手机 APK 为临时关闭 Java 压缩的 Release 测试包，Dart 混淆/原签名保留；临时开关撤回，构建内存上限保留。
+- 最终结果与未验证项见 docs/NAVIGATION_MOBILE_20261208_REPORT.md；保留官网、书稿、扩展目录现有修改和原真实服务/注册，不自动安装/推送。
+
 ## 本机启动修复与数据融合（2026-12-07）
 
 - 用户授权修复迁移并启动，随后合并fly2.0与fly-ai到fly2.1。当前运行目录为E:/workSpace/fly2.1；fly2.0仅程序目录，旧版正式共享库经隔离升级后一并核对，不含截图测试库。

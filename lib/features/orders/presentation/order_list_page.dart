@@ -1,3 +1,4 @@
+import '../../../shared/design_system/reorderable_navigation.dart';
 import '../domain/order_lifecycle.dart';
 import '../../../shared/design_system/scrollable_record_table.dart';
 import '../../../shared/design_system/record_identity.dart';
@@ -216,28 +217,40 @@ class _OrderListPageState extends ConsumerState<OrderListPage> {
                   scrollDirection: Axis.horizontal,
                   child: Row(
                     children: [
-                      for (final item in [
-                        ('/orders/all', '全部'),
-                        for (final stage in OrderLifecycle.stages.where(
-                          (s) => s.$1 != 'order-shipped',
-                        ))
-                          (
-                            '/orders/status/${stage.$1}',
-                            OrderLifecycle.label(
+                      ChoiceChip(
+                        label: Text(context.l10n.isZh ? '全部' : 'All'),
+                        selected:
+                            GoRouterState.of(context).uri.path == '/orders/all',
+                        onSelected: (_) => context.go('/orders/all'),
+                      ),
+                      FlyNavigationGroup(
+                        group: 'order-statuses',
+                        horizontal: true,
+                        items: [
+                          for (final stage in OrderLifecycle.stages.where(
+                            (s) => s.$1 != 'order-shipped',
+                          ))
+                            (
                               stage.$1,
-                              zh: context.l10n.isZh,
+                              Padding(
+                                padding: const EdgeInsets.only(right: 6),
+                                child: ChoiceChip(
+                                  label: Text(
+                                    OrderLifecycle.label(
+                                      stage.$1,
+                                      zh: context.l10n.isZh,
+                                    ),
+                                  ),
+                                  selected:
+                                      GoRouterState.of(context).uri.path ==
+                                      '/orders/status/${stage.$1}',
+                                  onSelected: (_) =>
+                                      context.go('/orders/status/${stage.$1}'),
+                                ),
+                              ),
                             ),
-                          ),
-                      ])
-                        Padding(
-                          padding: const EdgeInsets.only(right: 6),
-                          child: ChoiceChip(
-                            label: Text(item.$2),
-                            selected:
-                                GoRouterState.of(context).uri.path == item.$1,
-                            onSelected: (_) => context.go(item.$1),
-                          ),
-                        ),
+                        ],
+                      ),
                     ],
                   ),
                 )

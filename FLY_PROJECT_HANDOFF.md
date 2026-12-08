@@ -1,3 +1,7 @@
+## 2026-12-08 补充：导航与 Apple 迁移
+
+本轮导航拖动、客户当日改期保留、手机无 AI，交付版本 2.0.40+76。Schema28/Service1.10.0 不变；详见 docs/NAVIGATION_MOBILE_20261208_REPORT.md。迁往 MacBook 的必需文件和真实业务数据迁移边界见 docs/MACBOOK_TRANSFER_AND_BUILD.md。Windows 源码目录不等于 E:/workSpace/fly2.1 正式数据根。Apple 平台尚未实机构建/签名验收，不得据 Windows 结果勾选完成。
+
 - [x] 本轮最终交付：Desktop2.0.39+75 / Service1.10.0 / Extension0.7.0 / Schema28，457文件Windows安装EXE和44文件独立插件ZIP均核验；最终analyze零问题，Node45，相关76+收尾28+历史7（77不同用例闭环，非一次77全绿），30张隔离UI，AOT Service/Host实测通过。见chrome/COPILOT_COMPLETE_REPORT.md（根目录文档通过docs/进入）。
 
 ## Copilot 联系人与工作工具（2026-12-07）

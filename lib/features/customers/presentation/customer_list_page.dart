@@ -1,3 +1,5 @@
+import '../../../shared/design_system/reorderable_navigation.dart';
+
 import 'dart:async';
 
 import 'customer_followup_dialog.dart';
@@ -576,8 +578,6 @@ class _CustomerListPageState extends ConsumerState<CustomerListPage> {
                           for (final option in [
                             ('/customers/all', zh ? '全部' : 'All'),
                             ('/customers/today', zh ? '今天' : 'Today'),
-                            for (final c in categories)
-                              ('/customers/category/${c.id}', c.name),
                           ])
                             Padding(
                               padding: const EdgeInsets.only(right: 6),
@@ -586,17 +586,40 @@ class _CustomerListPageState extends ConsumerState<CustomerListPage> {
                                 selected:
                                     GoRouterState.of(context).uri.path ==
                                     option.$1,
-                                onSelected: (_) {
-                                  ref
-                                          .read(
-                                            customerTagFilterProvider.notifier,
-                                          )
-                                          .state =
-                                      {};
-                                  context.go(option.$1);
-                                },
+                                onSelected: (_) => context.go(option.$1),
                               ),
                             ),
+                          FlyNavigationGroup(
+                            group: 'customer-categories',
+                            horizontal: true,
+                            items: [
+                              for (final c in categories)
+                                (
+                                  c.id,
+                                  Padding(
+                                    padding: const EdgeInsets.only(right: 6),
+                                    child: ChoiceChip(
+                                      label: Text(c.name),
+                                      selected:
+                                          GoRouterState.of(context).uri.path ==
+                                          '/customers/category/${c.id}',
+                                      onSelected: (_) {
+                                        ref
+                                                .read(
+                                                  customerTagFilterProvider
+                                                      .notifier,
+                                                )
+                                                .state =
+                                            {};
+                                        context.go(
+                                          '/customers/category/${c.id}',
+                                        );
+                                      },
+                                    ),
+                                  ),
+                                ),
+                            ],
+                          ),
                         ],
                       ),
                     ),

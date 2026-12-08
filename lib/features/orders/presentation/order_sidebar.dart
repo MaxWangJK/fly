@@ -1,3 +1,4 @@
+import '../../../shared/design_system/reorderable_navigation.dart';
 import '../../../shared/design_system/sidebar_destination.dart';
 
 import 'package:flutter/material.dart';
@@ -58,15 +59,27 @@ class OrderSidebar extends ConsumerWidget {
                 selected: path == '/orders/all',
                 onTap: () => _go(context, ref, '/orders/all'),
               ),
-              for (final stage in OrderLifecycle.stages.where(
-                (s) => s.$1 != 'order-shipped',
-              ))
-                _OrderSideItem(
-                  label: OrderLifecycle.label(stage.$1, zh: context.l10n.isZh),
-                  icon: Icons.circle_outlined,
-                  selected: path == '/orders/status/${stage.$1}',
-                  onTap: () => _go(context, ref, '/orders/status/${stage.$1}'),
-                ),
+              FlyNavigationGroup(
+                group: 'order-statuses',
+                items: [
+                  for (final stage in OrderLifecycle.stages.where(
+                    (s) => s.$1 != 'order-shipped',
+                  ))
+                    (
+                      stage.$1,
+                      _OrderSideItem(
+                        label: OrderLifecycle.label(
+                          stage.$1,
+                          zh: context.l10n.isZh,
+                        ),
+                        icon: Icons.circle_outlined,
+                        selected: path == '/orders/status/${stage.$1}',
+                        onTap: () =>
+                            _go(context, ref, '/orders/status/${stage.$1}'),
+                      ),
+                    ),
+                ],
+              ),
               const Spacer(),
               const Divider(height: 1),
               const SizedBox(height: FlySpacing.xs),

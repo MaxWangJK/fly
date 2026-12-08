@@ -25,7 +25,7 @@ class _FailedNameRepository extends DriftCustomerRepository {
 
 void main() {
   testWidgets(
-    'landscape queue keeps search and close reachable above keyboard',
+    'mobile landscape ignores desktop dashboard preference and keeps basic navigation',
     (tester) async {
       debugDefaultTargetPlatformOverride = TargetPlatform.android;
       tester.view.physicalSize = const Size(844, 390);
@@ -61,25 +61,16 @@ void main() {
       );
       scope.read(appRouterProvider).go('/dashboard');
       await ui.settle(tester);
-      final metric = find.byKey(const ValueKey('dashboard-metric-customers'));
-      await tester.ensureVisible(metric);
-      await tester.tapAt(tester.getTopLeft(metric) + const Offset(28, 28));
-      await ui.settle(tester);
-      await tester.tap(find.byKey(const ValueKey('dashboard-queue-search')));
-      tester.view.viewInsets = const FakeViewPadding(bottom: 180);
-      await ui.settle(tester);
       expect(
-        find.byKey(const ValueKey('dashboard-queue-close')).hitTestable(),
-        findsOneWidget,
+        scope.read(appRouterProvider).routeInformationProvider.value.uri.path,
+        '/customers/all',
       );
-      await tester.enterText(
-        find.byKey(const ValueKey('dashboard-queue-search')),
-        'none',
+      expect(
+        find.byKey(const ValueKey('dashboard-metric-customers')),
+        findsNothing,
       );
-      await ui.settle(tester);
+      expect(find.byType(FlyCapsuleNavigation), findsOneWidget);
       expect(tester.takeException(), isNull);
-      await tester.tap(find.byKey(const ValueKey('dashboard-queue-close')));
-      await ui.settle(tester);
       tester.view.resetViewInsets();
       await tester.pumpWidget(const SizedBox.shrink());
       await ui.settle(tester);
@@ -245,30 +236,9 @@ void main() {
       await ui.settle(tester);
       await tester.tap(find.byKey(const ValueKey('capsule-destination-4')));
       await ui.settle(tester);
-      await tester.tap(find.byKey(const ValueKey('my-workspace')));
-      await ui.settle(tester);
-      final followUps = find.byKey(
-        const ValueKey('dashboard-metric-customers'),
-      );
-      await tester.ensureVisible(followUps);
-      await tester.tap(followUps);
-      await ui.settle(tester);
-      final drawer = find.byKey(const ValueKey('dashboard-action-drawer'));
-      final initialHeight = tester.getSize(drawer).height;
-      await tester.drag(
-        find.byKey(const ValueKey('detent-sheet-grip')),
-        const Offset(0, -150),
-      );
-      await ui.settle(tester);
-      expect(tester.getSize(drawer).height, greaterThan(initialHeight));
-      await tester.tap(find.byKey(const ValueKey('dashboard-queue-search')));
-      tester.view.viewInsets = const FakeViewPadding(bottom: 600);
-      await ui.settle(tester);
-      expect(tester.takeException(), isNull);
-      tester.view.resetViewInsets();
-      await ui.settle(tester);
-      await tester.tap(find.byKey(const ValueKey('dashboard-queue-close')));
-      await ui.settle(tester);
+      expect(find.byKey(const ValueKey('my-workspace')), findsNothing);
+      expect(find.byKey(const ValueKey('my-settings')), findsOneWidget);
+      expect(find.text('AI'), findsNothing);
       await tester.pumpWidget(const SizedBox.shrink());
       await ui.settle(tester);
       await tester.runAsync(db.close);

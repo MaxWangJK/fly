@@ -1,3 +1,4 @@
+import '../../../shared/design_system/reorderable_navigation.dart';
 import 'business_files_panel.dart';
 import 'file_workspace_status.dart';
 import '../../../shared/design_system/workspace_intents.dart';
@@ -785,20 +786,29 @@ class _FilesWorkspaceState extends ConsumerState<FilesWorkspace> {
                         dense: true,
                         title: Text(context.l10n.t('fileOwnTags')),
                       ),
-                      for (final tag in own.where(
-                        (t) =>
-                            term.isEmpty || FuzzyMatch.matches(term, [t.name]),
-                      ))
-                        CheckboxListTile(
-                          dense: true,
-                          title: Text(tag.name),
-                          value: selectedFiles.contains(tag.id),
-                          onChanged: (v) => update(() {
-                            v == true
-                                ? selectedFiles.add(tag.id)
-                                : selectedFiles.remove(tag.id);
-                          }),
-                        ),
+                      FlyNavigationGroup(
+                        group: 'file-tags',
+                        items: [
+                          for (final tag in own.where(
+                            (t) =>
+                                term.isEmpty ||
+                                FuzzyMatch.matches(term, [t.name]),
+                          ))
+                            (
+                              tag.id,
+                              CheckboxListTile(
+                                dense: true,
+                                title: Text(tag.name),
+                                value: selectedFiles.contains(tag.id),
+                                onChanged: (v) => update(() {
+                                  v == true
+                                      ? selectedFiles.add(tag.id)
+                                      : selectedFiles.remove(tag.id);
+                                }),
+                              ),
+                            ),
+                        ],
+                      ),
                       if (collection == FileCollection.customers) ...[
                         ListTile(
                           dense: true,

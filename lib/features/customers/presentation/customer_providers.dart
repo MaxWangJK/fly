@@ -1,3 +1,4 @@
+import 'customer_today_membership.dart';
 import 'customer_view_state.dart';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -33,7 +34,9 @@ final customerListProvider =
       ({CustomerProjection projection, String? categoryId})
     >((ref, route) {
       final query = CustomerQuery(
-        projection: route.projection,
+        projection: route.projection == CustomerProjection.today
+            ? CustomerProjection.all
+            : route.projection,
         categoryId: route.categoryId,
         categoryTagId: ref
             .watch(customerCategoriesProvider)
@@ -47,16 +50,19 @@ final customerListProvider =
         sort: ref.watch(customerSortProvider),
       );
       final filters = ref.watch(customerUiFiltersProvider);
-      final today = filters.dates == 'any'
-          ? DateTime.now()
-          : ref.watch(localTodayProvider);
-      return ref
-          .watch(customerRepositoryProvider)
-          .watchCustomers(query)
-          .map(
-            (items) =>
-                items.where((item) => filters.matches(item, today)).toList(),
-          );
+      final today = ref.watch(localTodayProvider);
+      final cohort = route.projection == CustomerProjection.today
+          ? CustomerTodayMembership(ref.watch(databaseProvider), today)
+          : null;
+      final repository = ref.watch(customerRepositoryProvider);
+      final source = repository.watchCustomers(query);
+      final projected = cohort == null
+          ? source
+          : Stream.fromFuture(cohort.load())
+                .asyncExpand((_) => source.asyncMap(cohort.project));
+      return projected.map(
+        (items) => items.where((item) => filters.matches(item, today)).toList(),
+      );
     });
 final allCustomersProvider = StreamProvider<List<Customer>>(
   (ref) => ref

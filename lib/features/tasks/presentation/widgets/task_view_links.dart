@@ -1,3 +1,5 @@
+import '../../../../shared/design_system/reorderable_navigation.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -43,26 +45,30 @@ class TaskViewLinks extends ConsumerWidget {
       children: [
         SingleChildScrollView(
           scrollDirection: Axis.horizontal,
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
+          child: FlyNavigationGroup(
+            group: 'task-views',
+            horizontal: true,
+            items: [
               for (final link in links)
-                Padding(
-                  padding: const EdgeInsets.only(right: 4),
-                  child: TextButton(
-                    key: ValueKey('task-view-${link.$1}'),
-                    style: TextButton.styleFrom(
-                      backgroundColor: active == link.$1
-                          ? Theme.of(context).colorScheme.primaryContainer
-                          : null,
-                      minimumSize: const Size(48, 44),
-                      padding: const EdgeInsets.symmetric(horizontal: 10),
+                (
+                  link.$1,
+                  Padding(
+                    padding: const EdgeInsets.only(right: 4),
+                    child: TextButton(
+                      key: ValueKey('task-view-${link.$1}'),
+                      style: TextButton.styleFrom(
+                        backgroundColor: active == link.$1
+                            ? Theme.of(context).colorScheme.primaryContainer
+                            : null,
+                        minimumSize: const Size(48, 44),
+                        padding: const EdgeInsets.symmetric(horizontal: 10),
+                      ),
+                      onPressed: () {
+                        if (link.$1 == 'lists' && active == 'lists') return;
+                        context.go(link.$3);
+                      },
+                      child: Text(link.$2),
                     ),
-                    onPressed: () {
-                      if (link.$1 == 'lists' && active == 'lists') return;
-                      context.go(link.$3);
-                    },
-                    child: Text(link.$2),
                   ),
                 ),
             ],
@@ -128,17 +134,11 @@ class _InlineListFilters extends ConsumerWidget {
             : 160,
       ),
       child: SingleChildScrollView(
-        child: Wrap(
+        child: FlyNavigationGroup(
+          group: 'task-list-filters',
+          wrap: true,
           spacing: 6,
-          runSpacing: 4,
-          children: [
-            if (listState.isLoading) const LinearProgressIndicator(),
-            if (listState.hasError)
-              TextButton.icon(
-                onPressed: () => ref.invalidate(taskListsProvider),
-                icon: const Icon(Icons.refresh),
-                label: Text(zh ? '清单加载失败，重试' : 'Reload lists'),
-              ),
+          items: [
             for (final item in [
               (zh ? '全部任务' : 'All tasks', '/tasks/all', 'all'),
               (context.l10n.t('inbox'), '/tasks/inbox', 'inbox'),
@@ -148,14 +148,26 @@ class _InlineListFilters extends ConsumerWidget {
               (context.l10n.t('completed'), '/tasks/completed', 'completed'),
               (context.l10n.t('trash'), '/tasks/trash', 'trash'),
             ])
-              Tooltip(
-                message: taskListPath(lists, item.$3).join(' / '),
-                child: ChoiceChip(
-                  key: ValueKey('mobile-list-${item.$3}'),
-                  label: Text(item.$1),
-                  selected: path == item.$2,
-                  onSelected: (_) => context.go(item.$2),
+              (
+                item.$3,
+                Tooltip(
+                  message: taskListPath(lists, item.$3).join(' / '),
+                  child: ChoiceChip(
+                    key: ValueKey('mobile-list-${item.$3}'),
+                    label: Text(item.$1),
+                    selected: path == item.$2,
+                    onSelected: (_) => context.go(item.$2),
+                  ),
                 ),
+              ),
+          ],
+          trailing: [
+            if (listState.isLoading) const LinearProgressIndicator(),
+            if (listState.hasError)
+              TextButton.icon(
+                onPressed: () => ref.invalidate(taskListsProvider),
+                icon: const Icon(Icons.refresh),
+                label: Text(zh ? '清单加载失败，重试' : 'Reload lists'),
               ),
             IconButton(
               tooltip: zh ? '管理清单' : 'Manage lists',

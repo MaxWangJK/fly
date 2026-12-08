@@ -1,3 +1,5 @@
+import '../../../shared/design_system/reorderable_navigation.dart';
+import '../../../app/settings/navigation_order.dart';
 import '../../../shared/design_system/sidebar_destination.dart';
 import '../domain/customer_lifecycle.dart';
 import '../../../l10n/fly_localizations.dart';
@@ -20,8 +22,14 @@ class CustomerSidebar extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final path = GoRouterState.of(context).uri.path;
-    final categories =
-        ref.watch(customerCategoriesProvider).valueOrNull ?? const [];
+    final categories = ref
+        .watch(navigationOrderProvider)
+        .sorted(
+          'customer-categories',
+          ref.watch(customerCategoriesProvider).valueOrNull ??
+              const <CustomerCategory>[],
+          (category) => category.id,
+        );
     return Material(
       key: const ValueKey('customer-secondary-sidebar'),
       color: context.flyColors.secondarySidebar,
@@ -89,29 +97,49 @@ class CustomerSidebar extends ConsumerWidget {
                 ),
               ),
               Expanded(
-                child: ListView.builder(
-                  padding: EdgeInsets.zero,
-                  itemCount: categories.length,
-                  itemBuilder: (context, index) {
-                    final category = categories[index];
-                    final categoryPath = '/customers/category/${category.id}';
-                    return _CategoryItem(
-                      category: category,
-                      selected: path == categoryPath,
-                      onTap: () => _go(context, ref, categoryPath),
-                      onRename: () =>
-                          _editCategory(context, ref, category: category),
-                      onMoveUp: index == 0
-                          ? null
-                          : () => _moveCategory(ref, categories, index, -1),
-                      onMoveDown: index == categories.length - 1
-                          ? null
-                          : () => _moveCategory(ref, categories, index, 1),
-                      onDeactivate: () => ref
-                          .read(customerRepositoryProvider)
-                          .setCategoryActive(category.id, active: false),
-                    );
-                  },
+                child: SingleChildScrollView(
+                  child: FlyNavigationGroup(
+                    group: 'customer-categories',
+                    items: [
+                      for (final category in categories)
+                        (
+                          category.id,
+                          _CategoryItem(
+                            category: category,
+                            selected:
+                                path == '/customers/category/${category.id}',
+                            onTap: () => _go(
+                              context,
+                              ref,
+                              '/customers/category/${category.id}',
+                            ),
+                            onRename: () =>
+                                _editCategory(context, ref, category: category),
+                            onMoveUp: categories.indexOf(category) == 0
+                                ? null
+                                : () => _moveCategory(
+                                    ref,
+                                    categories,
+                                    categories.indexOf(category),
+                                    -1,
+                                  ),
+                            onMoveDown:
+                                categories.indexOf(category) ==
+                                    categories.length - 1
+                                ? null
+                                : () => _moveCategory(
+                                    ref,
+                                    categories,
+                                    categories.indexOf(category),
+                                    1,
+                                  ),
+                            onDeactivate: () => ref
+                                .read(customerRepositoryProvider)
+                                .setCategoryActive(category.id, active: false),
+                          ),
+                        ),
+                    ],
+                  ),
                 ),
               ),
               const Divider(height: 1),
@@ -167,12 +195,14 @@ class CustomerSidebar extends ConsumerWidget {
     int index,
     int delta,
   ) async {
-    final reordered = [...categories];
-    final item = reordered.removeAt(index);
-    reordered.insert(index + delta, item);
     await ref
-        .read(customerRepositoryProvider)
-        .reorderCategories(reordered.map((item) => item.id).toList());
+        .read(navigationOrderProvider)
+        .move(
+          'customer-categories',
+          categories.map((item) => item.id).toList(),
+          categories[index].id,
+          categories[index + delta].id,
+        );
   }
 }
 

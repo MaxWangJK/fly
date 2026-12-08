@@ -71,7 +71,7 @@ class MyPage extends ConsumerWidget {
           ),
         ),
         const Divider(),
-        if (navigation.dashboardVisible)
+        if (!isMobilePlatform && navigation.dashboardVisible)
           ListTile(
             key: const ValueKey('my-workspace'),
             leading: const Icon(Icons.home_outlined),

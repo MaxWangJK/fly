@@ -1,3 +1,4 @@
+import '../../../shared/design_system/reorderable_navigation.dart';
 import '../../../shared/design_system/sidebar_destination.dart';
 
 import 'package:flutter/material.dart';
@@ -139,21 +140,29 @@ class TaskSidebar extends ConsumerWidget {
               ),
               Expanded(
                 child: Scrollbar(
-                  child: ListView.builder(
-                    padding: EdgeInsets.zero,
-                    itemCount: customLists.length,
-                    itemBuilder: (context, index) {
-                      final list = customLists[index];
-                      final listPath = '/tasks/list/${list.id}';
-                      return _ListSidebarItem(
-                        list: list,
-                        selected: path == listPath,
-                        onTap: () => _navigate(context, ref, listPath),
-                        onRename: () =>
-                            _showListDialog(context, ref, list: list),
-                        onDelete: () => _confirmDelete(context, ref, list),
-                      );
-                    },
+                  child: SingleChildScrollView(
+                    child: FlyNavigationGroup(
+                      group: 'task-lists',
+                      items: [
+                        for (final list in customLists)
+                          (
+                            list.id,
+                            _ListSidebarItem(
+                              list: list,
+                              selected: path == '/tasks/list/${list.id}',
+                              onTap: () => _navigate(
+                                context,
+                                ref,
+                                '/tasks/list/${list.id}',
+                              ),
+                              onRename: () =>
+                                  _showListDialog(context, ref, list: list),
+                              onDelete: () =>
+                                  _confirmDelete(context, ref, list),
+                            ),
+                          ),
+                      ],
+                    ),
                   ),
                 ),
               ),

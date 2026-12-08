@@ -1,3 +1,4 @@
+import '../../../shared/design_system/reorderable_navigation.dart';
 import '../../../shared/design_system/responsive_layout.dart';
 import '../../../shared/design_system/fly_color_scheme.dart';
 
@@ -413,19 +414,23 @@ class _TaskEditorState extends ConsumerState<_TaskEditor> {
                   _Section(
                     title: context.l10n.t('tags'),
                     children: [
-                      Wrap(
+                      FlyNavigationGroup(
+                        group: 'task-tags',
+                        wrap: true,
                         spacing: FlySpacing.xs,
-                        runSpacing: FlySpacing.xs,
-                        children: [
+                        items: [
                           for (final tag in tags)
-                            InputChip(
-                              label: Text(tag),
-                              onDeleted: () => ref
-                                  .read(taskRepositoryProvider)
-                                  .setTags(
-                                    _draft.id,
-                                    tags.where((value) => value != tag),
-                                  ),
+                            (
+                              tag,
+                              InputChip(
+                                label: Text(tag),
+                                onDeleted: () => ref
+                                    .read(taskRepositoryProvider)
+                                    .setTags(
+                                      _draft.id,
+                                      tags.where((value) => value != tag),
+                                    ),
+                              ),
                             ),
                         ],
                       ),

@@ -1,3 +1,4 @@
+import '../../../shared/design_system/reorderable_navigation.dart';
 import '../../../shared/design_system/form_dialog.dart';
 
 import 'package:flutter/material.dart';
@@ -228,20 +229,23 @@ class _CustomerCreateDialogState extends ConsumerState<CustomerCreateDialog> {
                     ),
                     heading(t('客户级别', 'Customer category'), required: true),
                     categories.when(
-                      data: (items) => Wrap(
-                        spacing: 8,
-                        runSpacing: 8,
-                        children: [
+                      data: (items) => FlyNavigationGroup(
+                        group: 'customer-categories',
+                        wrap: true,
+                        items: [
                           for (final item in items)
-                            ChoiceChip(
-                              key: ValueKey(
-                                'customer-create-category-${item.id}',
+                            (
+                              item.id,
+                              ChoiceChip(
+                                key: ValueKey(
+                                  'customer-create-category-${item.id}',
+                                ),
+                                label: Text(item.name),
+                                selected: category == item.id,
+                                onSelected: busy
+                                    ? null
+                                    : (_) => setState(() => category = item.id),
                               ),
-                              label: Text(item.name),
-                              selected: category == item.id,
-                              onSelected: busy
-                                  ? null
-                                  : (_) => setState(() => category = item.id),
                             ),
                         ],
                       ),
@@ -278,22 +282,26 @@ class _CustomerCreateDialogState extends ConsumerState<CustomerCreateDialog> {
                       ),
                     ),
                     const SizedBox(height: 8),
-                    Wrap(
-                      spacing: 6,
-                      runSpacing: 6,
-                      children: [
+                    FlyNavigationGroup(
+                      group: 'customer-sources',
+                      wrap: true,
+                      items: [
                         for (final item in sources)
-                          ChoiceChip(
-                            label: Text(sourceLabel(item.name)),
-                            selected:
-                                source.text.trim().toLowerCase() ==
-                                item.name.toLowerCase(),
-                            onSelected: busy
-                                ? null
-                                : (selected) => setState(
-                                    () =>
-                                        source.text = selected ? item.name : '',
-                                  ),
+                          (
+                            item.id,
+                            ChoiceChip(
+                              label: Text(sourceLabel(item.name)),
+                              selected:
+                                  source.text.trim().toLowerCase() ==
+                                  item.name.toLowerCase(),
+                              onSelected: busy
+                                  ? null
+                                  : (selected) => setState(
+                                      () => source.text = selected
+                                          ? item.name
+                                          : '',
+                                    ),
+                            ),
                           ),
                       ],
                     ),

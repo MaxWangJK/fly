@@ -1,3 +1,5 @@
+import '../../../shared/design_system/responsive_layout.dart';
+
 import 'dart:convert';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -7,6 +9,7 @@ import '../../../core/local_service/desktop_service_controller.dart';
 import '../../../core/local_service/service_client.dart';
 
 final aiClientProvider = Provider<AiClient?>((ref) {
+  if (isMobilePlatform) return null;
   final service = ref.watch(desktopServiceProvider);
   return service == null ? null : AiClient(service.client);
 });

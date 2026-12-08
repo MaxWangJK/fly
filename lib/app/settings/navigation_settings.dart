@@ -36,7 +36,7 @@ class NavigationSettings {
 
 abstract final class StartupWorkspaceResolver {
   static String resolve(NavigationSettings settings, {bool mobile = false}) =>
-      settings.dashboardVisible
+      !mobile && settings.dashboardVisible
       ? '/dashboard'
       : settings.crmVisible
       ? (mobile ? '/customers/all' : '/customers/today')
@@ -46,6 +46,12 @@ abstract final class StartupWorkspaceResolver {
     NavigationSettings settings, {
     bool mobile = false,
   }) =>
+      !(mobile &&
+          (path.startsWith('/dashboard') ||
+              path.startsWith('/tools') ||
+              path.startsWith('/knowledge') ||
+              path.startsWith('/notes') ||
+              path.startsWith('/ai'))) &&
       !(path.startsWith('/tasks/finance') &&
           (mobile || !settings.familyFinanceVisible)) &&
       !(path.startsWith('/tasks/focus') && !settings.focusVisible) &&

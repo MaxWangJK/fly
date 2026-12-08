@@ -366,15 +366,16 @@ class _SettingsCenterState extends ConsumerState<SettingsCenter> {
       case 2:
         return [
           _heading('一级模块'),
-          SwitchListTile(
-            key: const ValueKey('dashboard-visible'),
-            contentPadding: EdgeInsets.zero,
-            title: Text(tr('显示 Dashboard')),
-            value: nav.value.dashboardVisible,
-            onChanged: nav.saving || !nav.loaded
-                ? null
-                : (v) => nav.update(nav.value.copyWith(dashboardVisible: v)),
-          ),
+          if (!isMobilePlatform)
+            SwitchListTile(
+              key: const ValueKey('dashboard-visible'),
+              contentPadding: EdgeInsets.zero,
+              title: Text(tr('显示 Dashboard')),
+              value: nav.value.dashboardVisible,
+              onChanged: nav.saving || !nav.loaded
+                  ? null
+                  : (v) => nav.update(nav.value.copyWith(dashboardVisible: v)),
+            ),
           const Divider(),
           SwitchListTile(
             key: const ValueKey('crm-visible'),
@@ -386,15 +387,16 @@ class _SettingsCenterState extends ConsumerState<SettingsCenter> {
                 ? null
                 : (v) => nav.update(nav.value.copyWith(crmVisible: v)),
           ),
-          SwitchListTile(
-            key: const ValueKey('tools-visible'),
-            contentPadding: EdgeInsets.zero,
-            title: Text(context.l10n.isZh ? '显示工具' : 'Show tools'),
-            value: nav.value.toolsVisible,
-            onChanged: nav.saving || !nav.loaded
-                ? null
-                : (v) => nav.update(nav.value.copyWith(toolsVisible: v)),
-          ),
+          if (!isMobilePlatform)
+            SwitchListTile(
+              key: const ValueKey('tools-visible'),
+              contentPadding: EdgeInsets.zero,
+              title: Text(context.l10n.isZh ? '显示工具' : 'Show tools'),
+              value: nav.value.toolsVisible,
+              onChanged: nav.saving || !nav.loaded
+                  ? null
+                  : (v) => nav.update(nav.value.copyWith(toolsVisible: v)),
+            ),
           if (!isMobilePlatform)
             SwitchListTile(
               key: const ValueKey('knowledge-visible'),

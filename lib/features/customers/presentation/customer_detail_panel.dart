@@ -346,7 +346,7 @@ class _CustomerHeader extends ConsumerWidget {
           ),
         ),
       ),
-      if (ref.watch(aiClientProvider) != null)
+      if (!isMobilePlatform && ref.watch(aiClientProvider) != null)
         IconButton(
           tooltip: context.systemCopy('客户长期记忆'),
           icon: const Icon(Icons.psychology_outlined),
@@ -356,7 +356,7 @@ class _CustomerHeader extends ConsumerWidget {
             subject: {'type': 'customer', 'id': customer.id},
           ),
         ),
-      if (ref.watch(aiClientProvider) != null)
+      if (!isMobilePlatform && ref.watch(aiClientProvider) != null)
         IconButton(
           tooltip: context.systemCopy('AI 分析此客户'),
           icon: const Icon(Icons.auto_awesome_outlined),

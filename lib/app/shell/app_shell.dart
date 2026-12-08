@@ -51,7 +51,7 @@ class AppShell extends ConsumerWidget {
     final width = MediaQuery.sizeOf(context).width;
     final path = GoRouterState.of(context).uri.path;
     final module = primaryModuleForPath(path);
-    final compact = useCompactLayout(context);
+    final compact = useCompactLayout(context) || isMobilePlatform;
     final isMe = path == '/me';
     final location = GoRouterState.of(context).uri.toString();
     if (!isMe && ref.read(_moduleLocationsProvider)[module] != location) {

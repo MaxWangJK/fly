@@ -1,3 +1,5 @@
+import '../../../shared/design_system/reorderable_navigation.dart';
+
 import 'dart:async';
 
 import 'package:flutter/gestures.dart';
@@ -186,16 +188,20 @@ class _CustomerStatusChoicesState extends ConsumerState<CustomerStatusChoices> {
         statuses.when(
           loading: () => const LinearProgressIndicator(),
           error: (e, _) => Text(context.flyError(e)),
-          data: (items) => Wrap(
+          data: (items) => FlyNavigationGroup(
+            group: 'customer-statuses',
+            wrap: true,
             spacing: isMobilePlatform ? 8 : 0,
-            runSpacing: isMobilePlatform ? 8 : 0,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
+            items: [
               for (final item in items)
-                if (isMobilePlatform)
-                  choice(item, enabled: enabled)
-                else
-                  desktopChoice(item, enabled: enabled),
+                (
+                  item.id,
+                  isMobilePlatform
+                      ? choice(item, enabled: enabled)
+                      : desktopChoice(item, enabled: enabled),
+                ),
+            ],
+            trailing: [
               if (!isMobilePlatform)
                 Padding(
                   padding: const EdgeInsets.only(top: 8, right: 8),

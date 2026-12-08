@@ -68,7 +68,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             ? _initialLocation
             : StartupWorkspaceResolver.resolve(
                 navigation.value,
-                mobile: isPhoneLayout(context),
+                mobile: isMobilePlatform,
               );
       }
       if ((path.startsWith('/tasks/finance') ||
@@ -88,7 +88,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           )) {
         return StartupWorkspaceResolver.resolve(
           navigation.value,
-          mobile: isPhoneLayout(context),
+          mobile: isMobilePlatform,
         );
       }
       return null;
