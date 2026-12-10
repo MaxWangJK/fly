@@ -31,7 +31,7 @@ final class FlyMediaImport: NSObject, FlutterPlugin, PHPickerViewControllerDeleg
     let args = call.arguments as? [String: Any] ?? [:]
     switch call.method {
     case "pick":
-      guard picking == nil, let host = registrar?.viewController() else {
+      guard picking == nil, let host = registrar?.viewController else {
         result(FlutterError(code: "BUSY", message: "媒体选择器暂时不可用，请稍后重试", details: nil)); return
       }
       picking = result
