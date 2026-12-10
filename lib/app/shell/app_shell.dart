@@ -11,7 +11,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../features/account/presentation/local_profile_avatar.dart';
-import '../../features/sync/presentation/mobile_sync_button.dart';
 import '../../features/customers/presentation/customer_detail_panel.dart';
 import '../../features/customers/presentation/customer_providers.dart';
 import '../../features/customers/presentation/customer_sidebar.dart';
@@ -158,29 +157,7 @@ class AppShell extends ConsumerWidget {
                   ),
                 ],
               ),
-        body: isPhoneLayout(context)
-            ? SafeArea(
-                child:
-                    (module == PrimaryModule.customers ||
-                        module == PrimaryModule.orders)
-                    ? child
-                    : Column(
-                        children: [
-                          const Row(
-                            children: [
-                              Padding(
-                                padding: EdgeInsets.only(left: 12),
-                                child: LocalProfileAvatar(hideWhenEmpty: true),
-                              ),
-                              Spacer(),
-                              Flexible(child: MobileSyncButton()),
-                            ],
-                          ),
-                          Expanded(child: child),
-                        ],
-                      ),
-              )
-            : child,
+        body: isPhoneLayout(context) ? SafeArea(child: child) : child,
         bottomNavigationBar: _compactNavigation(
           context,
           ref,

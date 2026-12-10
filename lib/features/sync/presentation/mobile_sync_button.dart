@@ -8,8 +8,12 @@ import 'sync_controller.dart';
 import 'sync_status_details.dart';
 
 class MobileSyncButton extends ConsumerWidget {
-  const MobileSyncButton({this.compact = false, super.key});
-  final bool compact;
+  const MobileSyncButton({
+    this.compact = false,
+    this.connectWhenDisconnected = false,
+    super.key,
+  });
+  final bool compact, connectWhenDisconnected;
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final sync = ref.watch(syncControllerProvider);
@@ -32,7 +36,12 @@ class MobileSyncButton extends ConsumerWidget {
       return IconButton(
         key: const ValueKey('mobile-sync-button'),
         tooltip: label,
-        onPressed: () => showSyncStatusDetails(context),
+        onPressed: () => connectWhenDisconnected && !sync.connected
+            ? showDialog<void>(
+                context: context,
+                builder: (_) => const SettingsCenter(initialCategory: '同步'),
+              )
+            : showSyncStatusDetails(context),
         icon: Stack(
           clipBehavior: Clip.none,
           children: [

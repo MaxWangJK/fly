@@ -1,4 +1,5 @@
 import '../../features/account/data/local_profile.dart';
+import '../../features/sync/presentation/mobile_sync_button.dart';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -19,13 +20,23 @@ class MyPage extends ConsumerWidget {
     final navigation = ref.watch(navigationSettingsProvider).value;
     return ListView(
       key: const ValueKey('my-page'),
-      padding: const EdgeInsets.all(16),
+      padding: EdgeInsets.fromLTRB(16, isPhoneLayout(context) ? 0 : 16, 16, 16),
       children: [
-        Text(
-          zh ? '我的' : 'Me',
-          style: Theme.of(context).textTheme.headlineSmall,
-        ),
-        const SizedBox(height: 16),
+        if (isPhoneLayout(context))
+          const Align(
+            alignment: AlignmentDirectional.centerEnd,
+            child: MobileSyncButton(
+              compact: true,
+              connectWhenDisconnected: true,
+            ),
+          )
+        else ...[
+          Text(
+            zh ? '我的' : 'Me',
+            style: Theme.of(context).textTheme.headlineSmall,
+          ),
+          const SizedBox(height: 16),
+        ],
         Card(
           child: ListTile(
             leading: CircleAvatar(

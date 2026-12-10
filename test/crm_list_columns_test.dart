@@ -21,6 +21,7 @@ import 'package:fly/features/tasks/presentation/task_providers.dart';
 import 'package:fly/l10n/crm_copy.dart';
 import 'package:fly/l10n/fly_localizations.dart';
 import 'package:fly/shared/design_system/app_theme.dart';
+import 'package:fly/shared/design_system/phone_table_row.dart';
 import 'package:fly/shared/design_system/workspace_list_columns.dart';
 
 void main() {
@@ -107,6 +108,34 @@ void main() {
               picture.dispose();
             }
           });
+        }
+
+        void checkPhoneColumns(String kind, List<String> values) {
+          final header = find.byKey(ValueKey('phone-$kind-columns'));
+          final row = find.byWidgetPredicate(
+            (widget) =>
+                widget is PhoneTableRow &&
+                !widget.header &&
+                widget.values.first == values.first,
+          );
+          expect(header, findsOneWidget);
+          expect(row, findsOneWidget);
+          final headings = find.descendant(
+            of: header,
+            matching: find.byType(Text),
+          );
+          final fields = find.descendant(of: row, matching: find.byType(Text));
+          expect(fields, findsNWidgets(values.length));
+          for (var i = 0; i < values.length; i++) {
+            final field = tester.widget<Text>(fields.at(i));
+            if (values[i].isNotEmpty) expect(field.data, values[i]);
+            expect(field.maxLines, 1);
+            expect(field.overflow, TextOverflow.ellipsis);
+            expect(
+              tester.getTopLeft(fields.at(i)).dx,
+              closeTo(tester.getTopLeft(headings.at(i)).dx, .1),
+            );
+          }
         }
 
         late Customer customer;
@@ -251,6 +280,9 @@ void main() {
               findsOneWidget,
             );
           }
+          if (phone) {
+            checkPhoneColumns('customer', [customer.name, 'Portugal', '', '']);
+          }
           await capture('customers');
           router.go('/orders/all');
           await settle();
@@ -261,6 +293,14 @@ void main() {
               find.byKey(const ValueKey('order-list-columns')),
               findsNothing,
             );
+          }
+          if (phone) {
+            checkPhoneColumns('order', [
+              order.orderNumber,
+              customer.name,
+              '',
+              language == 'zh' ? '未填金额' : 'No amount',
+            ]);
           }
           await capture('orders');
           // Restore controls use the same leading space as their field headings.

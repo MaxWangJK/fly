@@ -494,6 +494,7 @@ class _TaskListPageState extends ConsumerState<TaskListPage> {
     return phone
         ? MobileWorkspaceActions(
             actionId: 'task',
+            showTitle: false,
             query: _search,
             searchHint: context.l10n.isZh ? '搜索任务' : 'Search tasks',
             onSearchChanged: (value) => setState(() => _search = value),

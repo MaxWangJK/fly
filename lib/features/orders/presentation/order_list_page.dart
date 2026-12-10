@@ -1,3 +1,4 @@
+import '../../../shared/design_system/phone_table_row.dart';
 import '../../sync/presentation/mobile_sync_button.dart';
 
 import 'package:intl/intl.dart';
@@ -335,7 +336,19 @@ class _OrderListPageState extends ConsumerState<OrderListPage> {
               Expanded(
                 child: Column(
                   children: [
-                    if (!isPhoneLayout(context))
+                    if (isPhoneLayout(context))
+                      PhoneTableRow(
+                        key: const ValueKey('phone-order-columns'),
+                        header: true,
+                        values: [
+                          context.crmCopy('订单号'),
+                          context.l10n.isZh ? '客户' : 'Customer',
+                          context.l10n.isZh ? '状态' : 'Status',
+                          context.l10n.isZh ? '金额' : 'Amount',
+                        ],
+                        hasAction: widget.projection == OrderProjection.deleted,
+                      )
+                    else
                       WorkspaceListHeader(
                         key: const ValueKey('order-list-columns'),
                         child: WorkspaceListColumns(
@@ -539,78 +552,21 @@ class _OrderRow extends ConsumerWidget {
                     ),
                   );
                 },
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(minHeight: 52),
-              child: Row(
-                children: [
-                  Container(
-                    height: 40,
-                    width: 40,
-                    decoration: BoxDecoration(
-                      color: colors.surfaceMuted,
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: Icon(
-                      Icons.receipt_long_outlined,
-                      color: colors.textSecondary,
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          order.orderNumber,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            fontSize: 17,
-                            fontWeight: FontWeight.w500,
-                          ),
-                        ),
-                        Text(
-                          customer?.name ?? context.crmCopy('未关联客户'),
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: 15,
-                            color: colors.textSecondary,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Flexible(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.end,
-                      children: [
-                        Text(
-                          amount,
-                          textAlign: TextAlign.right,
-                          style: Theme.of(context).textTheme.bodyMedium,
-                        ),
-                        FlyStatusChip(
-                          label: status?.name ?? '—',
-                          color: status == null
-                              ? null
-                              : Color(status!.colorValue),
-                        ),
-                      ],
-                    ),
-                  ),
-                  if (deletedView)
-                    IconButton(
-                      tooltip: context.crmCopy('恢复订单'),
-                      onPressed: onRestore,
-                      icon: const Icon(Icons.restore),
-                    ),
-                ],
-              ),
-            ),
+          child: PhoneTableRow(
+            values: [
+              order.orderNumber,
+              customer?.name ?? context.crmCopy('未关联客户'),
+              status?.name ?? '—',
+              amount,
+            ],
+            hasAction: deletedView,
+            action: deletedView
+                ? IconButton(
+                    tooltip: context.crmCopy('恢复订单'),
+                    onPressed: onRestore,
+                    icon: const Icon(Icons.restore),
+                  )
+                : null,
           ),
         ),
       );

@@ -17,6 +17,7 @@ class MobileWorkspaceActions extends StatefulWidget {
     this.showSearchButton = true,
     this.headerActions = const [],
     this.addInHeader = false,
+    this.showTitle = true,
     super.key,
   });
 
@@ -25,7 +26,7 @@ class MobileWorkspaceActions extends StatefulWidget {
   final ValueChanged<String> onSearchChanged;
   final VoidCallback? onAdd;
   final String? addLabel;
-  final bool showSearchButton, addInHeader;
+  final bool showSearchButton, addInHeader, showTitle;
   final List<Widget> headerActions;
 
   @override
@@ -125,45 +126,52 @@ class _MobileWorkspaceActionsState extends State<MobileWorkspaceActions> {
               final progress = (offset / 40).clamp(0.0, 1.0);
               return SizedBox(
                 key: ValueKey('${widget.actionId}-compact-header'),
-                height: widget.addInHeader
+                height: !widget.showTitle
+                    ? 48
+                    : widget.addInHeader
                     ? 54 + 8 * (1 - progress)
                     : landscape
                     ? 52
                     : 92 - 40 * progress,
                 child: Row(
-                  crossAxisAlignment: widget.addInHeader
+                  crossAxisAlignment: !widget.showTitle || widget.addInHeader
                       ? CrossAxisAlignment.center
                       : CrossAxisAlignment.end,
                   children: [
-                    Expanded(
-                      child: Padding(
-                        padding: EdgeInsets.fromLTRB(
-                          16,
-                          0,
-                          8,
-                          widget.addInHeader
-                              ? 4
-                              : landscape
-                              ? 12
-                              : 16 - 4 * progress,
-                        ),
-                        child: Text(
-                          title,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: widget.addInHeader
-                                ? 34 - 17 * progress
+                    if (!widget.showTitle)
+                      const Spacer()
+                    else
+                      Expanded(
+                        child: Padding(
+                          padding: EdgeInsets.fromLTRB(
+                            16,
+                            0,
+                            8,
+                            widget.addInHeader
+                                ? 4
                                 : landscape
-                                ? 20
-                                : 28 - 8 * progress,
-                            fontWeight: FontWeight.w700,
+                                ? 12
+                                : 16 - 4 * progress,
+                          ),
+                          child: Text(
+                            title,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: widget.addInHeader
+                                  ? 34 - 17 * progress
+                                  : landscape
+                                  ? 20
+                                  : 28 - 8 * progress,
+                              fontWeight: FontWeight.w700,
+                            ),
                           ),
                         ),
                       ),
-                    ),
                     Padding(
-                      padding: const EdgeInsets.only(bottom: 4),
+                      padding: EdgeInsets.only(
+                        bottom: widget.showTitle ? 4 : 0,
+                      ),
                       child: IconButton(
                         key: ValueKey('${widget.actionId}-search-button'),
                         tooltip: widget.searchHint,

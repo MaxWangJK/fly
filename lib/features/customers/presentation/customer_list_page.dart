@@ -1,3 +1,4 @@
+import '../../../shared/design_system/phone_table_row.dart';
 import '../../../shared/design_system/reorderable_navigation.dart';
 
 import 'dart:async';
@@ -628,6 +629,19 @@ class _CustomerListPageState extends ConsumerState<CustomerListPage> {
                   ),
                 ],
               ),
+              PhoneTableRow(
+                key: const ValueKey('phone-customer-columns'),
+                header: true,
+                values: [
+                  zh ? '客户名称' : 'Customer',
+                  zh ? '国家' : 'Country',
+                  zh ? '状态' : 'Status',
+                  zh ? '最近跟进' : 'Follow-up',
+                ],
+                hasAction:
+                    widget.projection == CustomerProjection.today ||
+                    widget.projection == CustomerProjection.deleted,
+              ),
               Expanded(
                 child: customers.when(
                   loading: () =>
@@ -694,10 +708,6 @@ class _CustomerListPageState extends ConsumerState<CustomerListPage> {
     final now = DateTime.now();
     final overdue =
         next != null && next.isBefore(DateTime(now.year, now.month, now.day));
-    final subtitle = [
-      customer.companyName.trim(),
-      customer.country.trim(),
-    ].where((item) => item.isNotEmpty).join(' · ');
     return Material(
       key: ValueKey('phone-customer-${customer.id}'),
       color: colors.surface,
@@ -721,123 +731,50 @@ class _CustomerListPageState extends ConsumerState<CustomerListPage> {
                 },
           child: Column(
             children: [
-              ConstrainedBox(
-                constraints: BoxConstraints(
-                  minHeight: subtitle.isEmpty ? 48 : 63.5,
-                ),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 5,
+              PhoneTableRow(
+                values: [
+                  customer.name,
+                  customer.country.isEmpty ? '—' : customer.country,
+                  CustomerLifecycle.label(
+                    customer.statusId,
+                    zh: zh,
+                    customName: status?.name,
                   ),
-                  child: Row(
-                    children: [
-                      FlyRecordAvatar(
-                        id: customer.id,
-                        name: customer.name,
-                        size: 40,
-                      ),
-                      const SizedBox(width: 16),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              customer.name,
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                fontSize: 17,
-                                fontWeight: FontWeight.w500,
-                                color: colors.textPrimary,
-                              ),
-                            ),
-                            if (subtitle.isNotEmpty)
-                              Text(
-                                subtitle,
-                                maxLines: 2,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                  fontSize: 15,
-                                  color: colors.textSecondary,
-                                ),
-                              ),
-                          ],
+                  overdue
+                      ? (zh ? '跟进逾期' : 'Overdue')
+                      : RelativeDateFormatter.lastFollowUp(
+                          customer.lastFollowUpAt,
+                          isZh: zh,
                         ),
-                      ),
-                      const SizedBox(width: 8),
-                      ConstrainedBox(
-                        constraints: BoxConstraints(
-                          maxWidth: MediaQuery.textScalerOf(context)
-                              .scale(110)
-                              .clamp(110.0, 145.0),
+                ],
+                lastColor: overdue ? colors.warning : null,
+                hasAction:
+                    deleted || widget.projection == CustomerProjection.today,
+                action: deleted
+                    ? IconButton(
+                        tooltip: context.crmCopy('恢复客户'),
+                        onPressed: () => ref
+                            .read(customerRepositoryProvider)
+                            .restoreCustomer(customer.id),
+                        icon: const Icon(Icons.restore),
+                      )
+                    : widget.projection == CustomerProjection.today
+                    ? IconButton(
+                        tooltip: zh ? '记录跟进' : 'Log follow-up',
+                        onPressed: () => _toggleFollowUp(
+                          customer,
+                          flySuccessPosition(rowContext),
                         ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.end,
-                          children: [
-                            FlyStatusChip(
-                              label: CustomerLifecycle.label(
-                                customer.statusId,
-                                zh: zh,
-                                customName: status?.name,
-                              ),
-                              color: status == null
-                                  ? null
-                                  : Color(status.colorValue),
-                            ),
-                            Text(
-                              overdue
-                                  ? (zh ? '跟进逾期' : 'Follow-up overdue')
-                                  : RelativeDateFormatter.lastFollowUp(
-                                      customer.lastFollowUpAt,
-                                      isZh: zh,
-                                    ),
-                              textAlign: TextAlign.right,
-                              style: TextStyle(
-                                fontSize: 12,
-                                color: overdue
-                                    ? colors.warning
-                                    : colors.textSecondary,
-                                fontFeatures: const [
-                                  FontFeature.tabularFigures(),
-                                ],
-                              ),
-                            ),
-                          ],
+                        icon: Icon(
+                          customer.followedUpToday(now)
+                              ? Icons.check_circle_outline
+                              : Icons.add_task_outlined,
                         ),
-                      ),
-                      if (deleted)
-                        IconButton(
-                          tooltip: context.crmCopy('恢复客户'),
-                          onPressed: () => ref
-                              .read(customerRepositoryProvider)
-                              .restoreCustomer(customer.id),
-                          icon: const Icon(Icons.restore),
-                        )
-                      else if (widget.projection == CustomerProjection.today)
-                        IconButton(
-                          tooltip: zh ? '记录跟进' : 'Log follow-up',
-                          onPressed: () => _toggleFollowUp(
-                            customer,
-                            flySuccessPosition(rowContext),
-                          ),
-                          icon: Icon(
-                            customer.followedUpToday(now)
-                                ? Icons.check_circle_outline
-                                : Icons.add_task_outlined,
-                          ),
-                        ),
-                    ],
-                  ),
-                ),
+                      )
+                    : null,
               ),
               if (!last)
-                Divider(
-                  height: .5,
-                  thickness: .5,
-                  indent: 68,
-                  color: colors.divider,
-                ),
+                Divider(height: .5, thickness: .5, color: colors.divider),
             ],
           ),
         ),
