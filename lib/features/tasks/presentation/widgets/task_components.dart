@@ -4,6 +4,7 @@ import '../../../../shared/design_system/responsive_layout.dart';
 import '../../domain/task_date_range.dart';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../../../shared/design_system/design_tokens.dart';
 import '../../domain/task.dart';
@@ -30,7 +31,10 @@ class FlyTaskCheckbox extends StatelessWidget {
         value: value,
         onChanged: onChanged == null
             ? null
-            : (next) => onChanged!(next ?? false),
+            : (next) {
+                if (isPhoneLayout(context)) HapticFeedback.selectionClick();
+                onChanged!(next ?? false);
+              },
       ),
     ),
   );
@@ -107,7 +111,8 @@ class _FlyTaskRowSurfaceState extends State<FlyTaskRowSurface> {
   @override
   Widget build(BuildContext context) {
     final colors = context.flyColors;
-    final background = widget.selected
+    final selected = widget.selected && !isPhoneLayout(context);
+    final background = selected
         ? colors.selected
         : _hovered
         ? colors.hover
@@ -129,7 +134,7 @@ class _FlyTaskRowSurfaceState extends State<FlyTaskRowSurface> {
             duration: FlyMotion.duration(context, FlyMotion.fast),
             constraints: BoxConstraints(
               minHeight: isPhoneLayout(context)
-                  ? 48
+                  ? 56
                   : widget.compact
                   ? 38
                   : 48,
@@ -138,7 +143,7 @@ class _FlyTaskRowSurfaceState extends State<FlyTaskRowSurface> {
               color: background,
               border: Border(
                 left: BorderSide(
-                  color: widget.selected ? accent : Colors.transparent,
+                  color: selected ? accent : Colors.transparent,
                   width: 2,
                 ),
                 bottom: BorderSide(

@@ -1,3 +1,5 @@
+import 'package:intl/intl.dart';
+
 import '../../../shared/design_system/overlay_anchor.dart';
 import 'order_stage_strip.dart';
 import '../../../shared/design_system/record_identity.dart';
@@ -156,6 +158,23 @@ class OrderDetailPanel extends ConsumerWidget {
                   },
                 ),
                 _CustomerStatusRow(customer: customer),
+                const SizedBox(height: 12),
+                _OrderMoneySummary(
+                  summary: OrderFinancialSummary(
+                    order: order,
+                    items: items,
+                    payments:
+                        ref
+                            .watch(orderPaymentsProvider(order.id))
+                            .valueOrNull ??
+                        const [],
+                    costEntries:
+                        ref
+                            .watch(orderCostEntriesProvider(order.id))
+                            .valueOrNull ??
+                        const [],
+                  ),
+                ),
                 const SizedBox(height: FlySpacing.sm),
                 _PriorityFlagsRow(
                   order: order,
@@ -208,6 +227,65 @@ class OrderDetailPanel extends ConsumerWidget {
 
   static Future<void> _save(WidgetRef ref, SalesOrder value) =>
       ref.read(orderRepositoryProvider).saveOrder(value);
+}
+
+class _OrderMoneySummary extends StatelessWidget {
+  const _OrderMoneySummary({required this.summary});
+  final OrderFinancialSummary summary;
+
+  @override
+  Widget build(BuildContext context) {
+    final order = summary.order;
+    final received = summary.receivedInSalesCurrency;
+    final progress = received == null || order.salesAmount <= 0
+        ? null
+        : (received / order.salesAmount).clamp(0.0, 1.0);
+    return FlySummarySurface(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _ReadOnlyMoney(
+            label: context.crmCopy('订单金额'),
+            value: order.salesAmount,
+            currency: order.currency,
+          ),
+          if (summary.outstandingAmount case final outstanding?)
+            _ReadOnlyMoney(
+              label: context.crmCopy('未收金额'),
+              value: outstanding,
+              currency: order.currency,
+            ),
+          if (summary.profit case final profit?)
+            _ReadOnlyMoney(
+              label: context.crmCopy('预计利润'),
+              value: profit,
+              currency: 'RMB',
+            ),
+          if (progress != null) ...[
+            const SizedBox(height: 8),
+            Text(
+              context.l10n.isZh
+                  ? '收款进度 ${(progress * 100).round()}%'
+                  : 'Collected ${(progress * 100).round()}%',
+            ),
+            const SizedBox(height: 4),
+            LinearProgressIndicator(
+              value: progress,
+              color: context.flyColors.success,
+              backgroundColor: context.flyColors.surfaceMuted,
+            ),
+          ],
+          const SizedBox(height: 8),
+          Text(
+            context.l10n.isZh
+                ? '发货状态不代表已全部收款'
+                : 'Shipment status does not indicate full payment',
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 class OrderExtensionPanel extends ConsumerStatefulWidget {
@@ -3005,7 +3083,7 @@ String _documentType(OrderDocumentType value) => switch (value) {
 String _date(DateTime value) =>
     '${value.year}-${value.month.toString().padLeft(2, '0')}-${value.day.toString().padLeft(2, '0')}';
 String _money(int value, String currency) =>
-    '$currency ${(value / 100).toStringAsFixed(2)}';
+    '$currency ${NumberFormat('#,##0.00', 'en').format(value / 100)}';
 String _quantity(OrderProductionItem item) =>
     '${(item.quantityMilli / 1000).toStringAsFixed(item.quantityMilli % 1000 == 0 ? 0 : 3)} ${item.unit}';
 String _fileSize(int bytes) => bytes < 1024

@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../../../shared/design_system/design_tokens.dart';
 import '../../../shared/design_system/fly_color_scheme.dart';
 
 /// Gives differently shaped file visuals a common, visible thumbnail area.
@@ -44,12 +43,12 @@ class FileFolderVisual extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final colors = [
-      scheme.primary,
-      FlyColors.someday,
-      FlyColors.warning,
-      FlyColors.urgentLight,
-      FlyColors.importantUrgent,
+    const colors = [
+      Color(0xFF7DB091),
+      Color(0xFFD4B69C),
+      Color(0xFFE2C56F),
+      Color(0xFF8DA698),
+      Color(0xFFA6ACA5),
     ];
     final hash = seed.codeUnits.fold(
       0,

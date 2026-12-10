@@ -80,7 +80,29 @@ class PrimaryNavigationRail extends ConsumerWidget {
           padding: const EdgeInsets.symmetric(vertical: FlySpacing.sm),
           child: Column(
             children: [
-              const LocalProfileAvatar(),
+              const Tooltip(
+                message: 'Fly',
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: Color(0xFF183B32),
+                    borderRadius: BorderRadius.all(Radius.circular(9)),
+                  ),
+                  child: SizedBox.square(
+                    dimension: 34,
+                    child: Center(
+                      child: Text(
+                        'F',
+                        style: TextStyle(
+                          color: Color(0xFFB9DBC3),
+                          fontSize: 23,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              const LocalProfileAvatar(hideWhenEmpty: true),
               const SizedBox(height: FlySpacing.sm),
               Expanded(
                 child: SingleChildScrollView(

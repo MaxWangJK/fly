@@ -18,9 +18,9 @@ class CustomerDetailBody extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     const types = [
       DetailExtensionType.none,
+      DetailExtensionType.followUps,
       DetailExtensionType.orders,
       DetailExtensionType.information,
-      DetailExtensionType.followUps,
       DetailExtensionType.files,
     ];
     final selected = ref.watch(customerDetailExtensionProvider);
@@ -29,8 +29,8 @@ class CustomerDetailBody extends ConsumerWidget {
         : selected;
     return FlyDetailNavigation(
       labels: context.l10n.isZh
-          ? ['概览', '订单', '基本信息', '跟进', '文件']
-          : ['Overview', 'Orders', 'Information', 'Follow-ups', 'Files'],
+          ? ['概览', '跟进', '订单', '基本信息', '文件']
+          : ['Overview', 'Follow-ups', 'Orders', 'Information', 'Files'],
       selected: types.indexOf(type),
       onSelected: (i) =>
           ref.read(customerDetailExtensionProvider.notifier).state = types[i],
@@ -73,15 +73,16 @@ class OrderDetailBody extends ConsumerWidget {
     const types = [
       OrderExtensionType.none,
       OrderExtensionType.financial,
+      OrderExtensionType.orderDetails,
       OrderExtensionType.files,
     ];
     final type = ref.watch(orderExtensionProvider);
     final order = ref.watch(orderProvider(id)).valueOrNull;
     return FlyDetailNavigation(
       labels: context.l10n.isZh
-          ? ['概览', '财务', '文件']
-          : ['Overview', 'Finance', 'Files'],
-      selected: types.indexOf(type).clamp(0, 2),
+          ? ['概览', '财务', '明细', '文件']
+          : ['Overview', 'Finance', 'Details', 'Files'],
+      selected: types.indexOf(type).clamp(0, types.length - 1),
       onSelected: (i) =>
           ref.read(orderExtensionProvider.notifier).state = types[i],
       child: FlyRetainedDetails(

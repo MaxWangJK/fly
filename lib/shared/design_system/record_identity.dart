@@ -17,25 +17,34 @@ class FlyRecordAvatar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.flyColors;
-    final tones = [
-      colors.primary,
-      colors.information,
-      colors.warning,
-      colors.success,
-      colors.danger,
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    const lightTones = [
+      (Color(0xFFD0E6CF), Color(0xFF2E6B4F)),
+      (Color(0xFFF1E8DE), Color(0xFF7A5531)),
+      (Color(0xFFFBF1CB), Color(0xFF7A5C12)),
+      (Color(0xFFE3EAF0), Color(0xFF44627F)),
+      (Color(0xFFF6E3DD), Color(0xFF884534)),
+      (Color(0xFFECEEEA), Color(0xFF5A645E)),
+    ];
+    const darkTones = [
+      (Color(0xFF293C30), Color(0xFFA4CEAE)),
+      (Color(0xFF3C3329), Color(0xFFE6C5A2)),
+      (Color(0xFF3A3218), Color(0xFFE2C56F)),
+      (Color(0xFF293642), Color(0xFFB8CDE2)),
+      (Color(0xFF3F2C27), Color(0xFFE8B3A5)),
+      (Color(0xFF303632), Color(0xFFBBC6BF)),
     ];
     final hash = id.codeUnits.fold(0, (a, b) => (a * 31 + b) & 0x7fffffff);
-    final tone = tones[hash % tones.length];
+    final tones = dark ? darkTones : lightTones;
+    final (fill, tone) = tones[hash % tones.length];
     return ExcludeSemantics(
       child: Container(
         width: size,
         height: size,
         alignment: Alignment.center,
         decoration: BoxDecoration(
-          color: Color.alphaBlend(tone.withValues(alpha: .10), colors.surface),
+          color: fill,
           borderRadius: BorderRadius.circular(size * .32),
-          border: Border.all(color: tone.withValues(alpha: .08)),
         ),
         child: icon != null
             ? Icon(icon, size: size * .48, color: tone)

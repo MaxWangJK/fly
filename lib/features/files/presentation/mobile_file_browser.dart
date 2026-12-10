@@ -193,9 +193,7 @@ class MobileFileFoldersSliver extends StatelessWidget {
           : SliverLayoutBuilder(
               builder: (context, constraints) => SliverGrid.builder(
                 gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                  crossAxisCount: (constraints.crossAxisExtent / 108)
-                      .floor()
-                      .clamp(2, 6),
+                  crossAxisCount: constraints.crossAxisExtent >= 300 ? 3 : 2,
                   mainAxisExtent:
                       122 + MediaQuery.textScalerOf(context).scale(28) - 28,
                   crossAxisSpacing: 8,

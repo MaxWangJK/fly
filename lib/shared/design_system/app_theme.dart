@@ -87,20 +87,6 @@ abstract final class FlyTheme {
       brightness: brightness,
       colorScheme: scheme,
       scaffoldBackgroundColor: canvas,
-      fontFamily: switch (defaultTargetPlatform) {
-        TargetPlatform.windows => 'Microsoft YaHei UI',
-        TargetPlatform.macOS || TargetPlatform.iOS => 'SF Pro Text',
-        TargetPlatform.android => 'Roboto',
-        _ => 'Noto Sans',
-      },
-      fontFamilyFallback: const [
-        'SF Pro Text',
-        'Microsoft YaHei UI',
-        'PingFang SC',
-        'Noto Sans SC',
-        'Roboto',
-        'sans-serif',
-      ],
       visualDensity: VisualDensity.compact,
       splashFactory: InkRipple.splashFactory,
       extensions: [colors],
@@ -157,6 +143,13 @@ abstract final class FlyTheme {
       focusColor: colors.accent.withValues(alpha: 0.10),
       highlightColor: Colors.transparent,
       textTheme: base.textTheme.copyWith(
+        displayLarge: base.textTheme.displayLarge?.copyWith(letterSpacing: 0),
+        displayMedium: base.textTheme.displayMedium?.copyWith(letterSpacing: 0),
+        displaySmall: base.textTheme.displaySmall?.copyWith(letterSpacing: 0),
+        headlineLarge: base.textTheme.headlineLarge?.copyWith(letterSpacing: 0),
+        headlineSmall: base.textTheme.headlineSmall?.copyWith(letterSpacing: 0),
+        titleSmall: base.textTheme.titleSmall?.copyWith(letterSpacing: 0),
+        labelSmall: base.textTheme.labelSmall?.copyWith(letterSpacing: 0),
         headlineMedium: base.textTheme.headlineMedium?.copyWith(
           color: ink,
           fontSize: FlyType.pageTitle,
@@ -167,36 +160,43 @@ abstract final class FlyTheme {
         titleLarge: base.textTheme.titleLarge?.copyWith(
           color: ink,
           fontSize: 20,
+          letterSpacing: 0,
           height: 1.3,
           fontWeight: FontWeight.w600,
         ),
         titleMedium: base.textTheme.titleMedium?.copyWith(
           color: ink,
           fontSize: 16,
+          letterSpacing: 0,
           fontWeight: FontWeight.w600,
         ),
         bodyLarge: base.textTheme.bodyLarge?.copyWith(
           color: ink,
           fontSize: FlyType.task,
+          letterSpacing: 0,
         ),
         bodyMedium: base.textTheme.bodyMedium?.copyWith(
           color: ink,
           fontSize: FlyType.body,
+          letterSpacing: 0,
           height: 1.45,
           fontFeatures: const [FontFeature.tabularFigures()],
         ),
         bodySmall: base.textTheme.bodySmall?.copyWith(
           color: muted,
           fontSize: FlyType.meta,
+          letterSpacing: 0,
         ),
         labelLarge: base.textTheme.labelLarge?.copyWith(
           color: ink,
           fontSize: FlyType.body,
+          letterSpacing: 0,
           fontWeight: FontWeight.w600,
         ),
         labelMedium: base.textTheme.labelMedium?.copyWith(
           color: muted,
           fontSize: FlyType.meta,
+          letterSpacing: 0,
         ),
       ),
       inputDecorationTheme: InputDecorationTheme(

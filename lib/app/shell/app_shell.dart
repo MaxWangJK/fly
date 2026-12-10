@@ -160,21 +160,25 @@ class AppShell extends ConsumerWidget {
               ),
         body: isPhoneLayout(context)
             ? SafeArea(
-                child: Column(
-                  children: [
-                    const Row(
-                      children: [
-                        Padding(
-                          padding: EdgeInsets.only(left: 12),
-                          child: LocalProfileAvatar(hideWhenEmpty: true),
-                        ),
-                        Spacer(),
-                        Flexible(child: MobileSyncButton()),
-                      ],
-                    ),
-                    Expanded(child: child),
-                  ],
-                ),
+                child:
+                    (module == PrimaryModule.customers ||
+                        module == PrimaryModule.orders)
+                    ? child
+                    : Column(
+                        children: [
+                          const Row(
+                            children: [
+                              Padding(
+                                padding: EdgeInsets.only(left: 12),
+                                child: LocalProfileAvatar(hideWhenEmpty: true),
+                              ),
+                              Spacer(),
+                              Flexible(child: MobileSyncButton()),
+                            ],
+                          ),
+                          Expanded(child: child),
+                        ],
+                      ),
               )
             : child,
         bottomNavigationBar: _compactNavigation(
@@ -374,11 +378,7 @@ class AppShell extends ConsumerWidget {
 
   Widget _secondary(WidgetRef ref, Widget child) {
     final width = MediaQuery.sizeOf(ref.context).width;
-    final sidebar = width >= 1440
-        ? 196.0
-        : width >= 1200
-        ? 184.0
-        : 164.0;
+    final sidebar = width >= 1600 ? 212.0 : 186.0;
     return SizedBox(
       width: sidebar,
       child: Offstage(

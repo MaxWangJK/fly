@@ -263,6 +263,8 @@ class _QuadrantCardState extends ConsumerState<_QuadrantCard> {
                 padding: const EdgeInsets.only(
                   left: FlySpacing.sm,
                   right: FlySpacing.xs,
+                  top: 8,
+                  bottom: 8,
                 ),
                 child: Row(
                   children: [
@@ -364,9 +366,19 @@ class _QuadrantCardState extends ConsumerState<_QuadrantCard> {
             Expanded(
               child: visible.isEmpty
                   ? Center(
-                      child: Text(
-                        context.l10n.t(quadrant.hintKey),
-                        style: Theme.of(context).textTheme.bodySmall,
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            Icons.move_to_inbox_outlined,
+                            color: context.flyColors.textSecondary,
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            context.l10n.isZh ? '拖到这里' : 'Drop here',
+                            style: Theme.of(context).textTheme.bodySmall,
+                          ),
+                        ],
                       ),
                     )
                   : Scrollbar(

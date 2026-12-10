@@ -1,3 +1,4 @@
+import 'customer_followup_dialog.dart';
 import 'customer_note_board.dart';
 import '../../../shared/design_system/record_identity.dart';
 import '../../../shared/design_system/workspace_components.dart';
@@ -549,6 +550,7 @@ class _NextAction extends StatelessWidget {
     final action = value?.nextAction ?? customer.nextAction;
     final type = value?.nextActionType ?? customer.nextActionType;
     return FlySummarySurface(
+      tone: context.flyColors.success,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -598,12 +600,13 @@ class _NextAction extends StatelessWidget {
             spacing: 4,
             children: [
               for (final preset in [
+                (1, '明天', 'Tomorrow'),
                 (3, '三天后', '3 days'),
                 (7, '一周后', '1 week'),
                 (14, '两周后', '2 weeks'),
                 (30, '一月后', '1 month'),
               ])
-                TextButton(
+                ActionChip(
                   onPressed: () async {
                     final now = DateTime.now();
                     try {
@@ -623,10 +626,21 @@ class _NextAction extends StatelessWidget {
                       }
                     }
                   },
-                  child: Text(context.l10n.isZh ? preset.$2 : preset.$3),
+                  label: Text(context.l10n.isZh ? preset.$2 : preset.$3),
                 ),
             ],
           ),
+          if (!customer.followedUpToday(DateTime.now())) ...[
+            const SizedBox(height: 8),
+            FilledButton.icon(
+              icon: const Icon(Icons.check),
+              label: Text(context.l10n.isZh ? '完成并记录' : 'Complete and log'),
+              onPressed: () => showDialog<bool>(
+                context: context,
+                builder: (_) => CustomerFollowUpDialog(customer: customer),
+              ),
+            ),
+          ],
         ],
       ),
     );

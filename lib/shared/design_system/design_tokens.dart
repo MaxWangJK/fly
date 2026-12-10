@@ -1,35 +1,35 @@
 import 'package:flutter/material.dart';
 
 abstract final class FlyColors {
-  static const canvasLight = Color(0xFFF4F6F8);
+  static const canvasLight = Color(0xFFF6F6F1);
   static const surfaceLight = Color(0xFFFFFFFF);
-  static const primaryRailLight = Color(0xFF203631);
-  static const sidebarLight = Color(0xFFF0F4F5);
-  static const hoverLight = Color(0xFFF0F4F5);
-  static const selectedLight = Color(0xFFDFEEE9);
-  static const completedLight = Color(0xFFF0F4F5);
-  static const inkLight = Color(0xFF202C36);
-  static const inkMutedLight = Color(0xFF5F6F78);
-  static const borderLight = Color(0xFFE1E7EB);
+  static const primaryRailLight = Color(0xFF183B32);
+  static const sidebarLight = Color(0xFFEEF2EC);
+  static const hoverLight = Color(0xFFEEF2EC);
+  static const selectedLight = Color(0xFFE6F1EA);
+  static const completedLight = Color(0xFFEEF2EC);
+  static const inkLight = Color(0xFF141A16);
+  static const inkMutedLight = Color(0xFF5F6A63);
+  static const borderLight = Color(0xFFE3E6DF);
 
-  static const canvasDark = Color(0xFF151E22);
-  static const surfaceDark = Color(0xFF202C33);
-  static const primaryRailDark = Color(0xFF101C20);
-  static const sidebarDark = Color(0xFF202C33);
-  static const hoverDark = Color(0xFF29373D);
-  static const selectedDark = Color(0xFF2E4846);
-  static const completedDark = Color(0xFF29373D);
-  static const inkDark = Color(0xFFEFF4F5);
-  static const inkMutedDark = Color(0xFFAFBEC5);
-  static const borderDark = Color(0xFF3A4B52);
+  static const canvasDark = Color(0xFF0F1411);
+  static const surfaceDark = Color(0xFF181F1B);
+  static const primaryRailDark = Color(0xFF101713);
+  static const sidebarDark = Color(0xFF222B26);
+  static const hoverDark = Color(0xFF222B26);
+  static const selectedDark = Color(0xFF1F3A2F);
+  static const completedDark = Color(0xFF222B26);
+  static const inkDark = Color(0xFFF2F5F3);
+  static const inkMutedDark = Color(0xFFA9B3AD);
+  static const borderDark = Color(0xFF2B352F);
 
-  static const accent = Color(0xFF23685D);
-  static const accentSoft = Color(0xFFDFEEE9);
-  static const success = Color(0xFF23685D);
-  static const warning = Color(0xFF9C651F);
-  static const danger = Color(0xFFB15348);
+  static const accent = Color(0xFF1E6B57);
+  static const accentSoft = Color(0xFFE6F1EA);
+  static const success = Color(0xFF2E7D5B);
+  static const warning = Color(0xFF8A5A10);
+  static const danger = Color(0xFFC0453A);
 
-  static const importantUrgent = Color(0xFFB15348);
+  static const importantUrgent = Color(0xFFC0453A);
   static const importantCalm = Color(0xFFA77B36);
   static const urgentLight = Color(0xFF617E8B);
   static const someday = Color(0xFF66816B);

@@ -1,6 +1,9 @@
+import '../../sync/presentation/mobile_sync_button.dart';
+
+import 'package:intl/intl.dart';
+
 import '../../../shared/design_system/reorderable_navigation.dart';
 import '../domain/order_lifecycle.dart';
-import '../../../shared/design_system/scrollable_record_table.dart';
 import '../../../shared/design_system/record_identity.dart';
 import '../../../shared/design_system/workspace_components.dart';
 import '../../../shared/design_system/adaptive_workspace.dart';
@@ -201,12 +204,14 @@ class _OrderListPageState extends ConsumerState<OrderListPage> {
     };
     final page = SafeArea(
       child: Material(
-        color: Theme.of(context).colorScheme.surface,
+        color: isPhoneLayout(context)
+            ? context.flyColors.canvas
+            : context.flyColors.surface,
         child: Padding(
           padding: EdgeInsets.fromLTRB(
-            12,
+            16,
             isPhoneLayout(context) ? 0 : 20,
-            12,
+            16,
             0,
           ),
           child: Column(
@@ -228,7 +233,7 @@ class _OrderListPageState extends ConsumerState<OrderListPage> {
                         horizontal: true,
                         items: [
                           for (final stage in OrderLifecycle.stages.where(
-                            (s) => s.$1 != 'order-shipped',
+                            (stage) => stage.$1 != 'order-cancelled',
                           ))
                             (
                               stage.$1,
@@ -328,25 +333,26 @@ class _OrderListPageState extends ConsumerState<OrderListPage> {
               const SizedBox(height: FlySpacing.xs),
               const SizedBox(height: FlySpacing.xs),
               Expanded(
-                child: FlyScrollableRecordTable(
+                child: Column(
                   children: [
-                    WorkspaceListHeader(
-                      key: const ValueKey('order-list-columns'),
-                      child: WorkspaceListColumns(
-                        dateWidth: useCompactLayout(context) ? 64 : 88,
-                        leadingWidth:
-                            widget.projection == OrderProjection.deleted
-                            ? 40
-                            : 0,
-                        primary: Text(context.crmCopy('订单号')),
-                        secondary: Text(context.crmCopy('客户名称')),
-                        status: Text(context.crmCopy('订单状态')),
-                        date: Text(
-                          context.crmCopy('订单日期'),
-                          textAlign: TextAlign.right,
+                    if (!isPhoneLayout(context))
+                      WorkspaceListHeader(
+                        key: const ValueKey('order-list-columns'),
+                        child: WorkspaceListColumns(
+                          dateWidth: useCompactLayout(context) ? 64 : 88,
+                          leadingWidth:
+                              widget.projection == OrderProjection.deleted
+                              ? 40
+                              : 0,
+                          primary: Text(context.crmCopy('订单号')),
+                          secondary: Text(context.crmCopy('客户名称')),
+                          status: Text(context.crmCopy('订单状态')),
+                          date: Text(
+                            context.crmCopy('订单日期'),
+                            textAlign: TextAlign.right,
+                          ),
                         ),
                       ),
-                    ),
                     Expanded(
                       child: orders.when(
                         loading: () => const Center(
@@ -366,7 +372,7 @@ class _OrderListPageState extends ConsumerState<OrderListPage> {
                                   'orders-${widget.projection.name}-${widget.tagId}',
                                 ),
                                 padding: EdgeInsets.only(
-                                  bottom: isPhoneLayout(context) ? 104 : 16,
+                                  bottom: isPhoneLayout(context) ? 24 : 16,
                                 ),
                                 itemCount: items.length,
                                 separatorBuilder: (_, _) => Divider(
@@ -423,6 +429,8 @@ class _OrderListPageState extends ConsumerState<OrderListPage> {
     return isPhoneLayout(context)
         ? MobileWorkspaceActions(
             actionId: 'order',
+            addInHeader: true,
+            headerActions: const [MobileSyncButton(compact: true)],
             query: ref.watch(orderSearchProvider),
             searchHint: context.l10n.isZh ? '搜索订单' : 'Search orders',
             onSearchChanged: (value) =>
@@ -508,6 +516,105 @@ class _OrderRow extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final amount = order.salesAmount == 0
+        ? (context.l10n.isZh ? '未填金额' : 'No amount')
+        : '${order.currency} ${NumberFormat('#,##0.00', 'en').format(order.salesAmount / 100)}';
+    if (isPhoneLayout(context)) {
+      final colors = context.flyColors;
+      return Material(
+        color: colors.surface,
+        borderRadius: BorderRadius.circular(16),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onSelect,
+          onLongPress: onSecondaryTapDown == null
+              ? null
+              : () {
+                  final box = context.findRenderObject()! as RenderBox;
+                  onSecondaryTapDown!(
+                    TapDownDetails(
+                      globalPosition: box.localToGlobal(
+                        box.size.center(Offset.zero),
+                      ),
+                    ),
+                  );
+                },
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 52),
+              child: Row(
+                children: [
+                  Container(
+                    height: 40,
+                    width: 40,
+                    decoration: BoxDecoration(
+                      color: colors.surfaceMuted,
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Icon(
+                      Icons.receipt_long_outlined,
+                      color: colors.textSecondary,
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          order.orderNumber,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 17,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                        Text(
+                          customer?.name ?? context.crmCopy('未关联客户'),
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 15,
+                            color: colors.textSecondary,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Flexible(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: [
+                        Text(
+                          amount,
+                          textAlign: TextAlign.right,
+                          style: Theme.of(context).textTheme.bodyMedium,
+                        ),
+                        FlyStatusChip(
+                          label: status?.name ?? '—',
+                          color: status == null
+                              ? null
+                              : Color(status!.colorValue),
+                        ),
+                      ],
+                    ),
+                  ),
+                  if (deletedView)
+                    IconButton(
+                      tooltip: context.crmCopy('恢复订单'),
+                      onPressed: onRestore,
+                      icon: const Icon(Icons.restore),
+                    ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+    }
     final compactRows = ref.watch(workspacePreferencesProvider).compactRows;
     return Material(
       color: selected
@@ -542,8 +649,7 @@ class _OrderRow extends ConsumerWidget {
             primary: FlyRecordIdentity(
               id: order.id,
               name: order.orderNumber,
-              subtitle:
-                  '${order.currency} ${(order.salesAmount / 100).toStringAsFixed(2)}',
+              subtitle: amount,
               icon: Icons.receipt_long_outlined,
             ),
             secondary: Text(

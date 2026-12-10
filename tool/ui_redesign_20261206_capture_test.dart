@@ -101,7 +101,15 @@ void main() {
     const String.fromEnvironment('FLY_UI_TEXT_SCALE', defaultValue: '1'),
   );
   const samplesOnly = bool.fromEnvironment('FLY_UI_SAMPLES');
+  const v3 = bool.fromEnvironment('FLY_UI_V3');
+  const width = int.fromEnvironment('FLY_UI_WIDTH');
+  const height = int.fromEnvironment('FLY_UI_HEIGHT');
+  const device = String.fromEnvironment('FLY_UI_DEVICE');
+  for (final value in [width, height]) {
+    assert(value >= 0);
+  }
   for (final phone in [false, true]) {
+    if (device == (phone ? 'desktop' : 'phone')) continue;
     for (final dark in [false, true]) {
       testWidgets('actual app captures $phase phone=$phone dark=$dark', (
         tester,
@@ -126,7 +134,9 @@ void main() {
             : TargetPlatform.windows;
         addTearDown(() => debugDefaultTargetPlatformOverride = null);
         tester.view.devicePixelRatio = 1;
-        tester.view.physicalSize = phone
+        tester.view.physicalSize = width > 0 && height > 0
+            ? Size(width.toDouble(), height.toDouble())
+            : phone
             ? const Size(390, 844)
             : const Size(1440, 900);
         addTearDown(tester.view.resetPhysicalSize);
@@ -134,15 +144,33 @@ void main() {
         tester.platformDispatcher.textScaleFactorTestValue = textScale;
         addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
         await tester.runAsync(() async {
-          for (final entry in {
-            'Ahem': r'C:\Windows\Fonts\msyh.ttc',
-            'Noto Sans SC': r'C:\Windows\Fonts\msyh.ttc',
-            'SF Pro Text': r'C:\Windows\Fonts\msyh.ttc',
-            'Roboto': r'D:\ProgramData\flutter\bin\cache\artifacts\material_fonts\roboto-regular.ttf',
-            'Segoe UI': r'C:\Windows\Fonts\segoeui.ttf',
-            'Microsoft YaHei UI': r'C:\Windows\Fonts\msyh.ttc',
-            'MaterialIcons': r'D:\ProgramData\flutter\bin\cache\artifacts\material_fonts\MaterialIcons-Regular.otf',
-          }.entries) {
+          const materialFonts = String.fromEnvironment('FLY_UI_MATERIAL_FONTS');
+          for (final entry
+              in (Platform.isMacOS
+                      ? {
+                          'Ahem': '/Library/Fonts/Arial Unicode.ttf',
+                          'SF Pro Text': '/Library/Fonts/Arial Unicode.ttf',
+                          'Roboto': '/Library/Fonts/Arial Unicode.ttf',
+                          'Segoe UI': '/Library/Fonts/Arial Unicode.ttf',
+                          'Segoe UI Variable':
+                              '/Library/Fonts/Arial Unicode.ttf',
+                          '.SF Pro Text': '/Library/Fonts/Arial Unicode.ttf',
+                          '.SF UI Text': '/Library/Fonts/Arial Unicode.ttf',
+                          '.AppleSystemUIFont':
+                              '/Library/Fonts/Arial Unicode.ttf',
+                          'MaterialIcons':
+                              '$materialFonts/MaterialIcons-Regular.otf',
+                        }
+                      : {
+                          'Ahem': r'C:\Windows\Fonts\msyh.ttc',
+                          'Noto Sans SC': r'C:\Windows\Fonts\msyh.ttc',
+                          'SF Pro Text': r'C:\Windows\Fonts\msyh.ttc',
+                          'Roboto': r'D:\ProgramData\flutter\bin\cache\artifacts\material_fonts\roboto-regular.ttf',
+                          'Segoe UI': r'C:\Windows\Fonts\segoeui.ttf',
+                          'Microsoft YaHei UI': r'C:\Windows\Fonts\msyh.ttc',
+                          'MaterialIcons': r'D:\ProgramData\flutter\bin\cache\artifacts\material_fonts\MaterialIcons-Regular.otf',
+                        })
+                  .entries) {
             final loader = FontLoader(entry.key)
               ..addFont(
                 Future.value(
@@ -315,8 +343,11 @@ void main() {
         final task = await tester.runAsync(
           () => (db.select(db.tasks)..limit(1)).getSingle(),
         );
+        final scenario = v3
+            ? '-${tester.view.physicalSize.width.toInt()}x${tester.view.physicalSize.height.toInt()}-${(textScale * 100).round()}'
+            : '';
         final folder =
-            'docs/ui/screenshots/$phase/${phone ? 'phone' : 'desktop'}-${dark ? 'dark' : 'light'}';
+            'docs/ui/screenshots/$phase/${phone ? 'phone' : 'desktop'}-${dark ? 'dark' : 'light'}$scenario';
         Future<void> capture(String name) async {
           await settle();
           await tester.runAsync(() async {
@@ -346,12 +377,16 @@ void main() {
           'review': '/tasks/review',
           'me': '/me',
         }.entries) {
+          if (v3 && phone && samplesOnly && entry.key != 'customers') continue;
+          if (v3 && phone && {'dashboard', 'review'}.contains(entry.key)) {
+            continue;
+          }
           if (samplesOnly && !{'dashboard', 'customers'}.contains(entry.key)) {
             continue;
           }
           router.go(entry.value);
           await capture(entry.key);
-          if (entry.key == 'dashboard' && !phone) {
+          if (entry.key == 'dashboard' && !phone && !v3) {
             final mouse = await tester.createGesture(
               kind: PointerDeviceKind.mouse,
             );
@@ -364,7 +399,7 @@ void main() {
             await capture('dashboard-hover');
             await mouse.removePointer();
           }
-          if (entry.key == 'dashboard' && !samplesOnly) {
+          if (entry.key == 'dashboard' && !samplesOnly && !v3) {
             for (final kind in ['customers', 'tasks']) {
               final metric = find.byKey(ValueKey('dashboard-metric-$kind'));
               await tester.ensureVisible(metric);
@@ -377,7 +412,7 @@ void main() {
               await settle();
             }
           }
-          if (entry.key == 'files' && !phone && !samplesOnly) {
+          if (entry.key == 'files' && !phone && !samplesOnly && !v3) {
             await tester.tap(find.byKey(const ValueKey('files-settings')));
             await capture('file-settings');
             await tester.sendKeyEvent(LogicalKeyboardKey.escape);
@@ -401,7 +436,7 @@ void main() {
             await tester.tap(find.text('我的文件').first);
             await capture('files-root');
           }
-          if (entry.key == 'files' && phone && !samplesOnly) {
+          if (entry.key == 'files' && phone && !samplesOnly && !v3) {
             await tester.tap(
               find.byKey(const ValueKey('mobile-file-folder-unfiled')),
             );
@@ -491,6 +526,22 @@ void main() {
           );
         }
         await capture('task-detail');
+        if (v3) {
+          if (phone) {
+            router.routerDelegate.navigatorKey.currentState!.pop();
+            await settle();
+          }
+          router.go('/me');
+          await settle();
+          await tester.pumpWidget(const SizedBox.shrink());
+          await tester.pump();
+          await tester.pump(Duration.zero);
+          await tester.runAsync(db.close);
+          dbClosed = true;
+          await tester.runAsync(disposeFixture);
+          await tester.pump(Duration.zero);
+          return;
+        }
         if (phone) {
           await tester.tap(find.byKey(const ValueKey('workspace-sheet-close')));
           await settle();

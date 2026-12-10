@@ -3,11 +3,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/settings/settings_center.dart';
 import '../../../l10n/fly_localizations.dart';
+import '../../../shared/design_system/fly_color_scheme.dart';
 import 'sync_controller.dart';
 import 'sync_status_details.dart';
 
 class MobileSyncButton extends ConsumerWidget {
-  const MobileSyncButton({super.key});
+  const MobileSyncButton({this.compact = false, super.key});
+  final bool compact;
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final sync = ref.watch(syncControllerProvider);
@@ -25,6 +27,36 @@ class MobileSyncButton extends ConsumerWidget {
         : waiting
         ? (zh ? '正在连接' : 'Connecting')
         : (zh ? '立即连接' : 'Connect now');
+    if (compact) {
+      final colors = context.flyColors;
+      return IconButton(
+        key: const ValueKey('mobile-sync-button'),
+        tooltip: label,
+        onPressed: () => showSyncStatusDetails(context),
+        icon: Stack(
+          clipBehavior: Clip.none,
+          children: [
+            Icon(Icons.devices_outlined, color: colors.textSecondary),
+            Positioned(
+              right: -3,
+              top: -2,
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: sync.connected
+                      ? colors.success
+                      : waiting
+                      ? colors.warning
+                      : colors.danger,
+                  border: Border.all(color: colors.canvas),
+                ),
+                child: const SizedBox.square(dimension: 9),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [

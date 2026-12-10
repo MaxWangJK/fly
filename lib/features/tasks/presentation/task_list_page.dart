@@ -724,18 +724,44 @@ class _TaskRows extends ConsumerWidget {
         },
       );
     }
-    final list = FlyAnimatedRecords<FlyTask>(
-      items: tasks,
-      identity: (task) => task.id,
+    final completedView =
+        collection == TaskCollection.completed ||
+        collection == TaskCollection.trash;
+    final completed = completedView
+        ? <FlyTask>[]
+        : tasks.where((task) => task.isCompleted).toList();
+    final pending = completedView
+        ? tasks
+        : tasks.where((task) => !task.isCompleted).toList();
+    final list = FlyAnimatedRecords<Object>(
+      items: [...pending, if (completed.isNotEmpty) completed],
+      identity: (item) => item is FlyTask ? item.id : 'completed-group',
       controller: scrollController,
       padding: EdgeInsets.only(bottom: isPhoneLayout(context) ? 104 : 0),
-      itemBuilder: (context, task) => _TaskRow(
-        key: ValueKey(task.id),
-        task: task,
-        index: 0,
-        lists: lists,
-        collection: collection,
-      ),
+      itemBuilder: (context, item) {
+        if (item is FlyTask) {
+          return _TaskRow(
+            key: ValueKey(item.id),
+            task: item,
+            index: 0,
+            lists: lists,
+            collection: collection,
+          );
+        }
+        return ExpansionTile(
+          title: Text('${context.l10n.t('completed')} ${completed.length}'),
+          children: [
+            for (final task in completed)
+              _TaskRow(
+                key: ValueKey(task.id),
+                task: task,
+                index: 0,
+                lists: lists,
+                collection: collection,
+              ),
+          ],
+        );
+      },
     );
     return Scrollbar(controller: scrollController, child: list);
   }

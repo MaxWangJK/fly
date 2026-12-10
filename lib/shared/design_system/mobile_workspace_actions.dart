@@ -15,6 +15,8 @@ class MobileWorkspaceActions extends StatefulWidget {
     this.onAdd,
     this.addLabel,
     this.showSearchButton = true,
+    this.headerActions = const [],
+    this.addInHeader = false,
     super.key,
   });
 
@@ -23,7 +25,8 @@ class MobileWorkspaceActions extends StatefulWidget {
   final ValueChanged<String> onSearchChanged;
   final VoidCallback? onAdd;
   final String? addLabel;
-  final bool showSearchButton;
+  final bool showSearchButton, addInHeader;
+  final List<Widget> headerActions;
 
   @override
   State<MobileWorkspaceActions> createState() => _MobileWorkspaceActionsState();
@@ -96,6 +99,7 @@ class _MobileWorkspaceActionsState extends State<MobileWorkspaceActions> {
       children: [
         Positioned.fill(child: widget.child),
         if (widget.onAdd != null &&
+            !widget.addInHeader &&
             MediaQuery.viewInsetsOf(context).bottom == 0)
           Positioned(
             right: 16,
@@ -121,24 +125,38 @@ class _MobileWorkspaceActionsState extends State<MobileWorkspaceActions> {
               final progress = (offset / 40).clamp(0.0, 1.0);
               return SizedBox(
                 key: ValueKey('${widget.actionId}-compact-header'),
-                height: landscape ? 52 : 92 - 40 * progress,
+                height: widget.addInHeader
+                    ? 54 + 8 * (1 - progress)
+                    : landscape
+                    ? 52
+                    : 92 - 40 * progress,
                 child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.end,
+                  crossAxisAlignment: widget.addInHeader
+                      ? CrossAxisAlignment.center
+                      : CrossAxisAlignment.end,
                   children: [
                     Expanded(
                       child: Padding(
                         padding: EdgeInsets.fromLTRB(
-                          12,
+                          16,
                           0,
                           8,
-                          landscape ? 12 : 16 - 4 * progress,
+                          widget.addInHeader
+                              ? 4
+                              : landscape
+                              ? 12
+                              : 16 - 4 * progress,
                         ),
                         child: Text(
                           title,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
-                            fontSize: landscape ? 20 : 28 - 8 * progress,
+                            fontSize: widget.addInHeader
+                                ? 34 - 17 * progress
+                                : landscape
+                                ? 20
+                                : 28 - 8 * progress,
                             fontWeight: FontWeight.w700,
                           ),
                         ),
@@ -153,6 +171,15 @@ class _MobileWorkspaceActionsState extends State<MobileWorkspaceActions> {
                         icon: const Icon(Icons.search),
                       ),
                     ),
+                    ...widget.headerActions,
+                    if (widget.addInHeader && widget.onAdd != null)
+                      IconButton(
+                        key: ValueKey('${widget.actionId}-add-button'),
+                        tooltip: widget.addLabel,
+                        icon: const Icon(Icons.add),
+                        onPressed: widget.onAdd,
+                      ),
+                    if (widget.addInHeader) const SizedBox(width: 8),
                   ],
                 ),
               );

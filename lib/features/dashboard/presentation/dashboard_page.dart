@@ -1,3 +1,5 @@
+import 'package:intl/intl.dart';
+
 import '../../../shared/design_system/workspace_surface.dart';
 import '../../../shared/design_system/detent_sheet.dart';
 import '../../customers/domain/customer.dart';
@@ -342,7 +344,7 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
                 Padding(
                   padding: const EdgeInsets.only(bottom: 8),
                   child: FlyMoneyText(
-                    '${amount.key == 'CNY' ? 'RMB' : amount.key} ${(amount.value / 100).toStringAsFixed(2)}',
+                    '${amount.key == 'CNY' ? 'RMB' : amount.key} ${NumberFormat('#,##0.00', 'en').format(amount.value / 100)}',
                     color: Colors.white,
                     style: const TextStyle(
                       fontSize: 38,
@@ -372,7 +374,7 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
                     ),
                     const SizedBox(height: 6),
                     FlyMoneyText(
-                      'RMB ${(data.monthProfitRmb / 100).toStringAsFixed(2)}',
+                      'RMB ${NumberFormat('#,##0.00', 'en').format(data.monthProfitRmb / 100)}',
                       color: const Color(0xFFBBDCC8),
                     ),
                   ],
@@ -495,13 +497,13 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
       final light = Theme.of(context).brightness == Brightness.light;
       final tone = light
           ? (kind == 'overdue'
-                ? const Color(0xFF59431E)
+                ? const Color(0xFF5A4417)
                 : const Color(0xFF202824))
           : colors.textPrimary;
       return _CockpitCard(
         key: ValueKey('dashboard-metric-$kind'),
         background: kind == 'overdue'
-            ? (light ? const Color(0xFFF3DFB2) : colors.amberSurface)
+            ? (light ? const Color(0xFFF8DE91) : colors.amberSurface)
             : colors.surface,
         foreground: colors.textPrimary,
         onTap: () => openQueue(kind, source),

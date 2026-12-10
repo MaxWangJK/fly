@@ -491,7 +491,9 @@ class _DayCell extends ConsumerWidget {
     final isToday = _sameDay(day, DateTime.now());
     final colors = context.flyColors;
     final base = inMonth
-        ? (day.weekday >= 6 ? colors.surfaceMuted : colors.surface)
+        ? (day.weekday >= 6
+              ? Color.lerp(colors.surface, colors.surfaceMuted, .5)!
+              : colors.surface)
         : colors.canvas;
 
     return DragTarget<FlyTask>(
@@ -545,6 +547,12 @@ class _DayCell extends ConsumerWidget {
                         decoration: isToday
                             ? BoxDecoration(
                                 color: colors.accent,
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: colors.amberSurface,
+                                    spreadRadius: 2,
+                                  ),
+                                ],
                                 shape: BoxShape.circle,
                               )
                             : selected
@@ -603,11 +611,24 @@ class _DayCell extends ConsumerWidget {
                                     onTap: onSelect,
                                     child: Align(
                                       alignment: Alignment.centerLeft,
-                                      child: Text(
-                                        '+${tasks.length - shown}',
-                                        style: Theme.of(context)
-                                            .textTheme
-                                            .labelSmall,
+                                      child: DecoratedBox(
+                                        decoration: BoxDecoration(
+                                          color: colors.surfaceMuted,
+                                          borderRadius: BorderRadius.circular(
+                                            12,
+                                          ),
+                                        ),
+                                        child: Padding(
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 6,
+                                          ),
+                                          child: Text(
+                                            '+${tasks.length - shown}',
+                                            style: Theme.of(context)
+                                                .textTheme
+                                                .labelSmall,
+                                          ),
+                                        ),
                                       ),
                                     ),
                                   ),

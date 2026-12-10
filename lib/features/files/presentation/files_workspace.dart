@@ -1736,6 +1736,16 @@ class _FilesWorkspaceState extends ConsumerState<FilesWorkspace> {
                         onPressed: importing ? null : () => attempt(takePhoto),
                         icon: const Icon(Icons.camera_alt_outlined),
                       ),
+                    if (!isMobilePlatform &&
+                        _writableLocation &&
+                        !_selecting &&
+                        collection != FileCollection.customers)
+                      FilledButton.icon(
+                        key: const ValueKey('desktop-new-folder'),
+                        onPressed: _fileActionBusy ? null : _newFolderHere,
+                        icon: const Icon(Icons.add),
+                        label: Text(context.l10n.t('filesNewFolder')),
+                      ),
                     _desktopSettings(),
                   ],
                 ),
@@ -1885,36 +1895,10 @@ class _FilesWorkspaceState extends ConsumerState<FilesWorkspace> {
         ),
       ),
     );
-    final browser = LayoutBuilder(
-      builder: (context, bounds) => MenuAnchor(
-        controller: _desktopMenu,
-        menuChildren: _desktopContextItems(),
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
-            browserContent,
-            if (!isMobilePlatform &&
-                _writableLocation &&
-                !_selecting &&
-                collection != FileCollection.customers)
-              PositionedDirectional(
-                end: bounds.maxWidth < 700 ? 16 : 24,
-                bottom: bounds.maxHeight < 520 ? 16 : 24,
-                child: SafeArea(
-                  top: false,
-                  left: false,
-                  child: FloatingActionButton(
-                    key: const ValueKey('desktop-new-folder'),
-                    heroTag: 'desktop-new-folder',
-                    tooltip: context.l10n.t('filesNewFolder'),
-                    onPressed: _fileActionBusy ? null : _newFolderHere,
-                    child: const Icon(Icons.add),
-                  ),
-                ),
-              ),
-          ],
-        ),
-      ),
+    final browser = MenuAnchor(
+      controller: _desktopMenu,
+      menuChildren: _desktopContextItems(),
+      child: browserContent,
     );
     return CallbackShortcuts(
       bindings: {
@@ -1979,7 +1963,10 @@ class _FilesWorkspaceState extends ConsumerState<FilesWorkspace> {
                 )
               : Row(
                   children: [
-                    SizedBox(width: 220, child: tree),
+                    SizedBox(
+                      width: c.maxWidth >= 1600 ? 212 : 186,
+                      child: tree,
+                    ),
                     const VerticalDivider(width: 1),
                     Expanded(child: browser),
                   ],

@@ -291,7 +291,7 @@ class _TaskEditorState extends ConsumerState<_TaskEditor> {
                 key: const ValueKey('task-document-editor'),
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
-                  border: Border.all(color: context.flyColors.divider),
+                  color: context.flyColors.surfaceMuted,
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: Column(
@@ -306,6 +306,7 @@ class _TaskEditorState extends ConsumerState<_TaskEditor> {
                         errorText: _dirty && _title.text.trim().isEmpty
                             ? context.l10n.t('taskTitleRequired')
                             : null,
+                        filled: false,
                         border: InputBorder.none,
                         enabledBorder: InputBorder.none,
                         focusedBorder: InputBorder.none,
@@ -321,6 +322,7 @@ class _TaskEditorState extends ConsumerState<_TaskEditor> {
                       textAlignVertical: TextAlignVertical.top,
                       decoration: InputDecoration(
                         hintText: context.l10n.t('notesHint'),
+                        filled: false,
                         border: InputBorder.none,
                         enabledBorder: InputBorder.none,
                         focusedBorder: InputBorder.none,

@@ -80,7 +80,7 @@ class FlyStatusChip extends StatelessWidget {
           FlyStatusTone.information => colors.information,
         };
     final fill = Color.alphaBlend(
-      baseColor.withValues(alpha: .09),
+      baseColor.withValues(alpha: .12),
       colors.surface,
     );
     var foreground = baseColor;
@@ -99,10 +99,10 @@ class FlyStatusChip extends StatelessWidget {
           .toColor();
     }
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
       decoration: BoxDecoration(
         color: fill,
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(999),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -113,8 +113,8 @@ class FlyStatusChip extends StatelessWidget {
           ],
           if (icon == null) ...[
             Container(
-              width: 5,
-              height: 5,
+              width: 6,
+              height: 6,
               decoration: BoxDecoration(
                 color: foreground,
                 shape: BoxShape.circle,

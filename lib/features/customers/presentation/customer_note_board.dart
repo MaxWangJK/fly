@@ -263,7 +263,6 @@ class _NoteCardState extends ConsumerState<_NoteCard> {
       decoration: BoxDecoration(
         color: context.flyColors.surfaceMuted,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: context.flyColors.divider),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -289,6 +288,7 @@ class _NoteCardState extends ConsumerState<_NoteCard> {
                     hintText: context.l10n.isZh
                         ? '点击记录客户备注…'
                         : 'Click to write a note…',
+                    filled: false,
                     border: InputBorder.none,
                     enabledBorder: InputBorder.none,
                     focusedBorder: InputBorder.none,
