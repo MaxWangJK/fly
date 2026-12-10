@@ -59,7 +59,7 @@ class _MobileFilesHeaderState extends State<MobileFilesHeader> {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(12, 4, 4, 8),
+    padding: const EdgeInsets.fromLTRB(16, 0, 8, 8),
     child: Column(
       children: [
         if (widget.title != null)

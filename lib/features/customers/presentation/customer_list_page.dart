@@ -558,7 +558,6 @@ class _CustomerListPageState extends ConsumerState<CustomerListPage> {
       onAdd: widget.projection == CustomerProjection.deleted
           ? null
           : _addOnPhone,
-      addInHeader: true,
       headerActions: const [MobileSyncButton(compact: true)],
       addLabel: zh ? '添加客户' : 'Add customer',
       child: SafeArea(
@@ -669,7 +668,12 @@ class _CustomerListPageState extends ConsumerState<CustomerListPage> {
                             ? _filteredEmpty()
                             : const _EmptyCustomerList())
                       : ListView.builder(
-                          padding: const EdgeInsets.only(bottom: 24),
+                          padding: EdgeInsets.only(
+                            bottom:
+                                widget.projection == CustomerProjection.deleted
+                                ? 24
+                                : 88,
+                          ),
                           itemCount: items.length,
                           itemBuilder: (_, i) {
                             final customer = items[i];

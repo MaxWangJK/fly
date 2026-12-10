@@ -15,6 +15,7 @@ import 'package:fly/features/customers/presentation/customer_providers.dart';
 import 'package:fly/features/customers/domain/customer.dart';
 import 'package:fly/features/tasks/presentation/task_providers.dart';
 import 'package:fly/shared/design_system/reorderable_navigation.dart';
+import 'package:fly/shared/design_system/mobile_workspace_actions.dart';
 
 import 'input_continuity_widget_test.dart' as ui;
 
@@ -69,6 +70,34 @@ void main() {
         key,
         'mobile-basic-${size.width.toInt()}-20261208',
       );
+      if (size.width == 390) {
+        final router = scope.read(appRouterProvider);
+        final sync = find.byKey(const ValueKey('mobile-sync-button'));
+        final bar = find.byType(PhoneWorkspaceBar);
+        expect(bar, findsOneWidget);
+        final headerBounds = tester.getRect(bar);
+        final syncBounds = tester.getRect(sync);
+        Rect? addBounds;
+        for (final (route, action) in [
+          ('/customers/all', 'customer'),
+          ('/orders/all', 'order'),
+          ('/tasks/today', 'task'),
+          ('/files', null),
+          ('/me', null),
+        ]) {
+          router.go(route);
+          await ui.settle(tester);
+          expect(bar, findsOneWidget, reason: route);
+          expect(tester.getRect(bar), headerBounds, reason: route);
+          expect(tester.getRect(sync), syncBounds, reason: route);
+          if (action != null) {
+            final add = find.byKey(ValueKey('$action-add-button'));
+            expect(tester.widget(add), isA<FloatingActionButton>());
+            addBounds ??= tester.getRect(add);
+            expect(tester.getRect(add), addBounds, reason: route);
+          }
+        }
+      }
       expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox());
       await tester.runAsync(() async {

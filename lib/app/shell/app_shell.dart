@@ -1,3 +1,5 @@
+import '../../shared/design_system/mobile_workspace_actions.dart';
+import '../../features/sync/presentation/mobile_sync_button.dart';
 import 'business_details.dart';
 import '../../shared/design_system/capsule_navigation.dart';
 import '../../features/customers/presentation/customer_view_state.dart';
@@ -157,7 +159,23 @@ class AppShell extends ConsumerWidget {
                   ),
                 ],
               ),
-        body: isPhoneLayout(context) ? SafeArea(child: child) : child,
+        body: isPhoneLayout(context)
+            ? SafeArea(
+                child:
+                    module == PrimaryModule.calendar ||
+                        module == PrimaryModule.matrix ||
+                        path == '/tasks/review'
+                    ? Column(
+                        children: [
+                          const PhoneWorkspaceBar(
+                            actions: [MobileSyncButton(compact: true)],
+                          ),
+                          Expanded(child: child),
+                        ],
+                      )
+                    : child,
+              )
+            : child,
         bottomNavigationBar: _compactNavigation(
           context,
           ref,

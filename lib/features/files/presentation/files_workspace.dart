@@ -1,3 +1,4 @@
+import '../../sync/presentation/mobile_sync_button.dart';
 import '../../../shared/design_system/reorderable_navigation.dart';
 import 'business_files_panel.dart';
 import 'file_workspace_status.dart';
@@ -2264,6 +2265,7 @@ class _FilesWorkspaceState extends ConsumerState<FilesWorkspace> {
         query: search,
         searchHint: context.l10n.t('filesSearch'),
         showSearchButton: false,
+        headerActions: const [MobileSyncButton(compact: true)],
         onSearchChanged: (_) {},
         onAdd:
             !_selecting &&

@@ -385,7 +385,12 @@ class _OrderListPageState extends ConsumerState<OrderListPage> {
                                   'orders-${widget.projection.name}-${widget.tagId}',
                                 ),
                                 padding: EdgeInsets.only(
-                                  bottom: isPhoneLayout(context) ? 24 : 16,
+                                  bottom:
+                                      isPhoneLayout(context) &&
+                                          widget.projection !=
+                                              OrderProjection.deleted
+                                      ? 88
+                                      : 16,
                                 ),
                                 itemCount: items.length,
                                 separatorBuilder: (_, _) => Divider(
@@ -442,7 +447,6 @@ class _OrderListPageState extends ConsumerState<OrderListPage> {
     return isPhoneLayout(context)
         ? MobileWorkspaceActions(
             actionId: 'order',
-            addInHeader: true,
             headerActions: const [MobileSyncButton(compact: true)],
             query: ref.watch(orderSearchProvider),
             searchHint: context.l10n.isZh ? '搜索订单' : 'Search orders',

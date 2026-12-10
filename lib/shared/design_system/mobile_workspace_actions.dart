@@ -16,8 +16,6 @@ class MobileWorkspaceActions extends StatefulWidget {
     this.addLabel,
     this.showSearchButton = true,
     this.headerActions = const [],
-    this.addInHeader = false,
-    this.showTitle = true,
     super.key,
   });
 
@@ -26,7 +24,7 @@ class MobileWorkspaceActions extends StatefulWidget {
   final ValueChanged<String> onSearchChanged;
   final VoidCallback? onAdd;
   final String? addLabel;
-  final bool showSearchButton, addInHeader, showTitle;
+  final bool showSearchButton;
   final List<Widget> headerActions;
 
   @override
@@ -37,7 +35,6 @@ class _MobileWorkspaceActionsState extends State<MobileWorkspaceActions> {
   late final controller = TextEditingController(text: widget.query);
   final focus = FocusNode();
   bool searching = false;
-  final scrollOffset = ValueNotifier<double>(0);
 
   @override
   void didUpdateWidget(covariant MobileWorkspaceActions oldWidget) {
@@ -49,7 +46,6 @@ class _MobileWorkspaceActionsState extends State<MobileWorkspaceActions> {
 
   @override
   void dispose() {
-    scrollOffset.dispose();
     controller.dispose();
     focus.dispose();
     super.dispose();
@@ -86,21 +82,11 @@ class _MobileWorkspaceActionsState extends State<MobileWorkspaceActions> {
   @override
   Widget build(BuildContext context) {
     final mobile = useCompactLayout(context);
-    final landscape =
-        MediaQuery.orientationOf(context) == Orientation.landscape;
     final zh = Localizations.localeOf(context).languageCode == 'zh';
-    final title = switch (widget.actionId) {
-      'customer' => zh ? '客户' : 'Customers',
-      'order' => zh ? '订单' : 'Orders',
-      'task' => zh ? '任务' : 'Tasks',
-      'file' || 'files' => zh ? '文件' : 'Files',
-      _ => zh ? '工作空间' : 'Workspace',
-    };
     final content = Stack(
       children: [
         Positioned.fill(child: widget.child),
         if (widget.onAdd != null &&
-            !widget.addInHeader &&
             MediaQuery.viewInsetsOf(context).bottom == 0)
           Positioned(
             right: 16,
@@ -117,81 +103,22 @@ class _MobileWorkspaceActionsState extends State<MobileWorkspaceActions> {
           ),
       ],
     );
-    if (mobile && widget.showSearchButton) {
+    if (mobile &&
+        (widget.showSearchButton || widget.headerActions.isNotEmpty)) {
       return Column(
         children: [
-          ValueListenableBuilder<double>(
-            valueListenable: scrollOffset,
-            builder: (context, offset, _) {
-              final progress = (offset / 40).clamp(0.0, 1.0);
-              return SizedBox(
-                key: ValueKey('${widget.actionId}-compact-header'),
-                height: !widget.showTitle
-                    ? 48
-                    : widget.addInHeader
-                    ? 54 + 8 * (1 - progress)
-                    : landscape
-                    ? 52
-                    : 92 - 40 * progress,
-                child: Row(
-                  crossAxisAlignment: !widget.showTitle || widget.addInHeader
-                      ? CrossAxisAlignment.center
-                      : CrossAxisAlignment.end,
-                  children: [
-                    if (!widget.showTitle)
-                      const Spacer()
-                    else
-                      Expanded(
-                        child: Padding(
-                          padding: EdgeInsets.fromLTRB(
-                            16,
-                            0,
-                            8,
-                            widget.addInHeader
-                                ? 4
-                                : landscape
-                                ? 12
-                                : 16 - 4 * progress,
-                          ),
-                          child: Text(
-                            title,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontSize: widget.addInHeader
-                                  ? 34 - 17 * progress
-                                  : landscape
-                                  ? 20
-                                  : 28 - 8 * progress,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                        ),
-                      ),
-                    Padding(
-                      padding: EdgeInsets.only(
-                        bottom: widget.showTitle ? 4 : 0,
-                      ),
-                      child: IconButton(
-                        key: ValueKey('${widget.actionId}-search-button'),
-                        tooltip: widget.searchHint,
-                        onPressed: openSearch,
-                        icon: const Icon(Icons.search),
-                      ),
-                    ),
-                    ...widget.headerActions,
-                    if (widget.addInHeader && widget.onAdd != null)
-                      IconButton(
-                        key: ValueKey('${widget.actionId}-add-button'),
-                        tooltip: widget.addLabel,
-                        icon: const Icon(Icons.add),
-                        onPressed: widget.onAdd,
-                      ),
-                    if (widget.addInHeader) const SizedBox(width: 8),
-                  ],
+          PhoneWorkspaceBar(
+            key: ValueKey('${widget.actionId}-compact-header'),
+            actions: [
+              if (widget.showSearchButton)
+                IconButton(
+                  key: ValueKey('${widget.actionId}-search-button'),
+                  tooltip: widget.searchHint,
+                  onPressed: openSearch,
+                  icon: const Icon(Icons.search),
                 ),
-              );
-            },
+              ...widget.headerActions,
+            ],
           ),
           AnimatedSize(
             duration: FlyMotion.duration(context, FlyMotion.expand),
@@ -199,24 +126,12 @@ class _MobileWorkspaceActionsState extends State<MobileWorkspaceActions> {
             alignment: Alignment.topCenter,
             child: searching
                 ? Padding(
-                    padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
+                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
                     child: searchField(zh),
                   )
                 : const SizedBox.shrink(),
           ),
-          Expanded(
-            child: NotificationListener<ScrollNotification>(
-              onNotification: (notification) {
-                if (notification.depth == 0 &&
-                    notification.metrics.axis == Axis.vertical) {
-                  final next = notification.metrics.pixels.clamp(0.0, 40.0);
-                  if (scrollOffset.value != next) scrollOffset.value = next;
-                }
-                return false;
-              },
-              child: content,
-            ),
-          ),
+          Expanded(child: content),
         ],
       );
     }
@@ -296,4 +211,46 @@ class _MobileWorkspaceActionsState extends State<MobileWorkspaceActions> {
       ],
     );
   }
+}
+
+/// Identical toolbar geometry for the five primary phone destinations.
+class PhoneWorkspaceBar extends StatelessWidget {
+  const PhoneWorkspaceBar({required this.actions, super.key});
+
+  final List<Widget> actions;
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    height: 56,
+    child: Padding(
+      padding: const EdgeInsetsDirectional.only(start: 16, end: 8, bottom: 8),
+      child: Row(
+        children: [
+          const ExcludeSemantics(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                color: Color(0xFF183B32),
+                borderRadius: BorderRadius.all(Radius.circular(8)),
+              ),
+              child: SizedBox.square(
+                dimension: 28,
+                child: Center(
+                  child: Text(
+                    'F',
+                    style: TextStyle(
+                      color: Color(0xFFB9DBC3),
+                      fontSize: 17,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+          const Spacer(),
+          ...actions,
+        ],
+      ),
+    ),
+  );
 }

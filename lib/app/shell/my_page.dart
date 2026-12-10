@@ -1,3 +1,4 @@
+import '../../shared/design_system/mobile_workspace_actions.dart';
 import '../../features/account/data/local_profile.dart';
 import '../../features/sync/presentation/mobile_sync_button.dart';
 
@@ -18,19 +19,12 @@ class MyPage extends ConsumerWidget {
     final zh = context.l10n.isZh;
     final profile = ref.watch(localProfileProvider).valueOrNull;
     final navigation = ref.watch(navigationSettingsProvider).value;
-    return ListView(
+    final phone = isPhoneLayout(context);
+    final content = ListView(
       key: const ValueKey('my-page'),
       padding: EdgeInsets.fromLTRB(16, isPhoneLayout(context) ? 0 : 16, 16, 16),
       children: [
-        if (isPhoneLayout(context))
-          const Align(
-            alignment: AlignmentDirectional.centerEnd,
-            child: MobileSyncButton(
-              compact: true,
-              connectWhenDisconnected: true,
-            ),
-          )
-        else ...[
+        if (!phone) ...[
           Text(
             zh ? '我的' : 'Me',
             style: Theme.of(context).textTheme.headlineSmall,
@@ -104,5 +98,20 @@ class MyPage extends ConsumerWidget {
           ),
       ],
     );
+    return phone
+        ? Column(
+            children: [
+              const PhoneWorkspaceBar(
+                actions: [
+                  MobileSyncButton(
+                    compact: true,
+                    connectWhenDisconnected: true,
+                  ),
+                ],
+              ),
+              Expanded(child: content),
+            ],
+          )
+        : content;
   }
 }

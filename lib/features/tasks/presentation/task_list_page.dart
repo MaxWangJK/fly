@@ -1,3 +1,4 @@
+import '../../sync/presentation/mobile_sync_button.dart';
 import '../../../shared/design_system/overlay_anchor.dart';
 import '../../../shared/design_system/animated_records.dart';
 import '../../../shared/design_system/adaptive_workspace.dart';
@@ -334,10 +335,10 @@ class _TaskListPageState extends ConsumerState<TaskListPage> {
           child: ColoredBox(
             color: Theme.of(context).colorScheme.surface,
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(
-                FlySpacing.lg,
-                FlySpacing.lg,
-                FlySpacing.lg,
+              padding: EdgeInsets.fromLTRB(
+                phone ? 16 : FlySpacing.lg,
+                phone ? 0 : FlySpacing.lg,
+                phone ? 16 : FlySpacing.lg,
                 0,
               ),
               child: Column(
@@ -494,7 +495,7 @@ class _TaskListPageState extends ConsumerState<TaskListPage> {
     return phone
         ? MobileWorkspaceActions(
             actionId: 'task',
-            showTitle: false,
+            headerActions: const [MobileSyncButton(compact: true)],
             query: _search,
             searchHint: context.l10n.isZh ? '搜索任务' : 'Search tasks',
             onSearchChanged: (value) => setState(() => _search = value),
