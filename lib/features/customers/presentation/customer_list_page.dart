@@ -1,3 +1,4 @@
+import '../../../shared/design_system/movable_create_button.dart';
 import '../../../shared/design_system/phone_table_row.dart';
 import '../../../shared/design_system/reorderable_navigation.dart';
 
@@ -290,214 +291,219 @@ class _CustomerListPageState extends ConsumerState<CustomerListPage> {
       return _phoneCustomers(customers, categories, statuses, orderCounts);
     }
 
-    return SafeArea(
-      child: ColoredBox(
-        color: Theme.of(context).colorScheme.surface,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 20, 20, 0),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              FlyPageHeader(
-                title: _title(categories),
-                actions: [
-                  if (canCreate)
-                    FilledButton.icon(
-                      key: const ValueKey('customer-add-button'),
-                      onPressed: _addOnPhone,
-                      icon: const Icon(Icons.add),
-                      label: Text(context.l10n.isZh ? '新建客户' : 'New customer'),
-                    ),
-                  if (!isMobilePlatform) ...[
-                    IconButton(
-                      key: const ValueKey('import-customers'),
-                      tooltip: context.crmCopy('导入 Excel'),
-                      onPressed: () => showDialog<Object?>(
-                        context: context,
-                        builder: (context) => const CustomerImportDialog(),
+    return MovableCreateButton(
+      actionKey: 'customer-add-button',
+      label: context.l10n.isZh ? '新建客户' : 'New customer',
+      onPressed: canCreate ? _addOnPhone : null,
+      child: SafeArea(
+        child: ColoredBox(
+          color: Theme.of(context).colorScheme.surface,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 20, 20, 0),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                FlyPageHeader(
+                  title: _title(categories),
+                  actions: [
+                    if (!isMobilePlatform) ...[
+                      IconButton(
+                        key: const ValueKey('import-customers'),
+                        tooltip: context.crmCopy('导入 Excel'),
+                        onPressed: () => showDialog<Object?>(
+                          context: context,
+                          builder: (context) => const CustomerImportDialog(),
+                        ),
+                        icon: const Icon(Icons.table_view_outlined, size: 18),
                       ),
-                      icon: const Icon(Icons.table_view_outlined, size: 18),
-                    ),
-                    IconButton(
-                      key: const ValueKey('export-customers'),
-                      tooltip: context.crmCopy('导出 Excel'),
-                      onPressed: () => showFlyExcelExport(
-                        context,
-                        ref,
-                        origin: FlyExportOrigin.customers,
-                        currentIds:
-                            customers.valueOrNull
-                                ?.map((item) => item.id)
-                                .toSet() ??
-                            <String>{},
+                      IconButton(
+                        key: const ValueKey('export-customers'),
+                        tooltip: context.crmCopy('导出 Excel'),
+                        onPressed: () => showFlyExcelExport(
+                          context,
+                          ref,
+                          origin: FlyExportOrigin.customers,
+                          currentIds:
+                              customers.valueOrNull
+                                  ?.map((item) => item.id)
+                                  .toSet() ??
+                              <String>{},
+                        ),
+                        icon: const Icon(
+                          Icons.file_download_outlined,
+                          size: 18,
+                        ),
                       ),
-                      icon: const Icon(Icons.file_download_outlined, size: 18),
+                    ],
+                    IconButton(
+                      tooltip: context.l10n.t('customerFilters'),
+                      onPressed: () => showCustomerFilters(context, ref),
+                      icon: const Icon(Icons.filter_list, size: 19),
+                    ),
+                    if (canCreate)
+                      IconButton(
+                        tooltip: context.l10n.t(
+                          ref.watch(customerBoardViewProvider)
+                              ? 'customerListView'
+                              : 'customerBoard',
+                        ),
+                        onPressed: () =>
+                            ref.read(customerBoardViewProvider.notifier).state =
+                                !ref.read(customerBoardViewProvider),
+                        icon: Icon(
+                          ref.watch(customerBoardViewProvider)
+                              ? Icons.view_list_outlined
+                              : Icons.view_kanban_outlined,
+                          size: 19,
+                        ),
+                      ),
+                    _SortButton(
+                      value: ref.watch(customerSortProvider),
+                      onChanged: (value) =>
+                          ref.read(customerSortProvider.notifier).state = value,
                     ),
                   ],
-                  IconButton(
-                    tooltip: context.l10n.t('customerFilters'),
-                    onPressed: () => showCustomerFilters(context, ref),
-                    icon: const Icon(Icons.filter_list, size: 19),
-                  ),
-                  if (canCreate)
-                    IconButton(
-                      tooltip: context.l10n.t(
-                        ref.watch(customerBoardViewProvider)
-                            ? 'customerListView'
-                            : 'customerBoard',
-                      ),
-                      onPressed: () =>
-                          ref.read(customerBoardViewProvider.notifier).state =
-                              !ref.read(customerBoardViewProvider),
-                      icon: Icon(
-                        ref.watch(customerBoardViewProvider)
-                            ? Icons.view_list_outlined
-                            : Icons.view_kanban_outlined,
-                        size: 19,
-                      ),
-                    ),
-                  _SortButton(
-                    value: ref.watch(customerSortProvider),
+                ),
+                const SizedBox(height: FlySpacing.sm),
+                SizedBox(
+                  height: 36,
+                  child: TextField(
+                    key: const ValueKey('customer-search'),
+                    controller: _searchController,
+                    focusNode: _workspaceSearchFocus,
                     onChanged: (value) =>
-                        ref.read(customerSortProvider.notifier).state = value,
-                  ),
-                ],
-              ),
-              const SizedBox(height: FlySpacing.sm),
-              SizedBox(
-                height: 36,
-                child: TextField(
-                  key: const ValueKey('customer-search'),
-                  controller: _searchController,
-                  focusNode: _workspaceSearchFocus,
-                  onChanged: (value) =>
-                      ref.read(customerSearchProvider.notifier).state = value,
-                  decoration: InputDecoration(
-                    isDense: true,
-                    hintText: context.crmCopy(
-                      '搜索名称、公司、Email、WhatsApp、Facebook',
+                        ref.read(customerSearchProvider.notifier).state = value,
+                    decoration: InputDecoration(
+                      isDense: true,
+                      hintText: context.crmCopy(
+                        '搜索名称、公司、Email、WhatsApp、Facebook',
+                      ),
+                      prefixIcon: const Icon(Icons.search, size: 17),
+                      prefixIconColor: Theme.of(context)
+                          .colorScheme
+                          .onSurfaceVariant,
+                      prefixIconConstraints: const BoxConstraints(minWidth: 36),
+                      contentPadding: const EdgeInsets.symmetric(vertical: 8),
+                      suffixIcon: _searchController.text.isEmpty
+                          ? null
+                          : IconButton(
+                              visualDensity: VisualDensity.compact,
+                              padding: EdgeInsets.zero,
+                              icon: const Icon(Icons.close, size: 16),
+                              onPressed: () {
+                                _searchController.clear();
+                                ref
+                                        .read(customerSearchProvider.notifier)
+                                        .state =
+                                    '';
+                                setState(() {});
+                              },
+                            ),
+                      suffixIconConstraints: const BoxConstraints(minWidth: 34),
                     ),
-                    prefixIcon: const Icon(Icons.search, size: 17),
-                    prefixIconColor: Theme.of(context)
-                        .colorScheme
-                        .onSurfaceVariant,
-                    prefixIconConstraints: const BoxConstraints(minWidth: 36),
-                    contentPadding: const EdgeInsets.symmetric(vertical: 8),
-                    suffixIcon: _searchController.text.isEmpty
-                        ? null
-                        : IconButton(
-                            visualDensity: VisualDensity.compact,
-                            padding: EdgeInsets.zero,
-                            icon: const Icon(Icons.close, size: 16),
-                            onPressed: () {
-                              _searchController.clear();
-                              ref.read(customerSearchProvider.notifier).state =
-                                  '';
-                              setState(() {});
-                            },
-                          ),
-                    suffixIconConstraints: const BoxConstraints(minWidth: 34),
                   ),
                 ),
-              ),
-              const SizedBox(height: FlySpacing.xs),
-              const CustomerFilterBar(),
-              Expanded(
-                child: FlyScrollableRecordTable(
-                  children: [
-                    if (!ref.watch(customerBoardViewProvider) || !canCreate)
-                      WorkspaceListHeader(
-                        key: const ValueKey('customer-list-columns'),
-                        child: WorkspaceListColumns(
-                          leadingWidth: 40,
-                          dateWidth: context.l10n.isZh ? 64 : 88,
-                          trailingWidth: 0,
-                          primary: Text(context.crmCopy('客户名称')),
-                          secondary: Text(context.crmCopy('国家')),
-                          status: Text(context.crmCopy('客户状态')),
-                          date: Text(
-                            context.crmCopy('最近跟进'),
-                            textAlign: TextAlign.right,
-                          ),
-                          nextDate: Text(
-                            context.crmCopy('下次跟进'),
-                            textAlign: TextAlign.right,
-                          ),
-                        ),
-                      ),
-                    Expanded(
-                      child: customers.when(
-                        loading: () => const Center(
-                          child: CircularProgressIndicator.adaptive(),
-                        ),
-                        error: (error, stack) => Center(
-                          child: Text(
-                            context.l10n.isZh
-                                ? '客户读取失败：${context.flyError(error)}'
-                                : 'Unable to load customers: ${context.flyError(error)}',
+                const SizedBox(height: FlySpacing.xs),
+                const CustomerFilterBar(),
+                Expanded(
+                  child: FlyScrollableRecordTable(
+                    children: [
+                      if (!ref.watch(customerBoardViewProvider) || !canCreate)
+                        WorkspaceListHeader(
+                          key: const ValueKey('customer-list-columns'),
+                          child: WorkspaceListColumns(
+                            leadingWidth: 40,
+                            dateWidth: context.l10n.isZh ? 64 : 88,
+                            trailingWidth: 0,
+                            primary: Text(context.crmCopy('客户名称')),
+                            secondary: Text(context.crmCopy('国家')),
+                            status: Text(context.crmCopy('客户状态')),
+                            date: Text(
+                              context.crmCopy('最近跟进'),
+                              textAlign: TextAlign.right,
+                            ),
+                            nextDate: Text(
+                              context.crmCopy('下次跟进'),
+                              textAlign: TextAlign.right,
+                            ),
                           ),
                         ),
-                        data: (items) => items.isEmpty
-                            ? (ref.watch(customerUiFiltersProvider).active ||
-                                      ref
-                                          .watch(customerSearchProvider)
-                                          .isNotEmpty
-                                  ? _filteredEmpty()
-                                  : const _EmptyCustomerList())
-                            : ref.watch(customerBoardViewProvider) && canCreate
-                            ? CustomerBoard(
-                                customers: items,
-                                statuses: statuses,
-                              )
-                            : ListView.separated(
-                                key: PageStorageKey(
-                                  'customers-${widget.projection.name}-${widget.categoryId}',
-                                ),
-                                padding: const EdgeInsets.only(bottom: 16),
-                                itemCount: items.length,
-                                separatorBuilder: (_, _) => Divider(
-                                  height: 1,
-                                  color: context.flyColors.divider.withValues(
-                                    alpha: .55,
+                      Expanded(
+                        child: customers.when(
+                          loading: () => const Center(
+                            child: CircularProgressIndicator.adaptive(),
+                          ),
+                          error: (error, stack) => Center(
+                            child: Text(
+                              context.l10n.isZh
+                                  ? '客户读取失败：${context.flyError(error)}'
+                                  : 'Unable to load customers: ${context.flyError(error)}',
+                            ),
+                          ),
+                          data: (items) => items.isEmpty
+                              ? (ref.watch(customerUiFiltersProvider).active ||
+                                        ref
+                                            .watch(customerSearchProvider)
+                                            .isNotEmpty
+                                    ? _filteredEmpty()
+                                    : const _EmptyCustomerList())
+                              : ref.watch(customerBoardViewProvider) &&
+                                    canCreate
+                              ? CustomerBoard(
+                                  customers: items,
+                                  statuses: statuses,
+                                )
+                              : ListView.separated(
+                                  key: PageStorageKey(
+                                    'customers-${widget.projection.name}-${widget.categoryId}',
+                                  ),
+                                  padding: const EdgeInsets.only(bottom: 16),
+                                  itemCount: items.length,
+                                  separatorBuilder: (_, _) => Divider(
+                                    height: 1,
+                                    color: context.flyColors.divider.withValues(
+                                      alpha: .55,
+                                    ),
+                                  ),
+                                  itemBuilder: (context, index) => _CustomerRow(
+                                    customer: items[index],
+                                    status: statuses
+                                        .where(
+                                          (status) =>
+                                              status.id ==
+                                              items[index].statusId,
+                                        )
+                                        .firstOrNull,
+                                    selected:
+                                        ref.watch(selectedCustomerIdProvider) ==
+                                        items[index].id,
+                                    deletedView:
+                                        widget.projection ==
+                                        CustomerProjection.deleted,
+                                    onSelect: () => _openCustomer(items[index]),
+                                    onComplete: (position) =>
+                                        _toggleFollowUp(items[index], position),
+                                    onRestore: () => ref
+                                        .read(customerRepositoryProvider)
+                                        .restoreCustomer(items[index].id),
+                                    onSecondaryTapDown:
+                                        widget.projection ==
+                                            CustomerProjection.deleted
+                                        ? null
+                                        : (details) => _showCustomerDeleteMenu(
+                                            items[index],
+                                            orderCounts[items[index].id] ?? 0,
+                                            details.globalPosition,
+                                          ),
                                   ),
                                 ),
-                                itemBuilder: (context, index) => _CustomerRow(
-                                  customer: items[index],
-                                  status: statuses
-                                      .where(
-                                        (status) =>
-                                            status.id == items[index].statusId,
-                                      )
-                                      .firstOrNull,
-                                  selected:
-                                      ref.watch(selectedCustomerIdProvider) ==
-                                      items[index].id,
-                                  deletedView:
-                                      widget.projection ==
-                                      CustomerProjection.deleted,
-                                  onSelect: () => _openCustomer(items[index]),
-                                  onComplete: (position) =>
-                                      _toggleFollowUp(items[index], position),
-                                  onRestore: () => ref
-                                      .read(customerRepositoryProvider)
-                                      .restoreCustomer(items[index].id),
-                                  onSecondaryTapDown:
-                                      widget.projection ==
-                                          CustomerProjection.deleted
-                                      ? null
-                                      : (details) => _showCustomerDeleteMenu(
-                                          items[index],
-                                          orderCounts[items[index].id] ?? 0,
-                                          details.globalPosition,
-                                        ),
-                                ),
-                              ),
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),

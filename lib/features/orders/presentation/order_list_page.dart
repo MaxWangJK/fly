@@ -1,3 +1,4 @@
+import '../../../shared/design_system/movable_create_button.dart';
 import '../../../shared/design_system/phone_table_row.dart';
 import '../../sync/presentation/mobile_sync_button.dart';
 
@@ -458,7 +459,14 @@ class _OrderListPageState extends ConsumerState<OrderListPage> {
             addLabel: context.l10n.isZh ? '新建订单' : 'New order',
             child: page,
           )
-        : page;
+        : MovableCreateButton(
+            actionKey: 'order-add-button',
+            label: context.l10n.isZh ? '新建订单' : 'New order',
+            onPressed: widget.projection == OrderProjection.deleted
+                ? null
+                : _addOnPhone,
+            child: page,
+          );
   }
 }
 

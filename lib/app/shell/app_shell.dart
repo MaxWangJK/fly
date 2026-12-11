@@ -1,3 +1,4 @@
+import '../../features/tasks/presentation/widgets/task_view_links.dart';
 import '../../shared/design_system/mobile_workspace_actions.dart';
 import '../../features/sync/presentation/mobile_sync_button.dart';
 import 'business_details.dart';
@@ -169,6 +170,12 @@ class AppShell extends ConsumerWidget {
                         children: [
                           const PhoneWorkspaceBar(
                             actions: [MobileSyncButton(compact: true)],
+                          ),
+                          TaskViewLinks(
+                            current: module == PrimaryModule.matrix
+                                ? 'matrix'
+                                : 'review',
+                            inPhoneToolbar: true,
                           ),
                           Expanded(child: child),
                         ],

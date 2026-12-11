@@ -1,3 +1,4 @@
+import '../../../shared/design_system/movable_create_button.dart';
 import '../../sync/presentation/mobile_sync_button.dart';
 import '../../../shared/design_system/overlay_anchor.dart';
 import '../../../shared/design_system/animated_records.dart';
@@ -409,17 +410,7 @@ class _TaskListPageState extends ConsumerState<TaskListPage> {
                         ),
                       ),
                     ),
-                  const SizedBox(height: FlySpacing.xs),
-                  if (isPhoneLayout(context))
-                    ConstrainedBox(
-                      constraints: BoxConstraints(
-                        maxHeight: (layout.maxHeight * .45).clamp(48.0, 180.0),
-                      ),
-                      child: const SingleChildScrollView(
-                        primary: false,
-                        child: TaskViewLinks(current: 'tasks'),
-                      ),
-                    ),
+                  if (!phone) const SizedBox(height: FlySpacing.xs),
                   if (_canAdd && !phone && query.isNotEmpty)
                     Padding(
                       padding: const EdgeInsets.only(bottom: FlySpacing.xs),
@@ -496,6 +487,10 @@ class _TaskListPageState extends ConsumerState<TaskListPage> {
         ? MobileWorkspaceActions(
             actionId: 'task',
             headerActions: const [MobileSyncButton(compact: true)],
+            belowHeader: const TaskViewLinks(
+              current: 'tasks',
+              inPhoneToolbar: true,
+            ),
             query: _search,
             searchHint: context.l10n.isZh ? '搜索任务' : 'Search tasks',
             onSearchChanged: (value) => setState(() => _search = value),
@@ -503,7 +498,12 @@ class _TaskListPageState extends ConsumerState<TaskListPage> {
             addLabel: context.l10n.t('addTask'),
             child: page,
           )
-        : page;
+        : MovableCreateButton(
+            actionKey: 'task-add-button',
+            label: context.l10n.t('addTask'),
+            onPressed: _canAdd ? _beginAdd : null,
+            child: page,
+          );
   }
 }
 

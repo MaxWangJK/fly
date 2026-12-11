@@ -31,7 +31,7 @@ class PhoneTableRow extends StatelessWidget {
           children: [
             for (var index = 0; index < values.length; index++)
               Expanded(
-                flex: index == 0 ? 3 : (index == 1 ? 2 : 3),
+                flex: [4, 3, 3, 4][index],
                 child: Padding(
                   padding: const EdgeInsetsDirectional.only(end: 4),
                   child: Text(
@@ -54,7 +54,7 @@ class PhoneTableRow extends StatelessWidget {
                   ),
                 ),
               ),
-            if (hasAction) SizedBox(width: 48, child: action),
+            SizedBox(width: 40, child: hasAction ? action : null),
           ],
         ),
       ),

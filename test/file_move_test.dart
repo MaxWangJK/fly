@@ -449,10 +449,19 @@ void main() {
             );
           });
           if (phone) {
-            await tester.tap(find.byKey(const ValueKey('mobile-files-back')));
+            final edge = Offset(8, size.height * .45);
+            await tester.dragFrom(edge, const Offset(105, 0));
             await settle();
-            await tester.tap(find.byKey(const ValueKey('mobile-files-back')));
+            expect(
+              find.byKey(ValueKey('mobile-file-folder-$child')),
+              findsOneWidget,
+            );
+            await tester.dragFrom(edge, const Offset(105, 0));
             await settle();
+            expect(
+              find.byKey(ValueKey('mobile-file-folder-$target')),
+              findsOneWidget,
+            );
             await tester.enterText(
               find.byKey(const ValueKey('file-search-input')),
               'Product',

@@ -97,6 +97,46 @@ void main() {
             expect(tester.getRect(add), addBounds, reason: route);
           }
         }
+        router.go('/customers/all');
+        await ui.settle(tester);
+        final create = find.byKey(const ValueKey('customer-add-button'));
+        final original = tester.getCenter(create);
+        final drag = await tester.startGesture(original);
+        await tester.pump(const Duration(milliseconds: 650));
+        await drag.moveBy(const Offset(-96, -140));
+        await tester.pump();
+        await drag.up();
+        await ui.settle(tester);
+        expect(tester.getCenter(create), original - const Offset(96, 140));
+        expect(find.byType(Dialog), findsNothing);
+        await tester.tap(create);
+        await ui.settle(tester);
+        expect(find.byType(Dialog), findsOneWidget);
+        router.routerDelegate.navigatorKey.currentState!.pop();
+        await ui.settle(tester);
+
+        Rect? tabBounds;
+        for (final route in ['/tasks/today', '/tasks/review', '/matrix']) {
+          router.go(route);
+          await ui.settle(tester);
+          final first = find.byKey(const ValueKey('task-view-tasks'));
+          expect(first, findsOneWidget);
+          expect(
+            find.byKey(const ValueKey('task-view-review')),
+            findsOneWidget,
+          );
+          expect(
+            find.byKey(const ValueKey('task-view-matrix')),
+            findsOneWidget,
+          );
+          expect(find.byKey(const ValueKey('task-view-lists')), findsNothing);
+          expect(
+            find.byKey(const ValueKey('task-view-calendar')),
+            findsNothing,
+          );
+          tabBounds ??= tester.getRect(first);
+          expect(tester.getRect(first), tabBounds);
+        }
       }
       expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox());

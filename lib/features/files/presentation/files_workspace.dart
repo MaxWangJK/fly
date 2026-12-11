@@ -1,3 +1,7 @@
+import '../../../shared/design_system/movable_create_button.dart';
+
+import 'package:flutter/gestures.dart';
+
 import '../../sync/presentation/mobile_sync_button.dart';
 import '../../../shared/design_system/reorderable_navigation.dart';
 import 'business_files_panel.dart';
@@ -1737,16 +1741,6 @@ class _FilesWorkspaceState extends ConsumerState<FilesWorkspace> {
                         onPressed: importing ? null : () => attempt(takePhoto),
                         icon: const Icon(Icons.camera_alt_outlined),
                       ),
-                    if (!isMobilePlatform &&
-                        _writableLocation &&
-                        !_selecting &&
-                        collection != FileCollection.customers)
-                      FilledButton.icon(
-                        key: const ValueKey('desktop-new-folder'),
-                        onPressed: _fileActionBusy ? null : _newFolderHere,
-                        icon: const Icon(Icons.add),
-                        label: Text(context.l10n.t('filesNewFolder')),
-                      ),
                     _desktopSettings(),
                   ],
                 ),
@@ -1899,7 +1893,19 @@ class _FilesWorkspaceState extends ConsumerState<FilesWorkspace> {
     final browser = MenuAnchor(
       controller: _desktopMenu,
       menuChildren: _desktopContextItems(),
-      child: browserContent,
+      child: MovableCreateButton(
+        actionKey: 'desktop-new-folder',
+        label: context.l10n.t('filesNewFolder'),
+        onPressed:
+            !isMobilePlatform &&
+                _writableLocation &&
+                !_selecting &&
+                !_fileActionBusy &&
+                collection != FileCollection.customers
+            ? _newFolderHere
+            : null,
+        child: browserContent,
+      ),
     );
     return CallbackShortcuts(
       bindings: {
@@ -2260,146 +2266,157 @@ class _FilesWorkspaceState extends ConsumerState<FilesWorkspace> {
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop) _phoneBack(all);
       },
-      child: MobileWorkspaceActions(
-        actionId: 'file',
-        query: search,
-        searchHint: context.l10n.t('filesSearch'),
-        showSearchButton: false,
-        headerActions: const [MobileSyncButton(compact: true)],
-        onSearchChanged: (_) {},
-        onAdd:
-            !_selecting &&
-                !importing &&
-                !_pickingMedia &&
-                !_batchBusy &&
-                (collection == FileCollection.folder ||
-                    collection == FileCollection.recent)
-            ? _addOnPhone
-            : null,
-        addLabel: _phoneText('添加文件', 'Add files'),
-        child: Material(
-          color: context.flyColors.surface,
-          child: Column(
-            children: [
-              MobileFilesHeader(
-                query: search,
-                searchHint: _phoneText('搜索文件和文件夹', 'Search files and folders'),
-                onBack: () => _phoneBack(all),
-                menu: _phoneMoreMenu(crm),
-                onSearch: (value) {
-                  search = value;
-                  _selectedFiles.clear();
-                  reload();
-                },
-              ),
-              if (!_mobileHome && collection != FileCollection.customers)
-                _filePath(all),
-              if (importing)
-                Row(
-                  children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          if (_importStage != null)
-                            Text(
-                              _importStage!,
-                              style: Theme.of(context).textTheme.bodySmall,
-                            ),
-                          LinearProgressIndicator(value: progress),
-                        ],
-                      ),
-                    ),
-                    TextButton(
-                      onPressed: () => cancellation?.cancel(),
-                      child: Text(context.l10n.t('filesCancelImport')),
-                    ),
-                  ],
+      child: _FileEdgeBack(
+        onBack: _mobileHome ? null : () => _phoneBack(all),
+        child: MobileWorkspaceActions(
+          actionId: 'file',
+          query: search,
+          searchHint: context.l10n.t('filesSearch'),
+          showSearchButton: false,
+          headerActions: const [MobileSyncButton(compact: true)],
+          onSearchChanged: (_) {},
+          onAdd:
+              !_selecting &&
+                  !importing &&
+                  !_pickingMedia &&
+                  !_batchBusy &&
+                  (collection == FileCollection.folder ||
+                      collection == FileCollection.recent)
+              ? _addOnPhone
+              : null,
+          addLabel: _phoneText('添加文件', 'Add files'),
+          child: Material(
+            color: context.flyColors.surface,
+            child: Column(
+              children: [
+                MobileFilesHeader(
+                  query: search,
+                  searchHint: _phoneText(
+                    '搜索文件和文件夹',
+                    'Search files and folders',
+                  ),
+                  onBack: () => _phoneBack(all),
+                  menu: _phoneMoreMenu(crm),
+                  onSearch: (value) {
+                    search = value;
+                    _selectedFiles.clear();
+                    reload();
+                  },
                 ),
-              Expanded(
-                child: !_mobileHome && collection == FileCollection.customers
-                    ? BusinessFilesPanel(search: search)
-                    : folders.when(
-                        loading: () =>
-                            const Center(child: CircularProgressIndicator()),
-                        error: (error, _) =>
-                            Center(child: Text(context.flyError(error))),
-                        data: (items) => StreamBuilder<List<FileBrowserEntry>>(
-                          stream: rows,
-                          builder: (context, snapshot) {
-                            if (snapshot.hasError) {
-                              return Center(
-                                child: TextButton(
-                                  onPressed: reload,
-                                  child: Text(context.l10n.t('filesLoadError')),
-                                ),
-                              );
-                            }
-                            if (!snapshot.hasData) {
-                              return const Center(
-                                child: CircularProgressIndicator(),
-                              );
-                            }
-                            final entries = snapshot.data!;
-                            final directories = _phoneFolders(
-                              items,
-                              entries,
-                              crm,
-                            );
-                            final visible = _mobileHome && search.trim().isEmpty
-                                ? <FileBrowserEntry>[]
-                                : entries;
-                            return fileResults(
-                              visible,
-                              precedingSlivers: [
-                                if (deletedFolders.isNotEmpty)
-                                  SliverList.builder(
-                                    itemCount: deletedFolders.length,
-                                    itemBuilder: (_, index) {
-                                      final folder = deletedFolders[index];
-                                      return ListTile(
-                                        key: ValueKey(
-                                          'mobile-restore-folder-${folder.id}',
-                                        ),
-                                        leading: const Icon(
-                                          Icons.folder_outlined,
-                                        ),
-                                        title: Text(folder.name),
-                                        trailing: IconButton(
-                                          tooltip: context.l10n.t('restore'),
-                                          icon: const Icon(Icons.restore),
-                                          onPressed: () => attempt(
-                                            () => ref
-                                                .read(
-                                                  fileFolderRepositoryProvider,
-                                                )
-                                                .restore(folder.id),
-                                          ),
-                                        ),
-                                      );
-                                    },
-                                  ),
-                                if (directories.isNotEmpty)
-                                  MobileFileFoldersSliver(
-                                    folders: directories,
-                                    list: viewMode == FileViewMode.list,
-                                  ),
-                                if (directories.isEmpty &&
-                                    visible.isEmpty &&
-                                    deletedFolders.isEmpty)
-                                  SliverFillRemaining(
-                                    hasScrollBody: false,
-                                    child: Center(
-                                      child: Text(context.l10n.t('filesEmpty')),
-                                    ),
-                                  ),
-                              ],
-                            );
-                          },
+                if (!_mobileHome && collection != FileCollection.customers)
+                  _filePath(all),
+                if (importing)
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            if (_importStage != null)
+                              Text(
+                                _importStage!,
+                                style: Theme.of(context).textTheme.bodySmall,
+                              ),
+                            LinearProgressIndicator(value: progress),
+                          ],
                         ),
                       ),
-              ),
-            ],
+                      TextButton(
+                        onPressed: () => cancellation?.cancel(),
+                        child: Text(context.l10n.t('filesCancelImport')),
+                      ),
+                    ],
+                  ),
+                Expanded(
+                  child: !_mobileHome && collection == FileCollection.customers
+                      ? BusinessFilesPanel(search: search)
+                      : folders.when(
+                          loading: () =>
+                              const Center(child: CircularProgressIndicator()),
+                          error: (error, _) =>
+                              Center(child: Text(context.flyError(error))),
+                          data: (items) => StreamBuilder<List<FileBrowserEntry>>(
+                            stream: rows,
+                            builder: (context, snapshot) {
+                              if (snapshot.hasError) {
+                                return Center(
+                                  child: TextButton(
+                                    onPressed: reload,
+                                    child: Text(
+                                      context.l10n.t('filesLoadError'),
+                                    ),
+                                  ),
+                                );
+                              }
+                              if (!snapshot.hasData) {
+                                return const Center(
+                                  child: CircularProgressIndicator(),
+                                );
+                              }
+                              final entries = snapshot.data!;
+                              final directories = _phoneFolders(
+                                items,
+                                entries,
+                                crm,
+                              );
+                              final visible =
+                                  _mobileHome && search.trim().isEmpty
+                                  ? <FileBrowserEntry>[]
+                                  : entries;
+                              return fileResults(
+                                visible,
+                                precedingSlivers: [
+                                  if (deletedFolders.isNotEmpty)
+                                    SliverList.builder(
+                                      itemCount: deletedFolders.length,
+                                      itemBuilder: (_, index) {
+                                        final folder = deletedFolders[index];
+                                        return ListTile(
+                                          key: ValueKey(
+                                            'mobile-restore-folder-${folder.id}',
+                                          ),
+                                          leading: const Icon(
+                                            Icons.folder_outlined,
+                                          ),
+                                          title: Text(folder.name),
+                                          trailing: IconButton(
+                                            tooltip: context.l10n.t('restore'),
+                                            icon: const Icon(Icons.restore),
+                                            onPressed: () => attempt(
+                                              () => ref
+                                                  .read(
+                                                    fileFolderRepositoryProvider,
+                                                  )
+                                                  .restore(folder.id),
+                                            ),
+                                          ),
+                                        );
+                                      },
+                                    ),
+                                  if (directories.isNotEmpty)
+                                    MobileFileFoldersSliver(
+                                      folders: directories,
+                                      list: viewMode == FileViewMode.list,
+                                    ),
+                                  if (directories.isEmpty &&
+                                      visible.isEmpty &&
+                                      deletedFolders.isEmpty)
+                                    SliverFillRemaining(
+                                      hasScrollBody: false,
+                                      child: Center(
+                                        child: Text(
+                                          context.l10n.t('filesEmpty'),
+                                        ),
+                                      ),
+                                    ),
+                                ],
+                              );
+                            },
+                          ),
+                        ),
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -3263,6 +3280,33 @@ class _FileTagsDialogState extends ConsumerState<_FileTagsDialog> {
           child: Text(context.l10n.t('filesDone')),
         ),
       ],
+    );
+  }
+}
+
+class _FileEdgeBack extends StatelessWidget {
+  const _FileEdgeBack({required this.onBack, required this.child});
+  final VoidCallback? onBack;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    if (onBack == null) return child;
+    double? distance;
+    return GestureDetector(
+      behavior: HitTestBehavior.translucent,
+      dragStartBehavior: DragStartBehavior.down,
+      onHorizontalDragStart: (details) {
+        distance = details.localPosition.dx <= 26 ? 0 : null;
+      },
+      onHorizontalDragUpdate: (details) {
+        final start = distance;
+        if (start != null) distance = start + details.delta.dx;
+      },
+      onHorizontalDragEnd: (_) {
+        if ((distance ?? 0) >= 64) onBack!();
+      },
+      child: child,
     );
   }
 }

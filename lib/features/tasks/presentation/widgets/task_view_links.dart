@@ -11,17 +11,52 @@ import '../../domain/task_list_path.dart';
 import '../task_providers.dart';
 
 class TaskViewLinks extends ConsumerWidget {
-  const TaskViewLinks({required this.current, super.key});
+  const TaskViewLinks({
+    required this.current,
+    this.inPhoneToolbar = false,
+    super.key,
+  });
+  final bool inPhoneToolbar;
   final String current;
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final phone = isPhoneLayout(context);
-    final active =
-        phone &&
-            current == 'tasks' &&
-            GoRouterState.of(context).uri.path != '/tasks/today'
-        ? 'lists'
-        : current;
+    if (phone) {
+      if (!inPhoneToolbar) return const SizedBox.shrink();
+      final zh = context.l10n.isZh;
+      return SizedBox(
+        height: 48,
+        child: Row(
+          children: [
+            for (final (id, label, route) in [
+              ('tasks', zh ? '今天' : 'Today', '/tasks/today'),
+              ('review', zh ? '复盘' : 'Review', '/tasks/review'),
+              ('matrix', context.l10n.t('matrix'), '/matrix'),
+            ])
+              Expanded(
+                child: Semantics(
+                  selected: current == id,
+                  child: TextButton(
+                    key: ValueKey('task-view-$id'),
+                    style: TextButton.styleFrom(
+                      backgroundColor: current == id
+                          ? Theme.of(context).colorScheme.primaryContainer
+                          : null,
+                    ),
+                    onPressed: () => context.go(route),
+                    child: Text(
+                      label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        ),
+      );
+    }
+    final active = current;
     final links = [
       (
         'tasks',

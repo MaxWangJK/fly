@@ -1,3 +1,5 @@
+import 'movable_create_button.dart';
+
 import 'package:flutter/material.dart';
 
 import 'model_text_field.dart';
@@ -16,6 +18,7 @@ class MobileWorkspaceActions extends StatefulWidget {
     this.addLabel,
     this.showSearchButton = true,
     this.headerActions = const [],
+    this.belowHeader,
     super.key,
   });
 
@@ -26,6 +29,7 @@ class MobileWorkspaceActions extends StatefulWidget {
   final String? addLabel;
   final bool showSearchButton;
   final List<Widget> headerActions;
+  final Widget? belowHeader;
 
   @override
   State<MobileWorkspaceActions> createState() => _MobileWorkspaceActionsState();
@@ -83,25 +87,13 @@ class _MobileWorkspaceActionsState extends State<MobileWorkspaceActions> {
   Widget build(BuildContext context) {
     final mobile = useCompactLayout(context);
     final zh = Localizations.localeOf(context).languageCode == 'zh';
-    final content = Stack(
-      children: [
-        Positioned.fill(child: widget.child),
-        if (widget.onAdd != null &&
-            MediaQuery.viewInsetsOf(context).bottom == 0)
-          Positioned(
-            right: 16,
-            bottom: 20,
-            child: FloatingActionButton(
-              key: ValueKey('${widget.actionId}-add-button'),
-              heroTag: '${widget.actionId}-add',
-              tooltip: widget.addLabel,
-              elevation: 2,
-              shape: const CircleBorder(),
-              onPressed: widget.onAdd,
-              child: const Icon(Icons.add),
-            ),
-          ),
-      ],
+    final content = MovableCreateButton(
+      actionKey: '${widget.actionId}-add-button',
+      label:
+          widget.addLabel ??
+          MaterialLocalizations.of(context).moreButtonTooltip,
+      onPressed: widget.onAdd,
+      child: widget.child,
     );
     if (mobile &&
         (widget.showSearchButton || widget.headerActions.isNotEmpty)) {
@@ -131,6 +123,7 @@ class _MobileWorkspaceActionsState extends State<MobileWorkspaceActions> {
                   )
                 : const SizedBox.shrink(),
           ),
+          ?widget.belowHeader,
           Expanded(child: content),
         ],
       );
@@ -168,7 +161,7 @@ class _MobileWorkspaceActionsState extends State<MobileWorkspaceActions> {
         Expanded(
           child: Stack(
             children: [
-              Positioned.fill(child: widget.child),
+              Positioned.fill(child: content),
               if (MediaQuery.viewInsetsOf(context).bottom == 0)
                 Positioned(
                   right: 16,
@@ -189,19 +182,6 @@ class _MobileWorkspaceActionsState extends State<MobileWorkspaceActions> {
                           onPressed: openSearch,
                           child: const Icon(Icons.search),
                         ),
-                      if (widget.onAdd != null) ...[
-                        if (widget.showSearchButton && !mobile)
-                          const SizedBox(height: 12),
-                        FloatingActionButton(
-                          key: ValueKey('${widget.actionId}-add-button'),
-                          heroTag: '${widget.actionId}-add',
-                          tooltip: widget.addLabel,
-                          elevation: 0,
-                          shape: const CircleBorder(),
-                          onPressed: widget.onAdd,
-                          child: const Icon(Icons.add),
-                        ),
-                      ],
                     ],
                   ),
                 ),
