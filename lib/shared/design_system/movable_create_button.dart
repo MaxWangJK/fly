@@ -4,7 +4,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/settings/workspace_preferences.dart';
-import 'fly_color_scheme.dart';
 import 'responsive_layout.dart';
 
 import 'package:flutter/material.dart';
@@ -42,7 +41,6 @@ class _MovableCreateButtonState extends ConsumerState<MovableCreateButton> {
       return widget.child;
     }
     final phone = isPhoneLayout(context);
-    final colors = context.flyColors;
     final preferences = phone ? ref.watch(workspacePreferencesProvider) : null;
     final saved = preferences?.phoneCreatePosition;
     final position = phone
@@ -50,7 +48,7 @@ class _MovableCreateButtonState extends ConsumerState<MovableCreateButton> {
         : _position;
     return LayoutBuilder(
       builder: (context, bounds) {
-        final size = phone ? 50.0 : 56.0;
+        const size = 56.0;
         final minimumTop = phone ? 112.0 : 20.0;
         if (bounds.maxWidth < size || bounds.maxHeight < size) {
           return widget.child;
@@ -68,7 +66,14 @@ class _MovableCreateButtonState extends ConsumerState<MovableCreateButton> {
           bounds.maxWidth - size - insetX * 2,
           bounds.maxHeight - size - top - bottom,
         );
-        final origin = Offset(position.dx * travel.dx, position.dy * travel.dy);
+        final usingDefault =
+            phone && saved == null && _phoneDragPosition == null;
+        final origin = Offset(
+          usingDefault
+              ? (travel.dx - 8).clamp(0.0, travel.dx)
+              : position.dx * travel.dx,
+          position.dy * travel.dy,
+        );
         return Stack(
           fit: StackFit.expand,
           children: [
@@ -121,19 +126,10 @@ class _MovableCreateButtonState extends ConsumerState<MovableCreateButton> {
                       key: ValueKey(widget.actionKey),
                       heroTag: null,
                       tooltip: widget.label,
-                      backgroundColor: phone ? colors.surface : null,
-                      foregroundColor: phone ? colors.primary : null,
-                      elevation: _moving ? 8 : (phone ? 3 : 2),
-                      shape: CircleBorder(
-                        side: phone
-                            ? BorderSide(color: colors.divider)
-                            : BorderSide.none,
-                      ),
+                      elevation: _moving ? 8 : 2,
+                      shape: const CircleBorder(),
                       onPressed: widget.onPressed,
-                      child: Icon(
-                        phone ? Icons.add_rounded : Icons.add,
-                        size: phone ? 24 : null,
-                      ),
+                      child: const Icon(Icons.add),
                     ),
                   ),
                 ),

@@ -1,3 +1,8 @@
+import 'dart:async';
+
+import 'package:flutter/services.dart';
+
+import '../../../../shared/design_system/responsive_layout.dart';
 import '../../../../shared/design_system/success_feedback.dart';
 
 import 'package:flutter/material.dart';
@@ -13,11 +18,15 @@ Future<void> completeTaskWithFeedback(
   bool value, {
   Offset? globalPosition,
 }) async {
+  final phone = isPhoneLayout(context);
   final success = prepareFlySuccess(context, globalPosition: globalPosition);
   final repository = ref.read(taskRepositoryProvider);
   try {
     await repository.setCompleted(id, completed: value);
-    if (value) success();
+    if (value) {
+      if (phone) unawaited(HapticFeedback.lightImpact());
+      success();
+    }
   } catch (error) {
     if (context.mounted) {
       ScaffoldMessenger.of(context)

@@ -24,36 +24,50 @@ class TaskViewLinks extends ConsumerWidget {
     if (phone) {
       if (!inPhoneToolbar) return const SizedBox.shrink();
       final zh = context.l10n.isZh;
-      return SizedBox(
-        height: 48,
-        child: Row(
-          children: [
-            for (final (id, label, route) in [
-              ('tasks', zh ? '今天' : 'Today', '/tasks/today'),
-              ('review', zh ? '复盘' : 'Review', '/tasks/review'),
-              ('matrix', context.l10n.t('matrix'), '/matrix'),
-            ])
-              Expanded(
-                child: Semantics(
-                  selected: current == id,
-                  child: TextButton(
-                    key: ValueKey('task-view-$id'),
-                    style: TextButton.styleFrom(
-                      backgroundColor: current == id
-                          ? Theme.of(context).colorScheme.primaryContainer
-                          : null,
-                    ),
-                    onPressed: () => context.go(route),
-                    child: Text(
-                      label,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
+      final active =
+          current == 'tasks' &&
+              GoRouterState.of(context).uri.path != '/tasks/today'
+          ? 'lists'
+          : current;
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          SizedBox(
+            height: 48,
+            child: Row(
+              children: [
+                for (final (id, label, route) in [
+                  ('tasks', zh ? '今天' : 'Today', '/tasks/today'),
+                  ('lists', zh ? '清单' : 'Lists', '/tasks/all'),
+                  ('review', zh ? '复盘' : 'Review', '/tasks/review'),
+                  ('matrix', context.l10n.t('matrix'), '/matrix'),
+                ])
+                  Expanded(
+                    child: Semantics(
+                      selected: active == id,
+                      child: TextButton(
+                        key: ValueKey('task-view-$id'),
+                        style: TextButton.styleFrom(
+                          backgroundColor: active == id
+                              ? Theme.of(context).colorScheme.primaryContainer
+                              : null,
+                        ),
+                        onPressed: () {
+                          if (active != id) context.go(route);
+                        },
+                        child: Text(
+                          label,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
                     ),
                   ),
-                ),
-              ),
-          ],
-        ),
+              ],
+            ),
+          ),
+          if (active == 'lists') const _InlineListFilters(),
+        ],
       );
     }
     final active = current;

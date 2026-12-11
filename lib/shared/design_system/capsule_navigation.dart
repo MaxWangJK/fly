@@ -83,7 +83,7 @@ class FlyCapsuleNavigation extends StatelessWidget {
                                       borderRadius: BorderRadius.circular(16),
                                       onTap: () {
                                         if (i != selectedIndex) {
-                                          HapticFeedback.selectionClick();
+                                          HapticFeedback.lightImpact();
                                         }
                                         onSelected(i);
                                       },

@@ -1,6 +1,7 @@
 import 'package:drift/native.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fly/app/settings/navigation_order.dart';
@@ -143,7 +144,12 @@ void main() {
         await ui.settle(tester);
 
         Rect? tabBounds;
-        for (final route in ['/tasks/today', '/tasks/review', '/matrix']) {
+        for (final route in [
+          '/tasks/today',
+          '/tasks/all',
+          '/tasks/review',
+          '/matrix',
+        ]) {
           router.go(route);
           await ui.settle(tester);
           final first = find.byKey(const ValueKey('task-view-tasks'));
@@ -156,7 +162,11 @@ void main() {
             find.byKey(const ValueKey('task-view-matrix')),
             findsOneWidget,
           );
-          expect(find.byKey(const ValueKey('task-view-lists')), findsNothing);
+          expect(find.byKey(const ValueKey('task-view-lists')), findsOneWidget);
+          expect(
+            find.byKey(const ValueKey('mobile-inline-list-filters')),
+            route == '/tasks/all' ? findsOneWidget : findsNothing,
+          );
           expect(
             find.byKey(const ValueKey('task-view-calendar')),
             findsNothing,
@@ -164,6 +174,44 @@ void main() {
           tabBounds ??= tester.getRect(first);
           expect(tester.getRect(first), tabBounds);
         }
+        final task = await tester.runAsync(
+          () => scope
+              .read(taskRepositoryProvider)
+              .createTask(title: 'Haptic test task', dueDate: DateTime.now()),
+        );
+        final haptics = <Object?>[];
+        tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+          SystemChannels.platform,
+          (call) async {
+            if (call.method == 'HapticFeedback.vibrate') {
+              haptics.add(call.arguments);
+            }
+            return null;
+          },
+        );
+        addTearDown(
+          () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+            SystemChannels.platform,
+            null,
+          ),
+        );
+        router.go('/customers/all');
+        await ui.settle(tester);
+        await tester.tap(find.byKey(const ValueKey('capsule-destination-2')));
+        await ui.settle(tester);
+        expect(haptics, ['HapticFeedbackType.lightImpact']);
+        router.go('/tasks/all');
+        await ui.settle(tester);
+        final taskRow = find.byKey(ValueKey(task!.id));
+        await tester.tap(
+          find.descendant(of: taskRow, matching: find.byType(Checkbox)),
+        );
+        await ui.settle(tester);
+        expect(haptics, List.filled(2, 'HapticFeedbackType.lightImpact'));
+        expect(find.byType(SnackBar), findsNothing);
+        expect(find.byKey(const ValueKey('fly-success-burst')), findsOneWidget);
+        await tester.pump(const Duration(seconds: 1));
+        expect(find.byKey(const ValueKey('fly-success-burst')), findsNothing);
       }
       expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox());

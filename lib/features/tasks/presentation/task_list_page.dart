@@ -333,7 +333,7 @@ class _TaskListPageState extends ConsumerState<TaskListPage> {
           focusNode: _listFocus,
           autofocus: true,
           onKeyEvent: (_, event) => _handleKeys(event, items),
-          child: ColoredBox(
+          child: Material(
             color: Theme.of(context).colorScheme.surface,
             child: Padding(
               padding: EdgeInsets.fromLTRB(

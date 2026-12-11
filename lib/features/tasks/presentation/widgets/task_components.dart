@@ -4,7 +4,6 @@ import '../../../../shared/design_system/responsive_layout.dart';
 import '../../domain/task_date_range.dart';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 
 import '../../../../shared/design_system/design_tokens.dart';
 import '../../domain/task.dart';
@@ -31,10 +30,7 @@ class FlyTaskCheckbox extends StatelessWidget {
         value: value,
         onChanged: onChanged == null
             ? null
-            : (next) {
-                if (isPhoneLayout(context)) HapticFeedback.selectionClick();
-                onChanged!(next ?? false);
-              },
+            : (next) => onChanged!(next ?? false),
       ),
     ),
   );
