@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:ui' show Offset;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -15,6 +16,7 @@ class WorkspacePreferences extends ChangeNotifier {
   late final Future<void> ready;
   final Map<String, double> _widths = {};
   final Map<String, double> _ratios = {};
+  Offset? phoneCreatePosition;
   bool compactRows = false;
   bool sidebarCollapsed = false;
   bool _disposed = false;
@@ -31,6 +33,13 @@ class WorkspacePreferences extends ChangeNotifier {
       )..where((t) => t.key.equals(key))).getSingleOrNull();
       if (row != null) {
         final data = jsonDecode(row.value) as Map<String, dynamic>;
+        if (data['phoneCreatePosition'] case [final num x, final num y]
+            when x.isFinite && y.isFinite) {
+          phoneCreatePosition = Offset(
+            x.toDouble().clamp(0.0, 1.0),
+            y.toDouble().clamp(0.0, 1.0),
+          );
+        }
         compactRows = data['compactRows'] == true;
         sidebarCollapsed = data['sidebarCollapsed'] == true;
         if (data['ratios'] case final Map<String, dynamic> values) {
@@ -66,6 +75,7 @@ class WorkspacePreferences extends ChangeNotifier {
     double? ratio,
     bool? compact,
     bool? collapsed,
+    Offset? createPosition,
   }) {
     return _pending = _pending.then((_) async {
       await ready;
@@ -75,6 +85,7 @@ class WorkspacePreferences extends ChangeNotifier {
         nextRatios[module] = ratio.clamp(.25, .8);
       }
       if (module != null && width != null) next[module] = width.clamp(320, 560);
+      final nextPosition = createPosition ?? phoneCreatePosition;
       final nextCompact = compact ?? compactRows;
       final nextCollapsed = collapsed ?? sidebarCollapsed;
       try {
@@ -86,6 +97,8 @@ class WorkspacePreferences extends ChangeNotifier {
                 value: jsonEncode({
                   'widths': next,
                   'ratios': nextRatios,
+                  if (nextPosition != null)
+                    'phoneCreatePosition': [nextPosition.dx, nextPosition.dy],
                   'compactRows': nextCompact,
                   'sidebarCollapsed': nextCollapsed,
                 }),
@@ -98,6 +111,7 @@ class WorkspacePreferences extends ChangeNotifier {
         _ratios
           ..clear()
           ..addAll(nextRatios);
+        phoneCreatePosition = nextPosition;
         compactRows = nextCompact;
         sidebarCollapsed = nextCollapsed;
         error = null;

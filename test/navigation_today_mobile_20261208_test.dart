@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fly/app/settings/navigation_order.dart';
+import 'package:fly/app/settings/workspace_preferences.dart';
 import 'package:fly/app/app.dart';
 import 'package:fly/app/settings/navigation_settings.dart';
 import 'package:fly/app/shell/primary_navigation_rail.dart';
@@ -109,6 +110,32 @@ void main() {
         await ui.settle(tester);
         expect(tester.getCenter(create), original - const Offset(96, 140));
         expect(find.byType(Dialog), findsNothing);
+        final moved = tester.getCenter(create);
+        for (final (route, action) in [
+          ('/orders/all', 'order'),
+          ('/tasks/today', 'task'),
+          ('/files', 'file'),
+          ('/customers/all', 'customer'),
+        ]) {
+          router.go(route);
+          await ui.settle(tester);
+          expect(
+            tester.getCenter(find.byKey(ValueKey('$action-add-button'))),
+            moved,
+            reason: route,
+          );
+        }
+        await tester.runAsync(() async {
+          final reopened = WorkspacePreferences(db);
+          await reopened.ready;
+          expect(reopened.phoneCreatePosition, isNotNull);
+          expect(
+            reopened.phoneCreatePosition,
+            scope.read(workspacePreferencesProvider).phoneCreatePosition,
+          );
+          reopened.dispose();
+        });
+
         await tester.tap(create);
         await ui.settle(tester);
         expect(find.byType(Dialog), findsOneWidget);

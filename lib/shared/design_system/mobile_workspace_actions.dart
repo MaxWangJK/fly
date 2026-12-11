@@ -87,45 +87,47 @@ class _MobileWorkspaceActionsState extends State<MobileWorkspaceActions> {
   Widget build(BuildContext context) {
     final mobile = useCompactLayout(context);
     final zh = Localizations.localeOf(context).languageCode == 'zh';
-    final content = MovableCreateButton(
+    Widget withCreate(Widget child) => MovableCreateButton(
       actionKey: '${widget.actionId}-add-button',
       label:
           widget.addLabel ??
           MaterialLocalizations.of(context).moreButtonTooltip,
       onPressed: widget.onAdd,
-      child: widget.child,
+      child: child,
     );
     if (mobile &&
         (widget.showSearchButton || widget.headerActions.isNotEmpty)) {
-      return Column(
-        children: [
-          PhoneWorkspaceBar(
-            key: ValueKey('${widget.actionId}-compact-header'),
-            actions: [
-              if (widget.showSearchButton)
-                IconButton(
-                  key: ValueKey('${widget.actionId}-search-button'),
-                  tooltip: widget.searchHint,
-                  onPressed: openSearch,
-                  icon: const Icon(Icons.search),
-                ),
-              ...widget.headerActions,
-            ],
-          ),
-          AnimatedSize(
-            duration: FlyMotion.duration(context, FlyMotion.expand),
-            curve: FlyMotion.curve,
-            alignment: Alignment.topCenter,
-            child: searching
-                ? Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-                    child: searchField(zh),
-                  )
-                : const SizedBox.shrink(),
-          ),
-          ?widget.belowHeader,
-          Expanded(child: content),
-        ],
+      return withCreate(
+        Column(
+          children: [
+            PhoneWorkspaceBar(
+              key: ValueKey('${widget.actionId}-compact-header'),
+              actions: [
+                if (widget.showSearchButton)
+                  IconButton(
+                    key: ValueKey('${widget.actionId}-search-button'),
+                    tooltip: widget.searchHint,
+                    onPressed: openSearch,
+                    icon: const Icon(Icons.search),
+                  ),
+                ...widget.headerActions,
+              ],
+            ),
+            AnimatedSize(
+              duration: FlyMotion.duration(context, FlyMotion.expand),
+              curve: FlyMotion.curve,
+              alignment: Alignment.topCenter,
+              child: searching
+                  ? Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                      child: searchField(zh),
+                    )
+                  : const SizedBox.shrink(),
+            ),
+            ?widget.belowHeader,
+            Expanded(child: widget.child),
+          ],
+        ),
       );
     }
     return Column(
@@ -161,7 +163,7 @@ class _MobileWorkspaceActionsState extends State<MobileWorkspaceActions> {
         Expanded(
           child: Stack(
             children: [
-              Positioned.fill(child: content),
+              Positioned.fill(child: withCreate(widget.child)),
               if (MediaQuery.viewInsetsOf(context).bottom == 0)
                 Positioned(
                   right: 16,
