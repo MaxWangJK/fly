@@ -279,12 +279,14 @@ void main() {
                   portrait: record.$1 == 'door',
                 );
               }
+              final file = File('${root.path}/$path');
+              if (record.$1 == 'invoice') await file.writeAsString('%PDF-1.4');
               await repo.commit(
                 ImportedFile(
                   id: record.$1,
                   relativePath: path,
                   name: record.$2,
-                  size: 2048,
+                  size: await file.exists() ? await file.length() : 2048,
                   sha256: record.$1,
                 ),
               );

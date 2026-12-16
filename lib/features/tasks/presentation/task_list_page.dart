@@ -14,6 +14,7 @@ import 'package:go_router/go_router.dart';
 import '../../../shared/design_system/responsive_layout.dart';
 import '../../../shared/design_system/mobile_workspace_actions.dart';
 import 'widgets/task_view_links.dart';
+import 'today_business.dart';
 import 'widgets/task_completion_feedback.dart';
 
 import '../../../l10n/fly_localizations.dart';
@@ -432,47 +433,77 @@ class _TaskListPageState extends ConsumerState<TaskListPage> {
                       ),
                     ),
                   Expanded(
-                    child: (searchTasks ?? visibleTasks).when(
-                      data: (data) => data.isEmpty
-                          ? query.isNotEmpty
-                                ? Center(
-                                    child: Text(
-                                      _canAdd && !phone
-                                          ? context.l10n.isZh
-                                                ? '没有匹配的历史任务，按 Enter 新建'
-                                                : 'No matching tasks. Press Enter to create.'
-                                          : context.l10n.isZh
-                                          ? '没有匹配的任务'
-                                          : 'No matching tasks',
-                                    ),
-                                  )
-                                : _canAdd
-                                ? WorkspaceEmptyState(
-                                    icon: Icons.task_alt,
-                                    title: context.l10n.t('emptyTitle'),
-                                    actionLabel: context.l10n.t('addTask'),
-                                    onCreate: _beginAdd,
-                                  )
-                                : _EmptyTasks(collection: widget.collection)
-                          : searchTasks != null
-                          ? _TaskSearchResults(tasks: data, lists: lists)
-                          : _TaskRows(
-                              key: ValueKey(
-                                'task-collection-${widget.collection.name}-${widget.listId}',
+                    child: LayoutBuilder(
+                      builder: (_, area) => Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          if (widget.collection == TaskCollection.today &&
+                              query.isEmpty)
+                            ConstrainedBox(
+                              constraints: BoxConstraints(
+                                maxHeight: area.maxHeight * .44,
                               ),
-                              tasks: data,
-                              lists: lists,
-                              scrollController: _scrollController,
-                              collection: widget.collection,
+                              child: const SingleChildScrollView(
+                                primary: false,
+                                child: TodayBusiness(),
+                              ),
                             ),
-                      loading: () => const Center(
-                        child: CircularProgressIndicator.adaptive(),
-                      ),
-                      error: (error, stack) => Center(
-                        child: Text(
-                          context.l10n.error(context.l10n.t('list'), error),
-                          textAlign: TextAlign.center,
-                        ),
+                          Expanded(
+                            child: (searchTasks ?? visibleTasks).when(
+                              data: (data) => data.isEmpty
+                                  ? query.isNotEmpty
+                                        ? Center(
+                                            child: Text(
+                                              _canAdd && !phone
+                                                  ? context.l10n.isZh
+                                                        ? '没有匹配的历史任务，按 Enter 新建'
+                                                        : 'No matching tasks. Press Enter to create.'
+                                                  : context.l10n.isZh
+                                                  ? '没有匹配的任务'
+                                                  : 'No matching tasks',
+                                            ),
+                                          )
+                                        : _canAdd
+                                        ? WorkspaceEmptyState(
+                                            icon: Icons.task_alt,
+                                            title: context.l10n.t('emptyTitle'),
+                                            actionLabel: context.l10n.t(
+                                              'addTask',
+                                            ),
+                                            onCreate: _beginAdd,
+                                          )
+                                        : _EmptyTasks(
+                                            collection: widget.collection,
+                                          )
+                                  : searchTasks != null
+                                  ? _TaskSearchResults(
+                                      tasks: data,
+                                      lists: lists,
+                                    )
+                                  : _TaskRows(
+                                      key: ValueKey(
+                                        'task-collection-${widget.collection.name}-${widget.listId}',
+                                      ),
+                                      tasks: data,
+                                      lists: lists,
+                                      scrollController: _scrollController,
+                                      collection: widget.collection,
+                                    ),
+                              loading: () => const Center(
+                                child: CircularProgressIndicator.adaptive(),
+                              ),
+                              error: (error, stack) => Center(
+                                child: Text(
+                                  context.l10n.error(
+                                    context.l10n.t('list'),
+                                    error,
+                                  ),
+                                  textAlign: TextAlign.center,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                   ),

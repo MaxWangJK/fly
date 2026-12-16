@@ -5,6 +5,8 @@ import 'package:flutter/gestures.dart';
 import '../../sync/presentation/mobile_sync_button.dart';
 import '../../../shared/design_system/reorderable_navigation.dart';
 import 'business_files_panel.dart';
+import 'business_import_target.dart';
+import 'local_file_visual.dart';
 import 'file_workspace_status.dart';
 import '../../../shared/design_system/workspace_intents.dart';
 import '../../../l10n/service_error_copy.dart';
@@ -115,11 +117,12 @@ class _FilesWorkspaceState extends ConsumerState<FilesWorkspace> {
                 key: ValueKey(
                   'quick-look-${entry.file.id}-${entry.file.updatedAt}',
                 ),
-                check: () => File(
+                check: () => localCopy(
                   ref
                       .read(managedFileStorageProvider)
                       .absolute(entry.file.relativePath),
-                ).exists(),
+                  entry.file.fileSize,
+                ),
               ),
             ],
           ),
@@ -372,20 +375,46 @@ class _FilesWorkspaceState extends ConsumerState<FilesWorkspace> {
     return a.name.toLowerCase().compareTo(b.name.toLowerCase());
   }
 
+  Future<void> _businessImport() async {
+    final index = ref.read(businessFileIndexProvider);
+    final snapshot = await index.load();
+    if (!mounted) return;
+    final target = await pickBusinessTarget(context, snapshot);
+    if (target == null || !mounted) return;
+    final picked = await openFiles();
+    if (!mounted || picked.isEmpty) return;
+    final destination = await index.ensureDestination(target);
+    if (!mounted) return;
+    await importPaths(
+      picked.map((x) => x.path).toList(),
+      pickedFiles: picked,
+      businessDestination: destination,
+      destinationLabel: businessPath(snapshot, target),
+    );
+  }
+
   Future<void> _addOnPhone() async {
     final action = await showModalBottomSheet<String>(
       context: context,
       useRootNavigator: true,
       useSafeArea: true,
       showDragHandle: true,
-      builder: (sheet) => Column(
-        mainAxisSize: MainAxisSize.min,
+      builder: (sheet) => ListView(
+        shrinkWrap: true,
         children: [
           ListTile(
             leading: const Icon(Icons.file_upload_outlined),
             title: Text(context.l10n.t('filesImport')),
             onTap: () => Navigator.pop(sheet, 'import'),
           ),
+          if (ref.read(navigationSettingsProvider).value.crmVisible)
+            ListTile(
+              leading: const Icon(Icons.drive_file_move_outlined),
+              title: Text(
+                _phoneText('导入到客户或订单', 'Import to customer or order'),
+              ),
+              onTap: () => Navigator.pop(sheet, 'business'),
+            ),
           if (Platform.isIOS)
             ListTile(
               leading: const Icon(Icons.photo_library_outlined),
@@ -412,6 +441,7 @@ class _FilesWorkspaceState extends ConsumerState<FilesWorkspace> {
       ),
     );
     if (!mounted || action == null) return;
+    if (action == 'business') await attempt(_businessImport);
     if (action == 'media') {
       await attempt(pickMedia);
     }
@@ -996,6 +1026,8 @@ class _FilesWorkspaceState extends ConsumerState<FilesWorkspace> {
   Future<void> importPaths(
     List<String> paths, {
     List<XFile>? pickedFiles,
+    String? businessDestination,
+    String? destinationLabel,
   }) async {
     if (paths.isEmpty || importing || collection == FileCollection.deleted) {
       return;
@@ -1010,9 +1042,12 @@ class _FilesWorkspaceState extends ConsumerState<FilesWorkspace> {
       progress = 0;
     });
     try {
-      final destination = customerCollection
-          ? await _customerFilesDestination()
-          : currentFolder;
+      var saved = 0;
+      final destination =
+          businessDestination ??
+          (customerCollection
+              ? await _customerFilesDestination()
+              : currentFolder);
       cancellation!.check();
       if (!mounted) throw ImportCancelled();
       for (final (index, path) in paths.indexed) {
@@ -1103,11 +1138,26 @@ class _FilesWorkspaceState extends ConsumerState<FilesWorkspace> {
             );
           }
           committed = id != null;
-          if (mounted) setState(() => selectedId = id);
+          if (committed) saved++;
+          if (mounted && businessDestination == null) {
+            setState(() => selectedId = id);
+          }
         } finally {
           if (copied != null && !committed) await storage.discard(copied);
           await prepared?.dispose();
         }
+      }
+      if (mounted && destinationLabel != null && saved > 0) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              _phoneText(
+                '已导入 $saved 项 · $destinationLabel',
+                'Imported $saved · $destinationLabel',
+              ),
+            ),
+          ),
+        );
       }
     } on ImportCancelled {
       /* Explicit cancellation; partial copy is removed. */
@@ -1188,9 +1238,20 @@ class _FilesWorkspaceState extends ConsumerState<FilesWorkspace> {
     if (latest == null || latest.deletedAt != null) {
       throw StateError(context.l10n.t('filesRestoreFirst'));
     }
+    if (!await localCopy(
+      storage.absolute(latest.relativePath),
+      latest.fileSize,
+    )) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(context.l10n.t('fileAvailabilityMissing'))),
+        );
+      }
+      return;
+    }
+    if (!mounted) return;
     if (latest.mimeType.startsWith('image/')) {
       final path = storage.absolute(latest.relativePath);
-      if (!await File(path).exists()) throw StateError('文件内容尚未下载，请检查同步状态');
       await repository.opened(entry.file.id);
       final gallery = await repository.imagesInLocation(latest);
       int compareName(AttachmentRecord a, AttachmentRecord b) =>
@@ -1698,6 +1759,19 @@ class _FilesWorkspaceState extends ConsumerState<FilesWorkspace> {
                           : () => _setSelecting(!_selecting),
                       icon: Icon(_selecting ? Icons.close : Icons.checklist),
                     ),
+                    if (crm &&
+                        (collection == FileCollection.folder ||
+                            collection == FileCollection.recent))
+                      IconButton(
+                        tooltip: _phoneText(
+                          '导入到客户或订单',
+                          'Import to customer or order',
+                        ),
+                        icon: const Icon(Icons.drive_file_move_outlined),
+                        onPressed: _fileActionBusy
+                            ? null
+                            : () => attempt(_businessImport),
+                      ),
                     if (cutId != null && collection == FileCollection.folder)
                       TextButton(
                         onPressed: _fileActionBusy
@@ -2876,11 +2950,12 @@ class _FilesWorkspaceState extends ConsumerState<FilesWorkspace> {
                       key: ValueKey(
                         'selected-file-${selected.file.id}-${selected.file.updatedAt}',
                       ),
-                      check: () => File(
+                      check: () => localCopy(
                         ref
                             .read(managedFileStorageProvider)
                             .absolute(selected.file.relativePath),
-                      ).exists(),
+                        selected.file.fileSize,
+                      ),
                     ),
                   ),
               ],
@@ -3047,6 +3122,7 @@ class _FilesWorkspaceState extends ConsumerState<FilesWorkspace> {
         fallback: icon,
       );
     }
+    if (f.deletedAt == null) visual = LocalFileVisual(file: f, child: visual);
     final content = isPhoneLayout(context) && viewMode != FileViewMode.list
         ? Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,

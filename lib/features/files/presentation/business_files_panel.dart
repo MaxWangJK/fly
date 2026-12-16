@@ -25,6 +25,8 @@ import 'file_grid_visuals.dart';
 import 'file_name_label.dart';
 import 'file_providers.dart';
 import 'file_workspace_status.dart';
+import 'local_file_visual.dart';
+import 'business_import_target.dart';
 import 'image_file_viewer.dart';
 import 'video_file_viewer.dart';
 
@@ -99,6 +101,33 @@ class _BusinessFilesPanelState extends ConsumerState<BusinessFilesPanel> {
     });
   }
 
+  Future<void> pickInto(
+    BusinessFileSnapshot snapshot,
+    String? destination, {
+    bool photos = false,
+  }) async {
+    try {
+      if (photos) {
+        final media = await ref.read(mediaImportServiceProvider).pick();
+        try {
+          if (mounted && location == destination) {
+            await import(media.files, snapshot);
+          }
+        } finally {
+          await media.dispose();
+        }
+      } else {
+        final picked = await openFiles();
+        if (mounted && location == destination) await import(picked, snapshot);
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(context.flyError(e))));
+      }
+    }
+  }
+
   Future<void> import(List<XFile> files, BusinessFileSnapshot snapshot) async {
     final current = snapshot.locations[location];
     if (current?.customerId == null) return;
@@ -106,19 +135,11 @@ class _BusinessFilesPanelState extends ConsumerState<BusinessFilesPanel> {
       final index = ref.read(businessFileIndexProvider);
       final storage = ref.read(managedFileStorageProvider);
       final repo = ref.read(managedFileRepositoryProvider);
-      final owner = await index.ensureOwner(
-        current!.customerId!,
-        orderId: current.orderId,
-      );
-      final destination =
-          current.id ==
-              businessFolderId(
-                current.orderId == null ? 'customer' : 'order',
-                current.orderId ?? current.customerId!,
-              )
-          ? owner
-          : current.id;
+      if (files.isEmpty) return;
+      final destination = await index.ensureDestination(current!);
+      var saved = 0;
       for (final source in files) {
+        if (!mounted) return;
         if (storage.isManagedSourcePath(source.path)) {
           continue; // A click/native drag isn't a second import.
         }
@@ -166,10 +187,19 @@ class _BusinessFilesPanelState extends ConsumerState<BusinessFilesPanel> {
                   null;
             }
           }
+          if (committed) saved++;
         } finally {
           if (!committed && copied != null) await storage.discard(copied);
           await prepared.dispose();
         }
+      }
+      if (mounted && saved > 0) {
+        final path = businessPath(snapshot, current);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(t('已导入 $saved 项 · $path', 'Imported $saved · $path')),
+          ),
+        );
       }
     });
   }
@@ -181,8 +211,13 @@ class _BusinessFilesPanelState extends ConsumerState<BusinessFilesPanel> {
     await act(() async {
       final storage = ref.read(managedFileStorageProvider);
       final path = storage.absolute(file.relativePath);
-      if (!await File(path).exists()) {
-        throw const FileSystemException('file_not_available_locally');
+      if (!await localCopy(path, file.fileSize)) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text(context.l10n.t('fileAvailabilityMissing'))),
+          );
+        }
+        return;
       }
       final opener = ref.read(attachmentOpenerProvider);
       if (!mounted) return;
@@ -243,7 +278,7 @@ class _BusinessFilesPanelState extends ConsumerState<BusinessFilesPanel> {
             final node = snapshot.locations[cursor];
             if (node == null) break;
             path.insert(0, node);
-            if (cursor == scope) break;
+            if (cursor == scope && current?.orderId == null) break;
             cursor = node.parentId;
           }
           final term = widget.search.trim().toLowerCase();
@@ -273,13 +308,35 @@ class _BusinessFilesPanelState extends ConsumerState<BusinessFilesPanel> {
                     for (final node in path) ...[
                       const Text('/'),
                       TextButton(
-                        onPressed: () => setState(() => location = node.id),
+                        onPressed:
+                            (scope != null &&
+                                node.id != scope &&
+                                widget.orderId != null &&
+                                node.orderId == null)
+                            ? null
+                            : () => setState(() => location = node.id),
                         child: Text(node.name),
                       ),
                     ],
                   ],
                 ),
               ),
+              if (!canWrite && scope == null)
+                TextButton.icon(
+                  icon: const Icon(Icons.drive_file_move_outlined),
+                  label: Text(t('导入到客户或订单', 'Import to customer or order')),
+                  onPressed: busy
+                      ? null
+                      : () async {
+                          final target = await pickBusinessTarget(
+                            context,
+                            snapshot,
+                          );
+                          if (!mounted || target == null) return;
+                          setState(() => location = target.id);
+                          await pickInto(snapshot, target.id);
+                        },
+                ),
               if (canWrite)
                 Wrap(
                   spacing: 8,
@@ -297,13 +354,22 @@ class _BusinessFilesPanelState extends ConsumerState<BusinessFilesPanel> {
                       key: const ValueKey('business-import-files'),
                       onPressed: busy
                           ? null
-                          : () async {
-                              final picked = await openFiles();
-                              if (mounted) await import(picked, snapshot);
-                            },
+                          : () => pickInto(snapshot, current?.id),
                       icon: const Icon(Icons.upload_file_outlined, size: 18),
                       label: Text(t('添加文件', 'Add files')),
                     ),
+                    if (Platform.isIOS)
+                      IconButton(
+                        tooltip: t('导入照片与视频', 'Import photos and videos'),
+                        icon: const Icon(
+                          Icons.photo_library_outlined,
+                          size: 19,
+                        ),
+                        onPressed: busy
+                            ? null
+                            : () =>
+                                  pickInto(snapshot, current?.id, photos: true),
+                      ),
                   ],
                 ),
               if (busy) const LinearProgressIndicator(),
@@ -402,28 +468,33 @@ class _BusinessFilesPanelState extends ConsumerState<BusinessFilesPanel> {
                                         CrossAxisAlignment.stretch,
                                     children: [
                                       Expanded(
-                                        child: FileThumbnailFrame(
-                                          child:
-                                              file.mimeType.startsWith('image/')
-                                              ? FileCachedThumbnail(
-                                                  key: ValueKey(
-                                                    '${file.id}-${file.updatedAt}-${file.relativePath}',
-                                                  ),
-                                                  load: () => ref
-                                                      .read(
-                                                        thumbnailCacheProvider,
-                                                      )
-                                                      .get(file),
-                                                  fallback: const Icon(
-                                                    Icons.image_outlined,
-                                                  ),
+                                        child: LocalFileVisual(
+                                          file: file,
+                                          child: FileThumbnailFrame(
+                                            child:
+                                                file.mimeType.startsWith(
+                                                  'image/',
                                                 )
-                                              : FileDocumentVisual(
-                                                  extension: file.originalName
-                                                      .split('.')
-                                                      .last
-                                                      .toUpperCase(),
-                                                ),
+                                                ? FileCachedThumbnail(
+                                                    key: ValueKey(
+                                                      '${file.id}-${file.updatedAt}-${file.relativePath}',
+                                                    ),
+                                                    load: () => ref
+                                                        .read(
+                                                          thumbnailCacheProvider,
+                                                        )
+                                                        .get(file),
+                                                    fallback: const Icon(
+                                                      Icons.image_outlined,
+                                                    ),
+                                                  )
+                                                : FileDocumentVisual(
+                                                    extension: file.originalName
+                                                        .split('.')
+                                                        .last
+                                                        .toUpperCase(),
+                                                  ),
+                                          ),
                                         ),
                                       ),
                                       const SizedBox(height: 6),

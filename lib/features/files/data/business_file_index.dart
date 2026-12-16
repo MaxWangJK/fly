@@ -158,6 +158,22 @@ class BusinessFileIndex {
     return BusinessFileSnapshot(nodes, included, fileParents, visible);
   });
 
+  Future<String> ensureDestination(BusinessFileLocation target) =>
+      db.transaction(() async {
+        final owner = await ensureOwner(
+          target.customerId!,
+          orderId: target.orderId,
+        );
+        if (target.id == owner) return owner;
+        final current = (await load()).locations[target.id];
+        if (current == null ||
+            current.customerId != target.customerId ||
+            current.orderId != target.orderId) {
+          throw StateError('business_folder_unavailable');
+        }
+        return current.id;
+      });
+
   Future<String> ensureOwner(
     String customerId, {
     String? orderId,

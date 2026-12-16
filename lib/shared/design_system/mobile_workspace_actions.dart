@@ -101,6 +101,7 @@ class _MobileWorkspaceActionsState extends State<MobileWorkspaceActions> {
         Column(
           children: [
             PhoneWorkspaceBar(
+              section: widget.actionId,
               key: ValueKey('${widget.actionId}-compact-header'),
               actions: [
                 if (widget.showSearchButton)
@@ -197,42 +198,48 @@ class _MobileWorkspaceActionsState extends State<MobileWorkspaceActions> {
 
 /// Identical toolbar geometry for the five primary phone destinations.
 class PhoneWorkspaceBar extends StatelessWidget {
-  const PhoneWorkspaceBar({required this.actions, super.key});
+  const PhoneWorkspaceBar({
+    required this.actions,
+    this.section = 'me',
+    super.key,
+  });
+  final String section;
 
   final List<Widget> actions;
 
   @override
-  Widget build(BuildContext context) => SizedBox(
-    height: 56,
-    child: Padding(
-      padding: const EdgeInsetsDirectional.only(start: 16, end: 8, bottom: 8),
-      child: Row(
-        children: [
-          const ExcludeSemantics(
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                color: Color(0xFF183B32),
-                borderRadius: BorderRadius.all(Radius.circular(8)),
-              ),
-              child: SizedBox.square(
-                dimension: 28,
-                child: Center(
-                  child: Text(
-                    'F',
-                    style: TextStyle(
-                      color: Color(0xFFB9DBC3),
-                      fontSize: 17,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
+  Widget build(BuildContext context) {
+    final zh = Localizations.localeOf(context).languageCode == 'zh';
+    final title = switch (section) {
+      'customer' => zh ? '客户' : 'Customers',
+      'order' => zh ? '订单' : 'Orders',
+      'task' => zh ? '任务' : 'Tasks',
+      'file' => zh ? '文件' : 'Files',
+      'me' => zh ? '我的' : 'Me',
+      _ => '',
+    };
+    return ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: 48),
+      child: Padding(
+        padding: const EdgeInsetsDirectional.only(start: 16, end: 8),
+        child: Row(
+          children: [
+            Expanded(
+              child: Semantics(
+                header: true,
+                child: Text(
+                  title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: Theme.of(context).textTheme.titleMedium
+                      ?.copyWith(fontSize: 17, fontWeight: FontWeight.w600),
                 ),
               ),
             ),
-          ),
-          const Spacer(),
-          ...actions,
-        ],
+            ...actions,
+          ],
+        ),
       ),
-    ),
-  );
+    );
+  }
 }

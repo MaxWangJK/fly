@@ -16,6 +16,7 @@ import 'package:fly/features/customers/presentation/customer_today_membership.da
 import 'package:fly/features/customers/presentation/customer_providers.dart';
 import 'package:fly/features/customers/domain/customer.dart';
 import 'package:fly/features/tasks/presentation/task_providers.dart';
+import 'package:fly/features/orders/data/drift_order_repository.dart';
 import 'package:fly/shared/design_system/reorderable_navigation.dart';
 import 'package:fly/shared/design_system/mobile_workspace_actions.dart';
 
@@ -47,6 +48,21 @@ void main() {
               ),
             );
       });
+      if (size.width == 390) {
+        await tester.runAsync(() async {
+          final crm = DriftCustomerRepository(db);
+          final customer = await crm.createCustomer(name: 'Today Max');
+          await crm.saveCustomer(
+            customer.copyWith(nextFollowUpDate: DateTime.now()),
+          );
+          final orders = DriftOrderRepository(db);
+          final order = await orders.createOrder(
+            customerId: customer.id,
+            orderNumber: 'MX019',
+          );
+          await orders.saveOrder(order.copyWith(urgency: true));
+        });
+      }
       final key = GlobalKey();
       await tester.pumpWidget(
         UncontrolledProviderScope(
@@ -90,6 +106,17 @@ void main() {
           router.go(route);
           await ui.settle(tester);
           expect(bar, findsOneWidget, reason: route);
+          final title = switch (route) {
+            '/customers/all' => '客户',
+            '/orders/all' => '订单',
+            '/tasks/today' => '任务',
+            '/files' => '文件',
+            _ => '我的',
+          };
+          expect(
+            find.descendant(of: bar, matching: find.text(title)),
+            findsOneWidget,
+          );
           expect(tester.getRect(bar), headerBounds, reason: route);
           expect(tester.getRect(sync), syncBounds, reason: route);
           if (action != null) {
@@ -179,6 +206,27 @@ void main() {
               .read(taskRepositoryProvider)
               .createTask(title: 'Haptic test task', dueDate: DateTime.now()),
         );
+        router.go('/tasks/today');
+        await ui.settle(tester);
+        expect(find.text('Today Max'), findsOneWidget);
+        expect(find.text('MX019'), findsOneWidget);
+        expect(find.text('Haptic test task'), findsOneWidget);
+        await tester.tap(find.text('Today Max'));
+        await ui.settle(tester);
+        expect(
+          find.byKey(const ValueKey('customer-detail-sheet')),
+          findsOneWidget,
+        );
+        await tester.tap(find.byKey(const ValueKey('workspace-sheet-close')));
+        await ui.settle(tester);
+        await tester.tap(find.text('MX019'));
+        await ui.settle(tester);
+        expect(
+          find.byKey(const ValueKey('order-detail-sheet')),
+          findsOneWidget,
+        );
+        await tester.tap(find.byKey(const ValueKey('workspace-sheet-close')));
+        await ui.settle(tester);
         final haptics = <Object?>[];
         tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
           SystemChannels.platform,

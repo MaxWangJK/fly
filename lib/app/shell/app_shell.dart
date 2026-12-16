@@ -169,6 +169,7 @@ class AppShell extends ConsumerWidget {
                     ? Column(
                         children: [
                           const PhoneWorkspaceBar(
+                            section: 'task',
                             actions: [MobileSyncButton(compact: true)],
                           ),
                           TaskViewLinks(
