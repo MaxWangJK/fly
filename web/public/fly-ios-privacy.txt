@@ -1,0 +1,29 @@
+Fly iPhone 与 iPad 版隐私政策
+
+本政策说明 Fly 移动端如何处理资料。Fly 的客户、订单、任务和文件管理可以在设备上使用，开始使用这些功能无需注册云账户。
+
+资料与用途
+• 你主动输入或导入的客户、订单、任务、复盘、文件和本地个人资料保存在应用的数据目录。Fly 用这些资料提供查询、编辑、提醒、预览和导出。
+• 你启用电脑同步时，所选电脑会接收参与同步的业务记录及文件。移动端还会保存连接配置、设备标识和配对凭据，以识别设备和继续同步。电脑上的副本由你管理。局域网同步应在你信任的网络上使用。
+• 你可主动通过系统文件选择器、照片选择器或相机导入资料。相机也可用于扫描配对二维码。拒绝相应权限后，其他本地功能仍可使用。
+• 本地通知用于已设置的任务提醒。现有移动端配置未启用匿名使用统计。系统分享、文件导出和你主动打开的外部网站，会由你选择的接收方处理。
+
+保留、删除与权限
+• 本地资料保留至你删除它们或清理应用数据。使用对应模块的删除功能；有「已删除」或「最近删除」时，可进入其中处理可恢复的记录。卸载前请先保留需要的数据。
+• 关闭同步可停止新的同步连接。电脑、已导出的文件、备份或你已分享的副本需分别管理。可在 iOS 设置中调整相机、照片、本地网络及通知权限。
+• 如需就资料处理提出问题或请求，请使用 App Store 上 Fly 商品页列出的「App 支持」联系方式。
+
+Fly Privacy Policy for iPhone and iPad
+
+Fly lets you manage customers, orders, tasks, and files on your device. These features are available without creating a cloud account.
+
+Data and purposes
+• Customer, order, task, review, file, and local profile information you enter or import is stored in the app's data directory for viewing, editing, reminders, previews, and export.
+• When you enable desktop sync, participating records and files are shared with the desktop you choose. Fly stores connection settings, device identifiers, and pairing credentials to recognize devices and continue syncing. You manage the copies on your desktop. Use local network sync on a network you trust.
+• You can import data via system file and photo pickers or the camera. The camera can also scan pairing codes. Declining a permission leaves unrelated local features available.
+• Local notifications provide task reminders you configure. Anonymous usage analytics is disabled in the current mobile configuration. System sharing, exports, and external websites you open are handled by the recipients you choose.
+
+Retention, deletion, and permissions
+• Local data is retained until you delete it or clear app data. Use the relevant module's deletion controls and check its Deleted or Recently Deleted area when available. Save anything you need before uninstalling.
+• Disconnect sync to stop new sync connections. Separately manage copies stored on a desktop, exported, backed up, or already shared. Adjust camera, photo, local network, and notification permissions in iOS Settings.
+• For questions or requests about data handling, use the App Support contact on Fly's App Store product page.

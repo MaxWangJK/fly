@@ -103,6 +103,7 @@ flutter:
     - assets/3d/pallet/
     - assets/knowledge/seed/
     - assets/licenses/windows-media.txt
+    - web/public/fly-ios-privacy.txt
 
   # To add assets to your application, add an assets section, like this:
   # assets:
@@ -134,3 +135,5 @@ flutter:
   #
   # For details regarding fonts from package dependencies,
   # see https://flutter.dev/to/font-from-package
+dependency_overrides:
+  video_player_avfoundation: 2.12.1

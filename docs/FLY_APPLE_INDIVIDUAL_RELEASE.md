@@ -74,3 +74,13 @@
 - [ ] 已验证正式签名、真机安装、升级和 TestFlight，再提交审核。
 
 身份证件、账户验证码、证书私钥、`.p12` 密码、App Store Connect API 私钥和真实客户数据保存在自己的安全位置。这个 Git 文档只记录公开字段和操作步骤。
+
+## 七、代码审查与提审关卡
+
+- **隐私与支持（5.1.1）**。iOS/iPadOS 的「我的」提供离线可读的隐私政策。网页稿为 `web/public/fly-ios-privacy.txt`，与 App 内使用同一份文本。签发前核准政策正文和 App Support 联系方式，将该文本发布在可免登录访问的 HTTPS 地址；公开 URL 验证后用 `--dart-define=FLY_IOS_PRIVACY_POLICY_URL=https://…` 写入正式构建，并在 App Store Connect 填同一个隐私 URL。当前未验证公开部署，App 内在线入口在配置真实 HTTPS URL 后才显示。
+- **权限和通讯**。iOS ATS 从全局豁免改为仅允许本地网络例外。现有电脑配对依赖 LAN 发现和 HTTP 地址。用真机复测扫码、局域网搜索、拒绝后恢复权限、首次连接和文件同步。ATS 配置本身不会给局域网协议加密；仍需记录实际链路、认证、凭据保存和传输保护情况。摄像头、相册和本地网络用途说明已随 iOS 配置提供。Mac 桌面有另外的自定义服务地址路径，此轮只更改 iOS 配置。
+- **隐私清单及第三方依赖**。Runner 声明文件时间戳类别，理由为应用容器和用户明确授权的文件，用于管理副本及导入。正式归档后使用 Xcode 的隐私报告检查聚合后的 API 原因、SDK 清单和签名，并核对实际数据流与 App Privacy 问卷。现有公开 App 页面、检测更新、文件分享等网络路径需要按最终构建审计，不能仅凭未启用匿名统计推断 App Privacy 可选择「未收集数据」。
+- **登录、支付与审核环境**。手机的基础功能走本地账户，当前界面未找到旧云账号注册表单的入口。正式包若启用云账号注册，要完整走通 App 内删除账号。若添加付费数字功能或订阅，还需按目标地区规则检查购买路径与恢复购买，并重新填写隐私资料。审核备注应说明本地使用和可复查的同步环境。
+- **最终构建和设备复测**。现有 Xcode 15.4 只能做本机编译检查，不能替代符合上传要求的正式归档。正式归档前核对 Bundle ID 所属团队、隐私和支持 URL、审核演示资料、年龄分级、App Privacy、地区备案与出口合规。使用真机复测首次安装、离线、导入、配对与升级，再走 TestFlight 和审核。
+
+[App Review Guidelines](https://developer.apple.com/app-store/review/guidelines/) · [ATS 本地网络例外](https://developer.apple.com/documentation/bundleresources/information-property-list/nsapptransportsecurity/nsallowslocalnetworking) · [Required Reason API](https://developer.apple.com/documentation/bundleresources/app-privacy-configuration/nsprivacyaccessedapitypes/nsprivacyaccessedapitypereasons) · [第三方 SDK 规则](https://developer.apple.com/support/third-party-SDK-requirements/)

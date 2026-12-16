@@ -1,3 +1,4 @@
+import '../../features/account/presentation/ios_privacy_policy.dart';
 import '../../shared/design_system/mobile_workspace_actions.dart';
 import '../../features/account/data/local_profile.dart';
 import '../../features/sync/presentation/mobile_sync_button.dart';
@@ -75,6 +76,16 @@ class MyPage extends ConsumerWidget {
             builder: (_) => const SettingsCenter(initialCategory: '同步'),
           ),
         ),
+        if (Theme.of(context).platform == TargetPlatform.iOS)
+          ListTile(
+            key: const ValueKey('my-ios-privacy-policy'),
+            leading: const Icon(Icons.privacy_tip_outlined),
+            title: Text(zh ? '隐私政策' : 'Privacy Policy'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => Navigator.of(context).push<void>(
+              MaterialPageRoute<void>(builder: (_) => const IosPrivacyPolicy()),
+            ),
+          ),
         const Divider(),
         if (!isMobilePlatform && navigation.dashboardVisible)
           ListTile(
