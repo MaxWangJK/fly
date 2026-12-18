@@ -5,8 +5,33 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:fly/core/database/app_database.dart';
 import 'package:fly/core/storage/data_root_service.dart';
 import 'package:fly/main.dart';
+import 'package:fly/shared/data/tag_garbage_collector.dart';
 
 void main() {
+  test('startup preserves tags shared by two active categories', () async {
+    final db = AppDatabase(NativeDatabase.memory());
+    addTearDown(db.close);
+    await db.ensureBuiltInData();
+    await (db.update(
+      db.customerCategories,
+    )..where((row) => row.id.equals('category-b'))).write(
+      const CustomerCategoriesCompanion(tagId: Value('category-a-tag')),
+    );
+    final cleanup = TagCleanupService(db);
+    for (var i = 0; i < 2; i++) {
+      await db.ensureBuiltInData();
+      await cleanup.cleanupOrphanTags();
+      expect(await cleanup.isDeletableTag('category-a-tag'), isFalse);
+      expect(
+        await (db.select(
+          db.customerCategories,
+        )..where((row) => row.tagId.equals('category-a-tag'))).get(),
+        hasLength(2),
+      );
+      expect(await db.customSelect('PRAGMA foreign_key_check').get(), isEmpty);
+    }
+  });
+
   testWidgets(
     'failed saved-directory boot keeps the existing directory selected',
     (tester) async {

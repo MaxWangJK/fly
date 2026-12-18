@@ -14,10 +14,11 @@ class TagCleanupService {
   final AppDatabase database;
 
   Future<TagReferenceSummary> referencesFor(String tagId) async {
+    // Multiple active categories may share a tag after a sync or merge.
     final category =
-        await (database.select(
-              database.customerCategories,
-            )..where((row) => row.tagId.equals(tagId) & row.deletedAt.isNull()))
+        await (database.select(database.customerCategories)
+              ..where((row) => row.tagId.equals(tagId) & row.deletedAt.isNull())
+              ..limit(1))
             .getSingleOrNull();
 
     final customerReferences =

@@ -109,5 +109,8 @@ Future<void> showOrderDetailSheet(BuildContext context, String id) {
 Future<void> showTaskDetailSheet(BuildContext context, String id) =>
     showWorkspaceSheet(
       context,
-      sheetContent(context, '', TaskDetailPanel(taskId: id)),
+      Builder(
+        builder: (sheetContext) =>
+            sheetContent(sheetContext, '', TaskDetailPanel(taskId: id)),
+      ),
     );
