@@ -445,7 +445,7 @@ class _BusinessFilesPanelState extends ConsumerState<BusinessFilesPanel> {
                                       mainAxisAlignment:
                                           MainAxisAlignment.center,
                                       children: [
-                                        FileFolderVisual(seed: folder.id),
+                                        FileFolderVisual(colorIndex: i),
                                         const SizedBox(height: 8),
                                         Text(
                                           folder.name,

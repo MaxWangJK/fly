@@ -3,7 +3,6 @@ import '../../shared/design_system/reorderable_navigation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../features/account/presentation/local_profile_avatar.dart';
 import '../../l10n/fly_localizations.dart';
 import '../../shared/design_system/design_tokens.dart';
 import '../../shared/design_system/fly_color_scheme.dart';
@@ -53,7 +52,7 @@ class PrimaryNavigationRail extends ConsumerWidget {
       for (final module in PrimaryModule.values)
         if ((module != PrimaryModule.dashboard || settings.dashboardVisible) &&
             (module != PrimaryModule.notes || settings.knowledgeVisible) &&
-            (module != PrimaryModule.tools || settings.toolsVisible) &&
+            module != PrimaryModule.tools &&
             ((module != PrimaryModule.customers &&
                     module != PrimaryModule.orders) ||
                 settings.crmVisible))
@@ -80,29 +79,7 @@ class PrimaryNavigationRail extends ConsumerWidget {
           padding: const EdgeInsets.symmetric(vertical: FlySpacing.sm),
           child: Column(
             children: [
-              const Tooltip(
-                message: 'Fly',
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    color: Color(0xFF183B32),
-                    borderRadius: BorderRadius.all(Radius.circular(9)),
-                  ),
-                  child: SizedBox.square(
-                    dimension: 34,
-                    child: Center(
-                      child: Text(
-                        'F',
-                        style: TextStyle(
-                          color: Color(0xFFB9DBC3),
-                          fontSize: 23,
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-              const LocalProfileAvatar(hideWhenEmpty: true),
+              const FlyBrandMark(),
               const SizedBox(height: FlySpacing.sm),
               Expanded(
                 child: SingleChildScrollView(
@@ -110,6 +87,15 @@ class PrimaryNavigationRail extends ConsumerWidget {
                 ),
               ),
               const SizedBox(width: 28, child: Divider()),
+              if (settings.toolsVisible)
+                NavigationRailItem(
+                  module: PrimaryModule.tools,
+                  icon: _icons[PrimaryModule.tools]!,
+                  selectedIcon: _icons[PrimaryModule.tools]!,
+                  tooltip: context.l10n.t(_labels[PrimaryModule.tools]!),
+                  selected: selectedModule == PrimaryModule.tools,
+                  onTap: () => onSelected(PrimaryModule.tools),
+                ),
               _SettingsMenu(ref: ref),
             ],
           ),
@@ -225,6 +211,26 @@ class _SettingsMenu extends StatelessWidget {
       Icons.settings_outlined,
       size: FlyMetrics.iconLg,
       color: context.flyColors.navigationText,
+    ),
+  );
+}
+
+class FlyBrandMark extends StatelessWidget {
+  const FlyBrandMark({super.key});
+  @override
+  Widget build(BuildContext context) => ClipRRect(
+    borderRadius: BorderRadius.circular(9),
+    child: ColoredBox(
+      color: Colors.white,
+      child: Padding(
+        padding: const EdgeInsets.all(4),
+        child: Image.asset(
+          'assets/fly_logo.png',
+          width: 26,
+          height: 26,
+          semanticLabel: 'Fly',
+        ),
+      ),
     ),
   );
 }

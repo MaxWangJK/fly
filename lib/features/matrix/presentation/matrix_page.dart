@@ -366,19 +366,33 @@ class _QuadrantCardState extends ConsumerState<_QuadrantCard> {
             Expanded(
               child: visible.isEmpty
                   ? Center(
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(
-                            Icons.move_to_inbox_outlined,
-                            color: context.flyColors.textSecondary,
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            context.l10n.isZh ? '拖到这里' : 'Drop here',
-                            style: Theme.of(context).textTheme.bodySmall,
-                          ),
-                        ],
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 8),
+                        child: Text(
+                          switch (quadrant.value) {
+                            MatrixQuadrant.importantUrgent =>
+                              context.l10n.isZh
+                                  ? '重要且紧急，立即处理'
+                                  : 'Important and urgent · Do now',
+                            MatrixQuadrant.importantNotUrgent =>
+                              context.l10n.isZh
+                                  ? '重要但不紧急，安排时间'
+                                  : 'Important, not urgent · Schedule',
+                            MatrixQuadrant.notImportantUrgent =>
+                              context.l10n.isZh
+                                  ? '紧急但不重要，尽量委派'
+                                  : 'Urgent, not important · Delegate',
+                            MatrixQuadrant.notImportantNotUrgent =>
+                              context.l10n.isZh
+                                  ? '不重要也不紧急，考虑取消'
+                                  : 'Neither important nor urgent · Reconsider',
+                          },
+                          textAlign: TextAlign.center,
+                          style: Theme.of(context).textTheme.bodySmall
+                              ?.copyWith(
+                                color: context.flyColors.textSecondary,
+                              ),
+                        ),
                       ),
                     )
                   : Scrollbar(

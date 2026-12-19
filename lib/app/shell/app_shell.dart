@@ -13,7 +13,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../features/account/presentation/local_profile_avatar.dart';
 import '../../features/customers/presentation/customer_detail_panel.dart';
 import '../../features/customers/presentation/customer_providers.dart';
 import '../../features/customers/presentation/customer_sidebar.dart';
@@ -147,8 +146,8 @@ class AppShell extends ConsumerWidget {
         appBar: isPhoneLayout(context)
             ? null
             : AppBar(
-                leading: const Center(child: LocalProfileAvatar()),
-                title: const Text('Fly'),
+                leading: const Center(child: FlyBrandMark()),
+
                 actions: [
                   IconButton(
                     key: const ValueKey('primary-settings'),

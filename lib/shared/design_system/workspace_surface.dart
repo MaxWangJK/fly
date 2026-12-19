@@ -7,12 +7,20 @@ import 'fly_color_scheme.dart';
 /// One quiet surface language for lists and their live detail panes.
 /// It decorates the existing subtree without remounting draft controllers.
 class FlyWorkspaceSurface extends StatelessWidget {
-  const FlyWorkspaceSurface({required this.child, super.key});
+  const FlyWorkspaceSurface({
+    required this.child,
+    this.fullHeight = false,
+    super.key,
+  });
   final Widget child;
+  final bool fullHeight;
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(10, 14, 10, 14),
+    padding: EdgeInsets.symmetric(
+      horizontal: 10,
+      vertical: fullHeight ? 0 : 14,
+    ),
     child: Material(
       color: context.flyColors.surface,
       shape: RoundedRectangleBorder(

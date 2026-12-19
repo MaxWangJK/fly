@@ -63,7 +63,7 @@ void main() {
             ),
           );
           await settle();
-          expect(find.byKey(const ValueKey('my-display-name')), findsOneWidget);
+          expect(find.byKey(const ValueKey('my-display-name')), findsNothing);
           expect(find.byKey(const ValueKey('cloud-email')), findsNothing);
           expect(find.byKey(const ValueKey('cloud-login')), findsNothing);
           expect(find.byKey(const ValueKey('my-sync-server')), findsNothing);

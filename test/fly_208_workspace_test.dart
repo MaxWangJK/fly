@@ -10,7 +10,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fly/core/database/app_database.dart';
-import 'package:fly/features/account/data/local_profile.dart';
 import 'package:fly/features/account/presentation/my_settings_panel.dart';
 import 'package:fly/features/customers/domain/customer.dart';
 import 'package:fly/features/customers/presentation/customer_create_dialog.dart';
@@ -198,12 +197,9 @@ void main() {
           expect(created?.sourceId, isNotNull);
           await pump(const MySettingsPanel());
           expect(key('my-sync-server'), findsNothing);
-          await type('my-display-name', 'Sam');
-          await tap('my-save-profile');
-          final saved = await tester.runAsync(
-            () => LocalProfileRepository(db).watch().first,
-          );
-          expect(saved!.name, 'Sam');
+          expect(key('my-display-name'), findsNothing);
+          expect(key('my-pick-avatar'), findsNothing);
+          expect(key('my-save-profile'), findsNothing);
           await pump(const SyncSettingsPanel());
           expect(find.text('云同步'), findsNothing);
           expect(key('sync-mode-selector'), findsNothing);

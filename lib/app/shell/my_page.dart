@@ -1,6 +1,5 @@
 import '../../features/account/presentation/ios_privacy_policy.dart';
 import '../../shared/design_system/mobile_workspace_actions.dart';
-import '../../features/account/data/local_profile.dart';
 import '../../features/sync/presentation/mobile_sync_button.dart';
 
 import 'package:flutter/material.dart';
@@ -18,7 +17,6 @@ class MyPage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final zh = context.l10n.isZh;
-    final profile = ref.watch(localProfileProvider).valueOrNull;
     final navigation = ref.watch(navigationSettingsProvider).value;
     final phone = isPhoneLayout(context);
     final content = ListView(
@@ -32,32 +30,6 @@ class MyPage extends ConsumerWidget {
           ),
           const SizedBox(height: 16),
         ],
-        Card(
-          child: ListTile(
-            leading: CircleAvatar(
-              backgroundImage: profile?.avatar == null
-                  ? null
-                  : MemoryImage(profile!.avatar!),
-              child: profile?.avatar == null
-                  ? const Icon(Icons.person_outline)
-                  : null,
-            ),
-            title: Text(
-              profile?.name.isNotEmpty == true
-                  ? profile!.name
-                  : (zh ? '本地账户' : 'Local account'),
-            ),
-            onTap: () => showDialog<void>(
-              context: context,
-              builder: (_) => const SettingsCenter(initialCategory: '我的'),
-            ),
-            subtitle: Text(
-              zh
-                  ? '数据保存在此设备，可与电脑同步'
-                  : 'Saved on this device, with desktop sync',
-            ),
-          ),
-        ),
         ListTile(
           key: const ValueKey('my-settings'),
           leading: const Icon(Icons.settings_outlined),

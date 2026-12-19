@@ -1,5 +1,4 @@
 import 'workspace_preferences.dart';
-import '../../features/account/presentation/my_settings_panel.dart';
 import 'service_settings_panel.dart';
 import '../../features/ai/presentation/ai_settings.dart';
 import '../../l10n/service_error_copy.dart';
@@ -41,7 +40,6 @@ class _SettingsCenterState extends ConsumerState<SettingsCenter> {
       context.l10n.isZh ? value : settingsEnglish[value] ?? value;
   static const appVersion = flyAppVersion;
   static const categories = [
-    '我的',
     '常规',
     '外观',
     '导航',
@@ -276,7 +274,6 @@ class _SettingsCenterState extends ConsumerState<SettingsCenter> {
   }
 
   IconData _categoryIcon(String category) => switch (category) {
-    '我的' => Icons.person_outline,
     '常规' => Icons.tune,
     '外观' => Icons.palette_outlined,
     '导航' => Icons.explore_outlined,
@@ -292,13 +289,12 @@ class _SettingsCenterState extends ConsumerState<SettingsCenter> {
   List<Widget> _content() {
     if (categories[selected] == 'AI') return [const AiSettings()];
     if (categories[selected] == '后台服务') return [const ServiceSettingsPanel()];
-    if (categories[selected] == '我的') return [const MySettingsPanel()];
     if (categories[selected] == '同步') {
       return [const SyncSettingsPanel()];
     }
     final nav = ref.watch(navigationSettingsProvider);
     final root = ref.watch(dataRootPathProvider);
-    final contentIndex = selected - 1;
+    final contentIndex = selected;
     switch (!enableKnowledgeHub && contentIndex >= 7
         ? contentIndex + 1
         : contentIndex) {

@@ -61,11 +61,12 @@ class _FlyAdaptiveWorkspaceState extends ConsumerState<FlyAdaptiveWorkspace> {
     final zh = context.l10n.isZh;
     final show = widget.recordId != null && !closed;
     final list = FlyWorkspaceSurface(
+      fullHeight: true,
       child: KeyedSubtree(key: listKey, child: widget.list),
     );
     final detail = KeyedSubtree(
       key: detailKey,
-      child: FlyWorkspaceSurface(child: widget.detail),
+      child: FlyWorkspaceSurface(fullHeight: true, child: widget.detail),
     );
     Widget parked(Widget pane, double width) => Offstage(
       offstage: true,

@@ -98,6 +98,7 @@ flutter:
   uses-material-design: true
 
   assets:
+    - assets/fly_logo.png
     - assets/3d/container/
     - assets/3d/cargo/
     - assets/3d/pallet/

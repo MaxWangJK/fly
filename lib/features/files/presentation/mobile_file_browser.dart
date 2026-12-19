@@ -131,12 +131,12 @@ class MobileFileFoldersSliver extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
-    Widget item(MobileFileFolder folder) {
+    Widget item(MobileFileFolder folder, int index) {
       if (list) {
         return ListTile(
           key: ValueKey('mobile-file-folder-${folder.id}'),
           leading: folder.icon == Icons.folder_rounded
-              ? FileFolderVisual(seed: folder.id, compact: true)
+              ? FileFolderVisual(colorIndex: index, compact: true)
               : Icon(folder.icon, color: colors.primary, size: 36),
           title: Text(folder.name),
           subtitle: folder.subtitle == null ? null : Text(folder.subtitle!),
@@ -159,7 +159,7 @@ class MobileFileFoldersSliver extends StatelessWidget {
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 if (folder.icon == Icons.folder_rounded)
-                  FileFolderVisual(seed: folder.id)
+                  FileFolderVisual(colorIndex: index)
                 else
                   Icon(folder.icon, color: colors.primary, size: 54),
                 const SizedBox(height: 8),
@@ -188,7 +188,7 @@ class MobileFileFoldersSliver extends StatelessWidget {
       sliver: list
           ? SliverList.builder(
               itemCount: folders.length,
-              itemBuilder: (_, index) => item(folders[index]),
+              itemBuilder: (_, index) => item(folders[index], index),
             )
           : SliverLayoutBuilder(
               builder: (context, constraints) => SliverGrid.builder(
@@ -200,7 +200,7 @@ class MobileFileFoldersSliver extends StatelessWidget {
                   mainAxisSpacing: 4,
                 ),
                 itemCount: folders.length,
-                itemBuilder: (_, index) => item(folders[index]),
+                itemBuilder: (_, index) => item(folders[index], index),
               ),
             ),
     );

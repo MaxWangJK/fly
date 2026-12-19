@@ -57,33 +57,57 @@ class TodayBusiness extends ConsumerWidget {
             )
             .toList()
           ?..sort((a, b) => a.nextFollowUpDate!.compareTo(b.nextFollowUpDate!));
-    Widget group(String title, int count, IndexedWidgetBuilder builder) =>
-        ExpansionTile(
-          key: PageStorageKey(title),
-          initiallyExpanded: true,
-          dense: true,
-          tilePadding: EdgeInsets.zero,
-          minTileHeight: 44,
-          shape: const Border(),
-          collapsedShape: const Border(),
-          title: Text(
-            '$title  $count',
-            style: Theme.of(context).textTheme.labelLarge,
-          ),
-          children: [
-            SizedBox(
-              height: 48.0 * count.clamp(1, 3),
-              child: ListView.builder(
-                primary: false,
-                itemExtent: 48,
-                itemCount: count,
-                itemBuilder: builder,
+    Widget group(
+      String label,
+      int count,
+      PopupMenuEntry<VoidCallback> Function(BuildContext, int) builder,
+    ) => Flexible(
+      child: PopupMenuButton<VoidCallback>(
+        tooltip: label,
+        position: PopupMenuPosition.under,
+        constraints: const BoxConstraints(
+          maxWidth: 320,
+          maxHeight: 300,
+          minWidth: 240,
+        ),
+        onSelected: (open) {
+          if (context.mounted) open();
+        },
+        itemBuilder: (ctx) => List.generate(count, (i) => builder(ctx, i)),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 6),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                Icons.expand_more,
+                size: 17,
+                color: Theme.of(context).colorScheme.primary,
               ),
-            ),
-          ],
-        );
-    Widget item(String name, String detail, VoidCallback open) => InkWell(
-      onTap: open,
+              Flexible(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: Theme.of(context).textTheme.labelLarge,
+                ),
+              ),
+              Text(
+                '  $count',
+                style: Theme.of(context).textTheme.labelLarge
+                    ?.copyWith(color: Theme.of(context).colorScheme.primary),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    PopupMenuEntry<VoidCallback> item(
+      String name,
+      String detail,
+      VoidCallback open,
+    ) => PopupMenuItem<VoidCallback>(
+      value: open,
       child: Row(
         children: [
           Expanded(
@@ -98,41 +122,52 @@ class TodayBusiness extends ConsumerWidget {
               style: Theme.of(context).textTheme.bodySmall,
             ),
           ),
-          const Icon(Icons.chevron_right, size: 18),
         ],
       ),
     );
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        if (contacts.hasError || orders.hasError)
-          Text(zh ? '部分业务提醒加载失败' : 'Some reminders could not load'),
-        if (due != null && due.isNotEmpty)
-          group(zh ? '待跟进' : 'Follow up', due.length, (_, i) {
-            final c = due[i];
-            final overdue = c.nextFollowUpDate!.isBefore(
-              DateTime(day.year, day.month, day.day),
-            );
-            return item(
-              c.name,
-              overdue ? (zh ? '逾期' : 'Overdue') : (zh ? '今天联系' : 'Due today'),
-              () => showCustomerDetailSheet(context, c.id),
-            );
-          }),
-        if (orders.valueOrNull case final list? when list.isNotEmpty)
-          group(zh ? '订单待处理' : 'Orders to check', list.length, (_, i) {
-            final o = list[i];
-            return item(
-              o.number,
-              [
-                if (o.urgent) zh ? '紧急' : 'Urgent',
-                if (o.missing > 0)
-                  zh ? '${o.missing} 项未下单' : '${o.missing} not placed',
-              ].join(' · '),
-              () => showOrderDetailSheet(context, o.id),
-            );
-          }),
-      ],
+    if (!contacts.hasError &&
+        !orders.hasError &&
+        (due?.isEmpty ?? true) &&
+        (orders.valueOrNull?.isEmpty ?? true)) {
+      return const SizedBox.shrink();
+    }
+    return SizedBox(
+      height: 40,
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (contacts.hasError || orders.hasError)
+            Tooltip(
+              message: zh ? '部分提醒加载失败' : 'Some reminders could not load',
+              child: const Icon(Icons.info_outline, size: 18),
+            ),
+          if (due != null && due.isNotEmpty)
+            group(zh ? '待跟进客户' : 'Follow up', due.length, (_, i) {
+              final c = due[i];
+              final overdue = c.nextFollowUpDate!.isBefore(
+                DateTime(day.year, day.month, day.day),
+              );
+              return item(
+                c.name,
+                overdue ? (zh ? '逾期' : 'Overdue') : (zh ? '今天联系' : 'Due today'),
+                () => showCustomerDetailSheet(context, c.id),
+              );
+            }),
+          if (orders.valueOrNull case final list? when list.isNotEmpty)
+            group(zh ? '订单待处理' : 'Orders to check', list.length, (_, i) {
+              final o = list[i];
+              return item(
+                o.number,
+                [
+                  if (o.urgent) zh ? '紧急' : 'Urgent',
+                  if (o.missing > 0)
+                    zh ? '${o.missing} 项未下单' : '${o.missing} not placed',
+                ].join(' · '),
+                () => showOrderDetailSheet(context, o.id),
+              );
+            }),
+        ],
+      ),
     );
   }
 }

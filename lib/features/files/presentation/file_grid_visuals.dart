@@ -30,13 +30,13 @@ class FileThumbnailFrame extends StatelessWidget {
 /// A small folder with layered paper, drawn at the actual icon size.
 class FileFolderVisual extends StatelessWidget {
   const FileFolderVisual({
-    required this.seed,
+    required this.colorIndex,
     this.large = false,
     this.compact = false,
     super.key,
   });
 
-  final String seed;
+  final int colorIndex;
   final bool large;
   final bool compact;
 
@@ -44,20 +44,19 @@ class FileFolderVisual extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     const colors = [
-      Color(0xFF7DB091),
-      Color(0xFFD4B69C),
-      Color(0xFFE2C56F),
-      Color(0xFF8DA698),
-      Color(0xFFA6ACA5),
+      Color(0xFF3385DD),
+      Color(0xFFEB9630),
+      Color(0xFF13A883),
+      Color(0xFF9566D8),
+      Color(0xFFE66F58),
+      Color(0xFF139DC2),
+      Color(0xFFCF5790),
+      Color(0xFF7DA632),
     ];
-    final hash = seed.codeUnits.fold(
-      0,
-      (value, unit) => (value * 31 + unit) & 0x7fffffff,
-    );
-    final tint = colors[hash.abs() % colors.length];
+    final tint = colors[colorIndex % colors.length];
     final dark = scheme.brightness == Brightness.dark;
-    final front = Color.lerp(scheme.surface, tint, dark ? .42 : .32)!;
-    final back = Color.lerp(scheme.surface, tint, dark ? .58 : .48)!;
+    final front = Color.lerp(scheme.surface, tint, dark ? .78 : .68)!;
+    final back = Color.lerp(scheme.surface, tint, dark ? .98 : .95)!;
     return SizedBox(
       width: compact
           ? 36

@@ -249,6 +249,9 @@ class _TaskEditorState extends ConsumerState<_TaskEditor> {
 
   @override
   Widget build(BuildContext context) {
+    final sectionGap = SizedBox(
+      height: isPhoneLayout(context) ? FlySpacing.lg : FlySpacing.lg * .85,
+    );
     final lists = ref.watch(taskListsProvider).valueOrNull ?? const [];
     final tags = ref.watch(taskTagsProvider(_draft.id)).valueOrNull ?? const [];
     final checklist =
@@ -332,7 +335,7 @@ class _TaskEditorState extends ConsumerState<_TaskEditor> {
                   ],
                 ),
               ),
-              const SizedBox(height: FlySpacing.lg),
+              sectionGap,
               _Section(
                 title: context.l10n.t('list'),
                 inline: true,
@@ -362,7 +365,7 @@ class _TaskEditorState extends ConsumerState<_TaskEditor> {
                   ),
                 ],
               ),
-              const SizedBox(height: FlySpacing.lg),
+              sectionGap,
               _Section(
                 title: context.l10n.t('dates'),
                 children: [
@@ -376,7 +379,7 @@ class _TaskEditorState extends ConsumerState<_TaskEditor> {
                   ),
                 ],
               ),
-              const SizedBox(height: FlySpacing.lg),
+              sectionGap,
               Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -412,7 +415,7 @@ class _TaskEditorState extends ConsumerState<_TaskEditor> {
                     onUrgentChanged: (value) =>
                         _change(_draft.copyWith(urgency: value)),
                   ),
-                  const SizedBox(height: FlySpacing.lg),
+                  sectionGap,
                   _Section(
                     title: context.l10n.t('tags'),
                     children: [
@@ -453,7 +456,7 @@ class _TaskEditorState extends ConsumerState<_TaskEditor> {
                       ),
                     ],
                   ),
-                  const SizedBox(height: FlySpacing.lg),
+                  sectionGap,
                   _Section(
                     title: context.l10n.t('checklist'),
                     children: [
@@ -506,7 +509,7 @@ class _TaskEditorState extends ConsumerState<_TaskEditor> {
                       ),
                     ],
                   ),
-                  const SizedBox(height: FlySpacing.lg),
+                  sectionGap,
                   _Section(
                     title: context.l10n.t('reminder'),
                     children: [
@@ -545,7 +548,7 @@ class _TaskEditorState extends ConsumerState<_TaskEditor> {
                       ),
                     ],
                   ),
-                  const SizedBox(height: FlySpacing.lg),
+                  sectionGap,
                   Align(
                     alignment: Alignment.centerLeft,
                     child: TextButton.icon(

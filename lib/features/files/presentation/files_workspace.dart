@@ -2664,15 +2664,14 @@ class _FilesWorkspaceState extends ConsumerState<FilesWorkspace> {
     AsyncValue<List<WorkspaceFolder>> folders,
   ) => folders.when(
     data: (items) {
-      final roots =
-          items
-              .where(
-                (folder) =>
-                    folder.parentId == null &&
-                    folder.id != WorkspaceFolderRepository.customerFilesRootId,
-              )
-              .toList()
-            ..sort(_compareFolders);
+      final allRoots = items.where((f) => f.parentId == null).toList()
+        ..sort(_compareFolders);
+      final roots = allRoots
+          .where((f) => f.id != WorkspaceFolderRepository.customerFilesRootId)
+          .toList();
+      final positions = {
+        for (final (index, folder) in allRoots.indexed) folder.id: index,
+      };
       return ListView.builder(
         key: const ValueKey('file-folder-shortcuts'),
         padding: EdgeInsets.zero,
@@ -2691,7 +2690,10 @@ class _FilesWorkspaceState extends ConsumerState<FilesWorkspace> {
               leading: SizedBox(
                 width: 24,
                 height: 24,
-                child: FileFolderVisual(seed: folder.id, compact: true),
+                child: FileFolderVisual(
+                  colorIndex: positions[folder.id]!,
+                  compact: true,
+                ),
               ),
               title: Tooltip(
                 message: folder.name,
@@ -2789,7 +2791,7 @@ class _FilesWorkspaceState extends ConsumerState<FilesWorkspace> {
     final directories = _desktopDirectories(
       ref.watch(fileFoldersProvider).valueOrNull ?? [],
     );
-    Widget directory(WorkspaceFolder folder) => DragTarget<String>(
+    Widget directory(WorkspaceFolder folder, int index) => DragTarget<String>(
       onWillAcceptWithDetails: (_) => !_selecting && !_batchBusy && !importing,
       onAcceptWithDetails: (details) => attempt(() async {
         await ref
@@ -2807,7 +2809,7 @@ class _FilesWorkspaceState extends ConsumerState<FilesWorkspace> {
           child: viewMode == FileViewMode.list
               ? ListTile(
                   key: ValueKey('desktop-folder-list-${folder.id}'),
-                  leading: FileFolderVisual(seed: folder.id, compact: true),
+                  leading: FileFolderVisual(colorIndex: index, compact: true),
                   title: Text(folder.name),
                   onTap: () => select(FileCollection.folder, folder.id),
                 )
@@ -2823,7 +2825,7 @@ class _FilesWorkspaceState extends ConsumerState<FilesWorkspace> {
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.start,
                       children: [
-                        FileFolderVisual(seed: folder.id, large: !small),
+                        FileFolderVisual(colorIndex: index, large: !small),
                         const SizedBox(height: 4),
                         Tooltip(
                           message: folder.name,
@@ -2851,7 +2853,7 @@ class _FilesWorkspaceState extends ConsumerState<FilesWorkspace> {
           sliver: viewMode == FileViewMode.list
               ? SliverList.builder(
                   itemCount: directories.length,
-                  itemBuilder: (_, i) => directory(directories[i]),
+                  itemBuilder: (_, i) => directory(directories[i], i),
                 )
               : SliverLayoutBuilder(
                   builder: (context, constraints) => SliverGrid.builder(
@@ -2866,7 +2868,7 @@ class _FilesWorkspaceState extends ConsumerState<FilesWorkspace> {
                       mainAxisSpacing: 4,
                     ),
                     itemCount: directories.length,
-                    itemBuilder: (_, i) => directory(directories[i]),
+                    itemBuilder: (_, i) => directory(directories[i], i),
                   ),
                 ),
         ),
